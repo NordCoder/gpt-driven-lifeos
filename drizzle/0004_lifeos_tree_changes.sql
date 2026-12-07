@@ -11,5 +11,3 @@ CREATE TABLE lifeos_mutation_keys (
   mutation_key TEXT PRIMARY KEY NOT NULL,
   request_id TEXT NOT NULL UNIQUE REFERENCES lifeos_requests(id)
 ) STRICT;
---> statement-breakpoint
-INSERT INTO lifeos_mutation_keys(mutation_key,request_id) SELECT mutation_key,request_id FROM lifeos_changes;

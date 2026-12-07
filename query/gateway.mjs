@@ -39,6 +39,27 @@ function scopedMessages(res, chat) {
     })
     .sort((a, b) => b.id - a.id)
 }
+function messageLinks(entities, text) {
+  const links = []
+  if (!Array.isArray(entities)) return links
+  for (const entity of entities) {
+    if (entity?._ !== 'messageEntityTextUrl' && entity?._ !== 'messageEntityUrl') continue
+    const {offset, length} = entity
+    if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(length) ||
+        offset < 0 || length <= 0 || length > text.length - offset) continue
+    // Telegram offsets use UTF-16 code units, the same units as String.slice.
+    const label = text.slice(offset, offset + length)
+    const url = entity._ === 'messageEntityTextUrl' ? entity.url : label
+    if (typeof url !== 'string' || url.length > 4096 || !/^https?:\/\//i.test(url)) continue
+    try {
+      const parsed = new URL(url)
+      if (!parsed.hostname || parsed.username || parsed.password) continue
+    } catch { continue }
+    links.push({text: label, url})
+    if (links.length === 24) break
+  }
+  return links
+}
 function serialise(m, chat, mode) {
   const max = { compact: 384, standard: 1600, detailed: 8192 }[mode]
   const rawText = typeof m.message === 'string' ? m.message : ''
@@ -50,6 +71,8 @@ function serialise(m, chat, mode) {
     text: chars.slice(0, max).join(''),
   }
   if (chars.length > max) data.text_truncated = true
+  const links = messageLinks(m.entities, data.text)
+  if (links.length) data.links = links
   if (m.replyTo?.replyToMsgId) {
     const replyChat = peerKey(m.replyTo.replyToPeerId)
     if (!m.replyTo.replyToPeerId || replyChat === rawChatKey(chat)) data.reply_to_id = m.replyTo.replyToMsgId

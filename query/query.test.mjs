@@ -347,3 +347,23 @@ test('RPC error contents are removed, FLOOD_WAIT halts batch, signal cancellatio
   })
   assert.equal(canceled.terminal_error.code, 'RPC_TIMEOUT')
 })
+
+test('message links are preserved in compact mode using Telegram UTF-16 offsets', async () => {
+  const label = 'Контрольная по запросам'
+  const plain = 'https://example.test/course'
+  const text = '📚 '+label+' '+plain
+  const result = await run(op('get_messages'), () => page([msg(5, {
+    message: text,
+    entities: [
+      {_: 'messageEntityTextUrl', offset: 3, length: label.length, url: 'https://example.test/check'},
+      {_: 'messageEntityUrl', offset: text.indexOf(plain), length: plain.length},
+      {_: 'messageEntityTextUrl', offset: 3, length: label.length, url: 'javascript:alert(1)'},
+      {_: 'messageEntityTextUrl', offset: text.length, length: 10, url: 'https://example.test/invalid'}
+    ]
+  })]), {response_mode: 'compact'})
+  assert.deepEqual(result.messages['channel:55/5'].links, [
+    {text: label, url: 'https://example.test/check'},
+    {text: plain, url: plain}
+  ])
+  assert.equal(result.messages['channel:55/5'].text, text)
+})
