@@ -25,3 +25,18 @@ test('reduced motion skips exit delay', () => {
   assert.equal(completionExitDelay(true), 0);
   assert.equal(completionExitDelay(false), 180);
 });
+
+
+// Fixed local wall-clock date avoids testing relative time against the CI clock.
+test('date colors distinguish tomorrow and the next seven days', async () => {
+  const { dueTone } = await import('./ui/entities/task/dates.mjs');
+  const now = new Date(2026, 11, 7, 12);
+  for (const [date, tone] of [
+    ['2026-12-06', 'overdue'],
+    ['2026-12-07', 'today'],
+    ['2026-12-08', 'tomorrow'],
+    ['2026-12-09', 'soon'],
+    ['2026-12-14', 'soon'],
+    ['2026-12-15', 'far'],
+  ]) assert.equal(dueTone(date, now), tone);
+});

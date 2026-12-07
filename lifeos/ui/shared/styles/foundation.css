@@ -42,7 +42,18 @@ button:disabled {
 
 :focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
+  outline-offset: 2px;
+}
+
+/* Text controls use one inset contour. Composite inputs own their focus ring. */
+:where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']), select, textarea) {
+  border-radius: var(--radius-7);
+}
+
+:is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']), select, textarea):focus {
+  outline: 1px solid var(--color-focus);
+  outline-offset: -1px;
+  box-shadow: none;
 }
 
 .icon {

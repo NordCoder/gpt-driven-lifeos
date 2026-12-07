@@ -35,11 +35,3 @@
     padding: var(--space-4-5);
   }
 }
-
-.text-button:focus-visible,
-.check:focus-visible,
-.modal-close:focus-visible,
-.capture-modal textarea:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
-}

@@ -18,7 +18,11 @@
   --color-editor-muted: var(--palette-neutral-92929b);
   --color-editor-surface: var(--palette-neutral-1b1b1e);
   --color-editor-text: var(--palette-neutral-f5f5f5);
-  --color-focus: var(--palette-blue-83b1f2);
+  --color-focus: var(--palette-neutral-92929b);
+  --color-date-overdue: var(--palette-red-ef9696);
+  --color-date-today: var(--palette-green-83cfa0);
+  --color-date-tomorrow: var(--palette-warm-e4b979);
+  --color-date-upcoming: var(--palette-violet-b9a7ee);
   --color-info-text: var(--palette-violet-b49af1);
   --color-priority-high: var(--palette-warm-e9a15b);
   --color-priority-low: var(--palette-neutral-92929b);

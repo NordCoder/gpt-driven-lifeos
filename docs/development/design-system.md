@@ -111,3 +111,12 @@ Scope: this is foundation only. Task rendering, user-defined label metadata, tas
 - Generic route truncation is visible. All prior browser and runtime checks remain enabled; additional acceptance covers project progress, contextual quick add, neutral project header and mobile prefilled scheduling.
 - Release remains a candidate until both quality and runtime jobs succeed for the exact revision. Deployment uses the verified artifact from that run, retaining the existing private Site, D1 and all 23 tools. No data migration is required by this UX change. Never deploy from a failed run.
 - Outstanding limitations: bounded sources (250 records per source), 12 dashboard blocks, declarative two-column layout, no real-time push, mobile native device/keyboard/screen-reader testing not performed; task-tree completion is web-only. The task-owner policy is presentation-level and does not migrate legacy records.
+
+
+## UX 2.1 — stage I: visual foundation and navigation
+
+- One neutral focus contract in foundation.css: keyboard-visible buttons/links keep their outline, text controls have a thin inset contour, composite search and highlighted task title own one shared focus contour. Remove conflicting legacy focus rules; keep native date/select behavior and mobile input sizing.
+- Header no longer links directly to Telegram settings; More retains the existing /admin route. Desktop sidebar removes Add task, using global Add record. Mobile direct task creation remains reachable through the bottom bar.
+- Areas and independent Projects are disclosure groups; linked projects and goals appear inside their area. Goals are not a global navigation entry (or favorite shortcut). Legacy #areas, #projects and #goals routes remain supported, and old records are not rewritten. Existing page favorites remain available. On narrow desktop the group opens an adjacent panel.
+- Date colors follow Todoist's documented five temporal categories using the pre-v2 LifeOS palette (not a verified exact copy of Todoist dark-theme hex codes). Today green, tomorrow amber, two to seven days violet, overdue deadline red, later neutral. Past planned dates remain neutral rather than falsely reporting missed deadlines. The task row removes the redundant Scheduled prefix; distinct icons and accessible titles retain meaning.
+- Stage II will replace weekly movement and backlog behavior; Stage III addresses Inbox consistency; Stage IV revises Area/Study and goal constraints; Stage V profiles latency.

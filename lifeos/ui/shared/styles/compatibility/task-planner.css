@@ -437,11 +437,6 @@
   outline: 0;
 }
 
-.week-date-select:focus {
-  border-color: var(--palette-red-c26c64);
-  box-shadow: var(--shadow-focus);
-}
-
 .week-task-footer .task-labels {
   display: flex;
   gap: var(--space-1);

@@ -30,7 +30,7 @@ export function AppShell({
 
   return (
     <div className="app-shell">
-      <Sidebar active={active} catalog={catalog} onNavigate={onNavigate} onAddTask={onAddTask} />
+      <Sidebar active={active} catalog={catalog} onNavigate={onNavigate} />
       <main id="main-content" tabIndex={-1}>
         <Header
           key={active}

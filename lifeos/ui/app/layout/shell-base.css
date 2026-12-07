@@ -195,8 +195,12 @@
 }
 
 .search:focus-within {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  border-color: var(--color-focus);
+}
+
+.search input:focus {
+  outline: none;
+  box-shadow: none;
 }
 
 .main-scroll {

@@ -9,19 +9,20 @@ const noonDate = (value) => {
   const date = new Date(value + 'T12:00:00');
   return Number.isNaN(date.getTime()) ? null : date;
 };
-const daysFromToday = (value) => {
+const daysFromToday = (value, now = new Date()) => {
   const date = noonDate(value);
   if (!date) return null;
-  const today = new Date();
+  const today = new Date(now);
   today.setHours(12, 0, 0, 0);
   return Math.round((date - today) / DAY_MS);
 };
-export const dueTone = (value) => {
-  const days = daysFromToday(value);
+export const dueTone = (value, now) => {
+  const days = daysFromToday(value, now);
   if (days === null) return 'none';
   if (days < 0) return 'overdue';
   if (days === 0) return 'today';
-  if (days <= 2) return 'soon';
+  if (days === 1) return 'tomorrow';
+  if (days <= 7) return 'soon';
   return 'far';
 };
 export const dueLabel = (value) => {

@@ -80,17 +80,6 @@
   color: var(--color-action-text);
 }
 
-.task-editor button:focus-visible,
-.task-editor input:focus-visible,
-.task-editor select:focus-visible,
-.task-editor textarea:focus-visible,
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline-color: var(--color-focus);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .section-chevron {
     transition: none;

@@ -6,10 +6,16 @@ import {
 } from '../../features/workspace-navigation/catalog.mjs';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
-import { mobileNavigation, primaryNavigation, secondaryNavigation } from '../navigation.mjs';
+import {
+  mobileNavigation,
+  quickNavigation,
+  workspaceNavigation,
+  secondaryNavigation,
+} from '../navigation.mjs';
 
 export function MobileNavigation({ active, catalog, onNavigate, onAddTask, onAdd }) {
   const tree = buildNavigationCatalog(catalog?.records);
+  const favorites = tree.favorites.filter((record) => record.kind !== 'Goal');
   const [browse, setBrowse] = useState(false);
   const browsePanel = useRef(null);
   const close = () => setBrowse(false);
@@ -58,18 +64,19 @@ export function MobileNavigation({ active, catalog, onNavigate, onAddTask, onAdd
               </button>
               <nav aria-label="Browse workspace">
                 <section className="mobile-browse-group" aria-label="Quick access">
-                  {primaryNavigation.slice(0, 7).map(entry)}
+                  {quickNavigation.map(entry)}
                 </section>
-                {tree.favorites.length > 0 && (
+                {favorites.length > 0 && (
                   <section className="mobile-browse-group">
                     <h3>Favorites</h3>
-                    {tree.favorites.map(recordEntry)}
+                    {favorites.map(recordEntry)}
                   </section>
                 )}
                 <section className="mobile-browse-group">
                   <h3>Workspace</h3>
-                  {primaryNavigation.slice(7).map(entry)}
-                  {tree.areas.map((area) => (
+                  <details className="mobile-browse-area">
+                    <summary><Icon name="areas" /><span>Areas</span></summary>
+                    {tree.areas.map((area) => (
                     <details key={area.id} className="mobile-browse-area">
                       <summary>
                         <Icon name="areas" />
@@ -80,9 +87,15 @@ export function MobileNavigation({ active, catalog, onNavigate, onAddTask, onAdd
                       {area.goals.map(recordEntry)}
                       {area.projects.map(recordEntry)}
                     </details>
-                  ))}
-                  {tree.standaloneProjects.map(recordEntry)}
-                  {tree.pages.filter((page) => !page.data?.favorite).map(recordEntry)}
+                    ))}
+                    {!tree.areas.length && <p className="planning-caption">No areas yet</p>}
+                  </details>
+                  <details className="mobile-browse-area">
+                    <summary><Icon name="projects" /><span>Projects</span></summary>
+                    {tree.standaloneProjects.map(recordEntry)}
+                    {!tree.standaloneProjects.length && <p className="planning-caption">No independent projects</p>}
+                  </details>
+                  {workspaceNavigation.map(entry)}
                   {catalog?.partial && (
                     <p className="planning-caption">Workspace list is partial.</p>
                   )}

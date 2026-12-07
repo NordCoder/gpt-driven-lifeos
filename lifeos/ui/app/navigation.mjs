@@ -13,6 +13,14 @@ export const primaryNavigation = [
   ['journal', 'Journal', 'journal'],
 ];
 
+// Legacy index routes remain valid, but workspace structure is browsed in the rail.
+export const quickNavigation = primaryNavigation.filter(([route]) =>
+  ['search', 'inbox', 'today', 'week', 'calendar', 'tasks', 'home'].includes(route),
+);
+export const workspaceNavigation = primaryNavigation.filter(([route]) =>
+  ['pages', 'journal'].includes(route),
+);
+
 export const secondaryNavigation = [
   ['completed', 'Completed', 'completed'],
   ['activity', 'Activity', 'activity'],

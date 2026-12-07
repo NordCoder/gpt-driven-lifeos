@@ -65,3 +65,11 @@ test('premium neutral surfaces and label roles maintain readable contrast', asyn
   }
   assert.ok(contrast('--color-action-text', '--color-action-bg') >= 4.5);
 });
+
+
+test('composite search owns a single focus contour and old blue focus overrides are removed', async () => {
+  const css = await readLifeOSStyles();
+  assert.match(css, /\.search:focus-within\s*\{\s*border-color:\s*var\(--color-focus\);\s*\}/);
+  assert.match(css, /\.search input:focus\s*\{\s*outline:\s*none;/);
+  assert.doesNotMatch(css, /--color-focus:\s*var\(--palette-blue-/);
+});

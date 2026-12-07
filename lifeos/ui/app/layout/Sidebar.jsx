@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Icon } from '../../shared/ui/Icon.jsx';
-import { primaryNavigation, secondaryNavigation } from '../navigation.mjs';
+import { quickNavigation, workspaceNavigation, secondaryNavigation } from '../navigation.mjs';
 import {
   buildNavigationCatalog,
   recordRoute,
@@ -8,10 +9,18 @@ import {
 } from '../../features/workspace-navigation/catalog.mjs';
 import { SidebarDate } from './SidebarDate.jsx';
 
-export function Sidebar({ active, catalog, onNavigate, onAddTask }) {
+export function Sidebar({ active, catalog, onNavigate }) {
   const [more, setMore] = useState(false);
+  const [group, setGroup] = useState(null);
   const [expanded, setExpanded] = useState({});
   const tree = buildNavigationCatalog(catalog?.records);
+  const navigate = (id) => {
+    if (window.matchMedia?.('(min-width: 761px) and (max-width: 1000px)').matches) {
+      setGroup(null);
+    }
+    setMore(false);
+    onNavigate(id);
+  };
   const entry = (id, label, icon) => (
     <button
       key={id}
@@ -19,13 +28,38 @@ export function Sidebar({ active, catalog, onNavigate, onAddTask }) {
       title={label}
       className={active === id ? 'nav-item active' : 'nav-item'}
       aria-current={active === id ? 'page' : undefined}
-      onClick={() => onNavigate(id)}
+      onClick={() => navigate(id)}
     >
       <Icon name={icon} />
       <span>{label}</span>
     </button>
   );
   const recordEntry = (record) => entry(recordRoute(record), record.title, recordIcon(record));
+  const groupEntry = (id, label, icon, children) => (
+    <div className="sidebar-disclosure">
+      <button
+        type="button"
+        className="nav-item sidebar-disclosure-trigger"
+        aria-label={label}
+        title={label}
+        aria-expanded={group === id}
+        aria-controls={'sidebar-group-' + id}
+        onClick={() => {
+          setMore(false);
+          setGroup((previous) => (previous === id ? null : id));
+        }}
+      >
+        <Icon name={icon} />
+        <span>{label}</span>
+        {group === id ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+      </button>
+      {group === id && (
+        <div className="sidebar-disclosure-content" id={'sidebar-group-' + id}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <aside className="sidebar">
@@ -33,52 +67,65 @@ export function Sidebar({ active, catalog, onNavigate, onAddTask }) {
         <strong>LifeOS</strong>
       </div>
       <nav aria-label="Workspace">
-        <button className="nav-item sidebar-add-task" aria-label="Add task" onClick={onAddTask}>
-          <Icon name="plus" />
-          <span>Add task</span>
-        </button>
-        {primaryNavigation.slice(0, 6).map(([id, label, icon]) => entry(id, label, icon))}
-        <div className="sidebar-group">
-          <div className="side-label">Favorites</div>
-          {tree.favorites.length ? (
-            tree.favorites.map(recordEntry)
-          ) : (
-            <small>No favorites yet</small>
-          )}
-        </div>
+        {quickNavigation.map(([id, label, icon]) => entry(id, label, icon))}
+        {tree.favorites.some((record) => record.kind !== 'Goal') && (
+          <div className="sidebar-group">
+            <div className="side-label">Favorites</div>
+            {tree.favorites.filter((record) => record.kind !== 'Goal').map(recordEntry)}
+          </div>
+        )}
         <div className="sidebar-group">
           <div className="side-label">Workspace</div>
-          {primaryNavigation.slice(6).map(([id, label, icon]) => entry(id, label, icon))}
-          {tree.areas.map((area) => {
-            const open =
-              expanded[area.id] ??
-              [area, ...area.goals, ...area.projects].some(
-                (record) => active === recordRoute(record),
-              );
-            return (
-              <div className="sidebar-tree" key={area.id}>
-                <div className="sidebar-tree-heading">
-                  <button
-                    className="sidebar-tree-toggle"
-                    aria-label={`${open ? 'Collapse' : 'Expand'} ${area.title}`}
-                    aria-expanded={open}
-                    onClick={() => setExpanded((previous) => ({ ...previous, [area.id]: !open }))}
-                  >
-                    {open ? '⌄' : '›'}
-                  </button>
-                  {recordEntry(area)}
-                </div>
-                {open && (
-                  <div className="sidebar-tree-children">
-                    {area.goals.map(recordEntry)}
-                    {area.projects.map(recordEntry)}
+          {groupEntry(
+            'areas',
+            'Areas',
+            'areas',
+            tree.areas.length ? (
+              tree.areas.map((area) => {
+                const open =
+                  expanded[area.id] ??
+                  [area, ...area.goals, ...area.projects].some(
+                    (record) => active === recordRoute(record),
+                  );
+                return (
+                  <div className="sidebar-tree" key={area.id}>
+                    <div className="sidebar-tree-heading">
+                      <button
+                        className="sidebar-tree-toggle"
+                        aria-label={`${open ? 'Collapse' : 'Expand'} ${area.title}`}
+                        aria-expanded={open}
+                        onClick={() =>
+                          setExpanded((previous) => ({ ...previous, [area.id]: !open }))
+                        }
+                      >
+                        {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                      </button>
+                      {recordEntry(area)}
+                    </div>
+                    {open && (
+                      <div className="sidebar-tree-children">
+                        {area.goals.map(recordEntry)}
+                        {area.projects.map(recordEntry)}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            );
-          })}
-          {tree.standaloneProjects.map(recordEntry)}
-          {tree.pages.filter((page) => !page.data?.favorite).map(recordEntry)}
+                );
+              })
+            ) : (
+              <small className="sidebar-empty">No areas yet</small>
+            ),
+          )}
+          {groupEntry(
+            'projects',
+            'Projects',
+            'projects',
+            tree.standaloneProjects.length ? (
+              tree.standaloneProjects.map(recordEntry)
+            ) : (
+              <small className="sidebar-empty">No independent projects</small>
+            ),
+          )}
+          {workspaceNavigation.map(([id, label, icon]) => entry(id, label, icon))}
           {catalog?.partial && <small>Workspace list is partial.</small>}
           {catalog?.error && (
             <button className="nav-item" onClick={() => void catalog.refresh()}>
@@ -92,7 +139,10 @@ export function Sidebar({ active, catalog, onNavigate, onAddTask }) {
           aria-label="More"
           title="More"
           aria-expanded={more}
-          onClick={() => setMore((open) => !open)}
+          onClick={() => {
+            setGroup(null);
+            setMore((open) => !open);
+          }}
         >
           <Icon name="more" />
           <span>More</span>
@@ -101,13 +151,7 @@ export function Sidebar({ active, catalog, onNavigate, onAddTask }) {
           <div className="sidebar-more" aria-label="More navigation">
             {[...secondaryNavigation, ['finance', 'Finance', 'finance']].map(
               ([id, label, icon]) => (
-                <button
-                  key={id}
-                  onClick={() => {
-                    setMore(false);
-                    onNavigate(id);
-                  }}
-                >
+                <button key={id} onClick={() => navigate(id)}>
                   <Icon name={icon} />
                   {label}
                 </button>

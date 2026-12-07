@@ -64,10 +64,7 @@ export function TaskRow({ record, onOpen, onComplete, onAddSubtask }) {
                   ) : (
                     <Clock size={13} aria-hidden="true" />
                   )}
-                  <span>
-                    {date.key === 'scheduled' ? 'Scheduled ' : ''}
-                    {date.label}
-                  </span>
+                  <span>{date.label}</span>
                 </time>
               ))}
               {status && <span className="task-row-status">{statusText(status)}</span>}

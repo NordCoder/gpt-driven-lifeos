@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getRouteTitle, normalizeRoute, primaryNavigation, secondaryNavigation, viewSupportsFilter } from './ui/app/navigation.mjs';
+import { getRouteTitle, normalizeRoute, primaryNavigation, secondaryNavigation, quickNavigation, workspaceNavigation, viewSupportsFilter } from './ui/app/navigation.mjs';
 
 test('navigation accepts all supported routes and record details', () => {
   for (const [id, title] of [...primaryNavigation, ...secondaryNavigation]) {
@@ -33,4 +33,15 @@ test('legacy tasks URL is the filters view and search is a top-level route', () 
   assert.equal(normalizeRoute('#tasks'), 'tasks');
   assert.equal(getRouteTitle('tasks'), 'Filters & Labels');
   assert.equal(normalizeRoute('#search'), 'search');
+});
+
+
+test('index routes stay compatible but areas, projects and goals are not ordinary navigation entries', () => {
+  const routes = [...quickNavigation, ...workspaceNavigation].map(([id]) => id);
+  for (const id of ['areas', 'projects', 'goals']) {
+    assert.equal(routes.includes(id), false);
+    assert.equal(normalizeRoute('#' + id), id);
+  }
+  assert.equal(routes.includes('home'), true);
+  assert.equal(routes.includes('pages'), true);
 });

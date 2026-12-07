@@ -30,14 +30,6 @@
   outline: 0;
 }
 
-.toolbar-actions select:focus,
-.field-label select:focus,
-.field-label input:focus,
-.field-label textarea:focus {
-  border-color: var(--palette-blue-8072bb);
-  box-shadow: var(--shadow-focus-wide);
-}
-
 .records-table {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-15);
@@ -491,15 +483,6 @@ button.day.selected {
 
 .subject-state.progress {
   color: var(--palette-warm-edbd79);
-}
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid var(--palette-red-ed8a80);
-  outline-offset: 3px;
 }
 
 .study-view {

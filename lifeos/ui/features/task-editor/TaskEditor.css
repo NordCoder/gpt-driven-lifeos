@@ -81,8 +81,15 @@
   color: var(--palette-warm-ffd18e);
 }
 
+.quick-add-title-wrap:focus-within {
+  border-radius: var(--radius-7);
+  outline: 1px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
 .quick-add-title-wrap textarea:focus {
-  outline: 0;
+  outline: none;
+  box-shadow: none;
 }
 
 .quick-add-close {
@@ -609,14 +616,6 @@
 .quick-add-footer button:disabled {
   opacity: 0.5;
   cursor: default;
-}
-
-.task-editor button:focus-visible,
-.task-editor input:focus-visible,
-.task-editor select:focus-visible,
-.task-editor textarea:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
 }
 
 @media (max-width: 520px) {

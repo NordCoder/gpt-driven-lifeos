@@ -254,14 +254,6 @@
   overflow: auto;
 }
 
-button:focus-visible,
-select:focus-visible,
-input:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid var(--color-danger-text);
-  outline-offset: 2px;
-}
-
 @media (max-width: 600px) {
   .week-planner-head {
     display: block;

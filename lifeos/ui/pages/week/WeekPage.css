@@ -201,12 +201,19 @@
 }
 
 .week-deadline.tone-overdue {
-  color: var(--color-danger-text);
+  color: var(--color-date-overdue);
 }
 
-.week-deadline.tone-today,
+.week-deadline.tone-today {
+  color: var(--color-date-today);
+}
+
+.week-deadline.tone-tomorrow {
+  color: var(--color-date-tomorrow);
+}
+
 .week-deadline.tone-soon {
-  color: var(--color-label-orange);
+  color: var(--color-date-upcoming);
 }
 
 .week-labels {

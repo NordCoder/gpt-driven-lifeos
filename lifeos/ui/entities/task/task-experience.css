@@ -121,15 +121,19 @@
 }
 
 .task-row-date.tone-overdue {
-  color: var(--color-danger-text);
+  color: var(--color-date-overdue);
 }
 
 .task-row-date.tone-today {
-  color: var(--color-success-text);
+  color: var(--color-date-today);
+}
+
+.task-row-date.tone-tomorrow {
+  color: var(--color-date-tomorrow);
 }
 
 .task-row-date.tone-soon {
-  color: var(--color-label-orange);
+  color: var(--color-date-upcoming);
 }
 
 .task-row-status {

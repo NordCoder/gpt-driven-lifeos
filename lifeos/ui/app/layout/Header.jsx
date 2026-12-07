@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Icon } from '../../shared/ui/Icon.jsx';
-import { ButtonLink, IconButton } from '../../shared/ui/Button.jsx';
+import { IconButton } from '../../shared/ui/Button.jsx';
 import { getRouteTitle, viewSupportsFilter } from '../navigation.mjs';
 
 export function Header({ active, onAdd, query, onQueryChange, onRefresh, refreshing, syncedAt }) {
@@ -13,14 +13,6 @@ export function Header({ active, onAdd, query, onQueryChange, onRefresh, refresh
         <h1>{getRouteTitle(active)}</h1>
       </div>
       <div className="header-actions">
-        <ButtonLink
-          variant="ghost"
-          href="/admin"
-          aria-label="Telegram settings"
-          title="Telegram settings"
-        >
-          <Icon name="integrations" />
-        </ButtonLink>
         {viewSupportsFilter(active) && (
           <label className="search header-filter">
             <Icon name="search" />
