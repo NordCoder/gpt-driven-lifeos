@@ -94,17 +94,23 @@ export default function TaskEditor({record, defaults = {}, taskRecords = [], pro
     onClose?.();
   }
 
+  // The listeners must persist the latest draft, but they only branch on these
+  // three values. Keeping `close` in a ref lets the effect register once instead
+  // of re-subscribing on every keystroke.
+  const closeRef = useRef(close);
+  useEffect(() => { closeRef.current = close; });
+
   useEffect(() => {
     const handleKeyDown = event => {
       if (event.key === 'Escape' && activeOption) {
         setActiveOption(null);
       } else if (event.key === 'Escape' && !busy && !onRetry) {
         event.preventDefault();
-        close();
+        closeRef.current();
       }
     };
     const handlePointerDown = event => {
-      if (!editorRef.current?.contains(event.target) && !busy && !onRetry) close();
+      if (!editorRef.current?.contains(event.target) && !busy && !onRetry) closeRef.current();
     };
     window.addEventListener('keydown', handleKeyDown);
     document.addEventListener('pointerdown', handlePointerDown, true);
@@ -112,7 +118,7 @@ export default function TaskEditor({record, defaults = {}, taskRecords = [], pro
       window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('pointerdown', handlePointerDown, true);
     };
-  }, [busy, onRetry, activeOption, title, description, manualDueDate, dateIntent, priority, labels, status, manualRepeat, selectedProject, selectedSection]);
+  }, [busy, onRetry, activeOption]);
 
   function chooseDate(value) {
     setManualDueDate(value);
