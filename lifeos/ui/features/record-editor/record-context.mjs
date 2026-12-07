@@ -11,12 +11,15 @@ export function resolveEditorContext({
   selectedCollection,
   now = new Date(),
 }) {
-  const inferred = kind || (
-    active === 'home' ? 'Capture' :
-    active.startsWith('collection:') ? 'CollectionRecord' :
-    /^(subject|project|area):/.test(active) ? 'Task' :
-    recordKindByView[active] || 'Capture'
-  );
+  const inferred =
+    kind ||
+    (active === 'home'
+      ? 'Capture'
+      : active.startsWith('collection:')
+        ? 'CollectionRecord'
+        : /^(subject|project|area):/.test(active)
+          ? 'Task'
+          : recordKindByView[active] || 'Capture');
 
   const context = { ...defaults };
   const supportsArea = inferred === 'Task' || inferred === 'JournalEntry';

@@ -18,7 +18,7 @@ export function mergeConfirmedRecords(current, items, view) {
     if (existing) {
       next[item.kind] = item.archived_at
         ? list.filter((row) => row.id !== item.id)
-        : list.map((row) => row.id === item.id ? item : row);
+        : list.map((row) => (row.id === item.id ? item : row));
     } else if (relevant && !item.archived_at) {
       next[item.kind] = [item, ...list];
     }

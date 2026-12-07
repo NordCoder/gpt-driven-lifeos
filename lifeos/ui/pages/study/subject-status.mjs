@@ -1,4 +1,4 @@
-export const statusTone = value => {
+export const statusTone = (value) => {
   const status = String(value || '').toLocaleLowerCase();
   if (/(done|complete|closed|закрыт|сдан|готов)/u.test(status)) return 'complete';
   if (/(doing|progress|процесс|в работе)/u.test(status)) return 'progress';

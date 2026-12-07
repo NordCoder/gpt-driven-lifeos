@@ -3,9 +3,81 @@ import TaskEditor, { clearTaskDraft } from './TaskEditor.jsx';
 import { api, mutationKey, isUnknownOutcome } from '../../shared/api/client.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 
-export function TaskEditorBridge({editor,records,sections,projects,onClose,onSaved}){
-  const [saving,setSaving]=useState(false),[error,setError]=useState(''),[uncertain,setUncertain]=useState(false);const pending=useRef(null);
-  const send=async request=>{if(saving)return;setSaving(true);setError('');try{const result=await api(request.op,request.args);pending.current=null;setUncertain(false);clearTaskDraft(editor.record,editor.defaults);onSaved(result.record)}catch(caught){const unknown=isUnknownOutcome(caught);if(!unknown)pending.current=null;setUncertain(unknown);setError(unknown?'Result unknown. Retry will use the same request.':caught.code||caught.message||'Could not save task')}finally{setSaving(false)}};
-  const submit=({title,data,project_id})=>{if(!title.trim()){setError('Enter a task name');return}if(['done','completed'].includes(String(data.status||'').toLowerCase())&&!isTaskDone(editor.record||{})){setError('Complete the task using its circle so subtasks are completed too.');return}const record=editor.record;const defaults=editor.defaults||{};const args=record?{id:record.id,expected_revision:record.revision,mutation_key:mutationKey(),title,data,project_id}:{kind:'Task',title,mutation_key:mutationKey(),data,...(defaults.area_id?{area_id:defaults.area_id}:{}),...(project_id?{project_id}:{})};pending.current={op:record?'update':'create',args};void send(pending.current)};
-  return <TaskEditor record={editor.record} defaults={editor.defaults} taskRecords={records.Task||[]} projects={projects} sections={sections} onClose={uncertain?()=>{}:onClose} onSubmit={submit} busy={saving} error={error} onRetry={uncertain?()=>send(pending.current):undefined} retryLabel={uncertain?'Retry request':'Save task'}/>;
+export function TaskEditorBridge({ editor, records, sections, projects, onClose, onSaved }) {
+  const [saving, setSaving] = useState(false),
+    [error, setError] = useState(''),
+    [uncertain, setUncertain] = useState(false);
+  const pending = useRef(null);
+  const send = async (request) => {
+    if (saving) return;
+    setSaving(true);
+    setError('');
+    try {
+      const result = await api(request.op, request.args);
+      pending.current = null;
+      setUncertain(false);
+      clearTaskDraft(editor.record, editor.defaults);
+      onSaved(result.record);
+    } catch (caught) {
+      const unknown = isUnknownOutcome(caught);
+      if (!unknown) pending.current = null;
+      setUncertain(unknown);
+      setError(
+        unknown
+          ? 'Result unknown. Retry will use the same request.'
+          : caught.code || caught.message || 'Could not save task',
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+  const submit = ({ title, data, project_id }) => {
+    if (!title.trim()) {
+      setError('Enter a task name');
+      return;
+    }
+    if (
+      ['done', 'completed'].includes(String(data.status || '').toLowerCase()) &&
+      !isTaskDone(editor.record || {})
+    ) {
+      setError('Complete the task using its circle so subtasks are completed too.');
+      return;
+    }
+    const record = editor.record;
+    const defaults = editor.defaults || {};
+    const args = record
+      ? {
+          id: record.id,
+          expected_revision: record.revision,
+          mutation_key: mutationKey(),
+          title,
+          data,
+          project_id,
+        }
+      : {
+          kind: 'Task',
+          title,
+          mutation_key: mutationKey(),
+          data,
+          ...(defaults.area_id ? { area_id: defaults.area_id } : {}),
+          ...(project_id ? { project_id } : {}),
+        };
+    pending.current = { op: record ? 'update' : 'create', args };
+    void send(pending.current);
+  };
+  return (
+    <TaskEditor
+      record={editor.record}
+      defaults={editor.defaults}
+      taskRecords={records.Task || []}
+      projects={projects}
+      sections={sections}
+      onClose={uncertain ? () => {} : onClose}
+      onSubmit={submit}
+      busy={saving}
+      error={error}
+      onRetry={uncertain ? () => send(pending.current) : undefined}
+      retryLabel={uncertain ? 'Retry request' : 'Save task'}
+    />
+  );
 }

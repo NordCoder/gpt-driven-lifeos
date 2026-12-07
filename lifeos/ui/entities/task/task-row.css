@@ -1,4 +1,5 @@
-.text-button,.inline-add {
+.text-button,
+.inline-add {
   border: 0;
   background: none;
   color: var(--palette-neutral-85858f);
@@ -45,7 +46,7 @@
 .priority {
   font-size: 9px;
   text-transform: uppercase;
-  letter-spacing: .1em;
+  letter-spacing: 0.1em;
   color: var(--palette-neutral-777777);
 }
 

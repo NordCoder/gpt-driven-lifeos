@@ -8,7 +8,12 @@ const kindsByView = {
   collections: ['Collection'],
   areas: ['Area'],
   finance: ['Expense', 'Income'],
-  integrations: ['ContextDocument', 'ExternalReference', 'IntegrationState', 'IntegrationOperation'],
+  integrations: [
+    'ContextDocument',
+    'ExternalReference',
+    'IntegrationState',
+    'IntegrationOperation',
+  ],
   automations: ['AutomationRun'],
 };
 
@@ -33,7 +38,7 @@ async function queryArea(areaId, expandedSubjects, request, list) {
   const title = area?.title?.trim() || '';
   if (!/^(уч[её]ба|study)$/iu.test(title)) {
     const kinds = /^(финансы|finance)$/iu.test(title) ? ['Task', 'Expense', 'Income'] : ['Task'];
-    return { area, ...await queryKinds(kinds, { area_id: areaId }, list) };
+    return { area, ...(await queryKinds(kinds, { area_id: areaId }, list)) };
   }
 
   const tables = await list({ kind: 'Collection', area_id: areaId });
@@ -76,7 +81,11 @@ export async function queryView(
 ) {
   if (view === 'activity') {
     const result = await request('activity', { limit: 30 });
-    return { records: {}, partial: {}, activity: { items: result.items, cursor: result.next_cursor } };
+    return {
+      records: {},
+      partial: {},
+      activity: { items: result.items, cursor: result.next_cursor },
+    };
   }
   if (view.startsWith('subject:')) {
     const id = view.slice(8);
@@ -86,9 +95,11 @@ export async function queryView(
     ]);
     const subject = result.record;
     const collection = subject?.collection_id
-      ? (await request('get', { id: subject.collection_id })).record : null;
+      ? (await request('get', { id: subject.collection_id })).record
+      : null;
     return {
-      subject, collection,
+      subject,
+      collection,
       records: { Task: tasks.items, JournalEntry: notes.items },
       partial: { Task: tasks.partial, JournalEntry: notes.partial },
     };

@@ -1,20 +1,32 @@
 export function groupTasksBySection(tasks, sections) {
-  const grouped = new Map(sections.map(section => [
-    section.id, { key: section.id, title: section.title, record: section, rows: [] },
-  ]));
-  const visibleById = new Map(tasks.map(task => [task.id, task]));
+  const grouped = new Map(
+    sections.map((section) => [
+      section.id,
+      { key: section.id, title: section.title, record: section, rows: [] },
+    ]),
+  );
+  const visibleById = new Map(tasks.map((task) => [task.id, task]));
 
   for (const task of tasks) {
     let root = task;
     const seen = new Set([task.id]);
-    while (root.data?.parent_id && visibleById.has(root.data.parent_id) && !seen.has(root.data.parent_id)) {
+    while (
+      root.data?.parent_id &&
+      visibleById.has(root.data.parent_id) &&
+      !seen.has(root.data.parent_id)
+    ) {
       root = visibleById.get(root.data.parent_id);
       seen.add(root.id);
     }
     const section = grouped.get(root.data?.section_id);
-    const key = section?.key || (root.data?.section ? 'legacy:' + root.data.section : 'unsectioned');
+    const key =
+      section?.key || (root.data?.section ? 'legacy:' + root.data.section : 'unsectioned');
     if (!grouped.has(key)) {
-      grouped.set(key, { key, title: key === 'unsectioned' ? 'Tasks' : root.data.section, rows: [] });
+      grouped.set(key, {
+        key,
+        title: key === 'unsectioned' ? 'Tasks' : root.data.section,
+        rows: [],
+      });
     }
     grouped.get(key).rows.push(task);
   }
@@ -24,7 +36,7 @@ export function groupTasksBySection(tasks, sections) {
 /** Preserve visible orphan/cyclic tasks instead of silently dropping them. */
 export function buildTaskTree(rows) {
   const byParent = new Map();
-  const ids = new Set(rows.map(row => row.id));
+  const ids = new Set(rows.map((row) => row.id));
   for (const row of rows) {
     const parent = ids.has(row.data?.parent_id) ? row.data.parent_id : null;
     if (!byParent.has(parent)) byParent.set(parent, []);
@@ -38,7 +50,7 @@ export function buildTaskTree(rows) {
   }
   const roots = byParent.get(null) || [];
   for (const row of roots) walk(row.id);
-  return { byParent, roots, unrooted: rows.filter(row => !reachable.has(row.id)) };
+  return { byParent, roots, unrooted: rows.filter((row) => !reachable.has(row.id)) };
 }
 
 export function childTaskDefaults(parent) {

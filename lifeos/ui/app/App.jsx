@@ -18,25 +18,42 @@ export function App() {
   const [addMenu, setAddMenu] = useState(false);
   const workspace = useWorkspaceData({ onNotice: setNotice });
   const {
-    active, navigate, sections, partial, sectionPartial, selectedArea, selectedProject,
-    selectedSubject, selectedCollection, setSelectedCollection, applyRecords: mergeRecords,
-    invalidateViews, load,
+    active,
+    navigate,
+    sections,
+    partial,
+    sectionPartial,
+    selectedArea,
+    selectedProject,
+    selectedSubject,
+    selectedCollection,
+    setSelectedCollection,
+    applyRecords: mergeRecords,
+    invalidateViews,
+    load,
   } = workspace;
-  const applyRecords = items => mergeRecords(items, active);
+  const applyRecords = (items) => mergeRecords(items, active);
   const projects = useEditorProjects(editor);
   const { complete, moveTaskDate, pendingTasks, retryCompletion } = useTaskMutations({
-    applyRecords, refresh: load, onNotice: setNotice,
+    applyRecords,
+    refresh: load,
+    onNotice: setNotice,
   });
   const sectionScope = getSectionScope(active);
 
-  const select = view => { navigate(view); setQuery(''); };
+  const select = (view) => {
+    navigate(view);
+    setQuery('');
+  };
   const open = (kind, record = null) => {
     if (kind === 'calendar' || kind === 'tasks') return select(kind);
     if (kind === 'Collection') return select('collection:' + record.id);
     if (kind === 'Area') return select('area:' + record.id);
     if (kind === 'Project') return select('project:' + record.id);
-    if (kind === 'CollectionRecord' &&
-        (active.startsWith('area:') || selectedCollection?.title === 'Предметы')) {
+    if (
+      kind === 'CollectionRecord' &&
+      (active.startsWith('area:') || selectedCollection?.title === 'Предметы')
+    ) {
       return select('subject:' + record.id);
     }
     setEditor({ kind, record, collection: selectedCollection });
@@ -44,18 +61,30 @@ export function App() {
 
   const add = async (kind, defaults = {}) => {
     const { kind: inferred, defaults: context } = resolveEditorContext({
-      kind, defaults, active, selectedArea, selectedProject, selectedSubject, selectedCollection,
+      kind,
+      defaults,
+      active,
+      selectedArea,
+      selectedProject,
+      selectedSubject,
+      selectedCollection,
     });
     let collection = selectedCollection;
     if (inferred === 'CollectionRecord' && !collection && selectedArea) {
       try {
         const result = await api('create', {
-          kind: 'Collection', title: 'Предметы', area_id: selectedArea.id,
-          mutation_key: 'subjects_' + selectedArea.id, data: { fields: SUBJECT_FIELDS },
+          kind: 'Collection',
+          title: 'Предметы',
+          area_id: selectedArea.id,
+          mutation_key: 'subjects_' + selectedArea.id,
+          data: { fields: SUBJECT_FIELDS },
         });
         collection = result.record;
         invalidateViews();
-        if (!setSelectedCollection(collection, active)) { void load({ background: true }); return; }
+        if (!setSelectedCollection(collection, active)) {
+          void load({ background: true });
+          return;
+        }
       } catch (caught) {
         setNotice(caught.code || 'Could not create subjects list');
         return;
@@ -70,7 +99,10 @@ export function App() {
 
   const changeSection = async (action, options) => {
     try {
-      const changed = await changeTaskSection(action, options, { sectionPartial, taskPartial: partial.Task });
+      const changed = await changeTaskSection(action, options, {
+        sectionPartial,
+        taskPartial: partial.Task,
+      });
       if (changed === false) return;
       invalidateViews();
       await load({ background: true });
@@ -80,7 +112,7 @@ export function App() {
       throw error;
     }
   };
-  const saved = record => {
+  const saved = (record) => {
     applyRecords([record]);
     setEditor(null);
     setNotice('Changes saved');
@@ -96,20 +128,48 @@ export function App() {
     }
   };
   const actions = {
-    open, add, complete, moveTaskDate, openActivityRecord, refresh: load,
-    editSubject: record => setEditor({ kind: 'CollectionRecord', record, collection: selectedCollection }),
+    open,
+    add,
+    complete,
+    moveTaskDate,
+    openActivityRecord,
+    refresh: load,
+    editSubject: (record) =>
+      setEditor({ kind: 'CollectionRecord', record, collection: selectedCollection }),
   };
 
   return (
     <PendingContext.Provider value={pendingTasks}>
       <SectionsContext.Provider value={{ sections, scope: sectionScope, change: changeSection }}>
-        <AppShell active={active} onNavigate={select} onAdd={() => setAddMenu(true)}
-          query={query} onQueryChange={setQuery} notice={notice}
-          retryCompletion={retryCompletion} sectionPartial={sectionPartial}
-          overlays={<WorkspaceEditors editor={editor} workspace={workspace} sectionScope={sectionScope}
-            projects={projects} onClose={() => setEditor(null)} onSaved={saved}
-            addMenu={addMenu} onCloseAdd={() => setAddMenu(false)} onAdd={add} />}>
-          <WorkspaceRoutes workspace={workspace} actions={actions} query={query} pendingTasks={pendingTasks} />
+        <AppShell
+          active={active}
+          onNavigate={select}
+          onAdd={() => setAddMenu(true)}
+          query={query}
+          onQueryChange={setQuery}
+          notice={notice}
+          retryCompletion={retryCompletion}
+          sectionPartial={sectionPartial}
+          overlays={
+            <WorkspaceEditors
+              editor={editor}
+              workspace={workspace}
+              sectionScope={sectionScope}
+              projects={projects}
+              onClose={() => setEditor(null)}
+              onSaved={saved}
+              addMenu={addMenu}
+              onCloseAdd={() => setAddMenu(false)}
+              onAdd={add}
+            />
+          }
+        >
+          <WorkspaceRoutes
+            workspace={workspace}
+            actions={actions}
+            query={query}
+            pendingTasks={pendingTasks}
+          />
         </AppShell>
       </SectionsContext.Provider>
     </PendingContext.Provider>

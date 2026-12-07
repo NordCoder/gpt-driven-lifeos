@@ -23,21 +23,25 @@ function completionRequest(record) {
   const next = nextRepeatDate(record);
   if (record.data?.repeat && !next) return null;
   const { completed_at, routine_id, routine_date, scheduled_at, ...data } = record.data;
-  const repeatArgs = next ? {
-    kind: 'Task',
-    title: record.title,
-    mutation_key: 'repeat_' + record.id + '_' + record.revision,
-    data: {
-      ...data,
-      status: 'todo',
-      due_date: next,
-      ...(scheduled_at && {
-        scheduled_at: new Date(next + 'T' + new Date(scheduled_at).toTimeString().slice(0, 8)).toISOString(),
-      }),
-    },
-    ...(record.area_id && { area_id: record.area_id }),
-    ...(record.project_id && { project_id: record.project_id }),
-  } : null;
+  const repeatArgs = next
+    ? {
+        kind: 'Task',
+        title: record.title,
+        mutation_key: 'repeat_' + record.id + '_' + record.revision,
+        data: {
+          ...data,
+          status: 'todo',
+          due_date: next,
+          ...(scheduled_at && {
+            scheduled_at: new Date(
+              next + 'T' + new Date(scheduled_at).toTimeString().slice(0, 8),
+            ).toISOString(),
+          }),
+        },
+        ...(record.area_id && { area_id: record.area_id }),
+        ...(record.project_id && { project_id: record.project_id }),
+      }
+    : null;
 
   return {
     phase: repeatArgs ? 'repeat' : 'complete',
@@ -104,7 +108,9 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
     if (finishing.current.has(record.id)) return;
     let operation = completionJournal.current.get(record.id);
     if (operation?.blocked) {
-      onNotice('The recurring task changed after its next occurrence was created. Review both tasks before continuing.');
+      onNotice(
+        'The recurring task changed after its next occurrence was created. Review both tasks before continuing.',
+      );
       return;
     }
     if (!operation) {
@@ -133,7 +139,9 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
         setRetryCompletion(() => () => complete(operation.record));
       } else if (operation.repeatArgs && operation.phase === 'complete') {
         operation.blocked = true;
-        onNotice('The next occurrence was created, but completion failed. Review both tasks before continuing.');
+        onNotice(
+          'The next occurrence was created, but completion failed. Review both tasks before continuing.',
+        );
       } else {
         completionJournal.current.delete(record.id);
         onNotice(caught.code || 'Could not update task');

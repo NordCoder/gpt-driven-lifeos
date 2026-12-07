@@ -15,14 +15,19 @@ export function AddMenu({ onSelect, onClose }) {
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="add-menu" onClick={(event) => event.stopPropagation()}>
-        <button className="modal-close" aria-label="Close" onClick={onClose}>×</button>
+        <button className="modal-close" aria-label="Close" onClick={onClose}>
+          ×
+        </button>
         <span className="kicker">CREATE</span>
         <h2>What would you like to add?</h2>
         <div className="add-options">
           {options.map(([kind, title, detail]) => (
             <button key={kind} onClick={() => onSelect(kind)}>
               <span className="add-option-icon">+</span>
-              <span><b>{title}</b><small>{detail}</small></span>
+              <span>
+                <b>{title}</b>
+                <small>{detail}</small>
+              </span>
               <strong>↗</strong>
             </button>
           ))}

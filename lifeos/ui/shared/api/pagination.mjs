@@ -26,8 +26,10 @@ export async function readAll(source, { list = (args) => api('list', args) } = {
       limit: Math.min(PAGE_SIZE, VIEW_RECORD_LIMIT - items.length),
       cursor,
     });
-    if (!Array.isArray(result.items) ||
-        (result.next_cursor !== null && typeof result.next_cursor !== 'string')) {
+    if (
+      !Array.isArray(result.items) ||
+      (result.next_cursor !== null && typeof result.next_cursor !== 'string')
+    ) {
       throw new LifeOSApiError('INVALID_RESPONSE');
     }
     items.push(...result.items);

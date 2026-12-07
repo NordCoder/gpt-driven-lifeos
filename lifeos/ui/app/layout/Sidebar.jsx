@@ -8,7 +8,9 @@ export function Sidebar({ active, onNavigate }) {
 
   return (
     <aside className="sidebar">
-      <div className="brand"><strong>LifeOS</strong></div>
+      <div className="brand">
+        <strong>LifeOS</strong>
+      </div>
       <nav aria-label="Workspace">
         {primaryNavigation.map(([id, label, icon]) => (
           <button

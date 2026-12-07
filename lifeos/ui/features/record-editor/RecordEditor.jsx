@@ -5,58 +5,377 @@ import { majorToMinor, minorToMajorInput } from '../../config.mjs';
 import { parseTaskIntent } from '../../task-intent.mjs';
 import { RecordField as Field } from './RecordField.jsx';
 
-export function RecordEditor({kind,record,schema,collection,defaults={},taskRecords=[],isStudySubject=false,onClose,onSaved}){const definition=kind==='CollectionRecord'?Object.fromEntries((collection?.data?.fields||[]).filter(field=>!isStudySubject||!(field.type==='text'&&(field.key==='notes'||/^(notes?|заметки?|примечания)$/iu.test(field.label?.trim()||'')))).map(field=>[field.key,field])):(schema?.system?.[kind]||{});const initial=record?.data??defaults.data??{};const [title,setTitle]=useState(record?.title||'');const [data,setData]=useState({...initial});const [fieldsText,setFieldsText]=useState(JSON.stringify(initial.fields||[{key:'name',label:'Name',type:'text'}],null,2));const [saving,setSaving]=useState(false);const [detailsOpen,setDetailsOpen]=useState(Boolean(record));const [error,setError]=useState('');const [intentOpen,setIntentOpen]=useState(false);
-const [retry,setRetry]=useState(false);
-const pending=useRef(null);
-async function submit(op,args){
-  if(saving||pending.current&&pending.current.op!==op)return;
-  const request=pending.current??{op,args};
-  pending.current=request;
-  setSaving(true);setError('');
-  try{
-    const result=await api(request.op,request.args);
-    pending.current=null;setRetry(false);onSaved(result.record??record);
-  }catch(error){
-    const uncertain=isUnknownOutcome(error);
-    if(!uncertain)pending.current=null;
-    setRetry(uncertain);
-    setError(uncertain?'Result unknown. Retry sends the same request.':error.code??error.message);
-  }finally{setSaving(false)}
+export function RecordEditor({
+  kind,
+  record,
+  schema,
+  collection,
+  defaults = {},
+  taskRecords = [],
+  isStudySubject = false,
+  onClose,
+  onSaved,
+}) {
+  const definition =
+    kind === 'CollectionRecord'
+      ? Object.fromEntries(
+          (collection?.data?.fields || [])
+            .filter(
+              (field) =>
+                !isStudySubject ||
+                !(
+                  field.type === 'text' &&
+                  (field.key === 'notes' ||
+                    /^(notes?|заметки?|примечания)$/iu.test(field.label?.trim() || ''))
+                ),
+            )
+            .map((field) => [field.key, field]),
+        )
+      : schema?.system?.[kind] || {};
+  const initial = record?.data ?? defaults.data ?? {};
+  const [title, setTitle] = useState(record?.title || '');
+  const [data, setData] = useState({ ...initial });
+  const [fieldsText, setFieldsText] = useState(
+    JSON.stringify(initial.fields || [{ key: 'name', label: 'Name', type: 'text' }], null, 2),
+  );
+  const [saving, setSaving] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(Boolean(record));
+  const [error, setError] = useState('');
+  const [intentOpen, setIntentOpen] = useState(false);
+  const [retry, setRetry] = useState(false);
+  const pending = useRef(null);
+  async function submit(op, args) {
+    if (saving || (pending.current && pending.current.op !== op)) return;
+    const request = pending.current ?? { op, args };
+    pending.current = request;
+    setSaving(true);
+    setError('');
+    try {
+      const result = await api(request.op, request.args);
+      pending.current = null;
+      setRetry(false);
+      onSaved(result.record ?? record);
+    } catch (error) {
+      const uncertain = isUnknownOutcome(error);
+      if (!uncertain) pending.current = null;
+      setRetry(uncertain);
+      setError(
+        uncertain ? 'Result unknown. Retry sends the same request.' : (error.code ?? error.message),
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+  const updateTitle = (value) => {
+    setTitle(value);
+    setIntentOpen(kind === 'Task' && /(?:^|\s)@$/.test(value));
+  };
+  const addIntentToken = (token, isStatus) => {
+    setTitle((value) => value.replace(/@\s*$/, '') + (isStatus ? '' : ' @' + token));
+    if (isStatus) setData((current) => ({ ...current, status: token }));
+    setIntentOpen(false);
+  };
+  const fields = Object.entries(definition).filter(
+    ([key]) =>
+      !(
+        ['layout', 'fields'].includes(key) ||
+        (kind === 'Task' && ['routine_id', 'routine_date'].includes(key)) ||
+        (kind === 'Capture' && key === 'status') ||
+        (kind === 'AutomationRun' && key === 'finished_at')
+      ),
+  );
+  const setField = (key, value) => setData((current) => ({ ...current, [key]: value }));
+  const save = () => {
+    if (pending.current) {
+      void submit(pending.current.op, pending.current.args);
+      return;
+    }
+    if (!title.trim() && kind !== 'Capture') {
+      setError('A title is required');
+      return;
+    }
+    const payload = {};
+    for (const [key] of fields)
+      if (
+        Object.hasOwn(data, key) &&
+        (!record || JSON.stringify(initial[key]) !== JSON.stringify(data[key]))
+      )
+        payload[key] = data[key];
+    const intent = kind === 'Task' ? parseTaskIntent(title.trim()) : { title: title.trim() };
+    if (kind === 'Task') {
+      if (intent.due_date && !payload.due_date) payload.due_date = intent.due_date;
+      if (intent.repeat && !payload.repeat) payload.repeat = intent.repeat;
+      if (intent.labels && !payload.labels) payload.labels = intent.labels;
+      if (intent.status && !payload.status) payload.status = intent.status;
+    }
+    if (typeof payload.amount_minor === 'string')
+      try {
+        payload.amount_minor = majorToMinor(
+          payload.amount_minor,
+          String(data.currency ?? '')
+            .trim()
+            .toUpperCase(),
+        );
+      } catch {
+        setError('Enter an amount and a currency code.');
+        return;
+      }
+    if (kind === 'Capture' && !record) payload.status = 'new';
+    if (kind === 'Collection')
+      try {
+        const parsed = JSON.parse(fieldsText);
+        if (!Array.isArray(parsed) || !parsed.length) throw Error();
+        if (!record || JSON.stringify(parsed) !== JSON.stringify(initial.fields))
+          payload.fields = parsed;
+      } catch {
+        setError('Fields must be a valid non-empty JSON array');
+        return;
+      }
+    const name =
+      intent.title ||
+      String(data.body || '')
+        .trim()
+        .slice(0, 100);
+    if (record && name === record.title && !Object.keys(payload).length) {
+      onClose();
+      return;
+    }
+    const args = record
+      ? {
+          id: record.id,
+          expected_revision: record.revision,
+          mutation_key: mutationKey(),
+          title: name,
+          data: payload,
+        }
+      : {
+          kind,
+          title: name,
+          mutation_key: mutationKey(),
+          data: payload,
+          ...(defaults.area_id ? { area_id: defaults.area_id } : {}),
+          ...(defaults.project_id ? { project_id: defaults.project_id } : {}),
+          ...(kind === 'CollectionRecord' ? { collection_id: collection.id } : {}),
+        };
+    void submit(record ? 'update' : 'create', args);
+  };
+  const transfer = async () => {
+    if (
+      kind !== 'Capture' ||
+      !record ||
+      record.archived_at ||
+      record.data.status === 'processed' ||
+      saving ||
+      retry
+    )
+      return;
+    setSaving(true);
+    setError('');
+    const body = record.data.body;
+    try {
+      await api('create', {
+        kind: 'Task',
+        title: record.title,
+        mutation_key: 'capture_task_' + record.id,
+        area_id: record.area_id,
+        project_id: record.project_id,
+        data: {
+          status: 'todo',
+          description: body.slice(0, 8000),
+          ...(body.length > 8000 ? { notes: body.slice(8000) } : {}),
+        },
+      });
+      await api('archive', {
+        id: record.id,
+        expected_revision: record.revision,
+        mutation_key: 'capture_archive_' + record.id + '_' + record.revision,
+      });
+      onSaved(record);
+    } catch {
+      setError('Could not confirm transfer. Use Move to tasks again to retry the same operation.');
+    } finally {
+      setSaving(false);
+    }
+  };
+  const archive = () => {
+    if (
+      !record ||
+      saving ||
+      retry ||
+      !confirm(record.archived_at ? 'Restore this record?' : 'Archive this record?')
+    )
+      return;
+    void submit(record.archived_at ? 'restore' : 'archive', {
+      id: record.id,
+      expected_revision: record.revision,
+      mutation_key: mutationKey(),
+    });
+  };
+  return (
+    <div className="modal-backdrop" onClick={() => !saving && !retry && onClose()}>
+      <div className="editor-modal" onClick={(event) => event.stopPropagation()}>
+        <button
+          className="modal-close"
+          aria-label="Close"
+          onClick={() => !saving && !retry && onClose()}
+        >
+          ×
+        </button>
+        <span className="kicker">{record ? 'EDIT RECORD' : 'NEW RECORD'}</span>
+        <h2>{kindLabels[kind] || kind}</h2>
+        <label className="field-label">
+          Title
+          {kind === 'Task' ? (
+            <textarea
+              rows="1"
+              value={title}
+              onChange={(event) => updateTitle(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  save();
+                }
+              }}
+              placeholder="Give this task a clear name"
+              autoFocus
+            />
+          ) : (
+            <input
+              value={title}
+              onChange={(event) => updateTitle(event.target.value)}
+              placeholder="Give this record a clear name"
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  save();
+                }
+              }}
+              autoFocus
+            />
+          )}
+        </label>
+        {kind === 'Task' && intentOpen && (
+          <div className="intent-suggestions" role="listbox">
+            <span>Statuses</span>
+            {[
+              ...new Set([
+                'todo',
+                'doing',
+                'done',
+                'blocked',
+                'waiting',
+                ...taskRecords.map((item) => item.data?.status).filter(Boolean),
+              ]),
+            ].map((token) => (
+              <button
+                type="button"
+                key={'status-' + token}
+                onClick={() => addIntentToken(token, true)}
+              >
+                {token}
+              </button>
+            ))}
+            <span>Labels</span>
+            {[
+              ...new Set([
+                'work',
+                'study',
+                'personal',
+                ...taskRecords.flatMap((item) =>
+                  String(item.data?.labels || '')
+                    .split(',')
+                    .map((label) => label.trim())
+                    .filter(Boolean),
+                ),
+              ]),
+            ].map((token) => (
+              <button
+                type="button"
+                key={'label-' + token}
+                onClick={() => addIntentToken(token, false)}
+              >
+                #{token}
+              </button>
+            ))}
+          </div>
+        )}
+        {kind === 'Collection' && (
+          <label className="field-label">
+            Field definitions
+            <textarea
+              value={fieldsText}
+              onChange={(event) => setFieldsText(event.target.value)}
+              spellCheck="false"
+            />
+          </label>
+        )}
+        <button
+          type="button"
+          className="editor-details-toggle"
+          aria-expanded={detailsOpen}
+          onClick={() => setDetailsOpen(!detailsOpen)}
+        >
+          {detailsOpen ? '− Hide details' : '+ Add details'}
+        </button>
+        {detailsOpen && (
+          <div className="editor-fields">
+            {fields.map(([key, definition]) =>
+              key === 'amount_minor' && moneyKinds.has(kind) ? (
+                <label key={key} className="field-label">
+                  Amount
+                  <input
+                    inputMode="decimal"
+                    value={
+                      typeof data.amount_minor === 'string'
+                        ? data.amount_minor
+                        : minorToMajorInput(data.amount_minor, data.currency)
+                    }
+                    onChange={(event) => setField(key, event.target.value)}
+                  />
+                </label>
+              ) : (
+                <Field
+                  key={key}
+                  name={key}
+                  definition={definition}
+                  value={data[key]}
+                  onChange={(value) => setField(key, value)}
+                />
+              ),
+            )}
+          </div>
+        )}
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="modal-footer">
+          <div>
+            {record && (
+              <button className="danger-button" onClick={archive}>
+                {record.archived_at ? 'Restore' : 'Archive'}
+              </button>
+            )}
+          </div>
+          <div className="modal-actions">
+            {kind === 'Capture' &&
+              record &&
+              !record.archived_at &&
+              record.data.status !== 'processed' && (
+                <button className="cancel" disabled={saving || retry} onClick={transfer}>
+                  Move to tasks
+                </button>
+              )}
+            <button className="cancel" disabled={saving || retry} onClick={onClose}>
+              Cancel
+            </button>
+            <button className="add" disabled={saving} onClick={save}>
+              {saving ? 'Saving…' : retry ? 'Retry request' : record ? 'Save changes' : 'Create'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
-const updateTitle=value=>{setTitle(value);setIntentOpen(kind==='Task'&&/(?:^|\s)@$/.test(value))};const addIntentToken=(token,isStatus)=>{setTitle(value=>value.replace(/@\s*$/,'')+(isStatus?'':' @'+token));if(isStatus)setData(current=>({...current,status:token}));setIntentOpen(false)};const fields=Object.entries(definition).filter(([key])=>!(['layout','fields'].includes(key)||kind==='Task'&&['routine_id','routine_date'].includes(key)||kind==='Capture'&&key==='status'||kind==='AutomationRun'&&key==='finished_at'));const setField=(key,value)=>setData(current=>({...current,[key]:value}));const save=()=>{
-  if(pending.current){void submit(pending.current.op,pending.current.args);return}
-  if(!title.trim()&&kind!=='Capture'){setError('A title is required');return}
-  const payload={};
-  for(const [key] of fields)if(Object.hasOwn(data,key)&&(!record||JSON.stringify(initial[key])!==JSON.stringify(data[key])))payload[key]=data[key];
-  const intent=kind==='Task'?parseTaskIntent(title.trim()):{title:title.trim()};
-  if(kind==='Task'){if(intent.due_date&&!payload.due_date)payload.due_date=intent.due_date;if(intent.repeat&&!payload.repeat)payload.repeat=intent.repeat;if(intent.labels&&!payload.labels)payload.labels=intent.labels;if(intent.status&&!payload.status)payload.status=intent.status}
-  if(typeof payload.amount_minor==='string')try{payload.amount_minor=majorToMinor(payload.amount_minor,String(data.currency??'').trim().toUpperCase())}catch{setError('Enter an amount and a currency code.');return}
-  if(kind==='Capture'&&!record)payload.status='new';
-  if(kind==='Collection')try{
-    const parsed=JSON.parse(fieldsText);
-    if(!Array.isArray(parsed)||!parsed.length)throw Error();
-    if(!record||JSON.stringify(parsed)!==JSON.stringify(initial.fields))payload.fields=parsed;
-  }catch{setError('Fields must be a valid non-empty JSON array');return}
-  const name=intent.title||String(data.body||'').trim().slice(0,100);
-  if(record&&name===record.title&&!Object.keys(payload).length){onClose();return}
-  const args=record?{id:record.id,expected_revision:record.revision,mutation_key:mutationKey(),title:name,data:payload}:
-    {kind,title:name,mutation_key:mutationKey(),data:payload,...(defaults.area_id?{area_id:defaults.area_id}:{}),...(defaults.project_id?{project_id:defaults.project_id}:{}),...(kind==='CollectionRecord'?{collection_id:collection.id}:{})};
-  void submit(record?'update':'create',args);
-};
-const transfer=async()=>{
-  if(kind!=='Capture'||!record||record.archived_at||record.data.status==='processed'||saving||retry)return;
-  setSaving(true);setError('');
-  const body=record.data.body;
-  try{
-    await api('create',{kind:'Task',title:record.title,mutation_key:'capture_task_'+record.id,area_id:record.area_id,project_id:record.project_id,
-      data:{status:'todo',description:body.slice(0,8000),...(body.length>8000?{notes:body.slice(8000)}:{})}});
-    await api('archive',{id:record.id,expected_revision:record.revision,mutation_key:'capture_archive_'+record.id+'_'+record.revision});
-    onSaved(record);
-  }catch{setError('Could not confirm transfer. Use Move to tasks again to retry the same operation.')}
-  finally{setSaving(false)}
-};
-const archive=()=>{
-  if(!record||saving||retry||!confirm(record.archived_at?'Restore this record?':'Archive this record?'))return;
-  void submit(record.archived_at?'restore':'archive',{id:record.id,expected_revision:record.revision,mutation_key:mutationKey()});
-};
-return <div className="modal-backdrop" onClick={()=>!saving&&!retry&&onClose()}><div className="editor-modal" onClick={event=>event.stopPropagation()}><button className="modal-close" aria-label="Close" onClick={()=>!saving&&!retry&&onClose()}>×</button><span className="kicker">{record?'EDIT RECORD':'NEW RECORD'}</span><h2>{kindLabels[kind]||kind}</h2><label className="field-label">Title{kind==='Task'?<textarea rows="1" value={title} onChange={event=>updateTitle(event.target.value)} onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();save()}}} placeholder="Give this task a clear name" autoFocus/>:<input value={title} onChange={event=>updateTitle(event.target.value)} placeholder="Give this record a clear name" onKeyDown={event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();save()}}} autoFocus/>}</label>{kind==='Task'&&intentOpen&&<div className="intent-suggestions" role="listbox"><span>Statuses</span>{[...new Set(['todo','doing','done','blocked','waiting',...taskRecords.map(item=>item.data?.status).filter(Boolean)])].map(token=><button type="button" key={'status-'+token} onClick={()=>addIntentToken(token,true)}>{token}</button>)}<span>Labels</span>{[...new Set(['work','study','personal',...taskRecords.flatMap(item=>String(item.data?.labels||'').split(',').map(label=>label.trim()).filter(Boolean))])].map(token=><button type="button" key={'label-'+token} onClick={()=>addIntentToken(token,false)}>#{token}</button>)}</div>}{kind==='Collection'&&<label className="field-label">Field definitions<textarea value={fieldsText} onChange={event=>setFieldsText(event.target.value)} spellCheck="false"/></label>}<button type="button" className="editor-details-toggle" aria-expanded={detailsOpen} onClick={()=>setDetailsOpen(!detailsOpen)}>{detailsOpen?'− Hide details':'+ Add details'}</button>{detailsOpen&&<div className="editor-fields">{fields.map(([key,definition])=>key==='amount_minor'&&moneyKinds.has(kind)?<label key={key} className="field-label">Amount<input inputMode="decimal" value={typeof data.amount_minor==='string'?data.amount_minor:minorToMajorInput(data.amount_minor,data.currency)} onChange={event=>setField(key,event.target.value)}/></label>:<Field key={key} name={key} definition={definition} value={data[key]} onChange={value=>setField(key,value)}/>)}</div>}{error&&<p className="form-error" role="alert">{error}</p>}<div className="modal-footer"><div>{record&&<button className="danger-button" onClick={archive}>{record.archived_at?'Restore':'Archive'}</button>}</div><div className="modal-actions">{kind==='Capture'&&record&&!record.archived_at&&record.data.status!=='processed'&&<button className="cancel" disabled={saving||retry} onClick={transfer}>Move to tasks</button>}<button className="cancel" disabled={saving||retry} onClick={onClose}>Cancel</button><button className="add" disabled={saving} onClick={save}>{saving?'Saving…':retry?'Retry request':record?'Save changes':'Create'}</button></div></div></div></div>}

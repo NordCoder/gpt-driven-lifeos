@@ -1,9 +1,14 @@
-@media(max-width:900px) {
+@media (max-width: 900px) {
   .app-shell {
     grid-template-columns: 76px 1fr;
   }
 
-  .brand>div:last-child,.side-label,.nav-item span,.nav-item b,.sync span,.profile span:not(.avatar) {
+  .brand > div:last-child,
+  .side-label,
+  .nav-item span,
+  .nav-item b,
+  .sync span,
+  .profile span:not(.avatar) {
     display: none;
   }
 
@@ -29,11 +34,11 @@
   }
 
   .stats {
-    grid-template-columns: repeat(2,1fr);
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
-@media(max-width:600px) {
+@media (max-width: 600px) {
   .app-shell {
     display: block;
   }
@@ -54,7 +59,9 @@
     justify-content: center;
   }
 
-  .search span,.search kbd,.round {
+  .search span,
+  .search kbd,
+  .round {
     display: none;
   }
 
@@ -79,13 +86,15 @@
   }
 }
 
-@media(prefers-reduced-motion:no-preference) {
-  .panel,.stat,.hero {
-    animation: rise .65s cubic-bezier(.2,.8,.2,1) both;
+@media (prefers-reduced-motion: no-preference) {
+  .panel,
+  .stat,
+  .hero {
+    animation: rise 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
 
   .task {
-    transition: .2s;
+    transition: 0.2s;
   }
 
   .task:hover {
@@ -106,7 +115,15 @@
   }
 }
 
-.nav-item:focus-visible,.add:focus-visible,.search:focus-visible,.round:focus-visible,.text-button:focus-visible,.check:focus-visible,.mobile-nav button:focus-visible,.modal-close:focus-visible,.capture-modal textarea:focus-visible {
+.nav-item:focus-visible,
+.add:focus-visible,
+.search:focus-visible,
+.round:focus-visible,
+.text-button:focus-visible,
+.check:focus-visible,
+.mobile-nav button:focus-visible,
+.modal-close:focus-visible,
+.capture-modal textarea:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
@@ -121,7 +138,7 @@
 }
 
 .add:disabled {
-  opacity: .45;
+  opacity: 0.45;
   cursor: not-allowed;
   transform: none;
 }

@@ -21,7 +21,7 @@
 
 .brand strong {
   font-size: var(--font-size-20);
-  letter-spacing: -.045em;
+  letter-spacing: -0.045em;
 }
 
 .brand strong::after {
@@ -45,13 +45,13 @@
 }
 
 .main-scroll {
-  width: min(1240px,100%);
+  width: min(1240px, 100%);
   margin-inline: auto;
   padding-top: var(--space-12);
 }
 
 .header {
-  padding-inline: max(var(--space-8),calc((100% - 1064px)/2));
+  padding-inline: max(var(--space-8), calc((100% - 1064px) / 2));
 }
 
 .task-sections {
@@ -124,7 +124,10 @@
   background: transparent;
   line-height: 16px;
   text-align: center;
-  transition: border-color .16s,background .16s,color .16s;
+  transition:
+    border-color 0.16s,
+    background 0.16s,
+    color 0.16s;
 }
 
 .task .check:hover {
@@ -139,19 +142,19 @@
 }
 
 .task-date-today {
-  color: var(--palette-green-82cba1)!important;
+  color: var(--palette-green-82cba1) !important;
 }
 
 .task-date-soon {
-  color: var(--palette-violet-d5a8f5)!important;
+  color: var(--palette-violet-d5a8f5) !important;
 }
 
 .task-date-overdue {
-  color: var(--palette-red-f08f87)!important;
+  color: var(--palette-red-f08f87) !important;
 }
 
 .task-date-far {
-  color: var(--palette-neutral-97959e)!important;
+  color: var(--palette-neutral-97959e) !important;
 }
 
 .editor-details-toggle {
@@ -177,7 +180,7 @@
 }
 
 .week-planner-grid {
-  grid-template-columns: repeat(7,minmax(190px,1fr));
+  grid-template-columns: repeat(7, minmax(190px, 1fr));
   gap: var(--space-2-5);
   overflow-x: auto;
   padding-bottom: var(--space-4-5);
@@ -219,7 +222,7 @@
 }
 
 .week-task.dragging {
-  opacity: .8;
+  opacity: 0.8;
   box-shadow: var(--shadow-menu);
 }
 
@@ -266,7 +269,7 @@
 }
 
 .week-backlog-list {
-  grid-template-columns: repeat(auto-fill,minmax(220px,1fr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
 }
 
 .week-backlog .task {
@@ -305,16 +308,19 @@
 }
 
 .editor-modal {
-  max-height: min(90dvh,900px);
+  max-height: min(90dvh, 900px);
   overflow: auto;
 }
 
-button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible {
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
   outline: 2px solid var(--color-danger-text);
   outline-offset: 2px;
 }
 
-@media(max-width:900px) {
+@media (max-width: 900px) {
   .sidebar {
     width: 76px;
   }
@@ -340,7 +346,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   }
 }
 
-@media(max-width:600px) {
+@media (max-width: 600px) {
   .sidebar {
     display: none;
   }
@@ -362,7 +368,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   }
 
   .week-planner-grid {
-    grid-template-columns: repeat(7,minmax(200px,1fr));
+    grid-template-columns: repeat(7, minmax(200px, 1fr));
   }
 
   .toolbar-actions {
@@ -375,19 +381,21 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   }
 
   .task-copy b {
-    white-space: normal!important;
+    white-space: normal !important;
   }
 }
 
-@media(prefers-reduced-motion:reduce) {
-  *,*::before,*::after {
-    animation-duration: .01ms!important;
-    transition-duration: .01ms!important;
-    animation-iteration-count: 1!important;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
 
-@media (min-width:601px) and (max-width:900px) {
+@media (min-width: 601px) and (max-width: 900px) {
   .sidebar .nav-item .icon {
     display: inline-grid;
   }
@@ -407,7 +415,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 
 /* Task workspace navigation and quiet list surfaces. */
 
-@media(min-width:901px) {
+@media (min-width: 901px) {
   .sidebar .brand {
     justify-content: flex-start;
     padding-left: 13px;
@@ -431,7 +439,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   display: block;
 }
 
-.section-rows .task,.section-rows .task:hover {
+.section-rows .task,
+.section-rows .task:hover {
   background: transparent;
   transform: none;
 }
@@ -457,7 +466,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   box-shadow: var(--shadow-sidebar-menu);
 }
 
-.sidebar-more button,.sidebar-more a {
+.sidebar-more button,
+.sidebar-more a {
   display: flex;
   align-items: center;
   gap: var(--space-2-5);
@@ -473,7 +483,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   cursor: pointer;
 }
 
-.sidebar-more button:hover,.sidebar-more a:hover {
+.sidebar-more button:hover,
+.sidebar-more a:hover {
   background: var(--palette-neutral-302c37);
 }
 
@@ -588,7 +599,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   align-items: center;
 }
 
-.task-tree-line>.task {
+.task-tree-line > .task {
   flex: 1;
   min-width: 0;
 }
@@ -600,13 +611,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
   padding: 0;
   margin: -1px;
   overflow: hidden;
-  clip: rect(0,0,0,0);
+  clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
 }
 
 .section-tools button:disabled {
-  opacity: .25;
+  opacity: 0.25;
   cursor: default;
 }
 

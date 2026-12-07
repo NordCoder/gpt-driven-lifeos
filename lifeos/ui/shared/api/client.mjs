@@ -56,8 +56,12 @@ export async function api(operation, args) {
 
 /** @param {unknown} error */
 export function isUnknownOutcome(error) {
-  return typeof error === 'object' && error !== null && 'code' in error &&
-    (error.code === 'NETWORK_UNKNOWN' || error.code === 'OUTCOME_UNKNOWN');
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error.code === 'NETWORK_UNKNOWN' || error.code === 'OUTCOME_UNKNOWN')
+  );
 }
 
 export function mutationKey() {

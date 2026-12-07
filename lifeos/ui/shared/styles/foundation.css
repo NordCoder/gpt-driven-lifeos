@@ -18,10 +18,16 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: radial-gradient(circle at 70% -20%,var(--palette-blue-202039),var(--color-canvas-raised) 38%,var(--color-canvas) 72%);
+  background: radial-gradient(
+    circle at 70% -20%,
+    var(--palette-blue-202039),
+    var(--color-canvas-raised) 38%,
+    var(--color-canvas) 72%
+  );
 }
 
-button,textarea {
+button,
+textarea {
   font: inherit;
 }
 

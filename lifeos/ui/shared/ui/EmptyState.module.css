@@ -5,7 +5,7 @@
 
 .root h2 {
   font-size: var(--font-size-32);
-  letter-spacing: -.06em;
+  letter-spacing: -0.06em;
   margin: var(--space-3-5) 0 9px;
 }
 

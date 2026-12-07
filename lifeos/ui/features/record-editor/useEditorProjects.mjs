@@ -7,10 +7,16 @@ export function useEditorProjects(editor) {
     if (editor?.kind !== 'Task') return;
     let active = true;
     readAll({ kind: 'Project' }).then(
-      (result) => { if (active) setProjects(result.items); },
-      () => { if (active) setProjects([]); },
+      (result) => {
+        if (active) setProjects(result.items);
+      },
+      () => {
+        if (active) setProjects([]);
+      },
     );
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [editor]);
   return projects;
 }

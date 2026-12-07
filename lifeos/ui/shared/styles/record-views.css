@@ -22,7 +22,7 @@
 .view-toolbar h2 {
   margin: var(--space-2) 0 0;
   font-size: var(--font-size-27);
-  letter-spacing: -.05em;
+  letter-spacing: -0.05em;
 }
 
 .toolbar-actions {
@@ -31,7 +31,10 @@
   gap: 9px;
 }
 
-.toolbar-actions select,.field-label select,.field-label input,.field-label textarea {
+.toolbar-actions select,
+.field-label select,
+.field-label input,
+.field-label textarea {
   border: 1px solid var(--palette-neutral-303038);
   background: var(--palette-neutral-141419);
   color: var(--color-text-secondary);
@@ -40,7 +43,10 @@
   outline: 0;
 }
 
-.toolbar-actions select:focus,.field-label select:focus,.field-label input:focus,.field-label textarea:focus {
+.toolbar-actions select:focus,
+.field-label select:focus,
+.field-label input:focus,
+.field-label textarea:focus {
   border-color: var(--palette-blue-8072bb);
   box-shadow: var(--shadow-focus-wide);
 }
@@ -52,9 +58,10 @@
   background: var(--palette-alpha-111113c7);
 }
 
-.table-head,.record-row {
+.table-head,
+.record-row {
   display: grid;
-  grid-template-columns: minmax(180px,1.3fr) 120px minmax(150px,1fr) 42px;
+  grid-template-columns: minmax(180px, 1.3fr) 120px minmax(150px, 1fr) 42px;
   gap: var(--space-4);
   align-items: center;
   padding: 13px var(--space-4-5);
@@ -63,7 +70,7 @@
 .table-head {
   color: var(--palette-neutral-696972);
   font-size: var(--font-size-10);
-  letter-spacing: .11em;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
   background: var(--palette-neutral-151519);
   border-bottom: 1px solid var(--color-border);
@@ -120,7 +127,8 @@
   text-transform: capitalize;
 }
 
-.row-arrow,.mini-check {
+.row-arrow,
+.mini-check {
   border: 0;
   background: transparent;
   color: var(--palette-neutral-777777);
@@ -160,7 +168,8 @@
   cursor: pointer;
 }
 
-.calendar-item:hover,.collection-card:hover {
+.calendar-item:hover,
+.collection-card:hover {
   background: var(--palette-neutral-19191e);
   border-color: var(--palette-neutral-40404c);
 }
@@ -187,7 +196,7 @@
 
 .collection-grid {
   display: grid;
-  grid-template-columns: repeat(3,minmax(0,1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 13px;
 }
 
@@ -228,7 +237,8 @@
   padding: var(--space-5) 0;
 }
 
-.loading-state,.error-state {
+.loading-state,
+.error-state {
   min-height: 400px;
   display: grid;
   place-items: center;
@@ -261,8 +271,8 @@
 
 .editor-modal {
   position: relative;
-  width: min(620px,calc(100% - 32px));
-  max-height: min(760px,calc(100vh - 32px));
+  width: min(620px, calc(100% - 32px));
+  max-height: min(760px, calc(100vh - 32px));
   overflow: auto;
   background: var(--color-surface-panel);
   border: 1px solid var(--color-border-strong);
@@ -273,7 +283,7 @@
 
 .editor-modal h2 {
   font-size: var(--font-size-27);
-  letter-spacing: -.05em;
+  letter-spacing: -0.05em;
   margin: var(--space-3) 0 25px;
 }
 
@@ -285,7 +295,9 @@
   margin-bottom: var(--space-3-5);
 }
 
-.field-label input,.field-label textarea,.field-label select {
+.field-label input,
+.field-label textarea,
+.field-label select {
   width: 100%;
   font-size: var(--font-size-13);
 }
@@ -297,7 +309,7 @@
 
 .editor-fields {
   display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 var(--space-3-5);
 }
 
@@ -329,7 +341,8 @@
   gap: var(--space-2);
 }
 
-.cancel,.danger-button {
+.cancel,
+.danger-button {
   border: 1px solid var(--palette-neutral-383840);
   background: var(--palette-neutral-202027);
   color: var(--palette-neutral-c5c5ce);
@@ -361,7 +374,7 @@
   }
 }
 
-@media(max-width:700px) {
+@media (max-width: 700px) {
   .view-toolbar {
     display: block;
   }
@@ -376,16 +389,18 @@
   }
 
   .record-row {
-    grid-template-columns: minmax(0,1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-2);
     padding: 15px;
   }
 
-  .record-row .pill,.record-row .record-detail {
+  .record-row .pill,
+  .record-row .record-detail {
     grid-column: 1;
   }
 
-  .record-row .row-arrow,.record-row .mini-check {
+  .record-row .row-arrow,
+  .record-row .mini-check {
     grid-column: 2;
     grid-row: 1 / span 2;
   }
@@ -395,7 +410,7 @@
   }
 
   .calendar-item {
-    grid-template-columns: 82px 8px minmax(0,1fr) 20px;
+    grid-template-columns: 82px 8px minmax(0, 1fr) 20px;
   }
 
   .editor-fields {
@@ -417,7 +432,7 @@
   }
 }
 
-@media(max-width:600px) {
+@media (max-width: 600px) {
   .mobile-nav {
     position: fixed;
     z-index: var(--z-mobile-nav);
@@ -501,7 +516,7 @@ button.day.selected {
 
 .week-board {
   display: grid;
-  grid-template-columns: repeat(7,minmax(150px,1fr));
+  grid-template-columns: repeat(7, minmax(150px, 1fr));
   gap: 9px;
   overflow-x: auto;
   padding-block: var(--space-1) var(--space-3);
@@ -557,8 +572,8 @@ button.day.selected {
   overflow-x: auto;
 }
 
-.collection-detail :is(.record-row,.table-head) {
-  grid-auto-columns: minmax(100px,1fr);
+.collection-detail :is(.record-row, .table-head) {
+  grid-auto-columns: minmax(100px, 1fr);
   min-width: max-content;
 }
 
@@ -568,7 +583,7 @@ button.day.selected {
 }
 
 .subject-state::before {
-  content: "";
+  content: '';
   display: inline-block;
   width: 5px;
   height: 5px;
@@ -591,7 +606,7 @@ button.day.selected {
 
 .month-grid {
   display: grid;
-  grid-template-columns: repeat(7,minmax(105px,1fr));
+  grid-template-columns: repeat(7, minmax(105px, 1fr));
   gap: 1px;
   background: var(--color-border);
 }
@@ -639,16 +654,23 @@ button.day.selected {
   cursor: pointer;
 }
 
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
   outline: 2px solid var(--palette-red-ed8a80);
   outline-offset: 3px;
 }
 
 .study-view {
-  grid-template-columns: minmax(0,1fr);
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.study-view > section,.data-view,.collection-detail,.calendar-view {
+.study-view > section,
+.data-view,
+.collection-detail,
+.calendar-view {
   min-width: 0;
 }
 
@@ -656,8 +678,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   max-width: 100%;
 }
 
-@media(max-width:600px) {
-  .view-toolbar,.toolbar-actions {
+@media (max-width: 600px) {
+  .view-toolbar,
+  .toolbar-actions {
     flex-wrap: wrap;
   }
 }

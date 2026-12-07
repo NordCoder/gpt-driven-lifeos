@@ -19,49 +19,102 @@ import { taskDay } from '../entities/task/dates.mjs';
 import { isTaskDone } from '../entities/task/status.mjs';
 import { ErrorState, LoadingState } from '../shared/ui/FeedbackState.jsx';
 
-export function WorkspaceRoutes({
-  workspace, actions, query, pendingTasks,
-}) {
+export function WorkspaceRoutes({ workspace, actions, query, pendingTasks }) {
   const {
-    active, records, partial, areas, collections, selectedArea, selectedProject,
-    selectedSubject, selectedCollection, subjectLoading, loading, loadedView,
-    error, activityItems, activityCursor, activityBusy, moreActivity, toggleSubject,
+    active,
+    records,
+    partial,
+    areas,
+    collections,
+    selectedArea,
+    selectedProject,
+    selectedSubject,
+    selectedCollection,
+    subjectLoading,
+    loading,
+    loadedView,
+    error,
+    activityItems,
+    activityCursor,
+    activityBusy,
+    moreActivity,
+    toggleSubject,
   } = workspace;
   const { open, add, complete, moveTaskDate, editSubject, openActivityRecord, refresh } = actions;
   const common = { records, onOpen: open, onAdd: add, onComplete: complete, query };
 
   if (loading || loadedView !== active) {
-    return active === 'calendar'
-      ? <CalendarPage records={{ Task: [], Event: [] }} onOpen={open} onAdd={add} loading />
-      : <LoadingState />;
+    return active === 'calendar' ? (
+      <CalendarPage records={{ Task: [], Event: [] }} onOpen={open} onAdd={add} loading />
+    ) : (
+      <LoadingState />
+    );
   }
   if (error) return <ErrorState detail={error} onRetry={() => void refresh()} />;
   if (active.startsWith('area:')) {
-    return <AreaPage key={active} {...common} area={selectedArea}
-      subjects={records.CollectionRecord || []} onEditSubject={editSubject}
-      partial={partial} pending={pendingTasks} onSubjectToggle={toggleSubject}
-      subjectLoading={subjectLoading} />;
+    return (
+      <AreaPage
+        key={active}
+        {...common}
+        area={selectedArea}
+        subjects={records.CollectionRecord || []}
+        onEditSubject={editSubject}
+        partial={partial}
+        pending={pendingTasks}
+        onSubjectToggle={toggleSubject}
+        subjectLoading={subjectLoading}
+      />
+    );
   }
   if (active.startsWith('subject:')) return <SubjectPage {...common} subject={selectedSubject} />;
   if (active.startsWith('project:')) return <ProjectPage {...common} project={selectedProject} />;
   if (active.startsWith('collection:')) {
-    return <CollectionPage collection={selectedCollection} rows={records.CollectionRecord || []}
-      onOpen={open} onAdd={add} />;
+    return (
+      <CollectionPage
+        collection={selectedCollection}
+        rows={records.CollectionRecord || []}
+        onOpen={open}
+        onAdd={add}
+      />
+    );
   }
   switch (active) {
     case 'home':
       return <OverviewPage {...common} partial={partial} />;
     case 'completed':
-      return <CompletedPage tasks={records.Task || []} partial={partial.Task}
-        onOpen={open} onComplete={complete} />;
+      return (
+        <CompletedPage
+          tasks={records.Task || []}
+          partial={partial.Task}
+          onOpen={open}
+          onComplete={complete}
+        />
+      );
     case 'activity':
-      return <ActivityPage items={activityItems} cursor={activityCursor}
-        busy={activityBusy} onMore={moreActivity} onOpen={openActivityRecord} />;
+      return (
+        <ActivityPage
+          items={activityItems}
+          cursor={activityCursor}
+          busy={activityBusy}
+          onMore={moreActivity}
+          onOpen={openActivityRecord}
+        />
+      );
     case 'areas':
       return <AreasPage areas={areas} onOpen={open} onAdd={add} />;
     case 'week':
-      return <WeekView tasks={(records.Task ?? []).filter(task => !isTaskDone(task) && task.data?.status !== 'cancelled')}
-        onAdd={add} onOpen={open} onComplete={complete} onMoveDate={moveTaskDate} pending={pendingTasks} />;
+      return (
+        <WeekView
+          tasks={(records.Task ?? []).filter(
+            (task) => !isTaskDone(task) && task.data?.status !== 'cancelled',
+          )}
+          onAdd={add}
+          onOpen={open}
+          onComplete={complete}
+          onMoveDate={moveTaskDate}
+          pending={pendingTasks}
+        />
+      );
     case 'calendar':
       return <CalendarPage records={records} onOpen={open} onAdd={add} />;
     case 'inbox':
@@ -71,13 +124,36 @@ export function WorkspaceRoutes({
     case 'finance':
       return <MultiKindView {...common} title="Finance" kinds={['Expense', 'Income']} />;
     case 'integrations':
-      return <MultiKindView {...common} title="Integrations"
-        kinds={['ContextDocument', 'ExternalReference', 'IntegrationState', 'IntegrationOperation']} />;
+      return (
+        <MultiKindView
+          {...common}
+          title="Integrations"
+          kinds={[
+            'ContextDocument',
+            'ExternalReference',
+            'IntegrationState',
+            'IntegrationOperation',
+          ]}
+        />
+      );
     default: {
-      const visibleRecords = active === 'today'
-        ? { Task: (records.Task ?? []).filter(task => taskDay(task, [todayKey()]) && !['done', 'cancelled'].includes(task.data.status)) }
-        : records;
-      return <DataView key={active} {...common} kind={recordKindByView[active] || 'Task'} records={visibleRecords} />;
+      const visibleRecords =
+        active === 'today'
+          ? {
+              Task: (records.Task ?? []).filter(
+                (task) =>
+                  taskDay(task, [todayKey()]) && !['done', 'cancelled'].includes(task.data.status),
+              ),
+            }
+          : records;
+      return (
+        <DataView
+          key={active}
+          {...common}
+          kind={recordKindByView[active] || 'Task'}
+          records={visibleRecords}
+        />
+      );
     }
   }
 }

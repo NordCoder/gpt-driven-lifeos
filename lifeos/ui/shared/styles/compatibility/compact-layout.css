@@ -39,7 +39,8 @@
   padding: var(--space-8) var(--space-7) 90px;
 }
 
-.week-view-day,.week-view-day.is-today {
+.week-view-day,
+.week-view-day.is-today {
   border-color: transparent;
   background: transparent;
 }
@@ -58,31 +59,31 @@
 }
 
 .week-view-day-label {
-  display: flex!important;
+  display: flex !important;
   align-items: center;
 }
 
 .week-view-day-label span {
-  font-size: .75rem!important;
+  font-size: 0.75rem !important;
   color: var(--palette-neutral-e8e0df);
   text-transform: none;
 }
 
 .week-view-title {
-  font-size: .8rem!important;
+  font-size: 0.8rem !important;
   line-height: 1.35;
 }
 
 .week-view-task-meta {
-  display: flex!important;
+  display: flex !important;
 }
 
 .week-view-move-label select {
-  font-size: .7rem!important;
+  font-size: 0.7rem !important;
 }
 
 .week-view-grid {
-  gap: var(--space-3)!important;
+  gap: var(--space-3) !important;
 }
 
 .week-view-task {
@@ -90,7 +91,7 @@
 }
 
 .week-view-day {
-  padding: var(--space-0-5)!important;
+  padding: var(--space-0-5) !important;
 }
 
 .week-view-heading h2 {
@@ -101,7 +102,7 @@
   min-height: 100px;
 }
 
-@media(max-width:900px) {
+@media (max-width: 900px) {
   .sidebar-date {
     padding: var(--space-3) 0;
     text-align: center;
@@ -117,7 +118,7 @@
   }
 }
 
-@media(max-width:600px) {
+@media (max-width: 600px) {
   .header {
     height: 62px;
     align-items: center;

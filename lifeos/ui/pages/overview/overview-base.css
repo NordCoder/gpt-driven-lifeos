@@ -8,7 +8,7 @@
 
 .hero h2 {
   font-size: var(--font-size-42);
-  letter-spacing: -.065em;
+  letter-spacing: -0.065em;
   margin: var(--space-2-5) 0 var(--space-2);
   line-height: 1;
 }
@@ -41,7 +41,7 @@
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(4,1fr);
+  grid-template-columns: repeat(4, 1fr);
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   margin-bottom: 45px;
@@ -60,14 +60,14 @@
 .stat-label {
   color: var(--palette-neutral-6f6f78);
   font-size: var(--font-size-10);
-  letter-spacing: .13em;
+  letter-spacing: 0.13em;
   font-weight: var(--font-weight-700);
 }
 
 .stat-value {
   font-size: var(--font-size-27);
   font-weight: var(--font-weight-650);
-  letter-spacing: -.05em;
+  letter-spacing: -0.05em;
   margin: 7px 0 3px;
 }
 
@@ -82,7 +82,7 @@
 
 .content-grid {
   display: grid;
-  grid-template-columns: 1.08fr .92fr;
+  grid-template-columns: 1.08fr 0.92fr;
   gap: 22px;
 }
 

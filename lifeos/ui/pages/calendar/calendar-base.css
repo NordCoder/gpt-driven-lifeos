@@ -1,12 +1,13 @@
 .week {
   display: grid;
-  grid-template-columns: 30px repeat(7,1fr);
+  grid-template-columns: 30px repeat(7, 1fr);
   gap: var(--space-2);
   border-bottom: 1px solid var(--palette-neutral-29292e);
   padding: 3px 0 var(--space-4);
 }
 
-.week-label,.day {
+.week-label,
+.day {
   color: var(--palette-neutral-74747d);
   text-align: center;
   font-size: var(--font-size-10);

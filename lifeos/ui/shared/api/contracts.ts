@@ -1,5 +1,11 @@
 /** Browser transport types. Runtime validation remains owned by lifeos/schema.mjs. */
-export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
+export type JsonValue =
+  | null
+  | boolean
+  | number
+  | string
+  | JsonValue[]
+  | { [key: string]: JsonValue };
 export type RecordData = Record<string, JsonValue>;
 export type RecordId = string;
 export type MutationKey = string;
@@ -125,7 +131,10 @@ export interface SchemaInfo {
 export interface ApiOperations {
   schema: { args: Record<string, never>; result: SchemaInfo };
   get: { args: { id: RecordId }; result: { record: LifeOSRecord } };
-  list: { args: ListSource & { full: true; limit: number; cursor: string | null }; result: Page<LifeOSRecord> };
+  list: {
+    args: ListSource & { full: true; limit: number; cursor: string | null };
+    result: Page<LifeOSRecord>;
+  };
   create: { args: CreateArgs; result: MutationReceipt & { record: LifeOSRecord } };
   update: { args: UpdateArgs; result: MutationReceipt & { record: LifeOSRecord } };
   archive: { args: RevisionMutation; result: MutationReceipt & { record: LifeOSRecord } };
@@ -137,4 +146,7 @@ export interface ApiOperations {
 
 export type ApiOperation = keyof ApiOperations;
 export type ApiArgs<Op extends ApiOperation> = ApiOperations[Op]['args'];
-export type ApiResult<Op extends ApiOperation> = { status: 'ok'; request_id: string } & ApiOperations[Op]['result'];
+export type ApiResult<Op extends ApiOperation> = {
+  status: 'ok';
+  request_id: string;
+} & ApiOperations[Op]['result'];

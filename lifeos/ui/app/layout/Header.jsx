@@ -6,7 +6,9 @@ import { getRouteTitle } from '../navigation.mjs';
 export function Header({ active, onAdd, query, onQueryChange }) {
   return (
     <header className="header">
-      <div><h1>{getRouteTitle(active)}</h1></div>
+      <div>
+        <h1>{getRouteTitle(active)}</h1>
+      </div>
       <div className="header-actions">
         <ButtonLink href="/admin" aria-label="Telegram settings" title="Telegram settings">
           <Icon name="integrations" />

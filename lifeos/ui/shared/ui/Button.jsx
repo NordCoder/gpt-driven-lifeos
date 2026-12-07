@@ -28,7 +28,11 @@ export function Button({ variant = 'primary', type = 'button', className, childr
 
 export function IconButton({ icon, label, className, ...props }) {
   return (
-    <Button className={[iconOnly, className].filter(Boolean).join(' ')} aria-label={label} {...props}>
+    <Button
+      className={[iconOnly, className].filter(Boolean).join(' ')}
+      aria-label={label}
+      {...props}
+    >
       <Icon name={icon} />
     </Button>
   );

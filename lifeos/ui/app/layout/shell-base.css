@@ -1,6 +1,6 @@
 .app-shell {
   display: grid;
-  grid-template-columns: 258px minmax(0,1fr);
+  grid-template-columns: 258px minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -24,14 +24,16 @@
   width: 30px;
   height: 30px;
   border-radius: var(--radius-10);
-  background: linear-gradient(145deg,var(--color-white),var(--palette-neutral-898994));
+  background: linear-gradient(145deg, var(--color-white), var(--palette-neutral-898994));
   color: var(--palette-neutral-111111);
   display: grid;
   place-items: center;
   font-weight: var(--font-weight-800);
 }
 
-.brand strong,.brand small,.profile small {
+.brand strong,
+.brand small,
+.profile small {
   display: block;
 }
 
@@ -39,14 +41,17 @@
   font-size: var(--font-size-16);
 }
 
-.brand small,.profile small {
+.brand small,
+.profile small {
   font-size: var(--font-size-10);
   color: var(--color-text-subtle);
 }
 
-.side-label,.kicker,.eyebrow {
+.side-label,
+.kicker,
+.eyebrow {
   font-size: var(--font-size-10);
-  letter-spacing: .13em;
+  letter-spacing: 0.13em;
   color: var(--palette-neutral-6e6e78);
   font-weight: var(--font-weight-700);
 }
@@ -69,10 +74,11 @@
   font-size: var(--font-size-13);
   text-align: left;
   cursor: pointer;
-  transition: .2s;
+  transition: 0.2s;
 }
 
-.nav-item:hover,.nav-item.active {
+.nav-item:hover,
+.nav-item.active {
   color: var(--color-white);
   background: var(--color-surface-hover);
 }
@@ -151,7 +157,7 @@ main {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 clamp(var(--space-7),5vw,76px);
+  padding: 0 clamp(var(--space-7), 5vw, 76px);
 }
 
 .eyebrow {
@@ -160,7 +166,7 @@ main {
 
 .header h1 {
   font-size: var(--font-size-27);
-  letter-spacing: -.04em;
+  letter-spacing: -0.04em;
   margin: 0;
 }
 
@@ -170,7 +176,12 @@ main {
   gap: var(--space-2-5);
 }
 
-.search,.round,.add,.hero-button,.text-button,.inline-add {
+.search,
+.round,
+.add,
+.hero-button,
+.text-button,
+.inline-add {
   cursor: pointer;
 }
 
@@ -224,5 +235,5 @@ main {
 
 .main-scroll {
   max-width: 1230px;
-  padding: 62px clamp(var(--space-7),5vw,76px) 90px;
+  padding: 62px clamp(var(--space-7), 5vw, 76px) 90px;
 }

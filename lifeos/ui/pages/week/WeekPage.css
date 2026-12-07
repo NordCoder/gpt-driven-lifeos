@@ -20,54 +20,58 @@
 }
 
 .week-view-heading p {
-  margin: .35rem 0 0;
+  margin: 0.35rem 0 0;
   color: var(--palette-neutral-aaa3a5);
-  font-size: .78rem;
+  font-size: 0.78rem;
 }
 
 .week-view-navigation {
   display: flex;
   align-items: center;
-  gap: .35rem;
+  gap: 0.35rem;
 }
 
-.week-view-navigation button,.week-view-add {
+.week-view-navigation button,
+.week-view-add {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 2.75rem;
   min-height: 2.75rem;
   border: 1px solid var(--palette-neutral-343234);
-  border-radius: .45rem;
+  border-radius: 0.45rem;
   background: var(--palette-neutral-171617);
   color: var(--palette-neutral-ded9da);
   cursor: pointer;
 }
 
-.week-view-navigation button:hover,.week-view-add:hover {
+.week-view-navigation button:hover,
+.week-view-add:hover {
   border-color: var(--palette-neutral-71615f);
   background: var(--palette-neutral-242122);
 }
 
 .week-view-navigation .week-view-today {
-  padding: 0 .75rem;
-  font-size: .75rem;
+  padding: 0 0.75rem;
+  font-size: 0.75rem;
 }
 
 .week-view-grid {
   display: grid;
-  grid-template-columns: minmax(0,1fr);
-  gap: .55rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.55rem;
   width: 100%;
 }
 
 .week-view-day {
   min-width: 0;
-  padding: .65rem;
+  padding: 0.65rem;
   border: 1px solid var(--color-week-border);
-  border-radius: .45rem;
+  border-radius: 0.45rem;
   background: var(--color-week-surface);
-  transition: border-color .15s,background-color .15s;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
 }
 
 .week-view-day.is-today {
@@ -83,29 +87,29 @@
 .week-view-day-head {
   display: flex;
   align-items: center;
-  gap: .45rem;
+  gap: 0.45rem;
   min-width: 0;
-  padding: 0 0 .55rem;
+  padding: 0 0 0.55rem;
   border-bottom: 1px solid var(--color-week-border);
 }
 
 .week-view-day-label {
   display: flex;
   align-items: baseline;
-  gap: .42rem;
+  gap: 0.42rem;
   min-width: 0;
 }
 
 .week-view-day-label span {
   overflow: hidden;
   color: var(--palette-neutral-a7a0a2);
-  font-size: .7rem;
+  font-size: 0.7rem;
   text-overflow: ellipsis;
   text-transform: uppercase;
 }
 
 .week-view-day-label b {
-  font-size: .95rem;
+  font-size: 0.95rem;
   font-weight: var(--font-weight-650);
 }
 
@@ -122,7 +126,7 @@
   border-radius: var(--radius-round);
   background: var(--palette-neutral-302a2b);
   color: var(--palette-neutral-d4ccce);
-  font-size: .65rem;
+  font-size: 0.65rem;
 }
 
 .week-view-add {
@@ -136,18 +140,21 @@
 .week-view-day-tasks {
   display: grid;
   align-content: start;
-  gap: .4rem;
+  gap: 0.4rem;
   min-height: 5rem;
-  padding-top: .55rem;
+  padding-top: 0.55rem;
 }
 
 .week-view-task {
   min-width: 0;
-  padding: .5rem;
+  padding: 0.5rem;
   border: 1px solid var(--palette-neutral-393637);
-  border-radius: .45rem;
+  border-radius: 0.45rem;
   background: var(--color-week-card);
-  transition: border-color .15s,background-color .15s,opacity .15s;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    opacity 0.15s;
 }
 
 .week-view-task:hover {
@@ -157,18 +164,19 @@
 
 .week-view-task.is-dragging {
   z-index: var(--z-local-raised);
-  opacity: .55;
+  opacity: 0.55;
   box-shadow: var(--shadow-drag);
 }
 
 .week-view-task-main {
   display: flex;
   align-items: flex-start;
-  gap: .38rem;
+  gap: 0.38rem;
   min-width: 0;
 }
 
-.week-view-drag,.week-view-complete {
+.week-view-drag,
+.week-view-complete {
   display: inline-grid;
   place-items: center;
   flex: none;
@@ -176,7 +184,7 @@
   height: 2rem;
   padding: 0;
   border: 0;
-  border-radius: .35rem;
+  border-radius: 0.35rem;
   background: transparent;
   color: var(--palette-neutral-938b8d);
   cursor: grab;
@@ -204,11 +212,11 @@
 .week-view-title {
   min-width: 0;
   flex: 1;
-  padding: .3rem 0;
+  padding: 0.3rem 0;
   border: 0;
   background: transparent;
   color: var(--palette-neutral-f1edef);
-  font-size: .76rem;
+  font-size: 0.76rem;
   line-height: 1.4;
   text-align: left;
   overflow-wrap: anywhere;
@@ -223,10 +231,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: .45rem;
-  margin: .3rem 0 0 2.4rem;
+  gap: 0.45rem;
+  margin: 0.3rem 0 0 2.4rem;
   color: var(--palette-neutral-a29a9c);
-  font-size: .65rem;
+  font-size: 0.65rem;
 }
 
 .week-view-move-label {
@@ -237,9 +245,9 @@
 .week-view-move-label select {
   max-width: 100%;
   min-height: 2rem;
-  padding: .2rem .35rem;
+  padding: 0.2rem 0.35rem;
   border: 1px solid var(--palette-neutral-3b3738);
-  border-radius: .3rem;
+  border-radius: 0.3rem;
   background: var(--palette-neutral-191718);
   color: var(--palette-neutral-c8c0c2);
   font: inherit;
@@ -248,11 +256,11 @@
 .week-view-empty {
   justify-self: start;
   min-height: 2.75rem;
-  padding: 0 .25rem;
+  padding: 0 0.25rem;
   border: 0;
   background: transparent;
   color: var(--palette-neutral-827a7c);
-  font-size: .72rem;
+  font-size: 0.72rem;
   text-align: left;
   cursor: pointer;
 }
@@ -266,16 +274,16 @@
 }
 
 .week-view-backlog h3 {
-  margin: 0 0 .6rem;
+  margin: 0 0 0.6rem;
   color: var(--palette-neutral-b4adaf);
-  font-size: .8rem;
+  font-size: 0.8rem;
   font-weight: var(--font-weight-600);
 }
 
 .week-view-backlog-list {
   display: grid;
-  grid-template-columns: minmax(0,1fr);
-  gap: .5rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
 }
 
 .week-view-sr-only {
@@ -285,37 +293,38 @@
   padding: 0;
   margin: -1px;
   overflow: hidden;
-  clip: rect(0,0,0,0);
+  clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
 }
 
-.week-view button:focus-visible,.week-view select:focus-visible {
+.week-view button:focus-visible,
+.week-view select:focus-visible {
   outline: 2px solid var(--palette-red-f28f86);
   outline-offset: 2px;
 }
 
-@media (min-width:768px) {
+@media (min-width: 768px) {
   .week-view-grid {
-    grid-template-columns: repeat(7,minmax(0,1fr));
-    gap: .45rem;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.45rem;
   }
 
   .week-view-day {
-    padding: .45rem;
+    padding: 0.45rem;
   }
 
   .week-view-day-label {
     display: grid;
-    gap: .12rem;
+    gap: 0.12rem;
   }
 
   .week-view-day-label span {
-    font-size: .58rem;
+    font-size: 0.58rem;
   }
 
   .week-view-day-label b {
-    font-size: .9rem;
+    font-size: 0.9rem;
   }
 
   .week-view-add {
@@ -324,45 +333,46 @@
   }
 
   .week-view-task {
-    padding: .35rem;
+    padding: 0.35rem;
   }
 
   .week-view-task-main {
-    gap: .15rem;
+    gap: 0.15rem;
   }
 
-  .week-view-drag,.week-view-complete {
+  .week-view-drag,
+  .week-view-complete {
     width: 1.55rem;
     height: 1.8rem;
   }
 
   .week-view-drag {
-    font-size: .9rem;
+    font-size: 0.9rem;
   }
 
   .week-view-title {
-    font-size: .7rem;
+    font-size: 0.7rem;
   }
 
   .week-view-task-meta {
     display: grid;
     justify-content: stretch;
-    margin: .25rem 0 0 1.7rem;
+    margin: 0.25rem 0 0 1.7rem;
   }
 
   .week-view-move-label select {
     width: 100%;
-    font-size: .6rem;
+    font-size: 0.6rem;
   }
 
   .week-view-backlog-list {
-    grid-template-columns: repeat(auto-fill,minmax(min(100%,15rem),1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
   }
 }
 
-@media (max-width:767px) {
+@media (max-width: 767px) {
   .week-view-day {
-    padding: .65rem;
+    padding: 0.65rem;
   }
 
   .week-view-day-head {
@@ -370,11 +380,11 @@
   }
 
   .week-view-day-label {
-    gap: .55rem;
+    gap: 0.55rem;
   }
 
   .week-view-day-label span {
-    font-size: .75rem;
+    font-size: 0.75rem;
   }
 
   .week-view-day-label b {
@@ -386,11 +396,11 @@
   }
 
   .week-view-task {
-    padding: .55rem;
+    padding: 0.55rem;
   }
 
   .week-view-title {
-    font-size: .82rem;
+    font-size: 0.82rem;
   }
 
   .week-view-task-meta {
@@ -398,20 +408,22 @@
   }
 }
 
-@media (prefers-reduced-motion:reduce) {
-  .week-view-day,.week-view-task {
+@media (prefers-reduced-motion: reduce) {
+  .week-view-day,
+  .week-view-task {
     transition: none;
   }
 }
 
 /* Seven quiet lanes, mirroring the reference board. */
 
-@media(min-width:768px) {
+@media (min-width: 768px) {
   .week-view-grid {
     gap: var(--space-3);
   }
 
-  .week-view-day,.week-view-day.is-today {
+  .week-view-day,
+  .week-view-day.is-today {
     border-color: transparent;
     background: transparent;
     padding: var(--space-0-5);
@@ -436,13 +448,13 @@
   }
 
   .week-view-day-label span {
-    font-size: .75rem;
+    font-size: 0.75rem;
     text-transform: none;
     color: var(--palette-neutral-e8e0df);
   }
 
   .week-view-title {
-    font-size: .8rem;
+    font-size: 0.8rem;
     line-height: 1.35;
   }
 
@@ -451,7 +463,7 @@
   }
 
   .week-view-move-label select {
-    font-size: .7rem;
+    font-size: 0.7rem;
   }
 
   .week-view-day-tasks {

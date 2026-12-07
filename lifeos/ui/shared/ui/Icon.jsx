@@ -1,7 +1,23 @@
 import React from 'react';
 import {
-  BookOpen, Cable, CalendarDays, CheckCircle2, CircleCheck, Columns3, Ellipsis,
-  FolderKanban, Grid2X2, History, House, Inbox, Layers2, Plus, Search, Sparkles, Sun, Wallet,
+  BookOpen,
+  Cable,
+  CalendarDays,
+  CheckCircle2,
+  CircleCheck,
+  Columns3,
+  Ellipsis,
+  FolderKanban,
+  Grid2X2,
+  History,
+  House,
+  Inbox,
+  Layers2,
+  Plus,
+  Search,
+  Sparkles,
+  Sun,
+  Wallet,
 } from 'lucide-react';
 
 const icons = {
