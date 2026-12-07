@@ -4,6 +4,7 @@ import { WorkspaceRoutes } from './WorkspaceRoutes.jsx';
 import { WorkspaceEditors } from './WorkspaceEditors.jsx';
 import { useNavigationCatalog } from '../features/workspace-navigation/useNavigationCatalog.mjs';
 import { CATALOG_KINDS } from '../features/workspace-navigation/catalog-loader.mjs';
+import { useNotice } from './model/useNotice.mjs';
 import { useWorkspaceData } from './model/useWorkspaceData.mjs';
 import { workspaceHeading } from './model/workspace-heading.mjs';
 import { useTaskMutations } from '../features/task-mutations/useTaskMutations.mjs';
@@ -17,7 +18,7 @@ import { api } from '../shared/api/client.mjs';
 export function App() {
   const [query, setQuery] = useState('');
   const [editor, setEditor] = useState(null);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useNotice();
   const [addMenu, setAddMenu] = useState(false);
   const workspace = useWorkspaceData({ onNotice: setNotice });
   const {
@@ -179,13 +180,12 @@ export function App() {
   const saved = (record) => {
     applyRecords([record]);
     setEditor(null);
-    setNotice('Changes saved');
+    setNotice('Changes saved', 2200);
     if (record?.kind === 'WorkspacePage') {
       if (record.archived_at) select('pages');
       else if (!editor?.record) select('page:' + record.id);
     }
     if (CATALOG_KINDS.includes(record?.kind)) void catalog.refresh();
-    setTimeout(() => setNotice(''), 2200);
     void load({ background: true });
   };
   const openActivityRecord = async (kind, record) => {

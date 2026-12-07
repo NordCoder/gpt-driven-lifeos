@@ -115,8 +115,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
   }
 
   function success(message, duration) {
-    onNotice(message);
-    setTimeout(() => onNotice(''), duration);
+    onNotice(message, duration);
     void refresh({ background: true });
   }
 

@@ -28,7 +28,7 @@ test('production UI build includes both local CSS module classes and shared them
   const { js, css } = await buildLifeOSUI();
   assert.ok(js.length > 0);
   assert.match(css, /--color-accent:/);
-  assert.match(css, /text-align:center;padding:17vh/);
+  assert.match(css, /text-align:center;padding:var\(--space-12\)/);
   assert.match(css, /text-decoration:none/);
   assert.doesNotMatch(js, /EmptyState\.module\.css/);
 });
