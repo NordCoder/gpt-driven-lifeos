@@ -499,7 +499,8 @@
   }
 
   .week-view-drag {
-    display: none;
+    display: inline-grid;
+    min-width: 32px;
   }
 
   .week-view-task {

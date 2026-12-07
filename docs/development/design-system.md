@@ -120,3 +120,12 @@ Scope: this is foundation only. Task rendering, user-defined label metadata, tas
 - Areas and independent Projects are disclosure groups; linked projects and goals appear inside their area. Goals are not a global navigation entry (or favorite shortcut). Legacy #areas, #projects and #goals routes remain supported, and old records are not rewritten. Existing page favorites remain available. On narrow desktop the group opens an adjacent panel.
 - Date colors follow Todoist's documented five temporal categories using the pre-v2 LifeOS palette (not a verified exact copy of Todoist dark-theme hex codes). Today green, tomorrow amber, two to seven days violet, overdue deadline red, later neutral. Past planned dates remain neutral rather than falsely reporting missed deadlines. The task row removes the redundant Scheduled prefix; distinct icons and accessible titles retain meaning.
 - Stage II will replace weekly movement and backlog behavior; Stage III addresses Inbox consistency; Stage IV revises Area/Study and goal constraints; Stage V profiles latency.
+
+
+## UX 2.1 — stage II: weekly planning
+
+- Week is a seven-column desktop board; only scheduled_at controls placement. Deadline-only tasks remain in Unscheduled, with a separate collapsible Other dates section for tasks planned outside the displayed week.
+- Unscheduled includes open tasks from all projects and Inbox, with a project filter. At 1800px and wider the panel sits beside the seven lanes; smaller widths retain the lanes and place the panel below. A task may be dragged to a day or back to Unscheduled; only scheduled_at changes.
+- Dnd-kit DragOverlay renders a full card, and the destination shows a placeholder. Touch uses a dedicated drag handle. The Move menu offers keyboard-accessible day buttons; no date dropdown remains in task cards. Add task stays visible in every day.
+- Optimistic schedule projections are app-owned, separate from authoritative snapshots. They preserve revision, deadline and project, and never override a newer server revision. Definite rejection discards the projection and restores the confirmed position. Unknown outcome is labelled and can be reconciled by retrying the same frozen request/key. Pending moves block competing task completion and movement.
+- No changes to Core schema, migrations or MCP. Cross-route dragging from an open project page is not implemented; project-filtered Unscheduled is the planning surface.

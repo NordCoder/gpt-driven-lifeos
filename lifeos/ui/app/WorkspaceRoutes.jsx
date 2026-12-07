@@ -196,6 +196,9 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
           onOpen={open}
           onComplete={complete}
           onMoveDate={moveTaskDate}
+          moves={actions.moves}
+          onRetryMove={actions.retryMove}
+          projects={catalog?.records?.Project || []}
           pending={pendingTasks}
           partial={partial.Task}
         />

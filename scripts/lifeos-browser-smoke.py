@@ -220,13 +220,75 @@ with sync_playwright() as playwright:
 
         visit("week", ".week-view")
         expect(page.locator(".week-view-day")).to_have_count(7)
-        move = page.get_by_role("combobox", name="Move Synthetic root task to another day")
-        expect(move).to_be_visible()
-        days = move.locator("option").evaluate_all("(options) => options.map(o => o.value).filter(Boolean)")
-        old_day = move.input_value()
+        expect(page.locator(".week-view-task select")).to_have_count(0)
+        expect(page.locator(".week-view-day .week-view-empty")).to_have_count(7)
+        root_card = page.locator(".week-view-task").filter(has_text="Synthetic root task")
+        old_day = root_card.locator("xpath=ancestor::section[contains(@class,'week-view-day')]").get_attribute("id")[9:]
+        days = page.locator(".week-view-day").evaluate_all("(nodes) => nodes.map(n => n.id.slice(9))")
         target = next(day for day in days if day != old_day)
-        move.select_option(target)
+        target_lane = page.locator("#week-day-" + target)
+        moves = []
+        def hold_move(route):
+            moves.append(route)
+
+        def drag_card(card, lane):
+            handle = card.locator(".week-view-drag")
+            handle.scroll_into_view_if_needed()
+            start = handle.bounding_box()
+            end = lane.bounding_box()
+            page.mouse.move(start["x"] + start["width"]/2, start["y"] + start["height"]/2)
+            page.mouse.down()
+            page.mouse.move(start["x"] + start["width"]/2 + 8, start["y"] + start["height"]/2, steps=4)
+            expect(page.locator(".week-drag-overlay")).to_be_visible()
+            page.mouse.move(end["x"] + end["width"]/2, end["y"] + min(60, end["height"]/2), steps=18)
+            page.mouse.up()
+
+        page.route("**/api/lifeos/v1/update", hold_move)
+        with page.expect_request("**/api/lifeos/v1/update"):
+            drag_card(root_card, target_lane)
+        expect(target_lane.get_by_text("Synthetic root task", exact=True)).to_be_visible()
+        expect(target_lane.locator(".week-move-state")).to_have_text("Saving…")
+        assert len(moves) == 1
+        moves.pop().continue_()
         expect(page.get_by_text("Scheduled for " + target, exact=True)).to_be_visible()
+        expect(target_lane.locator(".week-move-state")).to_have_count(0)
+
+        # Definitive rejection restores the confirmed lane before another fetch.
+        origin_lane = page.locator("#week-day-" + old_day)
+        with page.expect_request("**/api/lifeos/v1/update"):
+            drag_card(target_lane.locator(".week-view-task").filter(has_text="Synthetic root task"), origin_lane)
+        expect(origin_lane.get_by_text("Synthetic root task", exact=True)).to_be_visible()
+        moves.pop().fulfill(status=200, json={"status":"error","error":{"code":"REVISION_CONFLICT"}})
+        expect(target_lane.get_by_text("Synthetic root task", exact=True)).to_be_visible()
+        expect(page.get_by_text("Could not move task. Restored last confirmed position (REVISION_CONFLICT).", exact=True)).to_be_visible()
+        page.unroute("**/api/lifeos/v1/update", hold_move)
+
+        # Deadline-only tasks belong to Unscheduled, not a calendar lane.
+        backlog = page.locator(".week-unscheduled")
+        expect(backlog.get_by_text("Synthetic study task", exact=True)).to_be_visible()
+        backlog.get_by_label("Unscheduled project").select_option(label="Synthetic project")
+        expect(backlog.get_by_text("Synthetic study task", exact=True)).to_be_visible()
+        backlog.get_by_label("Unscheduled project").select_option("inbox")
+        expect(backlog.get_by_text("Synthetic study task", exact=True)).to_have_count(0)
+        backlog.get_by_label("Unscheduled project").select_option("")
+
+        # Lost/invalid response is not a definitive rejection. Retry identical request.
+        page.route("**/api/lifeos/v1/update", hold_move)
+        with page.expect_request("**/api/lifeos/v1/update"):
+            drag_card(target_lane.locator(".week-view-task").filter(has_text="Synthetic root task"), origin_lane)
+        request = moves.pop()
+        frozen = request.request.post_data_json
+        request.fulfill(status=200, json={"unexpected": True})
+        expect(origin_lane.locator(".week-move-state")).to_contain_text("Not confirmed")
+        with page.expect_request("**/api/lifeos/v1/update"):
+            origin_lane.locator(".week-move-state").get_by_role("button", name="Retry").click()
+        retry = moves.pop()
+        assert retry.request.post_data_json == frozen
+        retry.continue_()
+        expect(page.get_by_text("Scheduled for " + old_day, exact=True)).to_be_visible()
+        expect(origin_lane.locator(".week-move-state")).to_have_count(0)
+        page.unroute("**/api/lifeos/v1/update", hold_move)
+
         page.screenshot(path=str(output / "week-desktop.png"))
 
         visit("calendar", ".calendar-view")

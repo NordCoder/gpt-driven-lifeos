@@ -115,7 +115,7 @@
 }
 
 .week-view-task.is-dragging {
-  opacity: 0.55;
+  opacity: 0.2;
   border-color: var(--color-focus);
 }
 
@@ -222,30 +222,10 @@
   gap: var(--space-1) var(--space-2);
 }
 
-.week-view-move-label {
-  min-width: 0;
-}
-
-.week-view-move-label select {
-  width: 100%;
-  min-height: 26px;
-  padding: var(--space-1);
-  border: 1px solid transparent;
-  border-radius: var(--radius-5);
-  background: transparent;
-  color: var(--color-text-muted);
-  font: inherit;
-  cursor: pointer;
-}
-
-.week-view-move-label select:hover,
-.week-view-move-label select:focus-visible {
-  border-color: var(--color-border);
-  background: var(--color-surface-control);
-  color: var(--color-text-primary);
-}
-
 .week-view-empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
   justify-self: start;
   min-height: 36px;
   padding: 0 var(--space-1);
@@ -359,8 +339,136 @@
     font-size: var(--type-caption);
   }
 
-  .week-view-move-label select,
   .week-view-empty {
+    min-height: var(--control-touch);
+  }
+}
+
+.week-layout {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.week-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.week-unscheduled {
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-8);
+  background: var(--color-surface-panel);
+}
+
+.week-unscheduled.is-over {
+  border-color: var(--color-week-drop-border);
+  background: var(--color-week-drop-bg);
+}
+
+.week-unscheduled h3 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-14);
+}
+
+.week-unscheduled h3 small {
+  color: var(--color-text-muted);
+  font-weight: normal;
+}
+
+.week-unscheduled select {
+  width: 100%;
+  min-height: var(--control-touch);
+  margin-bottom: var(--space-3);
+  background: var(--color-surface-control);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  padding: var(--space-2);
+}
+
+.week-unscheduled-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.week-drag-overlay {
+  cursor: grabbing;
+  box-shadow: var(--shadow-menu);
+  border-color: var(--color-focus);
+  pointer-events: none;
+}
+
+.week-drop-placeholder {
+  border: 1px dashed var(--color-focus);
+  border-radius: var(--radius-8);
+  background: var(--color-surface-hover);
+}
+
+.week-project-name {
+  overflow-wrap: anywhere;
+  color: var(--color-label-purple);
+}
+
+.week-task-menu {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.week-task-menu:hover {
+  color: var(--color-text-primary);
+}
+
+.week-move-state {
+  color: var(--color-text-muted);
+}
+
+.week-move-state button {
+  color: var(--color-text-primary);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.week-move-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+
+@media (min-width: 1800px) {
+  .week-layout.has-unscheduled {
+    grid-template-columns: minmax(0, 1fr) 240px;
+  }
+
+  .week-unscheduled {
+    max-height: 75dvh;
+    overflow-y: auto;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1799px) {
+  .week-unscheduled-list {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .week-task-menu {
+    min-width: var(--control-touch);
     min-height: var(--control-touch);
   }
 }

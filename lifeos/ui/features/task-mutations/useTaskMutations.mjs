@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { api, isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 import { nextRepeatDate } from '../../task-intent.mjs';
+import { scheduleAtDay } from '../../shared/lib/planning-dates.mjs';
 import { completionExitDelay } from './completion-motion.mjs';
 
 const UNKNOWN_NOTICE = 'The result is unknown. Retry the same request to check it.';
@@ -64,9 +65,6 @@ function completionRequest(record) {
 }
 
 function moveRequest(record, day) {
-  const time = record.data.scheduled_at
-    ? new Date(record.data.scheduled_at).toTimeString().slice(0, 8)
-    : '12:00:00';
   return {
     record,
     day,
@@ -74,7 +72,7 @@ function moveRequest(record, day) {
       id: record.id,
       expected_revision: record.revision,
       mutation_key: mutationKey(),
-      data: { scheduled_at: day ? new Date(day + 'T' + time).toISOString() : null },
+      data: { scheduled_at: scheduleAtDay(day, record.data?.scheduled_at) || null },
     },
   };
 }
@@ -88,6 +86,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
   const completionJournal = useRef(new Map());
   const moveJournal = useRef(new Map());
   const [retryCompletion, setRetryCompletion] = useState(null);
+  const [moves, setMoves] = useState(() => new Map());
   const [pendingTasks, setPendingTasks] = useState(() => new Set());
   const [completionPhases, setCompletionPhases] = useState(() => new Map());
 
@@ -122,7 +121,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
   }
 
   async function complete(record) {
-    if (finishing.current.has(record.id)) return;
+    if (finishing.current.has(record.id) || moveJournal.current.has(record.id)) return;
     let operation = completionJournal.current.get(record.id);
     if (operation?.blocked) {
       onNotice(
@@ -176,7 +175,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
   }
 
   async function moveTaskDate(record, day) {
-    if (finishing.current.has(record.id)) return;
+    if (finishing.current.has(record.id) || completionJournal.current.has(record.id)) return;
     let operation = moveJournal.current.get(record.id);
     if (operation && operation.day !== day) {
       onNotice('Finish checking the previous move before scheduling another day.');
@@ -188,18 +187,24 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
     }
 
     begin(record.id);
+    const projection = { revision: operation.record.revision, scheduledAt: operation.args.data.scheduled_at, status: 'saving' };
+    setMoves((previous) => new Map(previous).set(record.id, projection));
+    const clearMove = () => setMoves((previous) => { const next = new Map(previous); next.delete(record.id); return next; });
     try {
       const result = await api('update', operation.args);
       moveJournal.current.delete(record.id);
       applyRecords([result.record]);
+      clearMove();
       success(day ? 'Scheduled for ' + day : 'Removed from the week', 1800);
     } catch (caught) {
       if (isUnknownOutcome(caught)) {
-        onNotice(UNKNOWN_NOTICE);
+        setMoves((previous) => new Map(previous).set(record.id, { ...projection, status: 'unknown' }));
+        onNotice('Move not confirmed. Retry the same request to reconcile it.');
         setRetryCompletion(() => () => moveTaskDate(operation.record, operation.day));
       } else {
         moveJournal.current.delete(record.id);
-        onNotice(caught.code || 'Could not reschedule task');
+        clearMove();
+        onNotice('Could not move task. Restored last confirmed position (' + (caught.code || 'error') + ').');
       }
       void refresh({ background: true });
     } finally {
@@ -207,5 +212,6 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
     }
   }
 
-  return { complete, moveTaskDate, pendingTasks, completionPhases, retryCompletion };
+  const retryMove = (id) => { const operation = moveJournal.current.get(id); if (operation) return moveTaskDate(operation.record, operation.day); };
+  return { complete, moveTaskDate, moves, retryMove, pendingTasks: new Set([...pendingTasks, ...moves.keys()]), completionPhases, retryCompletion };
 }

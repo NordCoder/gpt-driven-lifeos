@@ -28,7 +28,7 @@ const waitFor=async predicate=>{
   assert.ok(predicate(),'expected WeekView DOM state did not appear');
 };
 
-test('WeekView renders seven desktop lanes, groups dates, moves tasks, adds scheduled tasks and navigates weeks',async t=>{
+test('WeekView renders seven desktop lanes, groups scheduled dates, moves tasks, adds scheduled tasks and navigates weeks',async t=>{
   const dom=new JSDOM(`<!doctype html><head><style>${await readLifeOSStyles()}</style></head><body><div id="root"></div></body>`,{
     url:'https://lifeos.test/lifeos#week',
     pretendToBeVisual:true,
@@ -91,14 +91,18 @@ test('WeekView renders seven desktop lanes, groups dates, moves tasks, adds sche
     const lane=key=>[...window.document.querySelectorAll('.week-view-day')].find(day=>day.getAttribute('aria-label').startsWith(new Intl.DateTimeFormat('en-US',{weekday:'short'}).format(new Date(`${key}T12:00:00`))+' ')
       &&day.querySelector('.week-view-day-label b')?.textContent===String(new Date(`${key}T12:00:00`).getDate()));
     assert.ok(lane(monday),'Monday lane exists');
-    assert.match(lane(monday).textContent,/Due only/);
+    assert.doesNotMatch(lane(monday).textContent,/Due only/);
     assert.doesNotMatch(lane(monday).textContent,/Scheduled priority/,'scheduled day takes priority over due date');
     assert.match(lane(tuesday).textContent,/Scheduled priority/);
-    assert.match(window.document.querySelector('[aria-label="Tasks outside this week"]').textContent,/Outside this week/);
+    assert.match(window.document.querySelector('[aria-label="Unscheduled tasks"]').textContent,/Outside this week/);
+    assert.match(window.document.querySelector('[aria-label="Unscheduled tasks"]').textContent,/Due only/);
+    assert.equal(window.document.querySelectorAll('.week-view-task select').length,0);
+    assert.equal(window.document.querySelectorAll('.week-view-day .week-view-empty').length,7);
 
-    const move=window.document.querySelector('[aria-label="Move Due only to another day"]');
-    move.value=thursday;
-    move.dispatchEvent(new window.Event('change',{bubbles:true}));
+    window.document.querySelector('[aria-label="Move Due only"]').click();
+    await waitFor(()=>window.document.querySelector('.week-move-dialog'));
+    const targetLabel=new Date(thursday+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long'});
+    [...window.document.querySelectorAll('.week-move-options button')].find(button=>button.textContent===targetLabel).click();
     assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))),['move',tasks[1],thursday]);
 
     const addButton=window.document.querySelector(`[aria-label="Add task on ${thursday}"]`);

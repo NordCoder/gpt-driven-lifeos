@@ -54,7 +54,7 @@ export function App() {
   }, [navigate, editor, addMenu]);
   const applyRecords = (items) => mergeRecords(items, active);
   const projects = useEditorProjects(editor);
-  const { complete, moveTaskDate, pendingTasks, completionPhases, retryCompletion } =
+  const { complete, moveTaskDate, moves, retryMove, pendingTasks, completionPhases, retryCompletion } =
     useTaskMutations({
       applyRecords,
       refresh: load,
@@ -191,6 +191,8 @@ export function App() {
     add,
     complete,
     moveTaskDate,
+    moves,
+    retryMove,
     openActivityRecord,
     refresh: load,
     edit: (record) => setEditor({ kind: record.kind, record }),
