@@ -12,7 +12,12 @@ import { useTaskMutations } from '../features/task-mutations/useTaskMutations.mj
 import { useEditorProjects } from '../features/record-editor/useEditorProjects.mjs';
 import { resolveEditorContext } from '../features/record-editor/record-context.mjs';
 import { getSectionScope, changeTaskSection } from '../features/task-sections/section-actions.mjs';
-import { CompletionContext, InlineTaskContext, PendingContext, SectionsContext } from '../entities/task/contexts.mjs';
+import {
+  CompletionContext,
+  InlineTaskContext,
+  PendingContext,
+  SectionsContext,
+} from '../entities/task/contexts.mjs';
 import { SUBJECT_FIELDS } from '../presets.mjs';
 import { api } from '../shared/api/client.mjs';
 
@@ -236,50 +241,50 @@ export function App() {
       <CompletionContext.Provider value={completionPhases}>
         <SectionsContext.Provider value={{ sections, scope: sectionScope, change: changeSection }}>
           <InlineTaskContext.Provider value={inline}>
-          <AppShell
-            active={active}
-            heading={workspaceHeading(workspace, catalog)}
-            onNavigate={select}
-            catalog={catalog}
-            onAddTask={() => void add('Task')}
-            onAdd={() => setAddMenu(true)}
-            query={query}
-            onQueryChange={setQuery}
-            notice={notice}
-            retryCompletion={retryCompletion}
-            undo={undo}
-            onUndo={undoCompletion}
-            retryInline={inline.pending?.phase === 'unknown' ? inline.retry : null}
-            onRefresh={() => {
-              void catalog.refresh();
-              void load({ background: true });
-            }}
-            refreshing={workspace.refreshing || workspace.loading}
-            syncedAt={workspace.syncedAt}
-            sectionPartial={sectionPartial}
-            overlays={
-              <WorkspaceEditors
-                editor={editor}
-                workspace={workspace}
-                sectionScope={sectionScope}
-                projects={projects}
-                catalog={catalog.records}
-                onClose={() => setEditor(null)}
-                onSaved={saved}
-                addMenu={addMenu}
-                onCloseAdd={() => setAddMenu(false)}
-                onAdd={add}
-              />
-            }
-          >
-            <WorkspaceRoutes
-              workspace={workspace}
+            <AppShell
+              active={active}
+              heading={workspaceHeading(workspace, catalog)}
+              onNavigate={select}
               catalog={catalog}
-              actions={actions}
+              onAddTask={() => void add('Task')}
+              onAdd={() => setAddMenu(true)}
               query={query}
-              pendingTasks={pendingTasks}
-            />
-          </AppShell>
+              onQueryChange={setQuery}
+              notice={notice}
+              retryCompletion={retryCompletion}
+              undo={undo}
+              onUndo={undoCompletion}
+              retryInline={inline.pending?.phase === 'unknown' ? inline.retry : null}
+              onRefresh={() => {
+                void catalog.refresh();
+                void load({ background: true });
+              }}
+              refreshing={workspace.refreshing || workspace.loading}
+              syncedAt={workspace.syncedAt}
+              sectionPartial={sectionPartial}
+              overlays={
+                <WorkspaceEditors
+                  editor={editor}
+                  workspace={workspace}
+                  sectionScope={sectionScope}
+                  projects={projects}
+                  catalog={catalog.records}
+                  onClose={() => setEditor(null)}
+                  onSaved={saved}
+                  addMenu={addMenu}
+                  onCloseAdd={() => setAddMenu(false)}
+                  onAdd={add}
+                />
+              }
+            >
+              <WorkspaceRoutes
+                workspace={workspace}
+                catalog={catalog}
+                actions={actions}
+                query={query}
+                pendingTasks={pendingTasks}
+              />
+            </AppShell>
           </InlineTaskContext.Provider>
         </SectionsContext.Provider>
       </CompletionContext.Provider>

@@ -67,7 +67,11 @@ export function AppShell({
                 disabled={undo.phase === 'saving'}
                 onClick={onUndo}
               >
-                {undo.phase === 'unknown' ? 'Retry undo' : undo.phase === 'saving' ? 'Undoing…' : 'Undo'}
+                {undo.phase === 'unknown'
+                  ? 'Retry undo'
+                  : undo.phase === 'saving'
+                    ? 'Undoing…'
+                    : 'Undo'}
               </button>
             )}
             {retryInline && <button onClick={retryInline}>Retry task creation</button>}

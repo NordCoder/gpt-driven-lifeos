@@ -115,7 +115,9 @@ function Unscheduled({
             type="checkbox"
             checked={allSelected}
             disabled={batchBusy}
-            onChange={() => setSelected(new Set(allSelected ? [] : eligible.map((task) => task.id)))}
+            onChange={() =>
+              setSelected(new Set(allSelected ? [] : eligible.map((task) => task.id)))
+            }
           />
           Select visible
         </label>
@@ -139,7 +141,9 @@ function Unscheduled({
           <button
             type="button"
             className="add"
-            disabled={batchBusy || !checked.length || !dates.some((date) => date.key === destination)}
+            disabled={
+              batchBusy || !checked.length || !dates.some((date) => date.key === destination)
+            }
             onClick={() => void onBatchMove(checked, destination)}
           >
             Schedule selected
@@ -148,7 +152,8 @@ function Unscheduled({
       )}
       {batchResult && (
         <div className="week-batch-result" role="status">
-          {batchResult.saved} scheduled · {batchResult.rejected} rejected · {batchResult.unknown} unconfirmed
+          {batchResult.saved} scheduled · {batchResult.rejected} rejected · {batchResult.unknown}{' '}
+          unconfirmed
           {batchResult.skipped > 0 && ' · ' + batchResult.skipped + ' skipped'}
           {batchResult.unknown > 0 && <p>Retry unconfirmed moves from their task cards.</p>}
         </div>
@@ -157,7 +162,9 @@ function Unscheduled({
         {groups.map((group) => (
           <section className="week-pool-group" key={group.key}>
             {group.title && (
-              <h4>{group.title} <small>{group.tasks.length}</small></h4>
+              <h4>
+                {group.title} <small>{group.tasks.length}</small>
+              </h4>
             )}
             {group.tasks.map((task) => (
               <div className="week-pool-row" key={task.id}>
@@ -227,7 +234,11 @@ function WeekPage({
     });
   }, [offset, today]);
   const keys = dates.map((date) => date.key);
-  const focusDay = keys.includes(selectedDay) ? selectedDay : keys.includes(today) ? today : keys[0];
+  const focusDay = keys.includes(selectedDay)
+    ? selectedDay
+    : keys.includes(today)
+      ? today
+      : keys[0];
   const projected = projectWeekTasks(tasks, moves);
   const { grouped, unscheduled, otherDates } = groupWeekTasks(projected, keys);
   const projectNames = new Map(projects.map((record) => [record.id, record.title]));
@@ -301,10 +312,20 @@ function WeekPage({
       </header>
       {partial && <p className="warning">Only the first 250 tasks are shown.</p>}
       <div className="week-mobile-modes" role="group" aria-label="Week layout">
-        <button type="button" className="ghost-button" aria-pressed={!dayMode} onClick={() => setDayMode(false)}>
+        <button
+          type="button"
+          className="ghost-button"
+          aria-pressed={!dayMode}
+          onClick={() => setDayMode(false)}
+        >
           Week
         </button>
-        <button type="button" className="ghost-button" aria-pressed={dayMode} onClick={() => setDayMode(true)}>
+        <button
+          type="button"
+          className="ghost-button"
+          aria-pressed={dayMode}
+          onClick={() => setDayMode(true)}
+        >
           Day
         </button>
       </div>

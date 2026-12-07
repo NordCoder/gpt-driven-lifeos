@@ -74,9 +74,15 @@ export function InlineTaskAdd({
           Cancel
         </Button>
       </div>
-      {draft.error && <p className="form-error" role="alert">{draft.error}</p>}
+      {draft.error && (
+        <p className="form-error" role="alert">
+          {draft.error}
+        </p>
+      )}
       {own && inline.pending.phase === 'unknown' && (
-        <p className="form-error" role="alert">Result unknown. Retry uses the same request.</p>
+        <p className="form-error" role="alert">
+          Result unknown. Retry uses the same request.
+        </p>
       )}
     </form>
   );

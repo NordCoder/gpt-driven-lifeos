@@ -93,75 +93,75 @@ export function CalendarPage({ records, onOpen, onAdd, loading = false, partial 
         <p className="warning">Calendar data is partial (250 records per type).</p>
       )}
       <div className="calendar-workspace">
-      <div className="month-scroll">
-        <div className="month-grid">
-          {weekdays.map((day) => (
-            <strong key={day}>{day}</strong>
-          ))}
-          {days.map(({ date, key, outside }) => {
-            const items = byDay.get(key) || [];
-            return (
-              <div
-                key={key}
-                className={
-                  'month-day' +
-                  (outside ? ' outside' : '') +
-                  (key === today ? ' current' : '') +
-                  (key === activeDay ? ' selected' : '')
-                }
-              >
-                <button
-                  type="button"
-                  className="calendar-day-select"
-                  aria-label={dayLabel(key) + ', ' + items.length + ' items'}
-                  aria-current={key === today ? 'date' : undefined}
-                  aria-pressed={key === activeDay}
-                  onClick={() => setSelected(key)}
+        <div className="month-scroll">
+          <div className="month-grid">
+            {weekdays.map((day) => (
+              <strong key={day}>{day}</strong>
+            ))}
+            {days.map(({ date, key, outside }) => {
+              const items = byDay.get(key) || [];
+              return (
+                <div
+                  key={key}
+                  className={
+                    'month-day' +
+                    (outside ? ' outside' : '') +
+                    (key === today ? ' current' : '') +
+                    (key === activeDay ? ' selected' : '')
+                  }
                 >
-                  <time dateTime={key}>{date.getDate()}</time>
-                  <span className="calendar-day-markers" aria-hidden="true">
-                    {calendarLayers
-                      .filter(([layer]) => items.some((item) => item.type === layer))
-                      .map(([layer]) => (
-                        <i key={layer} className={'calendar-' + layer} />
-                      ))}
-                  </span>
-                </button>
-                <div className="calendar-day-entries">
-                  {items.slice(0, 3).map((entry) => (
-                    <CalendarEntry key={entry.key} entry={entry} onOpen={onOpen} />
-                  ))}
-                  {items.length > 3 && (
-                    <button className="calendar-more" onClick={() => setSelected(key)}>
-                      +{items.length - 3} more
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className="calendar-day-select"
+                    aria-label={dayLabel(key) + ', ' + items.length + ' items'}
+                    aria-current={key === today ? 'date' : undefined}
+                    aria-pressed={key === activeDay}
+                    onClick={() => setSelected(key)}
+                  >
+                    <time dateTime={key}>{date.getDate()}</time>
+                    <span className="calendar-day-markers" aria-hidden="true">
+                      {calendarLayers
+                        .filter(([layer]) => items.some((item) => item.type === layer))
+                        .map(([layer]) => (
+                          <i key={layer} className={'calendar-' + layer} />
+                        ))}
+                    </span>
+                  </button>
+                  <div className="calendar-day-entries">
+                    {items.slice(0, 3).map((entry) => (
+                      <CalendarEntry key={entry.key} entry={entry} onOpen={onOpen} />
+                    ))}
+                    {items.length > 3 && (
+                      <button className="calendar-more" onClick={() => setSelected(key)}>
+                        +{items.length - 3} more
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      <section className="calendar-agenda" aria-label="Selected day">
-        <div className="planning-toolbar">
-          <h3>{dayLabel(activeDay)}</h3>
-          <div className="calendar-agenda-actions">
-            <button className="ghost-button" onClick={addEvent}>
-              <Plus size={16} aria-hidden="true" /> Event
-            </button>
-            <button className="ghost-button" onClick={addTask}>
-              <Plus size={16} aria-hidden="true" /> Task
-            </button>
+              );
+            })}
           </div>
         </div>
-        {entries.length ? (
-          entries.map((entry) => (
-            <CalendarEntry key={entry.key} entry={entry} onOpen={onOpen} detailed />
-          ))
-        ) : (
-          <p className="planning-empty">No items in the selected layers.</p>
-        )}
-      </section>
+        <section className="calendar-agenda" aria-label="Selected day">
+          <div className="planning-toolbar">
+            <h3>{dayLabel(activeDay)}</h3>
+            <div className="calendar-agenda-actions">
+              <button className="ghost-button" onClick={addEvent}>
+                <Plus size={16} aria-hidden="true" /> Event
+              </button>
+              <button className="ghost-button" onClick={addTask}>
+                <Plus size={16} aria-hidden="true" /> Task
+              </button>
+            </div>
+          </div>
+          {entries.length ? (
+            entries.map((entry) => (
+              <CalendarEntry key={entry.key} entry={entry} onOpen={onOpen} detailed />
+            ))
+          ) : (
+            <p className="planning-empty">No items in the selected layers.</p>
+          )}
+        </section>
       </div>
     </section>
   );

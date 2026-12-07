@@ -48,8 +48,10 @@ export function groupUnscheduled(tasks, projects) {
     groups.get(key).tasks.push(task);
   }
   return [...groups.values()].sort(
-    (a, b) => Number(b.key === 'inbox') - Number(a.key === 'inbox') ||
-      a.title.localeCompare(b.title) || a.key.localeCompare(b.key),
+    (a, b) =>
+      Number(b.key === 'inbox') - Number(a.key === 'inbox') ||
+      a.title.localeCompare(b.title) ||
+      a.key.localeCompare(b.key),
   );
 }
 
