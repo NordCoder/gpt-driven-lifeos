@@ -27,8 +27,8 @@ export function OverviewPage({ records, onAdd, onOpen, onComplete, partial }) {
             <span className="kicker">YOUR FOCUS</span>
             <h2>Today</h2>
           </div>
-          <button className="text-button" onClick={() => onOpen('tasks')}>
-            All tasks →
+          <button className="text-button" onClick={() => onOpen('today')}>
+            Open Today →
           </button>
         </div>
         {partial.Task && <p className="warning">Only the first 250 tasks are shown.</p>}

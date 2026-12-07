@@ -89,3 +89,11 @@ test('Today fetches task and event records with independent coverage', async () 
   assert.deepEqual(calls, [{kind:'Task'}, {kind:'Event'}]);
   assert.deepEqual(snapshot.partial, {Task:false, Event:true});
 });
+
+
+test('moving a confirmed task out of its project removes it immediately without waiting for refresh', () => {
+  const current = { Task: [task('move', { project_id: 'p' }), task('stay', { project_id: 'p' })] };
+  const moved = task('move', { project_id: 'q', revision: 2 });
+  assert.deepEqual(mergeConfirmedRecords(current, [moved], 'project:p').Task.map(row => row.id), ['stay']);
+  assert.deepEqual(mergeConfirmedRecords({Task:[]}, [moved], 'project:q').Task, [moved]);
+});

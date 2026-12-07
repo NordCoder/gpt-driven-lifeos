@@ -4,6 +4,7 @@ import {
   Cable,
   CalendarDays,
   CheckCircle2,
+  ChevronRight,
   CircleCheck,
   Columns3,
   Ellipsis,
@@ -47,6 +48,7 @@ const icons = {
   more: Ellipsis,
   plus: Plus,
   refresh: RefreshCw,
+  'chevron-right': ChevronRight,
 };
 
 export function Icon({ name, children }) {

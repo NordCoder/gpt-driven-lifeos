@@ -23,7 +23,21 @@ import { recordKindByView } from '../shared/config/record-kinds.mjs';
 import { isOpenTask } from '../entities/task/status.mjs';
 import { ErrorState, LoadingState } from '../shared/ui/FeedbackState.jsx';
 
-export function WorkspaceRoutes({ workspace, catalog, actions, query, pendingTasks }) {
+export function WorkspaceRoutes(props) {
+  const { active, partial, loading, loadedView, error } = props.workspace;
+  const reportsPartial = ['home', 'today', 'week', 'calendar', 'tasks', 'search', 'inbox', 'completed', 'pages'].includes(active) || active.startsWith('goal:') || active.startsWith('page:');
+  const incomplete = Object.entries(partial || {}).filter(([, value]) => value).map(([kind]) => kind);
+  return (
+    <>
+      {!reportsPartial && !loading && loadedView === active && !error && incomplete.length > 0 && (
+        <p className="warning" role="status">Partial data: first 250 records per source ({incomplete.join(', ')}). Counts and totals may be incomplete.</p>
+      )}
+      <WorkspaceContent {...props} />
+    </>
+  );
+}
+
+function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) {
   const {
     active,
     dashboard,
@@ -91,7 +105,7 @@ export function WorkspaceRoutes({ workspace, catalog, actions, query, pendingTas
   if (active.startsWith('subject:')) return <SubjectPage {...common} subject={selectedSubject} />;
   if (active.startsWith('project:'))
     return (
-      <ProjectPage {...common} project={selectedProject} catalog={catalog} onEdit={actions.edit} />
+      <ProjectPage {...common} partial={partial} project={selectedProject} catalog={catalog} onEdit={actions.edit} />
     );
   if (active.startsWith('goal:'))
     return <GoalPage {...common} goal={selectedGoal} partial={partial} onEdit={actions.edit} />;

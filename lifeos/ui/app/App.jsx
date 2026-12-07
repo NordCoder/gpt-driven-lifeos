@@ -67,7 +67,7 @@ export function App() {
     setQuery('');
   };
   const open = (kind, record = null) => {
-    if (kind === 'calendar' || kind === 'tasks' || kind === 'pages') return select(kind);
+    if (['calendar', 'tasks', 'pages', 'today'].includes(kind)) return select(kind);
     if (kind === 'Collection') return select('collection:' + record.id);
     if (kind === 'Area') return select('area:' + record.id);
     if (kind === 'Project') return select('project:' + record.id);
@@ -206,7 +206,7 @@ export function App() {
             active={active}
             onNavigate={select}
             catalog={catalog}
-            onAddTask={() => setEditor({ kind: 'Task', record: null, defaults: {} })}
+            onAddTask={() => void add('Task')}
             onAdd={() => setAddMenu(true)}
             query={query}
             onQueryChange={setQuery}

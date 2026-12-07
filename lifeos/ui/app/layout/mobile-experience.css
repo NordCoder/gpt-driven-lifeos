@@ -1,6 +1,6 @@
 /* Touch layout is deliberately separate from desktop component geometry. */
 .mobile-browse-backdrop,
-.mobile-filter-toggle,
+.header-actions > .mobile-filter-toggle,
 .mobile-option-label,
 .mobile-option-heading,
 .mobile-task-heading,

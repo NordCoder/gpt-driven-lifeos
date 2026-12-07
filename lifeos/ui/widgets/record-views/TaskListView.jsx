@@ -4,7 +4,7 @@ import { Icon } from '../../shared/ui/Icon.jsx';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import { EmptyState as Empty } from '../../shared/ui/EmptyState.jsx';
 import { statusText } from '../../entities/record/presentation.mjs';
-import { isTaskDone } from '../../entities/task/status.mjs';
+import { isOpenTask } from '../../entities/task/status.mjs';
 import { TaskTree } from './TaskTree.jsx';
 import { groupTasksBySection, childTaskDefaults } from '../../entities/task/tree.mjs';
 import { SectionsContext } from '../../entities/task/contexts.mjs';
@@ -26,9 +26,7 @@ export function TaskListView({ records, onOpen, onAdd, onComplete, query }) {
     .sort(
       (a, b) => (a.data.position || 0) - (b.data.position || 0) || a.title.localeCompare(b.title),
     );
-  const all = (records.Task || []).filter(
-    (record) => !isTaskDone(record) && record.data?.status !== 'cancelled',
-  );
+  const all = (records.Task || []).filter(isOpenTask);
   const normalized = (query || '').toLocaleLowerCase();
   const statuses = [...new Set(all.map((record) => record.data?.status).filter(Boolean))];
   const filtered = all.filter(

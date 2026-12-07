@@ -13,11 +13,12 @@ export function SpaceLinks({ title, records, onOpen, onAdd }) {
       {records.map((record) => (
         <button
           key={record.id}
-          className="workspace-search-result"
+          className="workspace-search-result space-link"
           onClick={() => onOpen(record.kind, record)}
         >
           <Icon name={record.kind.toLowerCase() + 's'} />
           <span>{record.title}</span>
+          <Icon name="chevron-right" />
         </button>
       ))}
       {!records.length && <p className="workspace-search-count">None yet</p>}

@@ -50,7 +50,7 @@ export function Sidebar({ active, catalog, onNavigate, onAddTask }) {
           <div className="side-label">Workspace</div>
           {primaryNavigation.slice(6).map(([id, label, icon]) => entry(id, label, icon))}
           {tree.areas.map((area) => {
-            const open = expanded[area.id] ?? active === recordRoute(area);
+            const open = expanded[area.id] ?? [area, ...area.goals, ...area.projects].some((record) => active === recordRoute(record));
             return (
               <div className="sidebar-tree" key={area.id}>
                 <div className="sidebar-tree-heading">

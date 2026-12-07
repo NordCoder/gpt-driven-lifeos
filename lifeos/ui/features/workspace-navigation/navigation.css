@@ -204,3 +204,22 @@
     flex-wrap: wrap;
   }
 }
+
+.space-link {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.space-link > span:not(.icon) {
+  flex: 1;
+  text-align: left;
+}
+
+.space-link > .icon {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.space-link > .icon:last-child {
+  opacity: 0.6;
+}

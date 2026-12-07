@@ -16,7 +16,8 @@ export function mergeConfirmedRecords(current, items, view) {
       (!view.startsWith('collection:') || item.collection_id === view.slice(11)) &&
       (!view.startsWith('subject:') || item.data?.subject_id === view.slice(8));
     if (existing) {
-      next[item.kind] = item.archived_at
+      const moved = !relevant && /^(project|collection|subject):/.test(view);
+      next[item.kind] = item.archived_at || moved
         ? list.filter((row) => row.id !== item.id)
         : list.map((row) => (row.id === item.id ? item : row));
     } else if (relevant && !item.archived_at) {
