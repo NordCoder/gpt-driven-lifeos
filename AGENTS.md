@@ -21,3 +21,5 @@ Applies to the primary agent and to every subagent working in this repository.
 - Preserve LifeOS data, schema, MCP and HTTP contracts, migration history and Telegram security invariants.
 - Generated UI assets and dist are not source files. Generate them through npm scripts; do not commit them.
 - Owner requested final consolidated testing rather than per-phase full test runs. Report tests not executed; do not deploy intermediate changes.
+
+- Follow docs/development/quality.md for frontend code style. Keep formatter-only changes separate from behavior changes. Do not commit a package manifest with dependency changes unless the lockfile is updated together.

@@ -1,0 +1,38 @@
+import React from 'react';
+import { Header } from './Header.jsx';
+import { Sidebar } from './Sidebar.jsx';
+import { MobileNavigation } from './MobileNavigation.jsx';
+
+export function AppShell({
+  active,
+  onNavigate,
+  onAdd,
+  query,
+  onQueryChange,
+  notice,
+  retryCompletion,
+  sectionPartial,
+  children,
+  overlays,
+}) {
+  return (
+    <div className="app-shell">
+      <Sidebar active={active} onNavigate={onNavigate} />
+      <main>
+        <Header active={active} onAdd={onAdd} query={query} onQueryChange={onQueryChange} />
+        {notice && (
+          <div className="notice" role="status">
+            {notice}
+            {retryCompletion && <button onClick={retryCompletion}>Retry</button>}
+          </div>
+        )}
+        <div className={'main-scroll' + (active === 'week' ? ' main-scroll-week' : '')}>
+          {sectionPartial && <p className="warning">Only the first 250 sections are shown.</p>}
+          {children}
+        </div>
+      </main>
+      <MobileNavigation active={active} onNavigate={onNavigate} onAdd={onAdd} />
+      {overlays}
+    </div>
+  );
+}

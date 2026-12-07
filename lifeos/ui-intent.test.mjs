@@ -1,38 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {greeting,overviewTasks} from './ui/overview.mjs';
-import {parseDateIntent,parseRepeatIntent} from './ui/task-intent.mjs';
-
-const source=readFileSync(new URL('./ui/react-app.jsx',import.meta.url),'utf8');
-
-function declaration(name,nextMarker){
-  const start=source.indexOf(`function ${name}(`);
-  const end=source.indexOf(nextMarker,start);
-  assert.notEqual(start,-1,`${name} exists`);
-  assert.notEqual(end,-1,`${name} boundary exists`);
-  return source.slice(start,end).trim();
-}
-
-function fixedDate(value){
-  const RealDate=Date;
-  return class extends RealDate{
-    constructor(...args){super(...(args.length?args:[value+'T12:00:00']))}
-    static now(){return new RealDate(value+'T12:00:00').getTime()}
-  };
-}
-
-function intentFunctions(today='2026-12-06'){
-  const Date=fixedDate(today);
-  const dateKey=value=>new Date(value).toISOString().slice(0,10);
-  const localDate=()=>today;
-  const parser=new Function('Date','dateKey',`const russianWeekdays=${JSON.stringify({понедельник:1,вторник:2,среду:3,среда:3,четверг:4,пятницу:5,пятница:5,субботу:6,суббота:6,воскресенье:0})};${declaration('parseTaskIntent','\nfunction Editor')}\nreturn parseTaskIntent`);
-  const repeat=new Function('Date','dateKey','localDate',`const russianWeekdays=${JSON.stringify({понедельник:1,вторник:2,среду:3,среда:3,четверг:4,пятницу:5,пятница:5,субботу:6,суббота:6,воскресенье:0})};${declaration('nextRepeatDate','\nasync function readAll')}\nreturn nextRepeatDate`);
-  return {parse:parser(Date,dateKey),next:repeat(Date,dateKey,localDate)};
-}
+import {parseDateIntent,parseRepeatIntent,parseTaskIntent,nextRepeatDate} from './ui/task-intent.mjs';
+import {resolveEditorContext} from './ui/features/record-editor/record-context.mjs';
 
 test('Russian relative and numeric dates are parsed and removed from task title',()=>{
-  const {parse}=intentFunctions();
+  const now=new Date(2026,11,6,12);
+  const parse=value=>parseTaskIntent(value,now);
   assert.deepEqual(parse('Позвонить врачу завтра'),{title:'Позвонить врачу',due_date:'2026-12-07'});
   assert.deepEqual(parse('Сдать отчёт через 3 дня'),{title:'Сдать отчёт',due_date:'2026-12-09'});
   assert.deepEqual(parse('Оплатить счёт 31.12.2026'),{title:'Оплатить счёт',due_date:'2026-12-31'});
@@ -41,7 +15,9 @@ test('Russian relative and numeric dates are parsed and removed from task title'
 });
 
 test('Russian recurrence phrases are parsed and produce the next occurrence',()=>{
-  const {parse,next}=intentFunctions();
+  const now=new Date(2026,11,6,12);
+  const parse=value=>parseTaskIntent(value,now);
+  const next=record=>nextRepeatDate(record,now);
   const daily=parse('Проверять почту каждый день');
   assert.equal(daily.repeat,'каждый день');
   assert.equal(daily.title,'Проверять почту');
@@ -54,30 +30,31 @@ test('Russian recurrence phrases are parsed and produce the next occurrence',()=
   assert.equal(next({data:{repeat:'неизвестный повтор',due_date:'2026-12-06'}}),undefined);
 });
 
-test('task creation in area, project and subject views carries the selected relation',async()=>{
-  const start=source.indexOf('  const add=async(kind,defaults={})=>{');
-  const end=source.indexOf('\n\n  useEffect(',start);
-  assert.notEqual(start,-1,'add handler exists');
-  assert.notEqual(end,-1,'add handler boundary exists');
-  const handler=source.slice(start,end).trim();
-  async function invoke(active,selectedArea,selectedProject,selectedSubject){
-    let editor;
-    const setEditor=value=>{editor=value};
-    const setNotice=()=>{};
-    const setSelectedCollection=()=>{};
-    const selectedCollection=null;
-    const api=async()=>({record:{id:'synthetic-subject-list'}});
-    const kindForView={today:'Task',tasks:'Task'};
-    const add=new Function('active','selectedArea','selectedProject','selectedSubject','selectedCollection','setSelectedCollection','setEditor','setNotice','api','kindForView',`${handler};return add`)(active,selectedArea,selectedProject,selectedSubject,selectedCollection,setSelectedCollection,setEditor,setNotice,api,kindForView);
-    await add('Task');
-    return editor;
-  }
-  const area=await invoke('area:area-1',{id:'area-1'},null,null);
+test('task creation carries the active area, project and subject relation',()=>{
+  const area=resolveEditorContext({kind:'Task',active:'area:area-1',selectedArea:{id:'area-1'}});
   assert.equal(area.defaults.area_id,'area-1');
-  const project=await invoke('project:project-1',null,{id:'project-1'},null);
+  const project=resolveEditorContext({kind:'Task',active:'project:project-1',selectedProject:{id:'project-1'}});
   assert.equal(project.defaults.project_id,'project-1');
-  const subject=await invoke('subject:subject-1',null,null,{id:'subject-1'});
+  const subject=resolveEditorContext({kind:'Task',active:'subject:subject-1',selectedSubject:{id:'subject-1'},selectedCollection:{area_id:'area-1'}});
   assert.deepEqual(subject.defaults.data,{subject_id:'subject-1'});
+  assert.equal(subject.defaults.area_id,'area-1');
+});
+
+test('record context preserves caller defaults and infers dates and kinds',()=>{
+  const now=new Date(2026,11,6,12);
+  const task=resolveEditorContext({active:'today',now,defaults:{data:{scheduled_at:'2026-12-08T12:00:00Z'}}});
+  assert.equal(task.kind,'Task');
+  assert.equal(task.defaults.data.scheduled_at,'2026-12-08T12:00:00Z');
+  const journal=resolveEditorContext({active:'journal',now});
+  assert.equal(journal.kind,'JournalEntry');
+  assert.equal(journal.defaults.data.date,'2026-12-06');
+  assert.equal(resolveEditorContext({active:'collection:example'}).kind,'CollectionRecord');
+});
+
+test('generic task parsing uses the same ISO date rules as Quick Add',()=>{
+  const now=new Date(2026,11,6,12);
+  assert.deepEqual(parseTaskIntent('Оплатить 2026-12-07',now),{title:'Оплатить',due_date:'2026-12-07'});
+  assert.deepEqual(parseTaskIntent('Оплатить 2026-13-07',now),{title:'Оплатить 2026-13-07'});
 });
 
 test('task editor recognizes only valid Russian dates without altering text',()=>{

@@ -5,19 +5,21 @@ import StudyAccordion from './study-accordion.jsx';
 import WeekView from './week-view.jsx';
 import {greeting,overviewTasks} from './overview.mjs';
 import {SUBJECT_FIELDS} from './presets.mjs';
-import {House, CalendarDays, CircleCheck, Sun, Columns3, CheckCircle2, History, Inbox, Layers2, FolderKanban, BookOpen, Wallet, Grid2X2, Cable, Sparkles, Search, Ellipsis, Plus, ChevronRight} from 'lucide-react';
-import {DndContext, PointerSensor, useSensor, useSensors, useDraggable, useDroppable} from '@dnd-kit/core';
+import {ChevronRight} from 'lucide-react';
+import {AppShell} from './app/layout/AppShell.jsx';
+import {normalizeRoute} from './app/navigation.mjs';
+import {recordKindByView as kindForView} from './shared/config/record-kinds.mjs';
+import {Icon} from './shared/ui/Icon.jsx';
+import {EmptyState as Empty} from './shared/ui/EmptyState.jsx';
+import {AddMenu} from './features/record-editor/AddMenu.jsx';
+import {resolveEditorContext} from './features/record-editor/record-context.mjs';
+import {parseTaskIntent, nextRepeatDate} from './task-intent.mjs';
 import {calendarBounds,localDate as dateKey,moneyFormat,majorToMinor,minorToMajorInput} from './config.mjs';
 
 const PendingContext=createContext(new Set());
 const SectionsContext=createContext({sections:[],scope:{scope_type:'global'},change:()=>{}});
-const nav=[
-  ['home','Overview','home'],['today','Today','today'],['tasks','Tasks','tasks'],['calendar','Calendar','calendar'],['week','Week','week'],['inbox','Inbox','inbox'],['areas','Areas','areas'],
-  ['projects','Projects','projects'],['journal','Journal','journal']
-];
 const labels={description:'Description',notes:'Notes',status:'Status',priority:'Priority',due_date:'Due date',scheduled_at:'Scheduled',completed_at:'Completed',estimate_minutes:'Estimate (min)',repeat:'Repeat',section:'Section',target_date:'Target date',progress:'Progress',date:'Date',body:'Body',amount_minor:'Amount (minor units)',currency:'Currency',category:'Category',value:'Value',unit:'Unit',start:'Start',end:'End',week_start:'Week start',goal_id:'Goal',routine_id:'Routine',parent_id:'Parent task',subject_id:'Subject',labels:'Labels',source:'Source',source_ref:'Source reference',period:'Period',period_start:'Period start',period_end:'Period end',cadence:'Cadence',next_date:'Next date',provider:'Provider',external_key:'External key',target_id:'LifeOS record',stream:'Stream',checkpoint:'Checkpoint',intent_key:'Intent key',action:'Action',plan_id:'Plan',workflow:'Workflow',slot:'Slot',scope:'Scope',summary:'Summary',finished_at:'Finished at',routine_date:'Routine date',drive_file_id:'Drive file ID',role:'Role'};
 const kindLabels={Area:'Areas',Goal:'Goals',Project:'Projects',Task:'Tasks',DailyPlan:'Daily plans',WeeklyPlan:'Weekly plans',JournalEntry:'Journal',Expense:'Expenses',Income:'Income',Metric:'Metrics',Review:'Reviews',Decision:'Decisions',Capture:'Inbox',Event:'Events',Collection:'Collections',CollectionRecord:'Rows',WorkspacePage:'Pages',ContextDocument:'Context documents',ExternalReference:'External references',IntegrationState:'Integration states',IntegrationOperation:'Integration operations',AutomationRun:'Automation runs'};
-const kindForView={week:'Task',inbox:'Capture',today:'Task',tasks:'Task',projects:'Project',journal:'JournalEntry',finance:'Expense',integrations:'ExternalReference',automations:'AutomationRun'};
 const moneyKinds=new Set(['Expense','Income']);
 const api=async(op,args={})=>{let response,json;try{response=await fetch('/api/lifeos/v1/'+op,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-LifeOS-Client':'1'},body:JSON.stringify(args)});json=await response.json()}catch{throw Object.assign(Error('Network unavailable'),{code:'NETWORK_UNKNOWN'})}if(json.status!=='ok')throw Object.assign(Error(json.error?.code||'Request failed'),json.error);return json};
 const mutationKey=()=>`ui_${crypto.randomUUID().replaceAll('-','')}`;
@@ -25,26 +27,8 @@ const localDate=()=>calendarBounds().today;
 const taskDay=(task,days)=>[task.data.scheduled_at,task.data.due_date].map(dateKey).find(key=>days.includes(key));
 const display=(value)=>{if(value==null||value==='')return '—';if(Array.isArray(value))return value.join(', ');if(typeof value==='boolean')return value?'Yes':'No';if(typeof value==='number')return new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(value);return String(value)};
 const statusText=(value)=>String(value??'').replaceAll('_',' ');
-function nextRepeatDate(record){
-  const repeat=String(record.data?.repeat||'').trim().toLowerCase();if(!repeat)return null;
-  const scheduled=record.data?.due_date||dateKey(record.data?.scheduled_at)||localDate();const base=scheduled<localDate()?localDate():scheduled;const d=new Date(base+'T12:00:00');
-  if(/^(daily|every day|ежедневно|каждый день)$/.test(repeat))d.setDate(d.getDate()+1);
-  else if(/^(weekly|every week|еженедельно|каждую неделю)$/.test(repeat))d.setDate(d.getDate()+7);
-  else {const day=Object.entries(russianWeekdays).find(([name])=>repeat.includes(name))?.[1];if(day===undefined)return undefined;d.setDate(d.getDate()+((day-d.getDay()+7)%7||7));}
-  return dateKey(d.toISOString());
-}
 async function readAll(source){let cursor=null,items=[];do{const result=await api('list',{...source,full:true,limit:Math.min(50,250-items.length),cursor});items.push(...result.items);cursor=result.next_cursor}while(cursor&&items.length<250);return {items,partial:Boolean(cursor)}}
 
-const icons={home:House,today:Sun,tasks:CircleCheck,calendar:CalendarDays,week:Columns3,completed:CheckCircle2,activity:History,inbox:Inbox,areas:Layers2,projects:FolderKanban,journal:BookOpen,finance:Wallet,collections:Grid2X2,integrations:Cable,automations:Sparkles,search:Search,more:Ellipsis,plus:Plus};
-function Icon({name,children}){const Glyph=icons[name||children]||Ellipsis;return <span className="icon" aria-hidden="true"><Glyph size={18} strokeWidth={1.7}/></span>}
-
-function SidebarDate(){const [now,setNow]=useState(()=>new Date());useEffect(()=>{const timer=setInterval(()=>setNow(new Date()),60000);return()=>clearInterval(timer)},[]);return <div className="sidebar-date"><span>{now.toLocaleDateString(undefined,{weekday:'long'})}</span><time dateTime={dateKey(now.toISOString())}>{now.toLocaleDateString(undefined,{day:'numeric',month:'long'})}</time></div>}
-function Sidebar({active,setActive}){const [more,setMore]=useState(false);const extra=[['completed','Completed','completed'],['activity','Activity','activity'],['collections','Collections','collections'],['integrations','Integrations','integrations'],['automations','Automations','automations']];return <aside className="sidebar"><div className="brand"><strong>LifeOS</strong></div><nav aria-label="Workspace">{nav.map(([id,label,icon])=><button key={id} className={active===id?'nav-item active':'nav-item'} aria-current={active===id?'page':undefined} onClick={()=>setActive(id)}><Icon name={icon}/><span>{label}</span></button>)}<button className={'nav-item'+(more?' active':'')} aria-expanded={more} onClick={()=>setMore(!more)}><Icon name="more"/><span>More</span></button>{more&&<div className="sidebar-more" role="menu">{extra.map(([id,label,icon])=><button key={id} role="menuitem" onClick={()=>{setMore(false);setActive(id)}}><Icon name={icon}/>{label}</button>)}<a role="menuitem" href="/admin"><Icon name="integrations"/>Telegram settings</a></div>}</nav><SidebarDate/></aside>}
-
-function MobileNav({active,setActive,onAdd}){const mobileItems=nav.filter(([id])=>['home','today','tasks','areas'].includes(id));return <nav className="mobile-nav" aria-label="Primary navigation">{mobileItems.map(([id,label,icon])=><button key={id} className={active===id?'active':''} onClick={()=>setActive(id)}><Icon name={icon}/><small>{label}</small></button>)}<button className="mobile-add" aria-label="Add record" onClick={onAdd}><Icon name="plus"/></button></nav>}
-function Header({active,onAdd,query,setQuery}){let title=active==='home'?'Overview':nav.find(item=>item[0]===active)?.[1]||({completed:'Completed',activity:'Activity',collections:'Collections',integrations:'Integrations',automations:'Automations',area:'Area',subject:'Subject',collection:'Collection',project:'Project'}[active.split(':')[0]]||'Workspace');return <header className="header"><div><h1>{title}</h1></div><div className="header-actions"><a className="add" href="/admin" aria-label="Telegram settings" title="Telegram settings"><Icon name="integrations"/></a><label className="search"><Icon name="search"/><input aria-label="Search workspace" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Search workspace"/></label><button className="add" aria-label="Add record" onClick={onAdd}><Icon name="plus"/></button></div></header>}
-function AddMenu({onSelect,onClose}){const options=[['Task','Task','A focused item with a date, status, labels and subtasks.'],['Capture','Inbox','A thought to process later.'],['Event','Event','A time-bound item for your calendar.'],['JournalEntry','Journal entry','A note or reflection.'],['Project','Project','A container for related tasks.'],['Expense','Expense','A manual money entry.'],['Area','Area','A lasting part of your life, such as study or finance.'],['Collection','Collection','A custom table for structured information.']];return <div className="modal-backdrop" onClick={onClose}><div className="add-menu" onClick={event=>event.stopPropagation()}><button className="modal-close" aria-label="Close" onClick={onClose}>×</button><span className="kicker">CREATE</span><h2>What would you like to add?</h2><div className="add-options">{options.map(([kind,title,detail])=><button key={kind} onClick={()=>onSelect(kind)}><span className="add-option-icon">+</span><span><b>{title}</b><small>{detail}</small></span><strong>↗</strong></button>)}</div></div></div>}
-function Empty({title='Nothing here yet',detail='Create a record to start building this space.',onAdd}){return <div className="empty-view"><h2>{title}</h2><p>{detail}</p>{onAdd&&<button className="add" onClick={onAdd}><span>+</span> Create record</button>}</div>}
 
 
 function Dashboard({records,onAdd,onOpen,onComplete,partial}){const today=localDate(),{overdue,due}=overviewTasks(records.Task||[],today,dateKey);return <div className="overview"><section className="overview-greeting"><h2>{greeting()}</h2></section><section className="overview-tasks"><div className="overview-heading"><div><span className="kicker">YOUR FOCUS</span><h2>Today</h2></div><button className="text-button" onClick={()=>onOpen('tasks')}>All tasks →</button></div>{partial.Task&&<p className="warning">Only the first 250 tasks are shown.</p>}{overdue.length>0&&<><h3 className="overview-overdue">Overdue</h3>{overdue.map(task=><TaskRow key={task.id} record={task} onOpen={onOpen} onComplete={onComplete}/>)}</>}{due.length>0&&<>{overdue.length>0&&<h3>Today</h3>}{due.map(task=><TaskRow key={task.id} record={task} onOpen={onOpen} onComplete={onComplete}/>)}</>}{!overdue.length&&!due.length&&<p className="overview-empty">Nothing scheduled for today.</p>}<button className="section-add" onClick={()=>onAdd('Task',{data:{due_date:today}})}><Icon name="plus"/> Add task</button></section></div>}
@@ -141,18 +125,7 @@ function SubjectView({subject,records,onOpen,onAdd,onComplete,query}){const task
 function ProjectView({project,records,onOpen,onAdd,onComplete,query}){const tasks=records.Task||[];const openTasks=tasks.filter(task=>!['done','cancelled'].includes(task.data?.status));const done=tasks.length-openTasks.length;const progress=project?.data?.progress??(tasks.length?Math.round(done/tasks.length*100):0);return <section className="project-view"><div className="project-template"><div><span className="kicker">PROJECT TEMPLATE</span><h2>{project?.title||'Project'}</h2><p>{project?.data?.description||'A focused container with its own status, timeline and task list.'}</p></div><span className={'pill status-pill status-'+statusClass(project?.data?.status)}>{statusText(project?.data?.status||'active')}</span></div><div className="project-metrics"><div><span className="kicker">PROGRESS</span><b>{progress}%</b><div className="progress-track"><i style={{width:`${Math.min(100,Math.max(0,progress))}%`}}/></div></div><div><span className="kicker">OPEN TASKS</span><b>{openTasks.length}</b><small>{done} completed</small></div><div><span className="kicker">TARGET</span><b>{project?.data?.target_date||'No date'}</b></div></div><DataView kind="Task" records={{Task:tasks}} onOpen={onOpen} onAdd={(kind,defaults={})=>onAdd(kind,{...defaults,project_id:project.id})} onComplete={onComplete} query={query}/></section>}
 function CollectionDetail({collection,rows,onOpen,onAdd}){const fields=collection?.data?.fields||[];return <section className="collection-detail"><div className="view-toolbar"><div><span className="kicker">COLLECTION</span><h2>{collection?.title||'Table'}</h2><p className="view-description">{collection?.data?.description||`${rows.length} rows · ${fields.length} fields`}</p></div><button className="add" onClick={()=>onAdd('CollectionRecord')}><span>+</span> New row</button></div>{rows.length?<div className="records-table"><div className="table-head" style={{gridTemplateColumns:`minmax(180px,1.3fr) repeat(${fields.length},minmax(100px,1fr)) 42px`}}><span>Record</span>{fields.map(field=><span key={field.key}>{field.label||field.key}</span>)}<span/></div>{rows.map(row=><div className="record-row" key={row.id} style={{gridTemplateColumns:`minmax(180px,1.3fr) repeat(${fields.length},minmax(100px,1fr)) 42px`}}><button className="record-title" onClick={()=>onOpen('CollectionRecord',row)}><b>{row.title}</b><small>{row.id}</small></button>{fields.map(field=><span className={field.type==='status'?'subject-state '+(row.data?.[field.key]==='Закрыт'?'closed':row.data?.[field.key]==='В процессе'?'progress':''):'record-detail'} key={field.key}>{display(row.data?.[field.key])}</span>)}<button className="row-arrow" aria-label={`Open ${row.title}`} onClick={()=>onOpen('CollectionRecord',row)}>↗</button></div>)}</div>:<Empty title="This table is empty" detail="Add the first row to start using your collection." onAdd={()=>onAdd('CollectionRecord')}/>}</section>}
 
-const russianWeekdays={понедельник:1,вторник:2,среду:3,среда:3,четверг:4,пятницу:5,пятница:5,субботу:6,суббота:6,воскресенье:0};
-function parseTaskIntent(value){
-  const result={title:value};
-  const take=(pattern,apply)=>{const match=result.title.match(pattern);if(match&&apply(match)!==false){result.title=result.title.replace(match[0],' ').replace(/\s+/g,' ').trim()}};
-  const localKey=date=>dateKey(date.toISOString());
-  take(/(?<![\p{L}\d])(?:ежедневно|еженедельно|каждый\s+день|каждую\s+неделю|кажд(?:ый|ую)\s+(?:понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье))(?![\p{L}\d])/iu,m=>{result.repeat=m[0].toLowerCase()});
-  take(/(?<![\p{L}\d])через\s+(\d+)\s+(?:день|дня|дней)(?![\p{L}\d])/iu,m=>{const d=new Date();d.setDate(d.getDate()+Number(m[1]));result.due_date=localKey(d)});
-  if(!result.due_date)take(/(?<![\p{L}\d])(?:сегодня|завтра|послезавтра)(?![\p{L}\d])/iu,m=>{const d=new Date();d.setDate(d.getDate()+({сегодня:0,завтра:1,послезавтра:2}[m[0].toLowerCase()]));result.due_date=localKey(d)});
-  if(!result.due_date)take(/(?<![\p{L}\d])(?:в\s+)?(понедельник|вторник|среду|среда|четверг|пятницу|пятница|субботу|суббота|воскресенье)(?![\p{L}\d])/iu,m=>{const d=new Date();d.setDate(d.getDate()+((russianWeekdays[m[1].toLowerCase()]-d.getDay()+7)%7||7));result.due_date=localKey(d)});
-  if(!result.due_date)take(/(?<!\d)(\d{1,2})[./-](\d{1,2})(?:[./-](\d{2,4}))?(?!\d)/u,m=>{const now=new Date(),year=m[3]?Number(m[3].length===2?'20'+m[3]:m[3]):now.getFullYear();const d=new Date(year,Number(m[2])-1,Number(m[1]),12);if(d.getMonth()!==Number(m[2])-1||d.getDate()!==Number(m[1]))return false;result.due_date=localKey(d)});
-  const tags=[...result.title.matchAll(/[#@]([\p{L}\d_-]+)/gu)];const statuses=['todo','doing','done','blocked','waiting','cancelled'];const label=[];for(const match of tags){if(match[0][0]==='@'&&statuses.includes(match[1].toLowerCase()))result.status=match[1].toLowerCase();else label.push(match[1])}if(label.length)result.labels=label.join(', ');result.title=result.title.replace(/[#@][\p{L}\d_-]+/gu,'').replace(/\s{2,}/g,' ').trim();return result;
-}
+
 function Editor({kind,record,schema,collection,defaults={},taskRecords=[],isStudySubject=false,onClose,onSaved}){const definition=kind==='CollectionRecord'?Object.fromEntries((collection?.data?.fields||[]).filter(field=>!isStudySubject||!(field.type==='text'&&(field.key==='notes'||/^(notes?|заметки?|примечания)$/iu.test(field.label?.trim()||'')))).map(field=>[field.key,field])):(schema?.system?.[kind]||{});const initial=record?.data??defaults.data??{};const [title,setTitle]=useState(record?.title||'');const [data,setData]=useState({...initial});const [fieldsText,setFieldsText]=useState(JSON.stringify(initial.fields||[{key:'name',label:'Name',type:'text'}],null,2));const [saving,setSaving]=useState(false);const [detailsOpen,setDetailsOpen]=useState(Boolean(record));const [error,setError]=useState('');const [intentOpen,setIntentOpen]=useState(false);
 const [retry,setRetry]=useState(false);
 const pending=useRef(null);
@@ -227,7 +200,7 @@ function TaskEditorBridge({editor,records,sections,projects,onClose,onSaved}){
 }
 
 function App(){
-  const [active,setActive]=useState(location.hash.slice(1)||'home');
+  const [active,setActive]=useState(()=>normalizeRoute(location.hash));
   const [schema,setSchema]=useState(null);
   const [records,setRecords]=useState({});
   const [partial,setPartial]=useState({});
@@ -281,7 +254,21 @@ function App(){
       const prepared=await preparation;if(prepared.error)throw prepared.error;const [currentSchema,sectionsResult]=prepared.value;if(!valid())return;setSchema(currentSchema);setSections(sectionsResult.items);setSectionPartial(sectionsResult.partial);commit(state);
     }catch(caught){if(valid()){if(background)setNotice('Could not refresh. Your last confirmed changes are shown.');else {setLoadedView(active);setError(caught.code||caught.message||'Could not load workspace')}}}finally{if(valid())setLoading(false)}
   };
-  useEffect(()=>{const onHash=()=>{const view=location.hash.slice(1)||'home';activeRef.current=view;loadId.current++;expandedSubjects.current.clear();restoreView(view);setActive(view)};addEventListener('hashchange',onHash);return()=>removeEventListener('hashchange',onHash)},[]);
+  useEffect(()=>{
+    const onHash=()=>{
+      if(location.hash==='#page')return;
+      const view=normalizeRoute(location.hash);
+      if(location.hash&&location.hash!=='#'+view)history.replaceState(null,'','#'+view);
+      if(view===activeRef.current)return;
+      activeRef.current=view;
+      loadId.current++;
+      expandedSubjects.current.clear();
+      restoreView(view);
+      setActive(view);
+    };
+    addEventListener('hashchange',onHash);
+    return()=>removeEventListener('hashchange',onHash);
+  },[]);
   useEffect(()=>{void load({background:viewCache.current.has(active)})},[active]);
   const toggleSubject=async(subject,open)=>{if(!open){expandedSubjects.current.delete(subject.id);subjectRequests.current.set(subject.id,(subjectRequests.current.get(subject.id)||0)+1);return}const token=(subjectRequests.current.get(subject.id)||0)+1;subjectRequests.current.set(subject.id,token);expandedSubjects.current.add(subject.id);recordsVersion.current++;setSubjectLoading(old=>new Set(old).add(subject.id));const view=activeRef.current,version=subjectMutationVersion.current;try{const [tasks,notes]=await Promise.all([readAll({kind:'Task',subject_id:subject.id}),readAll({kind:'JournalEntry',subject_id:subject.id})]);if(activeRef.current!==view||subjectRequests.current.get(subject.id)!==token||version!==subjectMutationVersion.current||!expandedSubjects.current.has(subject.id))return;setRecords(old=>({...old,Task:[...(old.Task||[]).filter(item=>item.data?.subject_id!==subject.id),...tasks.items],JournalEntry:[...(old.JournalEntry||[]).filter(item=>item.data?.subject_id!==subject.id),...notes.items]}));setPartial(old=>({...old,Task:old.Task||tasks.partial,JournalEntry:old.JournalEntry||notes.partial}))}catch(error){setNotice(error.code||'Could not load subject')}finally{if(subjectRequests.current.get(subject.id)===token)setSubjectLoading(old=>{const next=new Set(old);next.delete(subject.id);return next})}};
 
@@ -296,22 +283,9 @@ function App(){
   };
 
   const add=async(kind,defaults={})=>{
-    const inferred=kind||(
-      active==='home'?'Capture':
-      active.startsWith('collection:')?'CollectionRecord':
-      active.startsWith('subject:')?'Task':
-      active.startsWith('project:')?'Task':
-      active.startsWith('area:')?'Task':
-      kindForView[active]||'Capture'
-    );
-    const context={...defaults};if((inferred==='Task'||inferred==='JournalEntry')&&active.startsWith('subject:')&&selectedCollection?.area_id)context.area_id=selectedCollection.area_id;
-    if((inferred==='Task'||inferred==='JournalEntry')&&active.startsWith('area:')&&selectedArea)context.area_id=selectedArea.id;
-    if(inferred==='Task'&&active.startsWith('project:')&&selectedProject)context.project_id=selectedProject.id;
-    if(inferred==='JournalEntry'&&!defaults.data?.date)context.data={...(context.data||{}),date:localDate()};
-    if((inferred==='Task'||inferred==='JournalEntry')&&active.startsWith('subject:')&&selectedSubject){
-      context.data={...(context.data||{}),subject_id:selectedSubject.id};
-    }
-    if(active==='today'&&inferred==='Task')context.data={scheduled_at:new Date().toISOString(),...(context.data||{})};
+    const {kind:inferred,defaults:context}=resolveEditorContext({
+      kind,defaults,active,selectedArea,selectedProject,selectedSubject,selectedCollection
+    });
     let collection=selectedCollection;
     if(inferred==='CollectionRecord'&&!collection&&selectedArea){
       try{const result=await api('create',{kind:'Collection',title:'Предметы',area_id:selectedArea.id,mutation_key:'subjects_'+selectedArea.id,data:{fields:SUBJECT_FIELDS}});collection=result.record;setSelectedCollection(collection)}
@@ -386,24 +360,33 @@ function App(){
     <MultiKindView title="Integrations" kinds={['ContextDocument','ExternalReference','IntegrationState','IntegrationOperation']} records={records} onOpen={open} onAdd={add} query={query}/>:
     <DataView key={active} kind={kindForView[active]||'Task'} records={active==='today'?{Task:(records.Task??[]).filter(task=>taskDay(task,[localDate()])&&!['done','cancelled'].includes(task.data.status))}:records} onOpen={open} onAdd={add} onComplete={complete} query={query}/>;
 
-  return <PendingContext.Provider value={pendingTasks}><SectionsContext.Provider value={{sections,scope:sectionScope,change:changeSection}}><div className="app-shell">
-    <Sidebar active={active} setActive={select}/>
-    <main>
-      <Header active={active} onAdd={()=>setAddMenu(true)} query={query} setQuery={setQuery}/>
-      {notice&&<div className="notice" role="status">{notice}{retryCompletion&&<button onClick={retryCompletion}>Retry</button>}</div>}
-      <div className={'main-scroll'+(active==='week'?' main-scroll-week':'')}>
-        {sectionPartial&&<p className="warning">Only the first 250 sections are shown.</p>}
-        {(loading||loadedView!==active)?(active==='calendar'?<CalendarView records={{Task:[],Event:[]}} onOpen={open} onAdd={add} loading/>:<div className="loading-state"><span className="loading-ring"/>Loading your workspace</div>):
-          error?<div className="error-state"><h2>Workspace unavailable</h2><p>{error}</p><button className="add" onClick={()=>void load()}>Try again</button></div>:view}
-      </div>
-    </main>
-    <MobileNav active={active} setActive={select} onAdd={()=>setAddMenu(true)}/>
-    {editor&&<EditorBoundary key={(editor.record?.id||'new')+editor.kind} onClose={()=>setEditor(null)}>{editor.kind==='Task'?<TaskEditorBridge editor={editor} records={records} sections={sections.filter(s=>s.data.scope_type==='global'||s.data.scope_type==='project'||s.data.scope_type===sectionScope.scope_type&&(s.data.scope_id||null)===(sectionScope.scope_id||null))} projects={projectsForEditor} onClose={()=>setEditor(null)} onSaved={saved}/>:editor&&<Editor kind={editor.kind} record={editor.record} schema={schema} collection={editor.collection} defaults={editor.defaults} taskRecords={records.Task||[]} isStudySubject={Boolean(editor.kind==='CollectionRecord'&&editor.collection?.title==='Предметы'&&/^(уч[её]ба|study)$/iu.test(selectedArea?.title?.trim()||''))} onClose={()=>setEditor(null)} onSaved={saved}/>}</EditorBoundary>}
+  return (
+    <PendingContext.Provider value={pendingTasks}>
+      <SectionsContext.Provider value={{sections,scope:sectionScope,change:changeSection}}>
+        <AppShell
+          active={active}
+          onNavigate={select}
+          onAdd={()=>setAddMenu(true)}
+          query={query}
+          onQueryChange={setQuery}
+          notice={notice}
+          retryCompletion={retryCompletion}
+          sectionPartial={sectionPartial}
+          overlays={<>
+            {editor&&<EditorBoundary key={(editor.record?.id||'new')+editor.kind} onClose={()=>setEditor(null)}>{editor.kind==='Task'?<TaskEditorBridge editor={editor} records={records} sections={sections.filter(s=>s.data.scope_type==='global'||s.data.scope_type==='project'||s.data.scope_type===sectionScope.scope_type&&(s.data.scope_id||null)===(sectionScope.scope_id||null))} projects={projectsForEditor} onClose={()=>setEditor(null)} onSaved={saved}/>:editor&&<Editor kind={editor.kind} record={editor.record} schema={schema} collection={editor.collection} defaults={editor.defaults} taskRecords={records.Task||[]} isStudySubject={Boolean(editor.kind==='CollectionRecord'&&editor.collection?.title==='Предметы'&&/^(уч[её]ба|study)$/iu.test(selectedArea?.title?.trim()||''))} onClose={()=>setEditor(null)} onSaved={saved}/>}</EditorBoundary>}
     {addMenu&&<AddMenu onClose={()=>setAddMenu(false)} onSelect={kind=>{setAddMenu(false);add(kind)}}/>}
-  </div></SectionsContext.Provider></PendingContext.Provider>
+          </>}
+        >
+          {(loading||loadedView!==active)?(active==='calendar'?<CalendarView records={{Task:[],Event:[]}} onOpen={open} onAdd={add} loading/>:<div className="loading-state"><span className="loading-ring"/>Loading your workspace</div>):
+          error?<div className="error-state"><h2>Workspace unavailable</h2><p>{error}</p><button className="add" onClick={()=>void load()}>Try again</button></div>:view}
+        </AppShell>
+      </SectionsContext.Provider>
+    </PendingContext.Provider>
+  );
 }
 
-const route=location.hash.slice(1)||'home';
-if(!nav.some(([key])=>key===route)&&!['completed','activity','collections','integrations','automations'].includes(route)&&!/^(collection|area|subject|project):los_[a-f0-9]{32}$/.test(route)&&route!=='page')location.replace('/lifeos/workspace'+location.hash);
-else createRoot(document.getElementById('page')).render(<App/>);
-
+const initialRoute=normalizeRoute(location.hash);
+if(location.hash&&location.hash!=='#page'&&location.hash!=='#'+initialRoute){
+  history.replaceState(null,'','#'+initialRoute);
+}
+createRoot(document.getElementById('page')).render(<App/>);

@@ -18,3 +18,7 @@ Baseline: `8f333a4c0360e0431c07c9033c3aeecf48e6cbff`.
 Owner requested one full test campaign at the end. Do not describe a phase as tested without actual execution or deploy intermediate states.
 
 Retired workspace-only browser scripts are removed, not counted as passed. Replace relevant active-product scenarios with React browser tests at final acceptance. Shared layout validation and MCP tests are deliberately retained.
+
+## Current checkpoint
+
+Quality-tool configuration and first layout decomposition are in place. See [quality.md](quality.md) for the pending npm bootstrap and mechanical formatting. Navigation no longer redirects to the retired workspace. Task intent and record-context tests import the actual functions.

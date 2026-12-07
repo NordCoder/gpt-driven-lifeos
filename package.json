@@ -17,7 +17,12 @@
     "test:lifeos:ui:assets": "node scripts/generate-lifeos-assets.mjs --check",
     "generate:ui": "node scripts/generate-lifeos-assets.mjs",
     "pretest": "npm run generate:ui",
-    "pretest:lifeos": "npm run generate:ui"
+    "pretest:lifeos": "npm run generate:ui",
+    "quality:setup": "npm install --save-dev --save-exact eslint@9.39.1 eslint-plugin-react@7.37.5 eslint-plugin-react-hooks@5.2.0 globals@15.15.0 prettier@3.6.2",
+    "lint": "eslint lifeos/ui",
+    "format": "prettier --write lifeos/ui",
+    "format:check": "prettier --check lifeos/ui",
+    "quality:check": "npm run lint && npm run format:check"
   },
   "type": "module",
   "private": true,

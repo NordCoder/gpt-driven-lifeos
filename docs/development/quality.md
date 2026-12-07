@@ -1,0 +1,27 @@
+# Frontend quality baseline
+
+Scope: active React UI under lifeos/ui/. Keep Node 24, esbuild and the existing runtime contracts.
+
+## Tool bootstrap (pending)
+
+The refactor environment could not resolve the npm registry and runs Node 22. The formatter and linter configuration is committed, but their packages and transitive lockfile entries are deliberately not fabricated. On a network-enabled Node 24 machine:
+
+```sh
+npm run quality:setup
+npm run format
+npm run lint
+npm run format:check
+```
+
+Commit the resulting package.json and package-lock.json together; commit mechanical formatting separately. Do not mix it with application changes. After the lockfile is updated, normal setup remains npm ci --ignore-scripts. Do not make quality:setup a build lifecycle hook.
+
+## Rules
+
+- Two spaces, LF, single quotes for JS, 100-column preferred width, trailing commas.
+- JSX and React Hooks checked by ESLint. Undefined identifiers and invalid hook placement are errors.
+- Existing unused values and exhaustive-deps diagnostics start as warnings. Review the warnings by ownership; do not blindly add effect dependencies or suppress findings. Promote them to errors with the final lint cleanup.
+- Format active UI source only; generated assets, font binaries, historical docs and synthetic attachment fixtures are excluded.
+- Components should be organized by feature and responsibility. Prefer direct module imports in tests over evaluating source strings.
+- The initial shell and navigation modules live in lifeos/ui/app; record-creation context in features/record-editor; reusable primitives in shared/ui. The existing top-level entry stays in place until the build migration.
+
+Full test execution, browser acceptance, type checking and final strict lint remain pending. The owner requested consolidated verification at the end of the refactor.

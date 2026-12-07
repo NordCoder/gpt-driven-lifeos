@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+lifeos/ui/assets.generated.mjs
+lifeos/ui/fonts/
+docs/archive/
+attachments/fixtures/
+attachments/probe-fixtures.mjs

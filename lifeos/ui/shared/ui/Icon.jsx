@@ -1,0 +1,35 @@
+import React from 'react';
+import {
+  BookOpen, Cable, CalendarDays, CheckCircle2, CircleCheck, Columns3, Ellipsis,
+  FolderKanban, Grid2X2, History, House, Inbox, Layers2, Plus, Search, Sparkles, Sun, Wallet,
+} from 'lucide-react';
+
+const icons = {
+  home: House,
+  today: Sun,
+  tasks: CircleCheck,
+  calendar: CalendarDays,
+  week: Columns3,
+  completed: CheckCircle2,
+  activity: History,
+  inbox: Inbox,
+  areas: Layers2,
+  projects: FolderKanban,
+  journal: BookOpen,
+  finance: Wallet,
+  collections: Grid2X2,
+  integrations: Cable,
+  automations: Sparkles,
+  search: Search,
+  more: Ellipsis,
+  plus: Plus,
+};
+
+export function Icon({ name, children }) {
+  const Glyph = icons[name || children] || Ellipsis;
+  return (
+    <span className="icon" aria-hidden="true">
+      <Glyph size={18} strokeWidth={1.7} />
+    </span>
+  );
+}

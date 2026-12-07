@@ -44,3 +44,7 @@ Tests generate UI assets first. The production build generates the Worker, UI as
 See [development](docs/development/README.md), [deployment](docs/deployment/README.md), [architecture](docs/architecture/README.md) and [historical records](docs/archive/README.md).
 
 Architecture refactor in progress; full validation is deferred until the end. No production deployment or D1 changes are part of repository cleanup.
+
+## Frontend quality
+
+See [frontend quality setup](docs/development/quality.md) before running the new format and lint commands. Tool dependency installation and lockfile update remain pending; do not assume the checks have passed.
