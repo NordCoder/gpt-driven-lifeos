@@ -25,12 +25,30 @@ import { ErrorState, LoadingState } from '../shared/ui/FeedbackState.jsx';
 
 export function WorkspaceRoutes(props) {
   const { active, partial, loading, loadedView, error } = props.workspace;
-  const reportsPartial = ['home', 'today', 'week', 'calendar', 'tasks', 'search', 'inbox', 'completed', 'pages'].includes(active) || active.startsWith('goal:') || active.startsWith('page:');
-  const incomplete = Object.entries(partial || {}).filter(([, value]) => value).map(([kind]) => kind);
+  const reportsPartial =
+    [
+      'home',
+      'today',
+      'week',
+      'calendar',
+      'tasks',
+      'search',
+      'inbox',
+      'completed',
+      'pages',
+    ].includes(active) ||
+    active.startsWith('goal:') ||
+    active.startsWith('page:');
+  const incomplete = Object.entries(partial || {})
+    .filter(([, value]) => value)
+    .map(([kind]) => kind);
   return (
     <>
       {!reportsPartial && !loading && loadedView === active && !error && incomplete.length > 0 && (
-        <p className="warning" role="status">Partial data: first 250 records per source ({incomplete.join(', ')}). Counts and totals may be incomplete.</p>
+        <p className="warning" role="status">
+          Partial data: first 250 records per source ({incomplete.join(', ')}). Counts and totals
+          may be incomplete.
+        </p>
       )}
       <WorkspaceContent {...props} />
     </>
@@ -105,7 +123,13 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
   if (active.startsWith('subject:')) return <SubjectPage {...common} subject={selectedSubject} />;
   if (active.startsWith('project:'))
     return (
-      <ProjectPage {...common} partial={partial} project={selectedProject} catalog={catalog} onEdit={actions.edit} />
+      <ProjectPage
+        {...common}
+        partial={partial}
+        project={selectedProject}
+        catalog={catalog}
+        onEdit={actions.edit}
+      />
     );
   if (active.startsWith('goal:'))
     return <GoalPage {...common} goal={selectedGoal} partial={partial} onEdit={actions.edit} />;

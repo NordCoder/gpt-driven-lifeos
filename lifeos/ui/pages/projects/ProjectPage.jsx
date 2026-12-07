@@ -17,7 +17,11 @@ export function ProjectPage({
   const area = (catalog?.records.Area || []).find((item) => item.id === project?.area_id);
   const goal = (catalog?.records.Goal || []).find((item) => item.id === project?.data?.goal_id);
   const tasks = records.Task || [];
-  const { open, done, cancelled, progress, manual } = projectMetrics(tasks, project?.data?.progress, partial?.Task);
+  const { open, done, cancelled, progress, manual } = projectMetrics(
+    tasks,
+    project?.data?.progress,
+    partial?.Task,
+  );
   return (
     <section className="project-view">
       <div className="project-template">
@@ -40,17 +44,42 @@ export function ProjectPage({
         <div>
           <span className="kicker">PROGRESS</span>
           <b>{progress == null ? '—' : progress + '%'}</b>
-          {progress != null && <progress className="project-progress" value={progress} max={100} aria-label="Project progress" />}
-          <small>{manual ? 'Manual estimate' : progress == null ? 'Incomplete task data' : 'Completed / active tasks'}</small>
+          {progress != null && (
+            <progress
+              className="project-progress"
+              value={progress}
+              max={100}
+              aria-label="Project progress"
+            />
+          )}
+          <small>
+            {manual
+              ? 'Manual estimate'
+              : progress == null
+                ? 'Incomplete task data'
+                : 'Completed / active tasks'}
+          </small>
         </div>
         <div>
           <span className="kicker">OPEN TASKS</span>
-          <b>{open}{partial?.Task ? '+' : ''}</b>
-          <small>{done}{partial?.Task ? '+' : ''} completed{cancelled ? ' · ' + cancelled + ' cancelled' : ''}</small>
+          <b>
+            {open}
+            {partial?.Task ? '+' : ''}
+          </b>
+          <small>
+            {done}
+            {partial?.Task ? '+' : ''} completed{cancelled ? ' · ' + cancelled + ' cancelled' : ''}
+          </small>
         </div>
         <div>
           <span className="kicker">TARGET</span>
-          <b className="project-target">{project?.data?.target_date ? shortDateLabel(project.data.target_date) + ' ' + project.data.target_date.slice(0, 4) : 'No date'}</b>
+          <b className="project-target">
+            {project?.data?.target_date
+              ? shortDateLabel(project.data.target_date) +
+                ' ' +
+                project.data.target_date.slice(0, 4)
+              : 'No date'}
+          </b>
         </div>
       </div>
       <DataView
