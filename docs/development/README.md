@@ -36,3 +36,11 @@ Added API/pagination/view-query/record reconciliation regression tests. They hav
 ## Phase III checkpoint — design system
 
 Centralized the exact legacy palette, semantic colors, spacing/radii, typography and elevation. The original stylesheet is replaced by ordered feature and compatibility segments; public asset URLs and CSP remain unchanged. Added shared action and feedback primitives, initial CSS Modules and a paired JS/CSS build. See [design-system.md](design-system.md) for design rules and pending acceptance. Browser parity and removal of the compatibility cascade are not yet verified.
+
+## Phase IV checkpoint — application and component decomposition
+
+- `react-app.jsx` is a bootstrap; `app/App.jsx` owns application composition, `WorkspaceRoutes.jsx` and `WorkspaceEditors.jsx` compose screens and dialogs.
+- Screens live in `pages/`; reusable task and record tables in `widgets/record-views/`; task presentation and tree grouping in `entities/`; task and record editor flows in `features/`.
+- Weekly cards, day lanes, study items, task draft cache, editor options and task tree logic are independent modules. Three old JSX source files remain as import-only compatibility entry points for current DOM fixtures.
+- Section operations moved out of App without changing the existing request protocol. The shared record data model and backend are unchanged.
+- Added four model regression tests for section inheritance, orphan/cyclic task visibility, child defaults and study grouping. Full formatting, CSS scoping, TypeScript expansion, production build and test execution remain pending. No deployment performed.

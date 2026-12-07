@@ -1,0 +1,38 @@
+import React from 'react';
+import { TaskRow } from '../../entities/task/TaskRow.jsx';
+import { buildTaskTree } from '../../entities/task/tree.mjs';
+
+export function TaskTree({ rows, folded, onToggle, onOpen, onComplete, onAddSubtask }) {
+  const { byParent, roots, unrooted } = buildTaskTree(rows);
+  const rowProps = { onOpen, onComplete, onAddSubtask };
+
+  function render(branch, ancestors = new Set()) {
+    return branch.filter(row => !ancestors.has(row.id)).map(row => {
+      const children = byParent.get(row.id) || [];
+      const isFolded = Boolean(folded[row.id]);
+      return (
+        <div className="task-tree" key={row.id}>
+          <div className="task-tree-line">
+            <button className={'task-tree-toggle' + (!children.length ? ' empty' : '')}
+              aria-label={`${isFolded ? 'Expand' : 'Collapse'} subtasks of ${row.title}`}
+              aria-expanded={!isFolded} tabIndex={children.length ? 0 : -1}
+              onClick={() => onToggle(row.id)}>
+              {isFolded ? '›' : '⌄'}
+            </button>
+            <TaskRow record={row} {...rowProps} />
+          </div>
+          {children.length > 0 && !isFolded && (
+            <div className="task-tree-children">{render(children, new Set([...ancestors, row.id]))}</div>
+          )}
+        </div>
+      );
+    });
+  }
+
+  return <>
+    {render(roots)}
+    {unrooted.map(row => (
+      <div className="task-tree-line" key={row.id}><TaskRow record={row} {...rowProps} /></div>
+    ))}
+  </>;
+}

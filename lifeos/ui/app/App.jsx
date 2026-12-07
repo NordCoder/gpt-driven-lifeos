@@ -1,0 +1,117 @@
+import React, { useState } from 'react';
+import { AppShell } from './layout/AppShell.jsx';
+import { WorkspaceRoutes } from './WorkspaceRoutes.jsx';
+import { WorkspaceEditors } from './WorkspaceEditors.jsx';
+import { useWorkspaceData } from './model/useWorkspaceData.mjs';
+import { useTaskMutations } from '../features/task-mutations/useTaskMutations.mjs';
+import { useEditorProjects } from '../features/record-editor/useEditorProjects.mjs';
+import { resolveEditorContext } from '../features/record-editor/record-context.mjs';
+import { getSectionScope, changeTaskSection } from '../features/task-sections/section-actions.mjs';
+import { PendingContext, SectionsContext } from '../entities/task/contexts.mjs';
+import { SUBJECT_FIELDS } from '../presets.mjs';
+import { api } from '../shared/api/client.mjs';
+
+export function App() {
+  const [query, setQuery] = useState('');
+  const [editor, setEditor] = useState(null);
+  const [notice, setNotice] = useState('');
+  const [addMenu, setAddMenu] = useState(false);
+  const workspace = useWorkspaceData({ onNotice: setNotice });
+  const {
+    active, navigate, sections, partial, sectionPartial, selectedArea, selectedProject,
+    selectedSubject, selectedCollection, setSelectedCollection, applyRecords: mergeRecords,
+    invalidateViews, load,
+  } = workspace;
+  const applyRecords = items => mergeRecords(items, active);
+  const projects = useEditorProjects(editor);
+  const { complete, moveTaskDate, pendingTasks, retryCompletion } = useTaskMutations({
+    applyRecords, refresh: load, onNotice: setNotice,
+  });
+  const sectionScope = getSectionScope(active);
+
+  const select = view => { navigate(view); setQuery(''); };
+  const open = (kind, record = null) => {
+    if (kind === 'calendar' || kind === 'tasks') return select(kind);
+    if (kind === 'Collection') return select('collection:' + record.id);
+    if (kind === 'Area') return select('area:' + record.id);
+    if (kind === 'Project') return select('project:' + record.id);
+    if (kind === 'CollectionRecord' &&
+        (active.startsWith('area:') || selectedCollection?.title === 'Предметы')) {
+      return select('subject:' + record.id);
+    }
+    setEditor({ kind, record, collection: selectedCollection });
+  };
+
+  const add = async (kind, defaults = {}) => {
+    const { kind: inferred, defaults: context } = resolveEditorContext({
+      kind, defaults, active, selectedArea, selectedProject, selectedSubject, selectedCollection,
+    });
+    let collection = selectedCollection;
+    if (inferred === 'CollectionRecord' && !collection && selectedArea) {
+      try {
+        const result = await api('create', {
+          kind: 'Collection', title: 'Предметы', area_id: selectedArea.id,
+          mutation_key: 'subjects_' + selectedArea.id, data: { fields: SUBJECT_FIELDS },
+        });
+        collection = result.record;
+        invalidateViews();
+        if (!setSelectedCollection(collection, active)) { void load({ background: true }); return; }
+      } catch (caught) {
+        setNotice(caught.code || 'Could not create subjects list');
+        return;
+      }
+    }
+    if (inferred === 'CollectionRecord' && !collection) {
+      setNotice('Open a collection before adding a row');
+      return;
+    }
+    setEditor({ kind: inferred, record: null, collection, defaults: context });
+  };
+
+  const changeSection = async (action, options) => {
+    try {
+      const changed = await changeTaskSection(action, options, { sectionPartial, taskPartial: partial.Task });
+      if (changed === false) return;
+      invalidateViews();
+      await load({ background: true });
+    } catch (error) {
+      setNotice(error.code || error.message || 'Could not update section');
+      void load({ background: true });
+      throw error;
+    }
+  };
+  const saved = record => {
+    applyRecords([record]);
+    setEditor(null);
+    setNotice('Changes saved');
+    setTimeout(() => setNotice(''), 2200);
+    void load({ background: true });
+  };
+  const openActivityRecord = async (kind, record) => {
+    try {
+      const result = await api('get', { id: record.id });
+      open(kind, result.record);
+    } catch (error) {
+      setNotice(error.code || 'Could not load record');
+    }
+  };
+  const actions = {
+    open, add, complete, moveTaskDate, openActivityRecord, refresh: load,
+    editSubject: record => setEditor({ kind: 'CollectionRecord', record, collection: selectedCollection }),
+  };
+
+  return (
+    <PendingContext.Provider value={pendingTasks}>
+      <SectionsContext.Provider value={{ sections, scope: sectionScope, change: changeSection }}>
+        <AppShell active={active} onNavigate={select} onAdd={() => setAddMenu(true)}
+          query={query} onQueryChange={setQuery} notice={notice}
+          retryCompletion={retryCompletion} sectionPartial={sectionPartial}
+          overlays={<WorkspaceEditors editor={editor} workspace={workspace} sectionScope={sectionScope}
+            projects={projects} onClose={() => setEditor(null)} onSaved={saved}
+            addMenu={addMenu} onCloseAdd={() => setAddMenu(false)} onAdd={add} />}>
+          <WorkspaceRoutes workspace={workspace} actions={actions} query={query} pendingTasks={pendingTasks} />
+        </AppShell>
+      </SectionsContext.Provider>
+    </PendingContext.Provider>
+  );
+}

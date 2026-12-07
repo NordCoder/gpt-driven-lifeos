@@ -1,0 +1,43 @@
+import React, { useMemo, useState } from 'react';
+import { BookOpen, ChevronDown, ListTodo, Pencil, Plus } from 'lucide-react';
+import { statusTone } from './subject-status.mjs';
+import { groupSubjectRecords } from './subject-groups.mjs';
+import { TaskItem } from './StudyTaskItem.jsx';
+import { NoteItem } from './StudyNoteItem.jsx';
+
+export default function StudyAccordion({subjects = [], tasks = [], notes = [], onOpen, onEditSubject, onAdd, onComplete, pending = new Set(), partial = {}, onToggle, loading = new Set()}) {
+  const [expanded, setExpanded] = useState(null);
+  const groups = useMemo(() => groupSubjectRecords(tasks, notes), [tasks, notes]);
+  const taskPartial = partial === true || Boolean(partial?.Task);
+  const notePartial = partial === true || Boolean(partial?.JournalEntry);
+
+  if (!subjects.length) return <div className="study-empty"><span>No subjects yet</span><button type="button" onClick={() => onAdd?.('CollectionRecord')}>Add subject</button></div>;
+
+  return <div className="study-accordion">
+    {subjects.map(subject => {
+      const open = expanded === subject.id;
+      const subjectTasks = groups.taskMap.get(subject.id)||[];
+      const subjectNotes = groups.noteMap.get(subject.id)||[];
+      const state = subject.data?.state || subject.data?.status || 'active';
+      return <section className={`study-subject${open ? ' is-expanded' : ''}`} key={subject.id}>
+        <div className="study-subject-heading">
+          <button type="button" className="study-subject-toggle" aria-expanded={open} aria-controls={`study-subject-${subject.id}`} onClick={() => {setExpanded(open ? null : subject.id);if(open)onToggle?.(subject,false);else {if(expanded){const previous=subjects.find(item=>item.id===expanded);if(previous)onToggle?.(previous,false)}onToggle?.(subject,true)}}}>
+            <ChevronDown size={17} className="study-chevron" aria-hidden="true"/>
+            <span className="study-subject-name">{subject.title}</span>
+            <span className={`study-subject-state study-state-${statusTone(state)}`}>{state}</span>
+            <span className="study-subject-count">{open?`${subjectTasks.length} open · ${subjectNotes.length} notes`:''}</span>
+          </button>
+          <button type="button" className="study-subject-edit" aria-label={`Edit subject ${subject.title}`} title="Edit subject" onClick={() => onEditSubject?.(subject)}><Pencil size={15} aria-hidden="true"/></button>
+        </div>
+        <div className="study-subject-content" id={`study-subject-${subject.id}`} hidden={!open}>{loading.has(subject.id)&&<p className="study-partial" role="status">Loading…</p>}
+          <div className="study-content-heading"><h3><ListTodo size={16} aria-hidden="true"/>Tasks</h3><button type="button" aria-label={`Add task to ${subject.title}`} title="Add task" onClick={() => onAdd?.('Task', {data: {subject_id: subject.id}})}><Plus size={16} aria-hidden="true"/></button></div>
+          {subjectTasks.length ? subjectTasks.map(task => <TaskItem key={task.id} task={task} onOpen={onOpen} onComplete={onComplete} pending={pending.has(task.id)}/>) : <p className="study-empty-line">No tasks</p>}
+          {taskPartial && <p className="study-partial">Some tasks may not be shown.</p>}
+          <div className="study-content-heading study-notes-heading"><h3><BookOpen size={16} aria-hidden="true"/>Notes</h3><button type="button" aria-label={`Add note to ${subject.title}`} title="Add note" onClick={() => onAdd?.('JournalEntry', {data: {subject_id: subject.id}})}><Plus size={16} aria-hidden="true"/></button></div>
+          {subjectNotes.length ? subjectNotes.map(note => <NoteItem key={note.id} note={note} onOpen={onOpen}/>) : <p className="study-empty-line">No notes</p>}
+          {notePartial && <p className="study-partial">Some notes may not be shown.</p>}
+        </div>
+      </section>;
+    })}
+  </div>;
+}
