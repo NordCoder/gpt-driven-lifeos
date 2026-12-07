@@ -178,6 +178,7 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
                           <label>
                             Text
                             <textarea
+                              aria-label="Text"
                               maxLength={4000}
                               value={block.text || ''}
                               onChange={(event) => patch(index, { text: event.target.value })}
