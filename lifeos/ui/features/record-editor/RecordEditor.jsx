@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { api, mutationKey, isUnknownOutcome } from '../../shared/api/client.mjs';
 import { kindLabels, moneyKinds } from '../../shared/config/record-labels.mjs';
 import { LayoutEditor } from '../dynamic-workspace/LayoutEditor.jsx';
@@ -45,6 +45,7 @@ export function RecordEditor({
     JSON.stringify(initial.fields || [{ key: 'name', label: 'Name', type: 'text' }], null, 2),
   );
   const [layoutText, setLayoutText] = useState(JSON.stringify(initial.layout || [], null, 2));
+  const layoutKinds = useMemo(() => Object.keys(schema?.system || {}), [schema]);
   const [saving, setSaving] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(
     Boolean(record) || kind === 'Event' || kind === 'WorkspacePage' || kind === 'Area',
@@ -385,7 +386,7 @@ export function RecordEditor({
           <LayoutEditor
             value={layoutText}
             onChange={setLayoutText}
-            kinds={Object.keys(schema?.system || {})}
+            kinds={layoutKinds}
             schema={schema}
             recordId={record?.id}
             catalog={catalog}

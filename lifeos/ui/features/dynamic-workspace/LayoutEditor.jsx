@@ -120,6 +120,7 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
           <label>
             Block title
             <input
+              maxLength={100}
               value={block.title || ''}
               onChange={(event) => patch(index, { title: event.target.value })}
             />
@@ -139,6 +140,7 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
             <label>
               Text
               <textarea
+                maxLength={4000}
                 value={block.text || ''}
                 onChange={(event) => patch(index, { text: event.target.value })}
               />
@@ -156,7 +158,6 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
                     patch(index, {
                       source: {
                         kind,
-
                       },
                     });
                   }}
@@ -207,7 +208,8 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
                   <label>
                     Aggregation
                     <select
-                      value={block.aggregation || 'count'}
+                      aria-label="Aggregation"
+                    value={block.aggregation || 'count'}
                       onChange={(event) => patch(index, { aggregation: event.target.value })}
                     >
                       <option value="count">Count</option>
@@ -224,6 +226,7 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
                 <label>
                   Chart type
                   <select
+                    aria-label="Chart type"
                     value={block.chart_type || 'bar'}
                     onChange={(event) => patch(index, { chart_type: event.target.value })}
                   >

@@ -1,3 +1,5 @@
+import json
+import re
 """Exercise the active React UI against a synthetic local SQLite fixture."""
 import os
 import sys
@@ -87,6 +89,45 @@ with sync_playwright() as playwright:
         editor.get_by_role("button", name="Add block", exact=True).click()
         editor.get_by_label("Block title", exact=True).fill("Daily note")
         editor.get_by_label("Text", exact=True).fill("Initial dashboard text")
+
+        # A visual draft can be edited without changing workspace records.
+        editor.get_by_role("button", name="+ Metric", exact=True).click()
+        canvas = editor.locator(".builder-canvas")
+        expect(canvas.locator(".builder-canvas-block")).to_have_count(2)
+        editor.get_by_label("Block title", exact=True).fill("Task count")
+        editor.get_by_label("Width", exact=True).select_option("2")
+        expect(canvas.locator(".builder-canvas-block.is-selected")).to_have_class(re.compile(r"span-2"))
+        editor.get_by_role("button", name="Move block 2 up", exact=True).click()
+        expect(canvas.locator(".builder-canvas-block").first).to_contain_text("Task count")
+        editor.get_by_role("button", name="Preview", exact=True).click()
+        preview = editor.locator(".builder-preview")
+        expect(preview.locator(".dashboard-metric strong")).to_have_text(re.compile(r"^\d+$"))
+        expect(preview.locator(".dashboard-text")).to_have_text("Initial dashboard text")
+        expect(preview.locator("[inert]")).to_have_count(1)
+        page.screenshot(path=str(output / "workspace-builder-preview.png"))
+        editor.get_by_role("button", name="Design", exact=True).click()
+        editor.get_by_role("button", name="+ Table", exact=True).click()
+        editor.get_by_label("Block title", exact=True).fill("Filtered tasks")
+        editor.locator(".builder-settings-group").filter(has=page.get_by_text("Filters (0)", exact=True)).locator("summary").click()
+        editor.get_by_role("button", name="+ Filter", exact=True).click()
+        editor.get_by_label("Filter 1 field", exact=True).select_option("data.status")
+        editor.get_by_label("Filter 1 operator", exact=True).select_option("eq")
+        editor.get_by_label("Filter 1 value", exact=True).fill("todo")
+        editor.get_by_role("button", name="+ Column", exact=True).click()
+        editor.get_by_role("button", name="+ Column", exact=True).click()
+        editor.get_by_label("Column 2 field", exact=True).select_option("data.status")
+        editor.get_by_label("Column 2 format", exact=True).select_option("badge")
+        page.screenshot(path=str(output / "workspace-builder-desktop.png"))
+        editor.get_by_role("button", name="Advanced JSON", exact=True).click()
+        draft = json.loads(editor.get_by_label("Layout JSON", exact=True).input_value())
+        assert draft[0]["title"] == "Task count" and draft[0]["span"] == 2
+        assert draft[2]["filters"] == [{"field": "data.status", "op": "eq", "value": "todo"}]
+        assert draft[2]["columns"][1]["field"] == "data.status"
+        assert draft[2]["columns"][1]["format"] == "badge"
+        editor.get_by_role("button", name="Advanced JSON", exact=True).click()
+        editor.get_by_role("button", name="Remove block 3", exact=True).click()
+        editor.get_by_role("button", name="Remove block 1", exact=True).click()
+        expect(canvas.locator(".builder-canvas-block")).to_have_count(1)
         editor.get_by_label("Pin to Favorites", exact=True).check()
         editor.get_by_label("Show as Overview", exact=True).check()
         editor.get_by_role("button", name="Create", exact=True).click()
@@ -123,6 +164,15 @@ with sync_playwright() as playwright:
         dashboard.get_by_role("button", name="Edit page", exact=True).click()
         editor = page.get_by_role("dialog", name="Edit page")
         expect(editor).to_be_visible()
+        editor.get_by_role("button", name="Revision history", exact=True).click()
+        expect(editor.get_by_role("button", name="Use revision 1", exact=True)).to_be_visible()
+        page.once("dialog", lambda dialog: dialog.accept())
+        editor.get_by_role("button", name="Use revision 1", exact=True).click()
+        expect(editor.locator(".builder-canvas")).to_contain_text("Initial dashboard text")
+        assert core_call("get", {"id": page_id})["record"]["revision"] == updated["record"]["revision"]
+        page.once("dialog", lambda dialog: dialog.accept())
+        editor.get_by_role("button", name="Use revision " + str(updated["record"]["revision"]), exact=True).click()
+        expect(editor.locator(".builder-canvas")).to_contain_text("Updated through Core")
         editor.get_by_label("Show as Overview", exact=True).uncheck()
         editor.get_by_role("button", name="Save changes", exact=True).click()
         expect(editor).to_have_count(0)

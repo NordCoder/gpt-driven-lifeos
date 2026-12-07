@@ -79,7 +79,7 @@ export function fieldOptions(block, schema, catalog) {
     { value: 'created_at', label: 'Created at' },
     { value: 'updated_at', label: 'Updated at' },
     ...fields.map((field) => ({ value: 'data.' + field.key, label: field.label || field.key.replaceAll('_', ' ') })),
-    ...(Array.isArray(block.formulas) ? block.formulas : []).map((formula) => ({ value: 'calc.' + formula.key, label: formula.label })),
+    ...(Array.isArray(block.formulas) ? block.formulas : []).filter((formula) => typeof formula.key === 'string').map((formula) => ({ value: 'calc.' + formula.key, label: typeof formula.label === 'string' ? formula.label : formula.key })),
   ];
 }
 

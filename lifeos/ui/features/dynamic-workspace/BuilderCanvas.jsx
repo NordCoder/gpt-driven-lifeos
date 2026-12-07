@@ -1,23 +1,27 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { DndContext, PointerSensor, KeyboardSensor, closestCenter, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
 import { GripVertical, ChevronUp, ChevronDown, X } from 'lucide-react';
 import { names, reorderBlocks } from './builder-model.mjs';
 
 function BlockSketch({ block }) {
-  if (block.type === 'text') return <p className="builder-text-sketch">{block.text || 'Empty text'}</p>;
-  if (block.type === 'cards') return <div className="builder-metric-sketch">— <small>{block.aggregation || 'count'}</small></div>;
-  if (block.type === 'chart') return <div className="builder-chart-sketch" aria-hidden="true">{[32, 58, 42, 75, 55].map((height, index) => <i key={index} style={{height: height + '%'}} />)}</div>;
-  if (block.type === 'calendar') return <div className="builder-calendar-sketch" aria-hidden="true">{Array.from({ length: 14 }, (_, index) => <i key={index} />)}</div>;
-  if (block.type === 'board') return <div className="builder-board-sketch" aria-hidden="true"><i /><i /><i /></div>;
-  return <div className={'builder-lines-sketch ' + block.type} aria-hidden="true"><i /><i /><i /></div>;
+  if (block.type === 'text') return <span className="builder-text-sketch">{block.text || 'Empty text'}</span>;
+  if (block.type === 'cards') return <span className="builder-metric-sketch">— <small>{block.aggregation || 'count'}</small></span>;
+  if (block.type === 'chart') return <span className="builder-chart-sketch" aria-hidden="true">{[32, 58, 42, 75, 55].map((height, index) => <i key={index} style={{height: height + '%'}} />)}</span>;
+  if (block.type === 'calendar') return <span className="builder-calendar-sketch" aria-hidden="true">{Array.from({ length: 14 }, (_, index) => <i key={index} />)}</span>;
+  if (block.type === 'board') return <span className="builder-board-sketch" aria-hidden="true"><i /><i /><i /></span>;
+  return <span className={'builder-lines-sketch ' + block.type} aria-hidden="true"><i /><i /><i /></span>;
 }
 
 function CanvasBlock({ block, active, index, length, disabled, onSelect, onMove, onRemove }) {
   const drag = useDraggable({ id: block.key, disabled });
   const drop = useDroppable({ id: block.key, disabled });
+  const setNode = useCallback((node) => {
+    drop.setNodeRef(node);
+    drag.setNodeRef(node);
+  }, [drop.setNodeRef, drag.setNodeRef]);
   return (
     <section
-      ref={(node) => { drop.setNodeRef(node); drag.setNodeRef(node); }}
+      ref={setNode}
       className={'builder-canvas-block span-' + (block.span || 2) + (active ? ' is-selected' : '') + (drop.isOver && !drag.isDragging ? ' is-over' : '')}
       data-block-key={block.key}
       style={drag.transform ? { transform: 'translate3d(' + drag.transform.x + 'px,' + drag.transform.y + 'px,0)', zIndex: 2 } : undefined}
