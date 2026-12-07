@@ -16,6 +16,8 @@ export function AppShell({
   notice,
   retryCompletion,
   retryInline,
+  undo,
+  onUndo,
   onRefresh,
   refreshing,
   syncedAt,
@@ -55,9 +57,19 @@ export function AppShell({
           refreshing={refreshing}
           syncedAt={syncedAt}
         />
-        {(notice || retryInline) && (
+        {(notice || retryInline || undo) && (
           <div className="notice" role="status">
-            {notice || 'Task creation not confirmed.'}
+            {notice || (retryInline ? 'Task creation not confirmed.' : 'Task completed')}
+            {undo && (
+              <button
+                type="button"
+                title={'Undo completion of ' + undo.title}
+                disabled={undo.phase === 'saving'}
+                onClick={onUndo}
+              >
+                {undo.phase === 'unknown' ? 'Retry undo' : undo.phase === 'saving' ? 'Undoing…' : 'Undo'}
+              </button>
+            )}
             {retryInline && <button onClick={retryInline}>Retry task creation</button>}
             {retryCompletion && <button onClick={retryCompletion}>Retry</button>}
           </div>

@@ -186,12 +186,20 @@ with sync_playwright() as playwright:
         expect(action).to_be_focused()
         page.screenshot(path=str(output / "tasks-desktop.png"))
         page.get_by_role("button", name="New task", exact=True).click()
-        editor = page.get_by_role("dialog", name="Create task")
-        expect(editor).to_be_visible()
-        editor.get_by_role("textbox", name="Task name").fill("Browser acceptance task")
-        editor.get_by_role("button", name="Add task", exact=True).click()
-        expect(editor).to_have_count(0)
+        inline = page.get_by_role("form", name="Quick add task")
+        expect(inline).to_be_visible()
+        inline.get_by_role("textbox", name="Task name").fill("Browser acceptance task")
+        inline.get_by_role("textbox", name="Task name").press("Enter")
+        expect(inline).to_have_count(0)
         expect(page.get_by_text("Browser acceptance task", exact=True)).to_be_visible()
+        # Existing task opens in the right-hand inspector, not a centered modal.
+        page.get_by_role("button", name="Browser acceptance task", exact=True).click()
+        inspector = page.get_by_role("dialog", name="Edit task")
+        expect(inspector).to_be_visible()
+        assert inspector.evaluate("el => innerWidth - el.getBoundingClientRect().right < 25")
+        page.screenshot(path=str(output / "task-inspector-desktop.png"))
+        page.keyboard.press("Escape")
+        expect(inspector).to_have_count(0)
         # Rejected completion must restore the ordinary row without losing the task.
         def reject_completion(route):
             route.fulfill(status=409, json={"status": "error", "error": {"code": "REVISION_CONFLICT"}})
@@ -227,6 +235,12 @@ with sync_playwright() as playwright:
         completion_requests[0].continue_()
         expect(page.get_by_text("Browser acceptance task", exact=True)).to_have_count(0)
         page.unroute("**/api/lifeos/v1/**", hold_completion)
+        expect(page.get_by_role("button", name="Undo", exact=True)).to_be_visible()
+        with page.expect_request("**/api/lifeos/v1/restore_tree"):
+            page.get_by_role("button", name="Undo", exact=True).click()
+        expect(page.get_by_text("Browser acceptance task", exact=True)).to_be_visible()
+        page.get_by_role("button", name="Complete Browser acceptance task").click()
+        expect(page.get_by_text("Browser acceptance task", exact=True)).to_have_count(0)
         visit("completed", ".completed-group")
         expect(page.get_by_text("Browser acceptance task", exact=True)).to_be_visible()
 

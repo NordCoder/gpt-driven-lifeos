@@ -266,7 +266,7 @@ export default function TaskEditor({
   const projectName = projects.find((project) => project.id === selectedProject)?.title;
 
   return (
-    <div className="task-editor-backdrop">
+    <div className={'task-editor-backdrop' + (record ? ' task-inspector-backdrop' : '')}>
       <form
         ref={editorRef}
         className="task-editor quick-add"
@@ -275,7 +275,7 @@ export default function TaskEditor({
         aria-modal={mobile}
         aria-label={record ? 'Edit task' : 'Create task'}
       >
-        <div className="mobile-task-heading">{record ? 'Edit task' : 'New task'}</div>
+        <div className={'mobile-task-heading' + (record ? ' inspector-heading' : '')}>{record ? 'Edit task' : 'New task'}</div>
         <div className="quick-add-title-wrap">
           <div className="quick-add-highlight" aria-hidden="true">
             {highlightedTitle}

@@ -66,6 +66,8 @@ export function App() {
     pendingTasks,
     completionPhases,
     retryCompletion,
+    undo,
+    undoCompletion,
   } = useTaskMutations({
     applyRecords,
     refresh: load,
@@ -245,6 +247,8 @@ export function App() {
             onQueryChange={setQuery}
             notice={notice}
             retryCompletion={retryCompletion}
+            undo={undo}
+            onUndo={undoCompletion}
             retryInline={inline.pending?.phase === 'unknown' ? inline.retry : null}
             onRefresh={() => {
               void catalog.refresh();

@@ -54,3 +54,89 @@
     min-height: var(--control-touch);
   }
 }
+
+/* Existing TaskEditor, placed in a desktop inspector without duplicating save logic. */
+@media (min-width: 761px) {
+  .task-inspector-backdrop {
+    place-items: stretch end;
+    padding: var(--space-2);
+  }
+
+  .task-inspector-backdrop .task-editor.quick-add {
+    width: min(440px, calc(100vw - 16px));
+    max-height: calc(100dvh - 16px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-5);
+    border-radius: var(--radius-12);
+  }
+
+  .task-inspector-backdrop .inspector-heading {
+    display: block;
+    margin-bottom: var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--type-caption);
+  }
+
+  .task-inspector-backdrop .quick-add-chips {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .task-inspector-backdrop .quick-add-option {
+    min-width: 0;
+  }
+
+  .task-inspector-backdrop .quick-add-tool {
+    display: flex;
+    width: 100%;
+    justify-content: flex-start;
+    min-height: var(--control-height);
+  }
+
+  .task-inspector-backdrop .mobile-option-label {
+    display: inline;
+  }
+
+  .task-inspector-backdrop .quick-add-tool-value {
+    margin-left: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .task-inspector-backdrop .quick-add-popover {
+    position: static;
+    width: 100%;
+    max-width: 100%;
+    margin-top: var(--space-2);
+    box-shadow: none;
+  }
+
+  .task-inspector-backdrop .mobile-option-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .task-inspector-backdrop .quick-add-footer {
+    margin-top: var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .inline-task-add,
+  .task-inspector-backdrop .task-editor {
+    animation: task-surface-enter var(--motion-normal) var(--motion-ease) both;
+  }
+}
+
+@keyframes task-surface-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

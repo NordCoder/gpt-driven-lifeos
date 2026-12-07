@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { completionUndoRequest } from './undo-request.mjs';
 import { api, isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 import { nextRepeatDate } from '../../task-intent.mjs';
@@ -86,9 +87,63 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
   const completionJournal = useRef(new Map());
   const moveJournal = useRef(new Map());
   const [retryCompletion, setRetryCompletion] = useState(null);
+  const undoJournal = useRef(null);
+  const [undo, setUndo] = useState(null);
   const [moves, setMoves] = useState(() => new Map());
   const [pendingTasks, setPendingTasks] = useState(() => new Set());
   const [completionPhases, setCompletionPhases] = useState(() => new Map());
+
+  useEffect(() => {
+    if (undo?.phase !== 'available') return;
+    const timer = setTimeout(() => {
+      if (undoJournal.current === undo) {
+        undoJournal.current = null;
+        setUndo(null);
+      }
+    }, 8000);
+    return () => clearTimeout(timer);
+  }, [undo]);
+
+  function publishUndo(value) {
+    undoJournal.current = value;
+    setUndo(value);
+  }
+
+  async function undoCompletion() {
+    const operation = undoJournal.current;
+    if (!operation || operation.phase === 'saving') return;
+    if (
+      operation.ids.some(
+        (id) =>
+          finishing.current.has(id) ||
+          completionJournal.current.has(id) ||
+          moveJournal.current.has(id),
+      )
+    ) {
+      onNotice('Finish pending task changes before undoing completion.');
+      return;
+    }
+    publishUndo({ ...operation, phase: 'saving' });
+    operation.ids.forEach((id) => finishing.current.add(id));
+    setPendingTasks((previous) => new Set([...previous, ...operation.ids]));
+    try {
+      const result = await api('restore_tree', operation.args);
+      applyRecords(result.records);
+      publishUndo(null);
+      success('Completion undone', 2200);
+    } catch (caught) {
+      if (isUnknownOutcome(caught)) {
+        publishUndo({ ...operation, phase: 'unknown' });
+        onNotice('Undo not confirmed. Retry the original request.');
+      } else {
+        publishUndo(null);
+        onNotice('Could not undo completion (' + (caught.code || 'error') + ').');
+      }
+      void refresh({ background: true });
+    } finally {
+      operation.ids.forEach(end);
+    }
+  }
 
   function setCompletionPhase(id, phase) {
     setCompletionPhases((previous) => {
@@ -152,6 +207,10 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
       if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
       applyRecords(result.records || [result.record]);
       completionJournal.current.delete(record.id);
+      const undoRequest = completionUndoRequest(operation, result);
+      if (undoRequest && !['saving', 'unknown'].includes(undoJournal.current?.phase)) {
+        publishUndo({ ...undoRequest, phase: 'available' });
+      }
       success(operation.operation === 'update' ? 'Task reopened' : 'Task completed', 2200);
     } catch (caught) {
       if (isUnknownOutcome(caught)) {
@@ -238,5 +297,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
     pendingTasks: new Set([...pendingTasks, ...moves.keys()]),
     completionPhases,
     retryCompletion,
+    undo,
+    undoCompletion,
   };
 }
