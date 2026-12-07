@@ -11,4 +11,9 @@ node scripts/build.mjs
 cp "$project_root/worker/probe.wasm" "$dist_root/server/probe.wasm"
 cp "$project_root/.openai/hosting.json" "$dist_root/.openai/hosting.json"
 
+# Ship the applied migration history with the deployment artifact.
+mkdir -p "$dist_root/.openai/drizzle/meta"
+cp "$project_root"/drizzle/*.sql "$dist_root/.openai/drizzle/"
+cp "$project_root/drizzle/meta/_journal.json" "$dist_root/.openai/drizzle/meta/_journal.json"
+
 echo "Built $dist_root"
