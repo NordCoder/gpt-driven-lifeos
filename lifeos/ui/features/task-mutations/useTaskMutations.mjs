@@ -233,7 +233,8 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
   }
 
   async function moveTaskDate(record, day) {
-    if (finishing.current.has(record.id) || completionJournal.current.has(record.id)) return 'skipped';
+    if (finishing.current.has(record.id) || completionJournal.current.has(record.id))
+      return 'skipped';
     let operation = moveJournal.current.get(record.id);
     if (operation && operation.day !== day) {
       onNotice('Finish checking the previous move before scheduling another day.');
