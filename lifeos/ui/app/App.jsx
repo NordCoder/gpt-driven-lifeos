@@ -5,6 +5,7 @@ import { WorkspaceEditors } from './WorkspaceEditors.jsx';
 import { useNavigationCatalog } from '../features/workspace-navigation/useNavigationCatalog.mjs';
 import { CATALOG_KINDS } from '../features/workspace-navigation/catalog-loader.mjs';
 import { useWorkspaceData } from './model/useWorkspaceData.mjs';
+import { workspaceHeading } from './model/workspace-heading.mjs';
 import { useTaskMutations } from '../features/task-mutations/useTaskMutations.mjs';
 import { useEditorProjects } from '../features/record-editor/useEditorProjects.mjs';
 import { resolveEditorContext } from '../features/record-editor/record-context.mjs';
@@ -215,6 +216,7 @@ export function App() {
         <SectionsContext.Provider value={{ sections, scope: sectionScope, change: changeSection }}>
           <AppShell
             active={active}
+            heading={workspaceHeading(workspace, catalog)}
             onNavigate={select}
             catalog={catalog}
             onAddTask={() => void add('Task')}

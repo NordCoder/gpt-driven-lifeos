@@ -1,21 +1,19 @@
 import React from 'react';
 import { projectMetrics } from './project-metrics.mjs';
 import { shortDateLabel } from '../../shared/lib/planning-dates.mjs';
+import { SpaceHeader } from '../../shared/ui/SpaceHeader.jsx';
 import { DataView } from '../../widgets/record-views/DataView.jsx';
 
 export function ProjectPage({
   project,
   records,
   partial,
-  catalog,
   onEdit,
   onOpen,
   onAdd,
   onComplete,
   query,
 }) {
-  const area = (catalog?.records.Area || []).find((item) => item.id === project?.area_id);
-  const goal = (catalog?.records.Goal || []).find((item) => item.id === project?.data?.goal_id);
   const tasks = records.Task || [];
   const { open, done, cancelled, progress, manual } = projectMetrics(
     tasks,
@@ -25,24 +23,11 @@ export function ProjectPage({
   return (
     <section className="project-view">
       <div className="project-template">
-        <div>
-          <span className="kicker">PROJECT</span>
-          <h2>{project?.title || 'Project'}</h2>
-          {project?.data?.description && <p>{project.data.description}</p>}
-        </div>
-        <button className="cancel" onClick={() => onEdit(project)}>
-          Edit project
-        </button>
+        <SpaceHeader kind="Project" record={project} onEdit={onEdit} />
       </div>
-      {(area || goal) && (
-        <div className="space-breadcrumbs">
-          {area && <button onClick={() => onOpen('Area', area)}>{area.title}</button>}
-          {goal && <button onClick={() => onOpen('Goal', goal)}>{goal.title}</button>}
-        </div>
-      )}
       <div className="project-metrics">
         <div>
-          <span className="kicker">PROGRESS</span>
+          <span className="project-metric-label">Progress</span>
           <b>{progress == null ? '—' : progress + '%'}</b>
           {progress != null && (
             <progress
@@ -61,7 +46,7 @@ export function ProjectPage({
           </small>
         </div>
         <div>
-          <span className="kicker">OPEN TASKS</span>
+          <span className="project-metric-label">Open tasks</span>
           <b>
             {open}
             {partial?.Task ? '+' : ''}
@@ -72,7 +57,7 @@ export function ProjectPage({
           </small>
         </div>
         <div>
-          <span className="kicker">TARGET</span>
+          <span className="project-metric-label">Target</span>
           <b className="project-target">
             {project?.data?.target_date
               ? shortDateLabel(project.data.target_date) +

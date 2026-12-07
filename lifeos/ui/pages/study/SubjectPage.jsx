@@ -1,4 +1,6 @@
 import React from 'react';
+import { SpaceHeader } from '../../shared/ui/SpaceHeader.jsx';
+import { Button } from '../../shared/ui/Button.jsx';
 import { DataView } from '../../widgets/record-views/DataView.jsx';
 
 export function SubjectPage({ subject, records, onOpen, onAdd, onComplete, query }) {
@@ -8,16 +10,14 @@ export function SubjectPage({ subject, records, onOpen, onAdd, onComplete, query
   );
   return (
     <section className="subject-view">
-      <div className="view-toolbar">
-        <div>
-          <span className="kicker">SUBJECT</span>
-          <h2>{subject?.title || 'Subject'}</h2>
-          <p className="view-description">Tasks, notes and the next useful step in one place.</p>
-        </div>
-        <button className="add" onClick={() => onAdd('Task', { data: { subject_id: subject.id } })}>
-          <span>+</span> New task
-        </button>
-      </div>
+      <SpaceHeader
+        kind="Subject"
+        actions={
+          <Button onClick={() => onAdd('Task', { data: { subject_id: subject.id } })}>
+            <span>+</span> New task
+          </Button>
+        }
+      />
       <div className="subject-columns">
         <div className="subject-column">
           <div className="section-heading">

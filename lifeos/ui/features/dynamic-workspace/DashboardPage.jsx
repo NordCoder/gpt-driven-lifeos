@@ -1,6 +1,7 @@
 import React from 'react';
 import { aggregate, groupRows } from '../../config.mjs';
 import { GoalProgress } from '../../entities/goal/GoalProgress.jsx';
+import { SpaceHeader } from '../../shared/ui/SpaceHeader.jsx';
 import { TaskRow } from '../../entities/task/TaskRow.jsx';
 import {
   aggregateLabel,
@@ -161,25 +162,12 @@ const creatableKinds = new Set([
   'Decision',
 ]);
 
-export function DashboardPage({ dashboard, onOpen, onComplete, onEdit, onRefresh, onAdd }) {
+export function DashboardPage({ dashboard, onOpen, onComplete, onEdit, onAdd }) {
   const { page, blocks } = dashboard;
   const now = new Date();
   return (
     <section className="dashboard-page">
-      <div className="planning-toolbar">
-        <div>
-          <h2 className="planning-title">{page.title}</h2>
-          {page.data.description && <p className="planning-caption">{page.data.description}</p>}
-        </div>
-        <div className="toolbar-actions">
-          <button className="ghost-button" onClick={() => void onRefresh({ background: true })}>
-            Refresh
-          </button>
-          <button className="cancel" onClick={() => onEdit(page)}>
-            Edit page
-          </button>
-        </div>
-      </div>
+      <SpaceHeader kind="Page" record={page} onEdit={onEdit} />
       {!blocks.length && (
         <p className="planning-empty">This page is empty. Edit it to add blocks.</p>
       )}

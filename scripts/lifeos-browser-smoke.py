@@ -81,7 +81,7 @@ with sync_playwright() as playwright:
         page_id = page.url.split("#page:")[-1]
         assert page_id.startswith("los_")
         visit("home", ".dashboard-page")
-        expect(dashboard.locator(".planning-title")).to_have_text("Browser dashboard")
+        expect(page.locator(".header h1")).to_have_text("Browser dashboard")
 
         # A separate audited record update is visible after explicit refresh.
         # Run the separate request from the same-origin browser, preserving HTTP guards.
@@ -132,6 +132,8 @@ with sync_playwright() as playwright:
         expect(page.locator(".project-progress")).to_have_attribute("value", "0")
         expect(page.locator(".project-template")).to_have_css("background-color", "rgba(0, 0, 0, 0)")
         expect(page.locator(".project-template")).to_have_css("background-image", "none")
+        expect(page.locator(".header h1")).to_have_text("Synthetic project")
+        expect(page.locator(".project-template h2")).to_have_count(0)
         expect(page.locator(".project-metrics").get_by_text("1", exact=True)).to_be_visible()
         expect(page.locator(".header-actions .mobile-filter-toggle")).not_to_be_visible()
         page.screenshot(path=str(output / "project-desktop.png"))

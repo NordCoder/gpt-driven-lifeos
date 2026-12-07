@@ -5,6 +5,7 @@ import { MobileNavigation } from './MobileNavigation.jsx';
 
 export function AppShell({
   active,
+  heading,
   catalog,
   onAddTask,
   onNavigate,
@@ -35,6 +36,8 @@ export function AppShell({
         <Header
           key={active}
           active={active}
+          heading={heading}
+          onNavigate={onNavigate}
           onAdd={onAdd}
           query={query}
           onQueryChange={onQueryChange}

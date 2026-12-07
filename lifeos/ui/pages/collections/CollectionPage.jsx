@@ -1,23 +1,23 @@
 import React from 'react';
 import { EmptyState as Empty } from '../../shared/ui/EmptyState.jsx';
+import { SpaceHeader } from '../../shared/ui/SpaceHeader.jsx';
+import { Button } from '../../shared/ui/Button.jsx';
 import { display } from '../../entities/record/presentation.mjs';
 
 export function CollectionPage({ collection, rows, onOpen, onAdd }) {
   const fields = collection?.data?.fields || [];
   return (
     <section className="collection-detail">
-      <div className="view-toolbar">
-        <div>
-          <span className="kicker">COLLECTION</span>
-          <h2>{collection?.title || 'Table'}</h2>
-          <p className="view-description">
-            {collection?.data?.description || `${rows.length} rows · ${fields.length} fields`}
-          </p>
-        </div>
-        <button className="add" onClick={() => onAdd('CollectionRecord')}>
-          <span>+</span> New row
-        </button>
-      </div>
+      <SpaceHeader
+        kind="Collection"
+        record={collection}
+        description={collection?.data?.description || `${rows.length} rows · ${fields.length} fields`}
+        actions={
+          <Button onClick={() => onAdd('CollectionRecord')}>
+            <span>+</span> New row
+          </Button>
+        }
+      />
       {rows.length ? (
         <div className="records-table">
           <div
@@ -42,7 +42,6 @@ export function CollectionPage({ collection, rows, onOpen, onAdd }) {
             >
               <button className="record-title" onClick={() => onOpen('CollectionRecord', row)}>
                 <b>{row.title}</b>
-                <small>{row.id}</small>
               </button>
               {fields.map((field) => (
                 <span className="collection-field" key={field.key}>

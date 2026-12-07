@@ -3,21 +3,13 @@ import { GoalProgress } from '../../entities/goal/GoalProgress.jsx';
 import { SpaceHeader } from '../../shared/ui/SpaceHeader.jsx';
 import { SpaceLinks } from '../../features/workspace-navigation/SpaceLinks.jsx';
 
-export function GoalPage({ goal, records, partial, catalog, onOpen, onEdit, onAdd }) {
+export function GoalPage({ goal, records, partial, onOpen, onEdit, onAdd }) {
   if (!goal) return <p>Goal unavailable</p>;
   const projects = (records.Project || []).filter(
     (project) => !project.archived_at && project.data?.goal_id === goal.id,
   );
-  const area = (catalog?.records?.Area || []).find((record) => record.id === goal.area_id);
   return (
     <section className="goal-page">
-      {area && (
-        <div className="space-breadcrumbs">
-          <button type="button" onClick={() => onOpen('Area', area)}>
-            {area.title}
-          </button>
-        </div>
-      )}
       <SpaceHeader kind="Goal" record={goal} onEdit={onEdit}>
         <div className="goal-page-progress">
           <GoalProgress goal={goal} />

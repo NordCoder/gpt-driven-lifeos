@@ -1,0 +1,41 @@
+import { getRouteTitle } from '../navigation.mjs';
+
+export function workspaceHeading(workspace, catalog = {}) {
+  const { active, loadedView, error } = workspace;
+  const fallback = { title: getRouteTitle(active), parents: [] };
+  if (loadedView !== active || error) return fallback;
+
+  const records = catalog.records || {};
+  const find = (kind, id) =>
+    id && (records[kind] || []).find((record) => record.id === id && !record.archived_at);
+  const [route, id] = active.split(':');
+  const record =
+    {
+      area: workspace.selectedArea,
+      project: workspace.selectedProject,
+      goal: workspace.selectedGoal,
+      subject: workspace.selectedSubject,
+      collection: workspace.selectedCollection,
+      page: workspace.dashboard?.page,
+      home: workspace.dashboard?.page,
+    }[route] || null;
+  if (!record || record.archived_at || (id && record.id !== id)) return fallback;
+
+  const parents = [];
+  const append = (kind, parent) => {
+    if (parent) parents.push({ title: parent.title, route: kind + ':' + parent.id });
+  };
+  if (route === 'project') {
+    const goal = find('Goal', record.data?.goal_id);
+    append('area', find('Area', record.area_id || goal?.area_id));
+    append('goal', goal);
+  } else if (route === 'subject') {
+    const collection = workspace.selectedCollection;
+    const area = find('Area', collection?.area_id);
+    if (area) append('area', area);
+    else if (collection && !collection.archived_at) append('collection', collection);
+  } else if (route === 'goal' || route === 'collection' || route === 'page' || route === 'home') {
+    append('area', find('Area', record.area_id));
+  }
+  return { title: record.title || fallback.title, parents };
+}

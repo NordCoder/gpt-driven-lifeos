@@ -98,7 +98,6 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
         onOpen={open}
         onComplete={complete}
         onEdit={actions.edit}
-        onRefresh={refresh}
         onAdd={add}
       />
     );
@@ -127,7 +126,6 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
         {...common}
         partial={partial}
         project={selectedProject}
-        catalog={catalog}
         onEdit={actions.edit}
       />
     );
@@ -137,7 +135,6 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
         {...common}
         goal={selectedGoal}
         partial={partial}
-        catalog={catalog}
         onEdit={actions.edit}
       />
     );

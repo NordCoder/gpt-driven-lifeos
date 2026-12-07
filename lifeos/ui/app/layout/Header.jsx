@@ -1,16 +1,39 @@
 import React, { useRef, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { IconButton } from '../../shared/ui/Button.jsx';
 import { getRouteTitle, viewSupportsFilter } from '../navigation.mjs';
 
-export function Header({ active, onAdd, query, onQueryChange, onRefresh, refreshing, syncedAt }) {
+export function Header({
+  active,
+  heading,
+  onNavigate,
+  onAdd,
+  query,
+  onQueryChange,
+  onRefresh,
+  refreshing,
+  syncedAt,
+}) {
   const [filterOpen, setFilterOpen] = useState(false);
   const filter = useRef(null);
   const expanded = filterOpen || Boolean(query);
   return (
     <header className={'header' + (expanded ? ' mobile-filter-open' : '')}>
-      <div>
-        <h1>{getRouteTitle(active)}</h1>
+      <div className="header-title">
+        {heading?.parents?.length > 0 && (
+          <nav className="header-breadcrumbs" aria-label="Workspace path">
+            {heading.parents.map((parent) => (
+              <React.Fragment key={parent.route}>
+                <button type="button" onClick={() => onNavigate(parent.route)} title={parent.title}>
+                  {parent.title}
+                </button>
+                <ChevronRight size={13} aria-hidden="true" />
+              </React.Fragment>
+            ))}
+          </nav>
+        )}
+        <h1>{heading?.title || getRouteTitle(active)}</h1>
       </div>
       <div className="header-actions">
         {viewSupportsFilter(active) && (
