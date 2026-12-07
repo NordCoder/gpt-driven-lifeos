@@ -92,3 +92,13 @@ Scope: this is foundation only. Task rendering, user-defined label metadata, tas
 - Header Refresh workspace reloads the route and navigation; successful snapshots retain their last-refresh time. Window focus also refreshes all routes without polling.
 - Activity labels Web / MCP use trusted request channels. MCP is a transport, not proof of a particular GPT model or human identity.
 - Atomic task-tree complete/restore is still web-only; do not emulate it with a parent status change. Full layout replacement preserves unrelated blocks through read-modify-write.
+
+
+## UX 2.0 — mobile experience
+
+- Bottom navigation has direct Add task; Add record is in Browse. Browse is a grouped bottom sheet with favorites, areas, goals/projects, pages and remaining routes. It traps keyboard focus, restores the trigger on close, prevents background interaction and scrolling, supports Escape and backdrop dismissal.
+- The mobile header exposes refresh and a collapsible local filter without removing global Search from Browse.
+- Task editor uses a bottom sheet with explicit option names and in-flow full-width panels, a visible save action, native text editing, 44px minimum primary touch controls and 16px form inputs. Desktop popovers and date recognition logic remain intact. Generic record editor and AddMenu use the same mobile sheet behavior; pending/uncertain operations cannot be dismissed via Escape.
+- Week remains a vertical seven-day planner on mobile, with a compact day jump strip. Mobile uses explicit date selection rather than drag handles; desktop drag-and-drop stays available. No gesture completes or deletes a record.
+- Collection rows present labeled key/value fields on phones. Desktop retains its table presentation; wide dynamic tables/charts/boards remain independently scrollable.
+- Viewport-fit, safe-area padding, reduced-motion rules and Chromium's interactive-widget resize hint are retained/used. Browser emulation is not a substitute for testing native iOS/Android keyboards and screen readers.

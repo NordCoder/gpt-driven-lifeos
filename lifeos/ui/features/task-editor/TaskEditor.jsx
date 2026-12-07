@@ -18,6 +18,7 @@ import { statusOptions, priorities } from './model/options.mjs';
 import { labelColor } from '../../entities/task/presentation.mjs';
 import { localDate, parseLocalDate, dateKey } from './model/date-utils.mjs';
 import { scheduleAtDay, shortDateLabel } from '../../shared/lib/planning-dates.mjs';
+import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { OptionButton } from './ui/OptionButton.jsx';
 
 export { clearTaskDraft } from './model/draft-store.mjs';
@@ -256,6 +257,7 @@ export default function TaskEditor({
     });
   }
 
+  const mobile = useMobileSheet(editorRef, { initialFocus: '#task-editor-title' });
   const statusValue = status && status !== 'todo' ? status : '';
   const priorityValue = priority !== 'normal' ? priority : '';
   const dateValue = dueDate ? shortDateLabel(dueDate) : '';
@@ -270,9 +272,10 @@ export default function TaskEditor({
         className="task-editor quick-add"
         onSubmit={submit}
         role="dialog"
-        aria-modal="false"
+        aria-modal={mobile}
         aria-label={record ? 'Edit task' : 'Create task'}
       >
+        <div className="mobile-task-heading">{record ? 'Edit task' : 'New task'}</div>
         <div className="quick-add-title-wrap">
           <div className="quick-add-highlight" aria-hidden="true">
             {highlightedTitle}
@@ -280,7 +283,8 @@ export default function TaskEditor({
           </div>
           <textarea
             id="task-editor-title"
-            autoFocus
+            autoFocus={!mobile}
+            enterKeyHint="done"
             rows="1"
             value={title}
             onChange={(event) => {
@@ -288,6 +292,7 @@ export default function TaskEditor({
               setActiveOption(null);
             }}
             onKeyDown={(event) => {
+              if (event.nativeEvent?.isComposing) return;
               if (
                 event.key === 'Enter' &&
                 !event.shiftKey &&

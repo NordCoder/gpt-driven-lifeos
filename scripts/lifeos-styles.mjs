@@ -33,7 +33,8 @@ export const styleSources = Object.freeze([
   "widgets/record-views/task-sections.css",
   "entities/task/completion-feedback.css",
   "features/workspace-navigation/navigation.css",
-  "features/dynamic-workspace/dashboard.css"
+  "features/dynamic-workspace/dashboard.css",
+  "app/layout/mobile-experience.css"
 ]);
 
 export async function readLifeOSStyles() {

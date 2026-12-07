@@ -4,6 +4,7 @@ import { kindLabels, moneyKinds } from '../../shared/config/record-labels.mjs';
 import { LayoutEditor } from '../dynamic-workspace/LayoutEditor.jsx';
 import { validateLayout, majorToMinor, minorToMajorInput } from '../../config.mjs';
 import { parseTaskIntent } from '../../task-intent.mjs';
+import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { RecordField as Field } from './RecordField.jsx';
 
 export function RecordEditor({
@@ -52,6 +53,8 @@ export function RecordEditor({
   const [intentOpen, setIntentOpen] = useState(false);
   const [retry, setRetry] = useState(false);
   const pending = useRef(null);
+  const modal = useRef(null);
+  const mobile = useMobileSheet(modal, { initialFocus: '.modal-close', onEscape: () => { if (!saving && !retry) onClose(); } });
   async function submit(op, args) {
     if (saving || (pending.current && pending.current.op !== op)) return;
     const request = pending.current ?? { op, args };
@@ -247,9 +250,11 @@ export function RecordEditor({
   return (
     <div className="modal-backdrop" onClick={() => !saving && !retry && onClose()}>
       <div
+        ref={modal}
         className={'editor-modal' + (kind === 'WorkspacePage' ? ' page-editor-modal' : '')}
-        role={kind === 'WorkspacePage' ? 'dialog' : undefined}
-        aria-label={kind === 'WorkspacePage' ? (record ? 'Edit page' : 'Create page') : undefined}
+        role="dialog"
+        aria-modal={mobile || undefined}
+        aria-label={(record ? 'Edit ' : 'Create ') + (kind === 'WorkspacePage' ? 'page' : (kindLabels[kind] || kind).toLowerCase())}
         onClick={(event) => event.stopPropagation()}
       >
         <button
@@ -275,7 +280,7 @@ export function RecordEditor({
                 }
               }}
               placeholder="Give this task a clear name"
-              autoFocus
+              autoFocus={!mobile}
             />
           ) : (
             <input
@@ -283,12 +288,12 @@ export function RecordEditor({
               onChange={(event) => updateTitle(event.target.value)}
               placeholder="Give this record a clear name"
               onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.shiftKey) {
+                if (kind !== 'WorkspacePage' && !event.nativeEvent?.isComposing && event.key === 'Enter' && !event.shiftKey) {
                   event.preventDefault();
                   save();
                 }
               }}
-              autoFocus
+              autoFocus={!mobile}
             />
           )}
         </label>

@@ -22,6 +22,7 @@ export function OptionButton({
         onClick={() => setActiveOption(open ? null : id)}
       >
         <Icon size={17} aria-hidden="true" />
+        <span className="mobile-option-label">{label}</span>
         {value && <span className="quick-add-tool-value">{value}</span>}
       </button>
       {open && (
@@ -31,6 +32,7 @@ export function OptionButton({
           role="group"
           aria-label={label}
         >
+          <div className="mobile-option-heading"><strong>{label}</strong><button type="button" className="ghost-button" aria-label={'Close ' + label + ' options'} onClick={() => setActiveOption(null)}>Done</button></div>
           {children}
         </div>
       )}

@@ -10,6 +10,7 @@ export function WeekDay({ date, tasks, onAdd, pending }) {
   return (
     <section
       ref={setNodeRef}
+      id={'week-day-' + key}
       className={`week-view-day${key === date.today ? ' is-today' : ''}${isOver ? ' is-over' : ''}`}
       aria-label={`${weekday.format(date.date)} ${monthDay.format(date.date)}, ${tasks.length} tasks`}
     >

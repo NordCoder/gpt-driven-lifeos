@@ -47,18 +47,19 @@ export function CollectionPage({ collection, rows, onOpen, onAdd }) {
               {fields.map((field) => (
                 <span
                   className={
-                    field.type === 'status'
+                    'collection-field ' + (field.type === 'status'
                       ? 'subject-state ' +
                         (row.data?.[field.key] === 'Закрыт'
                           ? 'closed'
                           : row.data?.[field.key] === 'В процессе'
                             ? 'progress'
                             : '')
-                      : 'record-detail'
+                      : 'record-detail')
                   }
                   key={field.key}
                 >
-                  {display(row.data?.[field.key])}
+                  <span className="collection-field-label">{field.label || field.key}</span>
+                  <span>{display(row.data?.[field.key])}</span>
                 </span>
               ))}
               <button

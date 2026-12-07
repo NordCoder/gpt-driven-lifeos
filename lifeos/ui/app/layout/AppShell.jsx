@@ -33,6 +33,7 @@ export function AppShell({
       <Sidebar active={active} catalog={catalog} onNavigate={onNavigate} onAddTask={onAddTask} />
       <main>
         <Header
+          key={active}
           active={active}
           onAdd={onAdd}
           query={query}
@@ -52,7 +53,7 @@ export function AppShell({
           {children}
         </div>
       </main>
-      <MobileNavigation active={active} catalog={catalog} onNavigate={onNavigate} onAdd={onAdd} />
+      <MobileNavigation active={active} catalog={catalog} onNavigate={onNavigate} onAddTask={onAddTask} onAdd={onAdd} />
       {overlays}
     </div>
   );
