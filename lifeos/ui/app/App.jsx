@@ -34,11 +34,12 @@ export function App() {
   } = workspace;
   const applyRecords = (items) => mergeRecords(items, active);
   const projects = useEditorProjects(editor);
-  const { complete, moveTaskDate, pendingTasks, completionPhases, retryCompletion } = useTaskMutations({
-    applyRecords,
-    refresh: load,
-    onNotice: setNotice,
-  });
+  const { complete, moveTaskDate, pendingTasks, completionPhases, retryCompletion } =
+    useTaskMutations({
+      applyRecords,
+      refresh: load,
+      onNotice: setNotice,
+    });
   const sectionScope = getSectionScope(active);
 
   const select = (view) => {

@@ -10,7 +10,9 @@ export function TaskItem({ task, onOpen, onComplete, pending }) {
   const due = task.data?.due_date || task.data?.scheduled_at?.slice(0, 10);
   return (
     <div
-      className={'study-item study-task' + (complete ? ' is-complete' : '') + (phase ? ' is-' + phase : '')}
+      className={
+        'study-item study-task' + (complete ? ' is-complete' : '') + (phase ? ' is-' + phase : '')
+      }
       data-completion-phase={phase}
     >
       <button

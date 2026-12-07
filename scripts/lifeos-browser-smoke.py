@@ -51,11 +51,16 @@ with sync_playwright() as playwright:
         def reject_completion(route):
             route.fulfill(status=409, json={"status": "error", "error": {"code": "REVISION_CONFLICT"}})
 
+        error_count = len(errors)
         page.route("**/api/lifeos/v1/complete_tree", reject_completion)
         page.get_by_role("button", name="Complete Browser acceptance task").click()
         expect(page.get_by_text("REVISION_CONFLICT", exact=True)).to_be_visible()
         expect(page.get_by_role("button", name="Complete Browser acceptance task")).to_be_enabled()
         page.unroute("**/api/lifeos/v1/complete_tree", reject_completion)
+        # Chromium emits exactly one console error for our intentional HTTP 409.
+        expected_conflict = errors[error_count:]
+        assert len(expected_conflict) == 1 and "409 (Conflict)" in expected_conflict[0], expected_conflict
+        del errors[error_count:]
 
         # A controlled network pause proves completion feedback precedes the server response.
         completion_requests = []
