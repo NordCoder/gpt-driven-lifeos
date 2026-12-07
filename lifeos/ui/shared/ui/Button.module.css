@@ -1,0 +1,8 @@
+.iconOnly {
+  display: inline-grid;
+  place-items: center;
+}
+
+.link {
+  text-decoration: none;
+}

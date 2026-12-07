@@ -1,5 +1,6 @@
 import React from 'react';
 import { Icon } from '../../shared/ui/Icon.jsx';
+import { ButtonLink, IconButton } from '../../shared/ui/Button.jsx';
 import { getRouteTitle } from '../navigation.mjs';
 
 export function Header({ active, onAdd, query, onQueryChange }) {
@@ -7,9 +8,9 @@ export function Header({ active, onAdd, query, onQueryChange }) {
     <header className="header">
       <div><h1>{getRouteTitle(active)}</h1></div>
       <div className="header-actions">
-        <a className="add" href="/admin" aria-label="Telegram settings" title="Telegram settings">
+        <ButtonLink href="/admin" aria-label="Telegram settings" title="Telegram settings">
           <Icon name="integrations" />
-        </a>
+        </ButtonLink>
         <label className="search">
           <Icon name="search" />
           <input
@@ -19,9 +20,7 @@ export function Header({ active, onAdd, query, onQueryChange }) {
             placeholder="Search workspace"
           />
         </label>
-        <button className="add" aria-label="Add record" onClick={onAdd}>
-          <Icon name="plus" />
-        </button>
+        <IconButton icon="plus" label="Add record" onClick={onAdd} />
       </div>
     </header>
   );

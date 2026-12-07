@@ -1,11 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {buildSync} from 'esbuild';
+import {readLifeOSStyles} from '../scripts/lifeos-styles.mjs';
+import {buildDomBundle} from './test-ui-bundle.mjs';
 import {JSDOM} from 'jsdom';
 import {calendarBounds,localDate} from './ui/config.mjs';
 
-const bundle=buildSync({
+const bundle=buildDomBundle({
   stdin:{
     contents:`import React from 'react';import {createRoot} from 'react-dom/client';import WeekView from './lifeos/ui/week-view.jsx';const root=createRoot(document.getElementById('root'));window.mountWeekView=props=>root.render(React.createElement(WeekView,props));`,
     resolveDir:process.cwd(),
@@ -17,7 +18,7 @@ const bundle=buildSync({
   format:'iife',
   target:'es2022',
   write:false
-}).outputFiles[0].text;
+});
 
 const waitFor=async predicate=>{
   for(let attempt=0;attempt<100;attempt++){
@@ -28,7 +29,7 @@ const waitFor=async predicate=>{
 };
 
 test('WeekView renders seven desktop lanes, groups dates, moves tasks, adds scheduled tasks and navigates weeks',async t=>{
-  const dom=new JSDOM(`<!doctype html><head><style>${readFileSync(new URL('./ui/week-view.css',import.meta.url),'utf8')}</style></head><body><div id="root"></div></body>`,{
+  const dom=new JSDOM(`<!doctype html><head><style>${await readLifeOSStyles()}</style></head><body><div id="root"></div></body>`,{
     url:'https://lifeos.test/lifeos#week',
     pretendToBeVisual:true,
     runScripts:'outside-only'

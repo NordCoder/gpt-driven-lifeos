@@ -32,3 +32,7 @@ Quality-tool configuration and first layout decomposition are in place. See [qua
 - Retain the existing cache rather than introducing TanStack Query before equivalent tests exist. No automatic write retries. TypeScript bootstrap and actual type checking remain pending.
 
 Added API/pagination/view-query/record reconciliation regression tests. They have not been executed. Subject request tokens and activity pagination are invalidated on route change, and stale mutation receipts cannot replace newer revisions. Confirm these behaviors in final browser acceptance.
+
+## Phase III checkpoint — design system
+
+Centralized the exact legacy palette, semantic colors, spacing/radii, typography and elevation. The original stylesheet is replaced by ordered feature and compatibility segments; public asset URLs and CSP remain unchanged. Added shared action and feedback primitives, initial CSS Modules and a paired JS/CSS build. See [design-system.md](design-system.md) for design rules and pending acceptance. Browser parity and removal of the compatibility cascade are not yet verified.

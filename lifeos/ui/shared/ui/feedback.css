@@ -1,8 +1,3 @@
-.empty-view {
-  text-align: center;
-  padding: 17vh var(--space-5);
-}
-
 .empty-orb {
   width: 64px;
   height: 64px;
@@ -13,17 +8,4 @@
   place-items: center;
   color: var(--palette-blue-b29bff);
   font-size: var(--font-size-28);
-}
-
-.empty-view h2 {
-  font-size: var(--font-size-32);
-  letter-spacing: -.06em;
-  margin: var(--space-3-5) 0 9px;
-}
-
-.empty-view p {
-  color: var(--color-text-subtle);
-  max-width: 360px;
-  margin: 0 auto 25px;
-  font-size: var(--font-size-13);
 }

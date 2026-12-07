@@ -1,4 +1,6 @@
 import React from 'react';
+import { Button } from './Button.jsx';
+import { root } from './EmptyState.module.css';
 
 export function EmptyState({
   title = 'Nothing here yet',
@@ -6,13 +8,13 @@ export function EmptyState({
   onAdd,
 }) {
   return (
-    <div className="empty-view">
+    <div className={`empty-view ${root}`}>
       <h2>{title}</h2>
       <p>{detail}</p>
       {onAdd && (
-        <button className="add" onClick={onAdd}>
+        <Button onClick={onAdd}>
           <span>+</span> Create record
-        </button>
+        </Button>
       )}
     </div>
   );

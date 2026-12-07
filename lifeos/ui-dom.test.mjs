@@ -1,17 +1,17 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {buildSync} from 'esbuild';
+import {buildDomBundle} from './test-ui-bundle.mjs';
 import {JSDOM} from 'jsdom';
 import {schemaInfo} from './schema.mjs';
 
-const bundle=buildSync({
+const bundle=buildDomBundle({
   entryPoints:['lifeos/ui/react-app.jsx'],
   bundle:true,
   platform:'browser',
   format:'iife',
   target:'es2022',
   write:false
-}).outputFiles[0].text;
+});
 
 const waitFor=async(predicate,message='expected UI state did not appear')=>{
   for(let attempt=0;attempt<100;attempt++){

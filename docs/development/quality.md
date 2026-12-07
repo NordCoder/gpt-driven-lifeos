@@ -28,3 +28,5 @@ Commit the resulting package.json and package-lock.json together; commit mechani
 Full test execution, browser acceptance, type checking and final strict lint remain pending. The owner requested consolidated verification at the end of the refactor.
 
 The first strict TypeScript/checkJs scope is `tsconfig.api.json` (browser API contracts, client and pagination only). Expand it as modules migrate; it is not a claim that the entire React app is type checked.
+
+New isolated UI styles use adjacent CSS Modules and semantic theme tokens; see [design-system.md](design-system.md). Migrate compatibility styles along with page/component extraction.

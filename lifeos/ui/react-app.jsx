@@ -14,6 +14,7 @@ import {useWorkspaceData} from './app/model/useWorkspaceData.mjs';
 import {useEditorProjects} from './features/record-editor/useEditorProjects.mjs';
 import {Icon} from './shared/ui/Icon.jsx';
 import {EmptyState as Empty} from './shared/ui/EmptyState.jsx';
+import {ErrorState, LoadingState} from './shared/ui/FeedbackState.jsx';
 import {AddMenu} from './features/record-editor/AddMenu.jsx';
 import {resolveEditorContext} from './features/record-editor/record-context.mjs';
 import {parseTaskIntent} from './task-intent.mjs';
@@ -300,8 +301,8 @@ function App(){
     {addMenu&&<AddMenu onClose={()=>setAddMenu(false)} onSelect={kind=>{setAddMenu(false);add(kind)}}/>}
           </>}
         >
-          {(loading||loadedView!==active)?(active==='calendar'?<CalendarView records={{Task:[],Event:[]}} onOpen={open} onAdd={add} loading/>:<div className="loading-state"><span className="loading-ring"/>Loading your workspace</div>):
-          error?<div className="error-state"><h2>Workspace unavailable</h2><p>{error}</p><button className="add" onClick={()=>void load()}>Try again</button></div>:view}
+          {(loading||loadedView!==active)?(active==='calendar'?<CalendarView records={{Task:[],Event:[]}} onOpen={open} onAdd={add} loading/>:<LoadingState/>):
+          error?<ErrorState detail={error} onRetry={()=>void load()}/>:view}
         </AppShell>
       </SectionsContext.Provider>
     </PendingContext.Provider>

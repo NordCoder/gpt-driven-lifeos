@@ -1,11 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {buildSync} from 'esbuild';
+import {buildDomBundle} from './test-ui-bundle.mjs';
 import {JSDOM} from 'jsdom';
 import {calendarBounds,localDate} from './ui/config.mjs';
 import {schemaInfo} from './schema.mjs';
 
-const bundle=buildSync({entryPoints:['lifeos/ui/react-app.jsx'],bundle:true,platform:'browser',format:'iife',target:'es2022',write:false}).outputFiles[0].text;
+const bundle=buildDomBundle({entryPoints:['lifeos/ui/react-app.jsx'],bundle:true,platform:'browser',format:'iife',target:'es2022',write:false});
 const waitFor=async predicate=>{
   for(let attempt=0;attempt<150;attempt++){
     if(predicate())return;

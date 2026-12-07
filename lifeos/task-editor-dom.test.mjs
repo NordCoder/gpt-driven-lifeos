@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {buildSync} from 'esbuild';
+import {buildDomBundle} from './test-ui-bundle.mjs';
 import {JSDOM} from 'jsdom';
 
-const bundle = buildSync({
+const bundle = buildDomBundle({
   stdin: {
     contents: `
       import React from 'react';
@@ -19,7 +19,7 @@ const bundle = buildSync({
   format: 'iife',
   target: 'es2022',
   write: false,
-}).outputFiles[0].text;
+});
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 150));
 
