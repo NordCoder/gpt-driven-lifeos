@@ -70,7 +70,6 @@
   color: var(--palette-neutral-707079);
 }
 
-
 /* Calendar grid: seven columns at every viewport. Mobile uses the selected-day agenda. */
 .calendar-view {
   min-width: 0;

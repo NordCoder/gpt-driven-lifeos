@@ -16,7 +16,9 @@ export function WeekDay({ date, tasks, onAdd, pending }) {
       <header className="week-view-day-head">
         <div className="week-view-day-label">
           <span>{weekday.format(date.date)}</span>
-          <b><time dateTime={key}>{date.date.getDate()}</time></b>
+          <b>
+            <time dateTime={key}>{date.date.getDate()}</time>
+          </b>
         </div>
         <span className="week-view-count" aria-label={`${tasks.length} tasks`}>
           {tasks.length}

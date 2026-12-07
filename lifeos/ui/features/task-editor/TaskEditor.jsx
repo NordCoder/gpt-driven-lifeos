@@ -444,9 +444,7 @@ export default function TaskEditor({
               <input
                 type="date"
                 value={scheduledDay}
-                onChange={(event) =>
-                  setScheduledAt(scheduleAtDay(event.target.value, scheduledAt))
-                }
+                onChange={(event) => setScheduledAt(scheduleAtDay(event.target.value, scheduledAt))}
               />
             </label>
             <div className="quick-add-choice-row">

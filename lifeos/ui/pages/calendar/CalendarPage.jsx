@@ -2,7 +2,14 @@ import React, { useState } from 'react';
 import { CalendarDays, Clock, Flag, Plus } from 'lucide-react';
 import { localDate } from '../../config.mjs';
 import { DateNavigation } from '../../shared/ui/DateNavigation.jsx';
-import { clockLabel, dayLabel, localNoon, monthAtOffset, monthDays, monthLabel } from '../../shared/lib/planning-dates.mjs';
+import {
+  clockLabel,
+  dayLabel,
+  localNoon,
+  monthAtOffset,
+  monthDays,
+  monthLabel,
+} from '../../shared/lib/planning-dates.mjs';
 import { calendarEntries, calendarLayers } from './calendar-model.mjs';
 
 const layerIcons = { events: CalendarDays, deadlines: Flag, scheduled: Clock };
@@ -20,9 +27,7 @@ function CalendarEntry({ entry, onOpen, detailed = false }) {
     >
       <Glyph size={13} aria-hidden="true" />
       <span>{entry.record.title}</span>
-      {detailed && (
-        <small>{entry.time ? clockLabel(entry.time) : layerNames[entry.type]}</small>
-      )}
+      {detailed && <small>{entry.time ? clockLabel(entry.time) : layerNames[entry.type]}</small>}
     </button>
   );
 }
@@ -35,11 +40,12 @@ export function CalendarPage({ records, onOpen, onAdd, loading = false, partial 
   const today = localDate(now.toISOString());
   const month = monthAtOffset(now, offset);
   const days = monthDays(month);
-  const activeDay = selected && days.some((day) => day.key === selected)
-    ? selected
-    : offset === 0
-      ? today
-      : localDate(month.toISOString());
+  const activeDay =
+    selected && days.some((day) => day.key === selected)
+      ? selected
+      : offset === 0
+        ? today
+        : localDate(month.toISOString());
   const byDay = calendarEntries(records, layers);
   const entries = byDay.get(activeDay) || [];
   const changeMonth = (next) => {
@@ -51,7 +57,9 @@ export function CalendarPage({ records, onOpen, onAdd, loading = false, partial 
   return (
     <section className="calendar-view" aria-busy={loading || undefined}>
       <div className="planning-toolbar">
-        <h2 className="planning-title" aria-live="polite">{monthLabel(month)}</h2>
+        <h2 className="planning-title" aria-live="polite">
+          {monthLabel(month)}
+        </h2>
         <DateNavigation
           unit="month"
           currentLabel="This month"
@@ -76,17 +84,30 @@ export function CalendarPage({ records, onOpen, onAdd, loading = false, partial 
           );
         })}
       </div>
-      {loading && <p className="calendar-loading" role="status">Loading calendar…</p>}
-      {(partial.Event || partial.Task) && <p className="warning">Calendar data is partial (250 records per type).</p>}
+      {loading && (
+        <p className="calendar-loading" role="status">
+          Loading calendar…
+        </p>
+      )}
+      {(partial.Event || partial.Task) && (
+        <p className="warning">Calendar data is partial (250 records per type).</p>
+      )}
       <div className="month-scroll">
         <div className="month-grid">
-          {weekdays.map((day) => <strong key={day}>{day}</strong>)}
+          {weekdays.map((day) => (
+            <strong key={day}>{day}</strong>
+          ))}
           {days.map(({ date, key, outside }) => {
             const items = byDay.get(key) || [];
             return (
               <div
                 key={key}
-                className={'month-day' + (outside ? ' outside' : '') + (key === today ? ' current' : '') + (key === activeDay ? ' selected' : '')}
+                className={
+                  'month-day' +
+                  (outside ? ' outside' : '') +
+                  (key === today ? ' current' : '') +
+                  (key === activeDay ? ' selected' : '')
+                }
               >
                 <button
                   type="button"
@@ -98,15 +119,21 @@ export function CalendarPage({ records, onOpen, onAdd, loading = false, partial 
                 >
                   <time dateTime={key}>{date.getDate()}</time>
                   <span className="calendar-day-markers" aria-hidden="true">
-                    {calendarLayers.filter(([layer]) => items.some((item) => item.type === layer)).map(([layer]) => (
-                      <i key={layer} className={'calendar-' + layer} />
-                    ))}
+                    {calendarLayers
+                      .filter(([layer]) => items.some((item) => item.type === layer))
+                      .map(([layer]) => (
+                        <i key={layer} className={'calendar-' + layer} />
+                      ))}
                   </span>
                 </button>
                 <div className="calendar-day-entries">
-                  {items.slice(0, 3).map((entry) => <CalendarEntry key={entry.key} entry={entry} onOpen={onOpen} />)}
+                  {items.slice(0, 3).map((entry) => (
+                    <CalendarEntry key={entry.key} entry={entry} onOpen={onOpen} />
+                  ))}
                   {items.length > 3 && (
-                    <button className="calendar-more" onClick={() => setSelected(key)}>+{items.length - 3} more</button>
+                    <button className="calendar-more" onClick={() => setSelected(key)}>
+                      +{items.length - 3} more
+                    </button>
                   )}
                 </div>
               </div>
@@ -118,13 +145,21 @@ export function CalendarPage({ records, onOpen, onAdd, loading = false, partial 
         <div className="planning-toolbar">
           <h3>{dayLabel(activeDay)}</h3>
           <div className="calendar-agenda-actions">
-            <button className="ghost-button" onClick={addEvent}><Plus size={16} aria-hidden="true" /> Event</button>
-            <button className="ghost-button" onClick={addTask}><Plus size={16} aria-hidden="true" /> Task</button>
+            <button className="ghost-button" onClick={addEvent}>
+              <Plus size={16} aria-hidden="true" /> Event
+            </button>
+            <button className="ghost-button" onClick={addTask}>
+              <Plus size={16} aria-hidden="true" /> Task
+            </button>
           </div>
         </div>
-        {entries.length ? entries.map((entry) => (
-          <CalendarEntry key={entry.key} entry={entry} onOpen={onOpen} detailed />
-        )) : <p className="planning-empty">No items in the selected layers.</p>}
+        {entries.length ? (
+          entries.map((entry) => (
+            <CalendarEntry key={entry.key} entry={entry} onOpen={onOpen} detailed />
+          ))
+        ) : (
+          <p className="planning-empty">No items in the selected layers.</p>
+        )}
       </section>
     </section>
   );

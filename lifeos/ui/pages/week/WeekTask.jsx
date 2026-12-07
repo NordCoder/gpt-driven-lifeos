@@ -60,18 +60,26 @@ export function WeekTask({ record, onOpen, onComplete, onMoveDate, dates, pendin
       </div>
       <div className="week-view-task-meta">
         {record.data?.due_date && (
-          <time className={'week-deadline tone-' + dueTone(record.data.due_date)} dateTime={record.data.due_date} title={'Deadline: ' + record.data.due_date}>
+          <time
+            className={'week-deadline tone-' + dueTone(record.data.due_date)}
+            dateTime={record.data.due_date}
+            title={'Deadline: ' + record.data.due_date}
+          >
             <Flag size={12} aria-hidden="true" />
             {monthDay.format(new Date(`${record.data.due_date}T12:00:00`))}
           </time>
         )}
         {record.data?.repeat && (
-          <span className="week-repeat" title={record.data.repeat}><Repeat2 size={12} aria-hidden="true" /> Repeat</span>
+          <span className="week-repeat" title={record.data.repeat}>
+            <Repeat2 size={12} aria-hidden="true" /> Repeat
+          </span>
         )}
         {labels.length > 0 && (
           <div className="week-labels">
             {labels.map((label) => (
-              <span key={label} className={'label-' + labelColor(label)}><Tag size={11} aria-hidden="true" /> {label}</span>
+              <span key={label} className={'label-' + labelColor(label)}>
+                <Tag size={11} aria-hidden="true" /> {label}
+              </span>
             ))}
           </div>
         )}

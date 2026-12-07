@@ -1,3 +1,5 @@
+import { localDate } from '../../../config.mjs';
+
 export const draftCache = new Map();
 export function clearTaskDraft(record, defaults = {}) {
   draftCache.delete(getDraftKey(record, defaults));
@@ -12,7 +14,7 @@ export function getDraftKey(record, defaults) {
     defaults.project_id || '',
     data.subject_id || '',
     data.parent_id || '',
-    data.scheduled_at || '',
+    localDate(data.scheduled_at) || '',
     data.due_date || '',
   ]);
 }

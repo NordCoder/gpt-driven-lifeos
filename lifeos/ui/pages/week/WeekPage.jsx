@@ -48,8 +48,12 @@ function WeekPage({ tasks = [], onAdd, onOpen, onComplete, onMoveDate, pending, 
     <section className="week-view" aria-label="Weekly task planner">
       <header className="week-view-heading planning-toolbar">
         <div>
-          <p className="planning-title" aria-live="polite">{weekLabel}</p>
-          <span className="planning-caption">{planned} tasks this week · {backlog.length} outside this week</span>
+          <p className="planning-title" aria-live="polite">
+            {weekLabel}
+          </p>
+          <span className="planning-caption">
+            {planned} tasks this week · {backlog.length} outside this week
+          </span>
         </div>
         <DateNavigation
           unit="week"

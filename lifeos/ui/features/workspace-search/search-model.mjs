@@ -12,7 +12,10 @@ export const searchKinds = [
   'ExternalReference',
 ];
 
-const normalize = (value) => String(value ?? '').normalize('NFC').toLocaleLowerCase();
+const normalize = (value) =>
+  String(value ?? '')
+    .normalize('NFC')
+    .toLocaleLowerCase();
 
 export function searchRecords(records, query) {
   const tokens = normalize(query).trim().split(/\s+/).filter(Boolean);

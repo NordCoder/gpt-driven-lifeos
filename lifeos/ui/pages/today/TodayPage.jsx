@@ -10,12 +10,11 @@ export function TodayPage({ records, partial, onOpen, onComplete, onAdd, query }
   const today = localDate(new Date().toISOString());
   const normalized = (query || '').trim().toLocaleLowerCase();
   const matches = (record) =>
-    [record.title, ...Object.values(record.data || {})].join(' ').toLocaleLowerCase().includes(normalized);
-  const { overdue, due } = overviewTasks(
-    (records.Task || []).filter(matches),
-    today,
-    localDate,
-  );
+    [record.title, ...Object.values(record.data || {})]
+      .join(' ')
+      .toLocaleLowerCase()
+      .includes(normalized);
+  const { overdue, due } = overviewTasks((records.Task || []).filter(matches), today, localDate);
   const events = (records.Event || [])
     .filter((record) => localDate(record.data?.start) === today && matches(record))
     .sort((a, b) => Date.parse(a.data.start) - Date.parse(b.data.start));
@@ -34,31 +33,55 @@ export function TodayPage({ records, partial, onOpen, onComplete, onAdd, query }
       <div className="planning-toolbar">
         <div>
           <h2 className="planning-title">{dayLabel(today)}</h2>
-          <p className="planning-caption">{overdue.length + due.length} open tasks · {events.length} events</p>
+          <p className="planning-caption">
+            {overdue.length + due.length} open tasks · {events.length} events
+          </p>
         </div>
-        <button className="ghost-button" onClick={add}><Plus size={16} aria-hidden="true" /> Add task</button>
+        <button className="ghost-button" onClick={add}>
+          <Plus size={16} aria-hidden="true" /> Add task
+        </button>
       </div>
-      {(partial.Task || partial.Event) && <p className="warning">Today data is partial (250 records per type).</p>}
+      {(partial.Task || partial.Event) && (
+        <p className="warning">Today data is partial (250 records per type).</p>
+      )}
       {overdue.length > 0 && (
         <section className="today-group today-overdue">
-          <h3>Overdue <small>{overdue.length}</small></h3>
+          <h3>
+            Overdue <small>{overdue.length}</small>
+          </h3>
           {overdue.map(row)}
         </section>
       )}
       <section className="today-group">
-        <h3>Today <small>{due.length}</small></h3>
-        {due.length ? due.map(row) : <p className="planning-empty">{query ? 'No matching tasks.' : 'Nothing scheduled or due today.'}</p>}
-        <button className="section-add" onClick={add}><Plus size={16} aria-hidden="true" /> Add task</button>
+        <h3>
+          Today <small>{due.length}</small>
+        </h3>
+        {due.length ? (
+          due.map(row)
+        ) : (
+          <p className="planning-empty">
+            {query ? 'No matching tasks.' : 'Nothing scheduled or due today.'}
+          </p>
+        )}
+        <button className="section-add" onClick={add}>
+          <Plus size={16} aria-hidden="true" /> Add task
+        </button>
       </section>
       <section className="today-group">
-        <h3>Events <small>{events.length}</small></h3>
-        {events.length ? events.map((record) => (
-          <button key={record.id} className="today-event" onClick={() => onOpen('Event', record)}>
-            <time dateTime={record.data.start}>{clockLabel(record.data.start)}</time>
-            <CalendarDays size={16} aria-hidden="true" />
-            <span>{record.title}</span>
-          </button>
-        )) : <p className="planning-empty">No events today.</p>}
+        <h3>
+          Events <small>{events.length}</small>
+        </h3>
+        {events.length ? (
+          events.map((record) => (
+            <button key={record.id} className="today-event" onClick={() => onOpen('Event', record)}>
+              <time dateTime={record.data.start}>{clockLabel(record.data.start)}</time>
+              <CalendarDays size={16} aria-hidden="true" />
+              <span>{record.title}</span>
+            </button>
+          ))
+        ) : (
+          <p className="planning-empty">No events today.</p>
+        )}
       </section>
     </section>
   );

@@ -9,9 +9,7 @@ export const monthLabel = (date) =>
 export function weekRangeLabel(first, last) {
   const sameYear = first.getFullYear() === last.getFullYear();
   const sameMonth = sameYear && first.getMonth() === last.getMonth();
-  const end = sameMonth
-    ? String(last.getDate())
-    : `${last.getDate()} ${shortMonth.format(last)}`;
+  const end = sameMonth ? String(last.getDate()) : `${last.getDate()} ${shortMonth.format(last)}`;
   const start = sameMonth
     ? String(first.getDate())
     : `${shortDay.format(first)}${sameYear ? '' : ' ' + first.getFullYear()}`;
@@ -50,7 +48,6 @@ export const dayLabel = (key) =>
 export const clockLabel = (value) =>
   new Date(value).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
-
 export function shortDateLabel(key) {
   return shortDay.format(new Date(key + 'T12:00:00'));
 }
@@ -61,7 +58,12 @@ export function scheduleAtDay(key, existing = '') {
   const next = new Date(key + 'T12:00:00');
   const previous = new Date(existing);
   if (existing && Number.isFinite(+previous)) {
-    next.setHours(previous.getHours(), previous.getMinutes(), previous.getSeconds(), previous.getMilliseconds());
+    next.setHours(
+      previous.getHours(),
+      previous.getMinutes(),
+      previous.getSeconds(),
+      previous.getMilliseconds(),
+    );
   }
   return next.toISOString();
 }
