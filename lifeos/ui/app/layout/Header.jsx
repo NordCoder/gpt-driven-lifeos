@@ -33,7 +33,13 @@ export function Header({ active, onAdd, query, onQueryChange, onRefresh, refresh
           icon="refresh"
           label="Refresh workspace"
           variant="ghost"
-          title={refreshing ? 'Refreshing…' : syncedAt ? 'Last refreshed ' + new Date(syncedAt).toLocaleTimeString() : 'Refresh workspace'}
+          title={
+            refreshing
+              ? 'Refreshing…'
+              : syncedAt
+                ? 'Last refreshed ' + new Date(syncedAt).toLocaleTimeString()
+                : 'Refresh workspace'
+          }
           disabled={refreshing}
           onClick={onRefresh}
           className={refreshing ? 'workspace-refreshing' : ''}

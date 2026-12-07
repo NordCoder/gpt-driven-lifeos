@@ -271,7 +271,9 @@ export function matches(r, f, formulas, now = new Date(), dayOf = localDate) {
   }
 }
 export function selectRows(rows, b, now = new Date(), dayOf = localDate) {
-  let out = rows.filter((r) => (b.filters ?? []).every((f) => matches(r, f, b.formulas, now, dayOf)));
+  let out = rows.filter((r) =>
+    (b.filters ?? []).every((f) => matches(r, f, b.formulas, now, dayOf)),
+  );
   if (b.sort)
     out = out.slice().sort((a, c) => {
       const x = getValue(a, b.sort.field, b.formulas),
