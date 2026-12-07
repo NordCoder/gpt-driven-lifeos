@@ -75,25 +75,33 @@ export function MobileNavigation({ active, catalog, onNavigate, onAddTask, onAdd
                 <section className="mobile-browse-group">
                   <h3>Workspace</h3>
                   <details className="mobile-browse-area">
-                    <summary><Icon name="areas" /><span>Areas</span></summary>
+                    <summary>
+                      <Icon name="areas" />
+                      <span>Areas</span>
+                    </summary>
                     {tree.areas.map((area) => (
-                    <details key={area.id} className="mobile-browse-area">
-                      <summary>
-                        <Icon name="areas" />
-                        <span>{area.title}</span>
-                        <small>{area.projects.length + area.goals.length}</small>
-                      </summary>
-                      {entry([recordRoute(area), 'Open ' + area.title, 'areas'])}
-                      {area.goals.map(recordEntry)}
-                      {area.projects.map(recordEntry)}
-                    </details>
+                      <details key={area.id} className="mobile-browse-area">
+                        <summary>
+                          <Icon name="areas" />
+                          <span>{area.title}</span>
+                          <small>{area.projects.length + area.goals.length}</small>
+                        </summary>
+                        {entry([recordRoute(area), 'Open ' + area.title, 'areas'])}
+                        {area.goals.map(recordEntry)}
+                        {area.projects.map(recordEntry)}
+                      </details>
                     ))}
                     {!tree.areas.length && <p className="planning-caption">No areas yet</p>}
                   </details>
                   <details className="mobile-browse-area">
-                    <summary><Icon name="projects" /><span>Projects</span></summary>
+                    <summary>
+                      <Icon name="projects" />
+                      <span>Projects</span>
+                    </summary>
                     {tree.standaloneProjects.map(recordEntry)}
-                    {!tree.standaloneProjects.length && <p className="planning-caption">No independent projects</p>}
+                    {!tree.standaloneProjects.length && (
+                      <p className="planning-caption">No independent projects</p>
+                    )}
                   </details>
                   {workspaceNavigation.map(entry)}
                   {catalog?.partial && (
