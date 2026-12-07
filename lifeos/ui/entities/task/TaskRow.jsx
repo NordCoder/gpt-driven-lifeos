@@ -53,7 +53,9 @@ export function TaskRow({ record, onOpen, onComplete, onAddSubtask }) {
           </button>
           {(dates.length > 0 || labels.length > 0 || status || data.repeat) && (
             <div className="task-row-meta">
-              {dates.map((date) => <TaskDate key={date.key} date={date} />)}
+              {dates.map((date) => (
+                <TaskDate key={date.key} date={date} />
+              ))}
               {status && <span className="task-row-status">{statusText(status)}</span>}
               {data.repeat && (
                 <span className="task-row-repeat" title={String(data.repeat)}>

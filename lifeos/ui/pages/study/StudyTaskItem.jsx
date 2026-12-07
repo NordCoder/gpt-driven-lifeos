@@ -34,7 +34,13 @@ export function TaskItem({ task, onOpen, onComplete, pending }) {
       <button type="button" className="study-item-title" onClick={() => onOpen?.('Task', task)}>
         {task.title}
       </button>
-      {dates.length > 0 && <span className="study-item-meta study-task-dates">{dates.map((date) => <TaskDate key={date.key} date={date} />)}</span>}
+      {dates.length > 0 && (
+        <span className="study-item-meta study-task-dates">
+          {dates.map((date) => (
+            <TaskDate key={date.key} date={date} />
+          ))}
+        </span>
+      )}
       <span className={`study-status study-status-${statusTone(task.data?.status)}`}>
         {task.data?.status || 'todo'}
       </span>

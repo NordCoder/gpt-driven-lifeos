@@ -54,12 +54,19 @@ export function App() {
   }, [navigate, editor, addMenu]);
   const applyRecords = (items) => mergeRecords(items, active);
   const projects = useEditorProjects(editor);
-  const { complete, moveTaskDate, moves, retryMove, pendingTasks, completionPhases, retryCompletion } =
-    useTaskMutations({
-      applyRecords,
-      refresh: load,
-      onNotice: setNotice,
-    });
+  const {
+    complete,
+    moveTaskDate,
+    moves,
+    retryMove,
+    pendingTasks,
+    completionPhases,
+    retryCompletion,
+  } = useTaskMutations({
+    applyRecords,
+    refresh: load,
+    onNotice: setNotice,
+  });
   const sectionScope = getSectionScope(active);
 
   const select = (view) => {

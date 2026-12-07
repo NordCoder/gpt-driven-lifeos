@@ -187,9 +187,18 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
     }
 
     begin(record.id);
-    const projection = { revision: operation.record.revision, scheduledAt: operation.args.data.scheduled_at, status: 'saving' };
+    const projection = {
+      revision: operation.record.revision,
+      scheduledAt: operation.args.data.scheduled_at,
+      status: 'saving',
+    };
     setMoves((previous) => new Map(previous).set(record.id, projection));
-    const clearMove = () => setMoves((previous) => { const next = new Map(previous); next.delete(record.id); return next; });
+    const clearMove = () =>
+      setMoves((previous) => {
+        const next = new Map(previous);
+        next.delete(record.id);
+        return next;
+      });
     try {
       const result = await api('update', operation.args);
       moveJournal.current.delete(record.id);
@@ -198,13 +207,19 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
       success(day ? 'Scheduled for ' + day : 'Removed from the week', 1800);
     } catch (caught) {
       if (isUnknownOutcome(caught)) {
-        setMoves((previous) => new Map(previous).set(record.id, { ...projection, status: 'unknown' }));
+        setMoves((previous) =>
+          new Map(previous).set(record.id, { ...projection, status: 'unknown' }),
+        );
         onNotice('Move not confirmed. Retry the same request to reconcile it.');
         setRetryCompletion(() => () => moveTaskDate(operation.record, operation.day));
       } else {
         moveJournal.current.delete(record.id);
         clearMove();
-        onNotice('Could not move task. Restored last confirmed position (' + (caught.code || 'error') + ').');
+        onNotice(
+          'Could not move task. Restored last confirmed position (' +
+            (caught.code || 'error') +
+            ').',
+        );
       }
       void refresh({ background: true });
     } finally {
@@ -212,6 +227,17 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
     }
   }
 
-  const retryMove = (id) => { const operation = moveJournal.current.get(id); if (operation) return moveTaskDate(operation.record, operation.day); };
-  return { complete, moveTaskDate, moves, retryMove, pendingTasks: new Set([...pendingTasks, ...moves.keys()]), completionPhases, retryCompletion };
+  const retryMove = (id) => {
+    const operation = moveJournal.current.get(id);
+    if (operation) return moveTaskDate(operation.record, operation.day);
+  };
+  return {
+    complete,
+    moveTaskDate,
+    moves,
+    retryMove,
+    pendingTasks: new Set([...pendingTasks, ...moves.keys()]),
+    completionPhases,
+    retryCompletion,
+  };
 }

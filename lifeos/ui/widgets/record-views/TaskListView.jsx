@@ -60,7 +60,11 @@ export function TaskListView({ records, onOpen, onAdd, onComplete, query, inbox 
         <div>
           {!inbox && <span className="kicker">TASKS</span>}
           <h2>
-            {inbox ? (inbox.visibleCount + (inbox.incomplete ? '+' : '') + (inbox.visibleCount === 1 ? ' item' : ' items')) : filtered.length + (filtered.length === 1 ? ' task' : ' tasks')}
+            {inbox
+              ? inbox.visibleCount +
+                (inbox.incomplete ? '+' : '') +
+                (inbox.visibleCount === 1 ? ' item' : ' items')
+              : filtered.length + (filtered.length === 1 ? ' task' : ' tasks')}
           </h2>
         </div>
         <div className="toolbar-actions">
@@ -80,76 +84,79 @@ export function TaskListView({ records, onOpen, onAdd, onComplete, query, inbox 
           )}
         </div>
       </div>
-      {(grouped.size > 0 || inbox?.captureRows.length > 0) ? (
+      {grouped.size > 0 || inbox?.captureRows.length > 0 ? (
         <div className={'task-sections' + (inbox ? ' inbox-list' : '')}>
           {[...grouped.values()].map((section) => {
             const isCollapsed = Boolean(collapsed[section.key]);
             return (
               <section className="task-section" key={section.key}>
-                {(!inbox || section.key !== 'unsectioned') && <div className="section-header-row">
-                  <button
-                    className="section-head"
-                    aria-expanded={!isCollapsed}
-                    onClick={() =>
-                      setCollapsed((value) => ({ ...value, [section.key]: !value[section.key] }))
-                    }
-                  >
-                    <span className={'section-chevron' + (isCollapsed ? ' collapsed' : '')}>
-                      <ChevronRight size={17} />
-                    </span>
-                    <span className="section-title">
-                      <b>{section.title}</b>
-                    </span>
-                    <span className="section-count">{section.rows.length}</span>
-                  </button>
-                  {section.key.startsWith('legacy:') && (
-                    <div className="section-tools">
-                      <button
-                        onClick={() =>
-                          void change('convert', {
-                            title: section.title,
-                            tasks: section.rows,
-                            scope,
-                            sections,
-                          }).catch(() => {})
-                        }
-                      >
-                        Save section
-                      </button>
-                    </div>
-                  )}
-                  {section.record && (
-                    <ActionMenu
-                      label={`Actions for section ${section.title}`}
-                      actions={[
-                        {
-                          label: 'Rename section',
-                          onSelect: () => setForm({ record: section.record, title: section.title }),
-                        },
-                        {
-                          label: 'Move up',
-                          disabled: sections.indexOf(section.record) === 0,
-                          onSelect: () =>
-                            void change('move', {
-                              record: section.record,
-                              direction: -1,
+                {(!inbox || section.key !== 'unsectioned') && (
+                  <div className="section-header-row">
+                    <button
+                      className="section-head"
+                      aria-expanded={!isCollapsed}
+                      onClick={() =>
+                        setCollapsed((value) => ({ ...value, [section.key]: !value[section.key] }))
+                      }
+                    >
+                      <span className={'section-chevron' + (isCollapsed ? ' collapsed' : '')}>
+                        <ChevronRight size={17} />
+                      </span>
+                      <span className="section-title">
+                        <b>{section.title}</b>
+                      </span>
+                      <span className="section-count">{section.rows.length}</span>
+                    </button>
+                    {section.key.startsWith('legacy:') && (
+                      <div className="section-tools">
+                        <button
+                          onClick={() =>
+                            void change('convert', {
+                              title: section.title,
+                              tasks: section.rows,
+                              scope,
                               sections,
-                            }).catch(() => {}),
-                        },
-                        {
-                          label: 'Move down',
-                          disabled: sections.indexOf(section.record) === sections.length - 1,
-                          onSelect: () =>
-                            void change('move', {
-                              record: section.record,
-                              direction: 1,
-                              sections,
-                            }).catch(() => {}),
-                        },
-                      ]}
-                    />
-                  )}
-                </div>}
+                            }).catch(() => {})
+                          }
+                        >
+                          Save section
+                        </button>
+                      </div>
+                    )}
+                    {section.record && (
+                      <ActionMenu
+                        label={`Actions for section ${section.title}`}
+                        actions={[
+                          {
+                            label: 'Rename section',
+                            onSelect: () =>
+                              setForm({ record: section.record, title: section.title }),
+                          },
+                          {
+                            label: 'Move up',
+                            disabled: sections.indexOf(section.record) === 0,
+                            onSelect: () =>
+                              void change('move', {
+                                record: section.record,
+                                direction: -1,
+                                sections,
+                              }).catch(() => {}),
+                          },
+                          {
+                            label: 'Move down',
+                            disabled: sections.indexOf(section.record) === sections.length - 1,
+                            onSelect: () =>
+                              void change('move', {
+                                record: section.record,
+                                direction: 1,
+                                sections,
+                              }).catch(() => {}),
+                          },
+                        ]}
+                      />
+                    )}
+                  </div>
+                )}
                 {(!isCollapsed || (inbox && section.key === 'unsectioned')) && (
                   <div className="section-rows">
                     <TaskTree
@@ -162,20 +169,22 @@ export function TaskListView({ records, onOpen, onAdd, onComplete, query, inbox 
                     />
                   </div>
                 )}
-                {(!inbox || section.key !== 'unsectioned') && <button
-                  className="section-add"
-                  onClick={() =>
-                    onAdd('Task', {
-                      data: section.record
-                        ? { section_id: section.record.id }
-                        : section.key.startsWith('legacy:')
-                          ? { section: section.title }
-                          : {},
-                    })
-                  }
-                >
-                  <Icon name="plus" /> Add task
-                </button>}
+                {(!inbox || section.key !== 'unsectioned') && (
+                  <button
+                    className="section-add"
+                    onClick={() =>
+                      onAdd('Task', {
+                        data: section.record
+                          ? { section_id: section.record.id }
+                          : section.key.startsWith('legacy:')
+                            ? { section: section.title }
+                            : {},
+                      })
+                    }
+                  >
+                    <Icon name="plus" /> Add task
+                  </button>
+                )}
               </section>
             );
           })}
@@ -188,12 +197,24 @@ export function TaskListView({ records, onOpen, onAdd, onComplete, query, inbox 
           onAdd={() => onAdd('Task')}
         />
       ) : null}
-      {inbox?.empty && <p className="planning-empty inbox-empty" role="status">{inbox.empty === 'partial' ? 'No matching items in the loaded records.' : inbox.empty === 'filtered' ? 'No matching items.' : 'Your inbox is clear.'}</p>}
+      {inbox?.empty && (
+        <p className="planning-empty inbox-empty" role="status">
+          {inbox.empty === 'partial'
+            ? 'No matching items in the loaded records.'
+            : inbox.empty === 'filtered'
+              ? 'No matching items.'
+              : 'Your inbox is clear.'}
+        </p>
+      )}
       <div className="task-list-additions">
         <button className="section-add" aria-label="New task" onClick={() => onAdd('Task')}>
           <Icon name="plus" /> Add task
         </button>
-        {inbox && <button className="section-add" onClick={() => onAdd('Capture')}><Icon name="plus" /> Add capture</button>}
+        {inbox && (
+          <button className="section-add" onClick={() => onAdd('Capture')}>
+            <Icon name="plus" /> Add capture
+          </button>
+        )}
         <button
           className="add-section-inline"
           onClick={() => {

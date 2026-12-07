@@ -3,11 +3,29 @@ import { CompletionContext } from '../../entities/task/contexts.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 import { useDraggable } from '@dnd-kit/core';
 import { Circle, CircleCheck, GripVertical, Repeat2, Tag, Ellipsis } from 'lucide-react';
-import { labelColor, taskDates, taskLabels, taskPriority } from '../../entities/task/presentation.mjs';
+import {
+  labelColor,
+  taskDates,
+  taskLabels,
+  taskPriority,
+} from '../../entities/task/presentation.mjs';
 import { TaskDate } from '../../entities/task/TaskDate.jsx';
 import { isPending } from './week-dates.mjs';
 
-export function WeekTaskCard({ record, projectName, move, showSchedule = false, overlay = false, busy, phase, drag, onOpen, onComplete, onChooseDay, onRetry }) {
+export function WeekTaskCard({
+  record,
+  projectName,
+  move,
+  showSchedule = false,
+  overlay = false,
+  busy,
+  phase,
+  drag,
+  onOpen,
+  onComplete,
+  onChooseDay,
+  onRetry,
+}) {
   const complete = isTaskDone(record);
   const priority = taskPriority(record.data?.priority);
   const labels = taskLabels(record.data?.labels);
@@ -16,28 +34,104 @@ export function WeekTaskCard({ record, projectName, move, showSchedule = false, 
   return (
     <>
       <div className="week-view-task-main">
-        {overlay ? <span className="week-view-drag"><GripVertical size={15} /></span> : (
-          <button type="button" className="week-view-drag" aria-label={'Drag ' + record.title} disabled={busy} ref={drag.setActivatorNodeRef} {...drag.attributes} {...drag.listeners}>
+        {overlay ? (
+          <span className="week-view-drag">
+            <GripVertical size={15} />
+          </span>
+        ) : (
+          <button
+            type="button"
+            className="week-view-drag"
+            aria-label={'Drag ' + record.title}
+            disabled={busy}
+            ref={drag.setActivatorNodeRef}
+            {...drag.attributes}
+            {...drag.listeners}
+          >
             <GripVertical size={15} aria-hidden="true" />
           </button>
         )}
-        {overlay ? <span className={'week-view-complete priority-' + priority}><Circle size={17} /></span> : (
-          <button type="button" className={'week-view-complete priority-' + priority} aria-label={(complete ? 'Reopen ' : 'Complete ') + record.title} disabled={!onComplete || busy} onClick={() => onComplete(record)}>
-            {complete || phase ? <CircleCheck size={17} aria-hidden="true" /> : <Circle size={17} aria-hidden="true" />}
+        {overlay ? (
+          <span className={'week-view-complete priority-' + priority}>
+            <Circle size={17} />
+          </span>
+        ) : (
+          <button
+            type="button"
+            className={'week-view-complete priority-' + priority}
+            aria-label={(complete ? 'Reopen ' : 'Complete ') + record.title}
+            disabled={!onComplete || busy}
+            onClick={() => onComplete(record)}
+          >
+            {complete || phase ? (
+              <CircleCheck size={17} aria-hidden="true" />
+            ) : (
+              <Circle size={17} aria-hidden="true" />
+            )}
           </button>
         )}
-        {overlay ? <span className="week-view-title">{record.title}</span> : (
-          <button type="button" className="week-view-title" disabled={busy} onClick={() => onOpen?.('Task', record)}>{record.title}</button>
+        {overlay ? (
+          <span className="week-view-title">{record.title}</span>
+        ) : (
+          <button
+            type="button"
+            className="week-view-title"
+            disabled={busy}
+            onClick={() => onOpen?.('Task', record)}
+          >
+            {record.title}
+          </button>
         )}
-        {!overlay && <button className="week-task-menu" type="button" aria-label={'Move ' + record.title} disabled={busy} onClick={() => onChooseDay(record)}><Ellipsis size={16} aria-hidden="true" /></button>}
+        {!overlay && (
+          <button
+            className="week-task-menu"
+            type="button"
+            aria-label={'Move ' + record.title}
+            disabled={busy}
+            onClick={() => onChooseDay(record)}
+          >
+            <Ellipsis size={16} aria-hidden="true" />
+          </button>
+        )}
       </div>
       {Boolean(metadata) && (
         <div className="week-view-task-meta">
-          {projectName && <span className="week-project-name" title={projectName}>{projectName}</span>}
-          {dates.map((date) => <TaskDate key={date.key} date={date} />)}
-          {record.data?.repeat && <span className="week-repeat" title={record.data.repeat}><Repeat2 size={12} aria-hidden="true" /> Repeat</span>}
-          {labels.length > 0 && <div className="week-labels">{labels.map((label) => <span key={label} className={'label-' + labelColor(label)}><Tag size={11} aria-hidden="true" /> {label}</span>)}</div>}
-          {!overlay && move && <div className="week-move-state" role="status">{move.status === 'unknown' ? <>Not confirmed <button type="button" onClick={() => onRetry(record.id)}>Retry</button></> : 'Saving…'}</div>}
+          {projectName && (
+            <span className="week-project-name" title={projectName}>
+              {projectName}
+            </span>
+          )}
+          {dates.map((date) => (
+            <TaskDate key={date.key} date={date} />
+          ))}
+          {record.data?.repeat && (
+            <span className="week-repeat" title={record.data.repeat}>
+              <Repeat2 size={12} aria-hidden="true" /> Repeat
+            </span>
+          )}
+          {labels.length > 0 && (
+            <div className="week-labels">
+              {labels.map((label) => (
+                <span key={label} className={'label-' + labelColor(label)}>
+                  <Tag size={11} aria-hidden="true" /> {label}
+                </span>
+              ))}
+            </div>
+          )}
+          {!overlay && move && (
+            <div className="week-move-state" role="status">
+              {move.status === 'unknown' ? (
+                <>
+                  Not confirmed{' '}
+                  <button type="button" onClick={() => onRetry(record.id)}>
+                    Retry
+                  </button>
+                </>
+              ) : (
+                'Saving…'
+              )}
+            </div>
+          )}
         </div>
       )}
     </>
@@ -49,7 +143,13 @@ export function WeekTask({ record, pending, move, ...props }) {
   const phase = useContext(CompletionContext).get(record.id);
   const drag = useDraggable({ id: record.id, disabled: busy });
   return (
-    <article ref={drag.setNodeRef} data-task-id={record.id} className={`week-view-task${drag.isDragging ? ' is-dragging' : ''}${phase ? ' is-' + phase : ''}`} data-completion-phase={phase} aria-busy={busy || undefined}>
+    <article
+      ref={drag.setNodeRef}
+      data-task-id={record.id}
+      className={`week-view-task${drag.isDragging ? ' is-dragging' : ''}${phase ? ' is-' + phase : ''}`}
+      data-completion-phase={phase}
+      aria-busy={busy || undefined}
+    >
       <WeekTaskCard record={record} busy={busy} phase={phase} drag={drag} move={move} {...props} />
     </article>
   );

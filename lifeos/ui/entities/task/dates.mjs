@@ -34,5 +34,9 @@ export const dueLabel = (value, now) => {
   if (days === 0) return 'Today';
   if (days === 1) return 'Tomorrow';
   if (days >= 2 && days <= 7) return date.toLocaleDateString('en-US', { weekday: 'long' });
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(date.getFullYear() !== (now || new Date()).getFullYear() ? { year: 'numeric' } : {}) });
+  return date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    ...(date.getFullYear() !== (now || new Date()).getFullYear() ? { year: 'numeric' } : {}),
+  });
 };
