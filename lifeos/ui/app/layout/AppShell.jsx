@@ -59,7 +59,7 @@ export function AppShell({
         />
         {(notice || retryInline || undo) && (
           <div className="notice" role="status">
-            {notice || (retryInline ? 'Task creation not confirmed.' : 'Task completed')}
+            <span>{notice || (retryInline ? 'Task creation not confirmed.' : 'Task completed')}</span>
             {undo && (
               <button
                 type="button"

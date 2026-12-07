@@ -107,6 +107,8 @@ test('mounted task editor creates a task without React runtime errors',async t=>
     await waitFor(()=>sectionToggle.getAttribute('aria-expanded')==='false');
     assert.equal(sectionToggle.getAttribute('aria-expanded'),'false');
     newTaskButton().click();
+    await waitFor(()=>window.document.querySelector('.inline-task-add'));
+    [...window.document.querySelectorAll('.inline-task-add button')].find(button=>button.textContent.trim()==='More options').click();
     await waitFor(()=>window.document.querySelector('form[aria-label="Create task"]'));
     assert.ok(window.document.querySelector('.task-editor'), 'the task editor mounted');
     assert.ok(window.document.querySelector('[aria-label="Section"]'),'section menu control rendered');
