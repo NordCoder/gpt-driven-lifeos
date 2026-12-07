@@ -86,7 +86,7 @@ test('WeekView renders seven desktop lanes, groups dates, moves tasks, adds sche
 
     await waitFor(()=>window.document.querySelectorAll('.week-view-day').length===7);
     const css=readFileSync(new URL('./ui/pages/week/WeekPage.css',import.meta.url),'utf8');
-    assert.match(css,/@media\s*\(min-width:\s*768px\)[\s\S]*?\.week-view-grid\s*\{[^}]*grid-template-columns:\s*repeat\(7,minmax\(0,1fr\)\)/);
+    assert.match(css,/@media\s*\(min-width:\s*768px\)[\s\S]*?\.week-view-grid\s*\{[^}]*grid-template-columns:\s*repeat\(\s*7\s*,\s*minmax\(\s*0\s*,\s*1fr\s*\)\s*\)/);
 
     const lane=key=>[...window.document.querySelectorAll('.week-view-day')].find(day=>day.getAttribute('aria-label').startsWith(new Intl.DateTimeFormat('en-US',{weekday:'short'}).format(new Date(`${key}T12:00:00`))+' ')
       &&day.querySelector('.week-view-day-label b')?.textContent===String(new Date(`${key}T12:00:00`).getDate()));
