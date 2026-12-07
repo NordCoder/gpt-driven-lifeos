@@ -29,9 +29,15 @@ export function AreaPage({
     <section className="area-detail">
       <SpaceHeader kind="Area" record={area} onEdit={onEdit} />
       {catalog?.error && (
-        <p className="warning" role="status">Workspace list unavailable; showing last loaded records.</p>
+        <p className="warning" role="status">
+          Workspace list unavailable; showing last loaded records.
+        </p>
       )}
-      {catalog?.partial && <p className="warning" role="status">Workspace list is partial.</p>}
+      {catalog?.partial && (
+        <p className="warning" role="status">
+          Workspace list is partial.
+        </p>
+      )}
       <AreaGoals area={area} space={space} onOpen={onOpen} onAdd={onAdd} />
       <SpaceLinks
         title="Independent projects"
@@ -43,7 +49,11 @@ export function AreaPage({
         <>
           <div className="space-links-heading study-section-heading">
             <h3>Subjects</h3>
-            <button className="ghost-button" type="button" onClick={() => onAdd('CollectionRecord')}>
+            <button
+              className="ghost-button"
+              type="button"
+              onClick={() => onAdd('CollectionRecord')}
+            >
               + Add subject
             </button>
           </div>

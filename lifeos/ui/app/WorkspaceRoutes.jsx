@@ -132,13 +132,15 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
       />
     );
   if (active.startsWith('goal:'))
-    return <GoalPage
-      {...common}
-      goal={selectedGoal}
-      partial={partial}
-      catalog={catalog}
-      onEdit={actions.edit}
-    />;
+    return (
+      <GoalPage
+        {...common}
+        goal={selectedGoal}
+        partial={partial}
+        catalog={catalog}
+        onEdit={actions.edit}
+      />
+    );
   if (active.startsWith('collection:')) {
     return (
       <CollectionPage

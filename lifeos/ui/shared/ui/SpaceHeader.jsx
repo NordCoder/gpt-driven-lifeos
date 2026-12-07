@@ -7,7 +7,9 @@ export function SpaceHeader({ kind, record, onEdit, children }) {
       <div className="space-header-copy">
         <p className="space-eyebrow">{kind}</p>
         <h2>{record?.title || kind}</h2>
-        {record?.data?.description && <p className="space-description">{record.data.description}</p>}
+        {record?.data?.description && (
+          <p className="space-description">{record.data.description}</p>
+        )}
         {children}
       </div>
       {record && onEdit && (

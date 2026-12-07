@@ -128,15 +128,13 @@ function BlockContent({ block, rows, onOpen, onComplete }) {
         rows.map((row) =>
           row.kind === 'Task' ? (
             <TaskRow key={row.id} record={row} onOpen={onOpen} onComplete={onComplete} />
+          ) : row.kind === 'Goal' ? (
+            <div className="dashboard-goal-row" key={row.id}>
+              <RecordLink row={row} onOpen={onOpen} />
+              <GoalProgress goal={row} />
+            </div>
           ) : (
-            row.kind === 'Goal' ? (
-              <div className="dashboard-goal-row" key={row.id}>
-                <RecordLink row={row} onOpen={onOpen} />
-                <GoalProgress goal={row} />
-              </div>
-            ) : (
-              <RecordLink key={row.id} row={row} onOpen={onOpen} />
-            )
+            <RecordLink key={row.id} row={row} onOpen={onOpen} />
           ),
         )
       ) : (

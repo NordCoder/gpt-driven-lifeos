@@ -32,7 +32,9 @@ export function AreaGoals({ area, space, onOpen, onAdd }) {
               </button>
               <span>{goal.data?.status || 'active'}</span>
               {goal.data?.target_date && (
-                <time dateTime={goal.data.target_date}>{shortDateLabel(goal.data.target_date)}</time>
+                <time dateTime={goal.data.target_date}>
+                  {shortDateLabel(goal.data.target_date)}
+                </time>
               )}
             </div>
             <SpaceLinks

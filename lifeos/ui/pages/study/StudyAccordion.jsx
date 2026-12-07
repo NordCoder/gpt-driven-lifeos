@@ -29,7 +29,11 @@ export default function StudyAccordion({
       <div className="study-empty">
         <span>No subjects yet</span>
         {showEmptyAdd && (
-          <button type="button" className="ghost-button" onClick={() => onAdd?.('CollectionRecord')}>
+          <button
+            type="button"
+            className="ghost-button"
+            onClick={() => onAdd?.('CollectionRecord')}
+          >
             Add subject
           </button>
         )}
@@ -69,7 +73,9 @@ export default function StudyAccordion({
                   {state}
                 </span>
                 <span className="study-subject-count">
-                  {open && !loading.has(subject.id) ? `${subjectTasks.length} open · ${subjectNotes.length} notes` : ''}
+                  {open && !loading.has(subject.id)
+                    ? `${subjectTasks.length} open · ${subjectNotes.length} notes`
+                    : ''}
                 </span>
               </button>
               <button
@@ -114,7 +120,9 @@ export default function StudyAccordion({
                   />
                 ))
               ) : !loading.has(subject.id) ? (
-                <p className="study-empty-line">{taskPartial ? 'No tasks in loaded records' : 'No tasks'}</p>
+                <p className="study-empty-line">
+                  {taskPartial ? 'No tasks in loaded records' : 'No tasks'}
+                </p>
               ) : null}
               {taskPartial && <p className="study-partial">Some tasks may not be shown.</p>}
               <div className="study-content-heading study-notes-heading">
@@ -134,7 +142,9 @@ export default function StudyAccordion({
               {subjectNotes.length ? (
                 subjectNotes.map((note) => <NoteItem key={note.id} note={note} onOpen={onOpen} />)
               ) : !loading.has(subject.id) ? (
-                <p className="study-empty-line">{notePartial ? 'No notes in loaded records' : 'No notes'}</p>
+                <p className="study-empty-line">
+                  {notePartial ? 'No notes in loaded records' : 'No notes'}
+                </p>
               ) : null}
               {notePartial && <p className="study-partial">Some notes may not be shown.</p>}
             </div>

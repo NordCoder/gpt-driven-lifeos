@@ -13,7 +13,9 @@ export function GoalPage({ goal, records, partial, catalog, onOpen, onEdit, onAd
     <section className="goal-page">
       {area && (
         <div className="space-breadcrumbs">
-          <button type="button" onClick={() => onOpen('Area', area)}>{area.title}</button>
+          <button type="button" onClick={() => onOpen('Area', area)}>
+            {area.title}
+          </button>
         </div>
       )}
       <SpaceHeader kind="Goal" record={goal} onEdit={onEdit}>
