@@ -13,8 +13,8 @@ export function isLegacySubjectCollection(collection) {
 export function isSubjectCollection(collection, area) {
   if (!collection || collection.archived_at) return false;
   if (area && collection.area_id !== area.id) return false;
-  if (area?.data?.subject_collection_id) return collection.id === area.data.subject_collection_id;
   if (area?.data?.area_view && area.data.area_view !== 'study') return false;
+  if (area?.data?.subject_collection_id) return collection.id === area.data.subject_collection_id;
   return isLegacySubjectCollection(collection);
 }
 

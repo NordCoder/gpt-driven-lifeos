@@ -29,7 +29,7 @@ export function resolveEditorContext({
   if (supportsArea && active.startsWith('subject:') && selectedCollection?.area_id) {
     context.area_id = selectedCollection.area_id;
   }
-  if (supportsArea && active.startsWith('area:') && selectedArea) {
+  if (!defaults.preserveScope && supportsArea && active.startsWith('area:') && selectedArea) {
     context.area_id = selectedArea.id;
   }
   if (inferred === 'Project' && active.startsWith('goal:') && selectedGoal) {

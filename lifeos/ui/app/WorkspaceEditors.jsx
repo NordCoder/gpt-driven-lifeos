@@ -16,7 +16,7 @@ export function WorkspaceEditors({
   onCloseAdd,
   onAdd,
 }) {
-  const { records, sections, schema, selectedArea } = workspace;
+  const { records, sections, schema } = workspace;
   const editorSections = sections.filter(
     (section) =>
       section.data.scope_type === 'global' ||
@@ -24,11 +24,7 @@ export function WorkspaceEditors({
       (section.data.scope_type === sectionScope.scope_type &&
         (section.data.scope_id || null) === (sectionScope.scope_id || null)),
   );
-  const isStudySubject = Boolean(
-    editor?.kind === 'CollectionRecord' &&
-      editor.collection?.title === 'Предметы' &&
-      /^(уч[её]ба|study)$/iu.test(selectedArea?.title?.trim() || ''),
-  );
+  const isStudySubject = Boolean(editor?.isStudySubject);
 
   return (
     <>

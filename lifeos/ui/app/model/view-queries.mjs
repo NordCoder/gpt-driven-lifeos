@@ -50,6 +50,17 @@ async function queryArea(areaId, expandedSubjects, request, list) {
     list({ kind: 'Collection', ...scope }),
     list({ kind: 'Task', ...scope }),
   ]);
+  // Explicit subject links remain usable even when the collection list is truncated.
+  if (area.data?.subject_collection_id && !tables.items.some((item) => item.id === area.data.subject_collection_id)) {
+    try {
+      const { record } = await request('get', { id: area.data.subject_collection_id });
+      if (record?.kind === 'Collection' && !record.archived_at && record.area_id === areaId) {
+        tables.items = [...tables.items, record];
+      }
+    } catch {
+      // The resolver reports unavailable references without hiding native tasks.
+    }
+  }
   let choice = resolveAreaView(area, tables);
   // A finance view is discovered from actual scoped records, not its name.
   const finance =

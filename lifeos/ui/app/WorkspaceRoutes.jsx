@@ -115,6 +115,7 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
         catalog={catalog}
         onEdit={actions.edit}
         subjects={records.CollectionRecord || []}
+        subjectCollection={selectedCollection}
         onEditSubject={editSubject}
         partial={partial}
         pending={pendingTasks}

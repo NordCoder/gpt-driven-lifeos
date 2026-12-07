@@ -17,6 +17,7 @@ export function AreaPage({
   catalog,
   onEdit,
   subjects,
+  subjectCollection,
   records,
   onOpen,
   onEditSubject,
@@ -30,7 +31,8 @@ export function AreaPage({
   if (!area) return <p>Area unavailable</p>;
   const space = organizeArea(area.id, catalog?.records);
   const study = mode === 'study';
-  const areaTasks = (records.Task || []).filter((task) => task.area_id === area.id && (!study || !task.data?.subject_id));
+  const subjectIds = new Set(subjects.map((subject) => subject.id));
+  const areaTasks = (records.Task || []).filter((task) => task.area_id === area.id && (!study || issue || !subjectIds.has(task.data?.subject_id)));
   return (
     <section className="area-detail">
       <SpaceHeader kind="Area" record={area} onEdit={onEdit}>
@@ -121,7 +123,7 @@ export function AreaPage({
       )}
       <SpaceLinks
         title="Collections"
-        records={(records.Collection || []).filter((collection) => collection.id !== area.data?.subject_collection_id && (!study || collection.id !== subjects[0]?.collection_id))}
+        records={(records.Collection || []).filter((collection) => collection.id !== subjectCollection?.id)}
         onOpen={onOpen}
         onAdd={() => onAdd('Collection', { area_id: area.id })}
       />

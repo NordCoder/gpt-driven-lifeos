@@ -24,6 +24,7 @@ import {
   PendingContext,
   SectionsContext,
 } from '../entities/task/contexts.mjs';
+import { isSubjectCollection } from '../pages/areas/area-model.mjs';
 import { SUBJECT_FIELDS } from '../presets.mjs';
 import { api } from '../shared/api/client.mjs';
 
@@ -132,31 +133,31 @@ export function App() {
     if (kind === 'Project') return select('project:' + record.id);
     if (kind === 'Goal') return select('goal:' + record.id);
     if (kind === 'WorkspacePage') return select('page:' + record.id);
-    if (kind === 'CollectionRecord' && collectionOverride) {
-      if (collectionOverride.title === 'Предметы') return select('subject:' + record.id);
-      setEditor({ kind, record, collection: collectionOverride });
-      return;
-    }
-    if (
-      kind === 'CollectionRecord' &&
-      (active === 'search' || active === 'home' || active.startsWith('page:'))
-    ) {
-      // A search hit can refer to any collection, not the current editor context.
-      void api('get', { id: record.collection_id }).then(
-        ({ record: collection }) => {
+    if (kind === 'CollectionRecord') {
+      // Resolve the actual collection and its owning area's configuration.
+      // An embedded page can link rows from outside the active area.
+      void (async () => {
+        try {
+          const collection =
+            collectionOverride?.id === record.collection_id
+              ? collectionOverride
+              : selectedCollection?.id === record.collection_id
+                ? selectedCollection
+                : (await api('get', { id: record.collection_id })).record;
+          if (collection?.kind !== 'Collection' || collection.archived_at) throw Error();
+          const parent = collection.area_id
+            ? selectedArea?.id === collection.area_id && active === 'area:' + collection.area_id
+              ? selectedArea
+              : (await api('get', { id: collection.area_id })).record
+            : null;
           if (location.hash !== '#' + active && !(active === 'home' && !location.hash)) return;
-          if (collection.title === 'Предметы') select('subject:' + record.id);
-          else setEditor({ kind, record, collection });
-        },
-        () => setNotice('Could not load the collection'),
-      );
+          if (isSubjectCollection(collection, parent)) select('subject:' + record.id);
+          else setEditor({ kind, record, collection, isStudySubject: false });
+        } catch {
+          setNotice('Could not load the collection');
+        }
+      })();
       return;
-    }
-    if (
-      kind === 'CollectionRecord' &&
-      (active.startsWith('area:') || selectedCollection?.title === 'Предметы')
-    ) {
-      return select('subject:' + record.id);
     }
     setEditor({ kind, record, collection: selectedCollection });
   };
@@ -172,7 +173,7 @@ export function App() {
       selectedSubject,
       selectedCollection,
     });
-    let collection = selectedCollection;
+    let collection = active.startsWith('collection:') || defaults.subjectCreation ? selectedCollection : null;
     if (
       inferred === 'CollectionRecord' &&
       context.collection_id &&
@@ -188,7 +189,7 @@ export function App() {
         return;
       }
     }
-    if (inferred === 'CollectionRecord' && !collection && selectedArea) {
+    if (inferred === 'CollectionRecord' && !collection && defaults.subjectCreation && selectedArea && workspace.areaMode === 'study' && !workspace.areaIssue && workspace.loadedView === active) {
       try {
         const result = await api('create', {
           kind: 'Collection',
@@ -213,7 +214,7 @@ export function App() {
       setNotice('Open a collection before adding a row');
       return;
     }
-    setEditor({ kind: inferred, record: null, collection, defaults: context });
+    setEditor({ kind: inferred, record: null, collection, defaults: context, isStudySubject: Boolean(defaults.subjectCreation) });
   };
 
   const changeSection = async (action, options) => {
@@ -262,7 +263,7 @@ export function App() {
     refresh: load,
     edit: (record) => setEditor({ kind: record.kind, record }),
     editSubject: (record) =>
-      setEditor({ kind: 'CollectionRecord', record, collection: selectedCollection }),
+      setEditor({ kind: 'CollectionRecord', record, collection: selectedCollection, isStudySubject: true }),
   };
 
   return (
