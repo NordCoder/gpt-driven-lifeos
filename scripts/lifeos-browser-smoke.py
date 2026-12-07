@@ -205,9 +205,17 @@ with sync_playwright() as playwright:
             "mutation_key": "browser_builder_concurrent", "data": {"description": "Concurrent update"},
         })
         assert concurrent["status"] == "ok", concurrent
-        editor.get_by_role("button", name="Save changes", exact=True).click()
+        errors_before_conflict = len(errors)
+        with page.expect_response(lambda response: response.url == url + "/api/lifeos/v1/update" and response.request.method == "POST") as conflict_response:
+            editor.get_by_role("button", name="Save changes", exact=True).click()
+        assert conflict_response.value.status == 409
         expect(editor.locator(".form-error").filter(has_text="CONFLICT")).to_be_visible()
         expect(editor.get_by_label("Text", exact=True)).to_have_value("Stale draft must not win")
+        # Chromium logs the deliberately rejected HTTP request as a console error.
+        # Remove only this one expected diagnostic; preserve every other error.
+        expected_conflict_log = "Failed to load resource: the server responded with a status of 409 (Conflict)"
+        assert errors[errors_before_conflict:] == [expected_conflict_log], errors
+        del errors[errors_before_conflict:]
         assert core_call("get", {"id": page_id})["record"]["data"]["layout"][0]["text"] == "Updated through Core"
         editor.get_by_role("button", name="Cancel", exact=True).click()
         expect(editor).to_have_count(0)
