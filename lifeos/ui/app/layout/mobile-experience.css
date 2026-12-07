@@ -583,7 +583,22 @@
     overflow-wrap: anywhere;
   }
 
+  .collection-detail .collection-field > span:last-child {
+    min-width: 0;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: start;
+  }
+
+  .collection-detail .collection-field > .subject-state {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
   .collection-field-label {
+    grid-column: 1;
+    grid-row: 1;
     display: block;
     color: var(--color-text-muted);
     font-size: var(--font-size-12);

@@ -329,6 +329,11 @@ with sync_playwright() as playwright:
         visit("collections", ".collection-grid")
         page.get_by_role("button", name="Synthetic courses", exact=False).click()
         expect(page.locator(".collection-field-label").first).to_be_visible()
+        assert page.evaluate("""() => [...document.querySelectorAll('.collection-field')].every(field => {
+            const label = field.firstElementChild.getBoundingClientRect();
+            const value = field.lastElementChild.getBoundingClientRect();
+            return Math.abs(label.top - value.top) <= 8 && value.left > label.left;
+        })""")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         page.screenshot(path=str(output / "collection-mobile.png"))
 
