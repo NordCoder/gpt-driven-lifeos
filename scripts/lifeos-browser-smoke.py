@@ -316,10 +316,24 @@ with sync_playwright() as playwright:
         expect(page.locator(".study-subject-state")).to_have_css("color", "rgb(240, 203, 127)")
         page.screenshot(path=str(output / "study-desktop.png"))
 
-        visit("inbox", ".inbox-list")
-        expect(page.get_by_text("Synthetic capture", exact=True)).to_be_visible()
-        expect(page.get_by_text("Synthetic root task", exact=True)).to_be_visible()
+        visit("inbox", ".inbox-unified")
+        expect(page.locator(".inbox-list").get_by_text("Synthetic capture", exact=True)).to_be_visible()
+        expect(page.locator(".inbox-list").get_by_text("Synthetic root task", exact=True)).to_be_visible()
         expect(page.get_by_text("Synthetic study task", exact=True)).to_have_count(0)
+        inbox_filter = page.get_by_role("textbox", name="Filter this view")
+        inbox_filter.fill("Synthetic root task")
+        expect(page.locator(".inbox-list").get_by_text("Synthetic root task", exact=True)).to_be_visible()
+        expect(page.get_by_text("Synthetic capture", exact=True)).to_have_count(0)
+        expect(page.get_by_text("Your inbox is clear.", exact=True)).to_have_count(0)
+        inbox_filter.fill("Synthetic capture")
+        expect(page.locator(".inbox-list").get_by_text("Synthetic capture", exact=True)).to_be_visible()
+        expect(page.get_by_text("Synthetic root task", exact=True)).to_have_count(0)
+        expect(page.get_by_text("Your inbox is clear.", exact=True)).to_have_count(0)
+        inbox_filter.fill("not a real inbox item")
+        expect(page.get_by_text("No matching items.", exact=True)).to_be_visible()
+        expect(page.get_by_text("Your inbox is clear.", exact=True)).to_have_count(0)
+        inbox_filter.fill("")
+        page.screenshot(path=str(output / "inbox-desktop.png"))
         visit("collections", ".collection-grid")
         page.get_by_role("button", name="Synthetic courses", exact=False).click()
         expect(page.get_by_text("<img src=x onerror=alert(1)>", exact=True)).to_be_visible()
@@ -332,7 +346,9 @@ with sync_playwright() as playwright:
             assert page.evaluate("""() => {
                 const grid = document.querySelector('.week-view-grid');
                 const main = document.querySelector('main');
-                return grid.getBoundingClientRect().width >= main.clientWidth - 100
+                const panel = document.querySelector('.week-unscheduled');
+                const panelWidth = panel && innerWidth >= 1800 ? panel.getBoundingClientRect().width + 16 : 0;
+                return grid.getBoundingClientRect().width + panelWidth >= main.clientWidth - 100
                     && getComputedStyle(grid).gridTemplateColumns.split(' ').length === 7;
             }""")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")

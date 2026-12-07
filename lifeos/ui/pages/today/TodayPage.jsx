@@ -1,5 +1,6 @@
 import React from 'react';
 import { CalendarDays, Plus } from 'lucide-react';
+import { matchesRecord } from '../../entities/task/query.mjs';
 import { localDate } from '../../config.mjs';
 import { overviewTasks } from '../../overview.mjs';
 import { TaskRow } from '../../entities/task/TaskRow.jsx';
@@ -8,12 +9,7 @@ import { clockLabel, dayLabel } from '../../shared/lib/planning-dates.mjs';
 
 export function TodayPage({ records, partial, onOpen, onComplete, onAdd, query }) {
   const today = localDate(new Date().toISOString());
-  const normalized = (query || '').trim().toLocaleLowerCase();
-  const matches = (record) =>
-    [record.title, ...Object.values(record.data || {})]
-      .join(' ')
-      .toLocaleLowerCase()
-      .includes(normalized);
+  const matches = (record) => matchesRecord(record, query);
   const { overdue, due } = overviewTasks((records.Task || []).filter(matches), today, localDate);
   const events = (records.Event || [])
     .filter((record) => localDate(record.data?.start) === today && matches(record))

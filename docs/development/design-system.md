@@ -129,3 +129,10 @@ Scope: this is foundation only. Task rendering, user-defined label metadata, tas
 - Dnd-kit DragOverlay renders a full card, and the destination shows a placeholder. Touch uses a dedicated drag handle. The Move menu offers keyboard-accessible day buttons; no date dropdown remains in task cards. Add task stays visible in every day.
 - Optimistic schedule projections are app-owned, separate from authoritative snapshots. They preserve revision, deadline and project, and never override a newer server revision. Definite rejection discards the projection and restores the confirmed position. Unknown outcome is labelled and can be reconciled by retrying the same frozen request/key. Pending moves block competing task completion and movement.
 - No changes to Core schema, migrations or MCP. Cross-route dragging from an open project page is not implemented; project-filtered Unscheduled is the planning surface.
+
+
+## UX 2.1 — stage III: unified Inbox and task presentation
+
+- Inbox has one count, one list surface and one empty-state decision. Tasks without project_id and open status share the list with unprocessed captures; archived records are excluded. Existing task sections and subtasks are retained, but the default Tasks heading and separate Captures panel are removed.
+- Filtering uses the same normalized literal field matcher for tasks and captures (also Today and task lists). An empty search is not an empty Inbox. Partial Task/Capture results never claim a clear Inbox. Capture remains an independent record kind and its existing conversion workflow is unchanged.
+- Shared TaskDate renders compact relative labels, neutral past schedules and distinct deadline/schedule icons with accessible text. Week shows deadline metadata and schedules for Other dates; the day column already conveys the scheduled day. Study uses the same date presentation while its broader layout is reserved for stage IV. No schema or mutation changes.

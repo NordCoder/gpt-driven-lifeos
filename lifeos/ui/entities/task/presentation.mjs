@@ -28,31 +28,25 @@ export function taskPriority(value) {
   return priorities.has(value) ? value : 'normal';
 }
 
-export function taskDates(data = {}) {
+export function taskDates(data = {}, now = new Date()) {
   const dates = [];
   if (data.due_date) {
     dates.push({
       key: 'deadline',
       date: data.due_date,
       title: 'Deadline',
-      label: dueLabel(data.due_date),
-      tone: dueTone(data.due_date),
+      label: dueLabel(data.due_date, now),
+      tone: dueTone(data.due_date, now),
     });
   }
   const scheduled = data.scheduled_at && localDate(data.scheduled_at);
   if (scheduled) {
-    const tone = dueTone(scheduled);
+    const tone = dueTone(scheduled, now);
     dates.push({
       key: 'scheduled',
       date: scheduled,
       title: 'Scheduled',
-      label:
-        tone === 'overdue'
-          ? new Date(scheduled + 'T12:00:00').toLocaleDateString('en-GB', {
-              day: 'numeric',
-              month: 'short',
-            })
-          : dueLabel(scheduled),
+      label: dueLabel(scheduled, now),
       tone: tone === 'overdue' ? 'far' : tone,
     });
   }

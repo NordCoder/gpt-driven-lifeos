@@ -1,63 +1,32 @@
 import React from 'react';
-import { Icon } from '../../shared/ui/Icon.jsx';
+import { FileText } from 'lucide-react';
 import { TaskListView } from '../../widgets/record-views/TaskListView.jsx';
-import { EmptyState as Empty } from '../../shared/ui/EmptyState.jsx';
+import { selectInbox } from './inbox-model.mjs';
+
+function CaptureRow({ record, onOpen }) {
+  return (
+    <div className="inbox-capture-row">
+      <span className="inbox-capture-icon" aria-hidden="true"><FileText size={17} /></span>
+      <button className="inbox-capture-copy" type="button" onClick={() => onOpen('Capture', record)}>
+        <span className="inbox-capture-title">{record.title}</span>
+        <span className="inbox-capture-meta">Capture{record.data?.body && <span className="inbox-capture-preview"> · {record.data.body}</span>}</span>
+      </button>
+    </div>
+  );
+}
 
 export function InboxPage({ records, onOpen, onAdd, onComplete, query, partial }) {
-  const captures = (records.Capture || []).filter(
-    (item) =>
-      item.data?.status !== 'processed' &&
-      (item.title + ' ' + (item.data?.body || ''))
-        .toLocaleLowerCase()
-        .includes((query || '').toLocaleLowerCase()),
-  );
-  const tasks = (records.Task || []).filter((task) => !task.project_id);
+  const inbox = selectInbox(records, query, partial);
   return (
-    <section className="inbox-page">
-      {partial?.Task && <p className="warning">Only the first 250 tasks are shown.</p>}
+    <section className="inbox-page" aria-label="Inbox">
+      {inbox.incomplete && <p className="warning" role="status">Inbox data is partial (250 records per source). More items may exist.</p>}
       <TaskListView
-        records={{ Task: tasks }}
+        records={{ Task: inbox.tasks }}
         onOpen={onOpen}
-        onAdd={(kind, defaults) => onAdd(kind, { ...defaults, project_id: null })}
+        onAdd={(kind, defaults) => onAdd(kind, kind === 'Task' ? { ...defaults, project_id: null } : defaults)}
         onComplete={onComplete}
-        query={query}
+        inbox={{ ...inbox, captureRows: inbox.captures.map((record) => <CaptureRow key={record.id} record={record} onOpen={onOpen} />) }}
       />
-      <div className="inbox-captures">
-        <div className="view-toolbar">
-          <div>
-            <span className="kicker">CAPTURES</span>
-            <h2>
-              {captures.length} {captures.length === 1 ? 'item' : 'items'}
-            </h2>
-          </div>
-          <button className="add" onClick={() => onAdd('Capture')}>
-            <Icon name="plus" />
-            New capture
-          </button>
-        </div>
-        {captures.length ? (
-          <div className="inbox-list">
-            {captures.map((item) => (
-              <div className="task inbox-row" key={item.id}>
-                <Icon name="inbox" />
-                <button className="task-copy" onClick={() => onOpen('Capture', item)}>
-                  <b>{item.title}</b>
-                  {item.data?.body && <span>{item.data.body}</span>}
-                </button>
-                <button className="text-button" onClick={() => onOpen('Capture', item)}>
-                  Open
-                </button>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <Empty
-            title={query ? 'No matches' : 'Your inbox is clear'}
-            detail={query ? 'Try a different search.' : 'Capture a thought when you need to.'}
-            onAdd={() => onAdd('Capture')}
-          />
-        )}
-      </div>
     </section>
   );
 }

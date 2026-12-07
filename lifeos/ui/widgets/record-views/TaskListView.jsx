@@ -4,12 +4,13 @@ import { Icon } from '../../shared/ui/Icon.jsx';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import { EmptyState as Empty } from '../../shared/ui/EmptyState.jsx';
 import { statusText } from '../../entities/record/presentation.mjs';
+import { matchesRecord } from '../../entities/task/query.mjs';
 import { isOpenTask } from '../../entities/task/status.mjs';
 import { TaskTree } from './TaskTree.jsx';
 import { groupTasksBySection, childTaskDefaults } from '../../entities/task/tree.mjs';
 import { SectionsContext } from '../../entities/task/contexts.mjs';
 
-export function TaskListView({ records, onOpen, onAdd, onComplete, query }) {
+export function TaskListView({ records, onOpen, onAdd, onComplete, query, inbox }) {
   const [filter, setFilter] = useState('all'),
     [collapsed, setCollapsed] = useState({}),
     [folded, setFolded] = useState({}),
@@ -27,15 +28,10 @@ export function TaskListView({ records, onOpen, onAdd, onComplete, query }) {
       (a, b) => (a.data.position || 0) - (b.data.position || 0) || a.title.localeCompare(b.title),
     );
   const all = (records.Task || []).filter(isOpenTask);
-  const normalized = (query || '').toLocaleLowerCase();
   const statuses = [...new Set(all.map((record) => record.data?.status).filter(Boolean))];
   const filtered = all.filter(
     (record) =>
-      (record.title.toLocaleLowerCase().includes(normalized) ||
-        Object.values(record.data || {}).some((value) =>
-          String(value).toLocaleLowerCase().includes(normalized),
-        )) &&
-      (filter === 'all' || record.data?.status === filter),
+      matchesRecord(record, query) && (inbox || filter === 'all' || record.data?.status === filter),
   );
   const grouped = groupTasksBySection(filtered, sections);
   const saveSection = async (event) => {
@@ -59,16 +55,16 @@ export function TaskListView({ records, onOpen, onAdd, onComplete, query }) {
   };
   const addChild = (parent) => onAdd('Task', childTaskDefaults(parent));
   return (
-    <section className="data-view task-list-view">
+    <section className={'data-view task-list-view' + (inbox ? ' inbox-unified' : '')}>
       <div className="view-toolbar">
         <div>
-          <span className="kicker">TASKS</span>
+          {!inbox && <span className="kicker">TASKS</span>}
           <h2>
-            {filtered.length} {filtered.length === 1 ? 'task' : 'tasks'}
+            {inbox ? (inbox.visibleCount + (inbox.incomplete ? '+' : '') + (inbox.visibleCount === 1 ? ' item' : ' items')) : filtered.length + (filtered.length === 1 ? ' task' : ' tasks')}
           </h2>
         </div>
         <div className="toolbar-actions">
-          {statuses.length > 0 && (
+          {!inbox && statuses.length > 0 && (
             <select
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
@@ -84,13 +80,13 @@ export function TaskListView({ records, onOpen, onAdd, onComplete, query }) {
           )}
         </div>
       </div>
-      {[...grouped.values()].length ? (
-        <div className="task-sections">
+      {(grouped.size > 0 || inbox?.captureRows.length > 0) ? (
+        <div className={'task-sections' + (inbox ? ' inbox-list' : '')}>
           {[...grouped.values()].map((section) => {
             const isCollapsed = Boolean(collapsed[section.key]);
             return (
               <section className="task-section" key={section.key}>
-                <div className="section-header-row">
+                {(!inbox || section.key !== 'unsectioned') && <div className="section-header-row">
                   <button
                     className="section-head"
                     aria-expanded={!isCollapsed}
@@ -153,8 +149,8 @@ export function TaskListView({ records, onOpen, onAdd, onComplete, query }) {
                       ]}
                     />
                   )}
-                </div>
-                {!isCollapsed && (
+                </div>}
+                {(!isCollapsed || (inbox && section.key === 'unsectioned')) && (
                   <div className="section-rows">
                     <TaskTree
                       rows={section.rows}
@@ -166,7 +162,7 @@ export function TaskListView({ records, onOpen, onAdd, onComplete, query }) {
                     />
                   </div>
                 )}
-                <button
+                {(!inbox || section.key !== 'unsectioned') && <button
                   className="section-add"
                   onClick={() =>
                     onAdd('Task', {
@@ -179,22 +175,25 @@ export function TaskListView({ records, onOpen, onAdd, onComplete, query }) {
                   }
                 >
                   <Icon name="plus" /> Add task
-                </button>
+                </button>}
               </section>
             );
           })}
+          {inbox?.captureRows}
         </div>
-      ) : (
+      ) : !inbox ? (
         <Empty
           title={query ? 'No matches' : 'Nothing here yet'}
           detail={query ? 'Try a different search.' : 'Create a task or add a section.'}
           onAdd={() => onAdd('Task')}
         />
-      )}
+      ) : null}
+      {inbox?.empty && <p className="planning-empty inbox-empty" role="status">{inbox.empty === 'partial' ? 'No matching items in the loaded records.' : inbox.empty === 'filtered' ? 'No matching items.' : 'Your inbox is clear.'}</p>}
       <div className="task-list-additions">
         <button className="section-add" aria-label="New task" onClick={() => onAdd('Task')}>
           <Icon name="plus" /> Add task
         </button>
+        {inbox && <button className="section-add" onClick={() => onAdd('Capture')}><Icon name="plus" /> Add capture</button>}
         <button
           className="add-section-inline"
           onClick={() => {

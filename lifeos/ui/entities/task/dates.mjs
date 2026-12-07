@@ -25,14 +25,14 @@ export const dueTone = (value, now) => {
   if (days <= 7) return 'soon';
   return 'far';
 };
-export const dueLabel = (value) => {
+export const dueLabel = (value, now) => {
   if (!value) return 'No due date';
   const date = noonDate(value);
   if (!date) return value;
-  const days = daysFromToday(value);
-  if (days < 0) return `Overdue · ${Math.abs(days)}d`;
+  const days = daysFromToday(value, now);
+  if (days === -1) return 'Yesterday';
   if (days === 0) return 'Today';
   if (days === 1) return 'Tomorrow';
-  if (days < 7) return date.toLocaleDateString('en-US', { weekday: 'long' });
-  return date.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
+  if (days >= 2 && days <= 7) return date.toLocaleDateString('en-US', { weekday: 'long' });
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(date.getFullYear() !== (now || new Date()).getFullYear() ? { year: 'numeric' } : {}) });
 };

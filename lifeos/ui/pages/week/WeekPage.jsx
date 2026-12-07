@@ -60,6 +60,7 @@ function WeekPage({ tasks = [], projects = [], onAdd, onOpen, onComplete, onMove
     pending,
     move: moves?.get(task.id),
     projectName: projectName(task),
+    showSchedule: otherDates.some((record) => record.id === task.id),
     onOpen,
     onComplete,
     onRetry: onRetryMove,
@@ -96,7 +97,7 @@ function WeekPage({ tasks = [], projects = [], onAdd, onOpen, onComplete, onMove
           <button type="button" className="week-backlog-toggle" aria-expanded={showOther} onClick={() => setShowOther((value) => !value)}><ChevronDown size={16} aria-hidden="true" /> Other dates <small>{otherDates.length}</small></button>
           {showOther && <div className="week-view-backlog-list">{otherDates.map((task) => <WeekTask key={task.id} record={task} {...taskProps(task)} />)}</div>}
         </section>}
-        <DragOverlay dropAnimation={null}>{dragged && <article className="week-view-task week-drag-overlay" aria-hidden="true" style={{ width: dragging.width }}><WeekTaskCard record={dragged} projectName={projectName(dragged)} overlay /></article>}</DragOverlay>
+        <DragOverlay dropAnimation={null}>{dragged && <article className="week-view-task week-drag-overlay" aria-hidden="true" style={{ width: dragging.width }}><WeekTaskCard record={dragged} projectName={projectName(dragged)} showSchedule={otherDates.some((record) => record.id === dragged.id)} overlay /></article>}</DragOverlay>
       </DndContext>
       {chosen && <div className="modal-backdrop" onClick={() => setChoosing(null)}><div className="editor-modal week-move-dialog" role="dialog" aria-modal="true" aria-label={'Move ' + chosen.title} onClick={(event) => event.stopPropagation()} onKeyDown={(event) => { if (event.key === 'Escape') setChoosing(null); }}>
         <h2>Move task</h2><p>{chosen.title}</p>

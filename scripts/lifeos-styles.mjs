@@ -30,6 +30,7 @@ export const styleSources = Object.freeze([
   "pages/study/StudyAccordion.css",
   "pages/week/WeekPage.css",
   "entities/task/task-experience.css",
+  "pages/inbox/inbox.css",
   "widgets/record-views/task-sections.css",
   "entities/task/completion-feedback.css",
   "features/workspace-navigation/navigation.css",

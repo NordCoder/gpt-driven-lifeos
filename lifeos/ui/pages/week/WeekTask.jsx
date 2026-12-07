@@ -2,16 +2,17 @@ import React, { useContext } from 'react';
 import { CompletionContext } from '../../entities/task/contexts.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 import { useDraggable } from '@dnd-kit/core';
-import { Circle, CircleCheck, Flag, GripVertical, Repeat2, Tag, Ellipsis } from 'lucide-react';
-import { labelColor, taskLabels, taskPriority } from '../../entities/task/presentation.mjs';
-import { dueTone } from '../../entities/task/dates.mjs';
-import { isPending, monthDay } from './week-dates.mjs';
+import { Circle, CircleCheck, GripVertical, Repeat2, Tag, Ellipsis } from 'lucide-react';
+import { labelColor, taskDates, taskLabels, taskPriority } from '../../entities/task/presentation.mjs';
+import { TaskDate } from '../../entities/task/TaskDate.jsx';
+import { isPending } from './week-dates.mjs';
 
-export function WeekTaskCard({ record, projectName, move, overlay = false, busy, phase, drag, onOpen, onComplete, onChooseDay, onRetry }) {
+export function WeekTaskCard({ record, projectName, move, showSchedule = false, overlay = false, busy, phase, drag, onOpen, onComplete, onChooseDay, onRetry }) {
   const complete = isTaskDone(record);
   const priority = taskPriority(record.data?.priority);
   const labels = taskLabels(record.data?.labels);
-  const metadata = projectName || record.data?.due_date || record.data?.repeat || labels.length || move;
+  const dates = taskDates(record.data).filter((date) => date.key === 'deadline' || showSchedule);
+  const metadata = projectName || dates.length || record.data?.repeat || labels.length || move;
   return (
     <>
       <div className="week-view-task-main">
@@ -33,11 +34,7 @@ export function WeekTaskCard({ record, projectName, move, overlay = false, busy,
       {Boolean(metadata) && (
         <div className="week-view-task-meta">
           {projectName && <span className="week-project-name" title={projectName}>{projectName}</span>}
-          {record.data?.due_date && (
-            <time className={'week-deadline tone-' + dueTone(record.data.due_date)} dateTime={record.data.due_date} title={'Deadline: ' + record.data.due_date}>
-              <Flag size={12} aria-hidden="true" />{monthDay.format(new Date(record.data.due_date + 'T12:00:00'))}
-            </time>
-          )}
+          {dates.map((date) => <TaskDate key={date.key} date={date} />)}
           {record.data?.repeat && <span className="week-repeat" title={record.data.repeat}><Repeat2 size={12} aria-hidden="true" /> Repeat</span>}
           {labels.length > 0 && <div className="week-labels">{labels.map((label) => <span key={label} className={'label-' + labelColor(label)}><Tag size={11} aria-hidden="true" /> {label}</span>)}</div>}
           {!overlay && move && <div className="week-move-state" role="status">{move.status === 'unknown' ? <>Not confirmed <button type="button" onClick={() => onRetry(record.id)}>Retry</button></> : 'Saving…'}</div>}

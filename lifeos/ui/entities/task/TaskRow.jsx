@@ -1,9 +1,10 @@
 import React, { useContext } from 'react';
-import { CalendarDays, Check, Clock, Repeat2, Tag } from 'lucide-react';
+import { Check, Repeat2, Tag } from 'lucide-react';
 import { CompletionContext, PendingContext } from './contexts.mjs';
 import { isTaskDone } from './status.mjs';
 import { labelColor, taskDates, taskLabels, taskPriority } from './presentation.mjs';
 import { statusText } from '../record/presentation.mjs';
+import { TaskDate } from './TaskDate.jsx';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 
 export function TaskRow({ record, onOpen, onComplete, onAddSubtask }) {
@@ -52,21 +53,7 @@ export function TaskRow({ record, onOpen, onComplete, onAddSubtask }) {
           </button>
           {(dates.length > 0 || labels.length > 0 || status || data.repeat) && (
             <div className="task-row-meta">
-              {dates.map((date) => (
-                <time
-                  key={date.key}
-                  className={'task-row-date tone-' + date.tone}
-                  dateTime={date.date}
-                  title={date.title + ': ' + date.date}
-                >
-                  {date.key === 'deadline' ? (
-                    <CalendarDays size={13} aria-hidden="true" />
-                  ) : (
-                    <Clock size={13} aria-hidden="true" />
-                  )}
-                  <span>{date.label}</span>
-                </time>
-              ))}
+              {dates.map((date) => <TaskDate key={date.key} date={date} />)}
               {status && <span className="task-row-status">{statusText(status)}</span>}
               {data.repeat && (
                 <span className="task-row-repeat" title={String(data.repeat)}>

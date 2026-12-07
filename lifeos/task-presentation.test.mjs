@@ -40,3 +40,13 @@ test('date colors distinguish tomorrow and the next seven days', async () => {
     ['2026-12-15', 'far'],
   ]) assert.equal(dueTone(date, now), tone);
 });
+
+
+test('shared labels stay compact and distinguish deadlines from planned dates', () => {
+  const now = new Date(2026, 11, 7, 12);
+  const dates = taskDates({ due_date: '2026-12-06', scheduled_at: new Date(2026, 11, 8, 12).toISOString() }, now);
+  assert.deepEqual(dates.map(({key,label,tone}) => [key,label,tone]), [['deadline','Yesterday','overdue'],['scheduled','Tomorrow','tomorrow']]);
+  assert.equal(taskDates({due_date:'2026-12-14'},now)[0].label,'Monday');
+  assert.equal(taskDates({due_date:'2027-01-02'},now)[0].label,'2 Jan 2027');
+  assert.equal(taskDates({scheduled_at:new Date(2026,11,6,12).toISOString()},now)[0].tone,'far');
+});
