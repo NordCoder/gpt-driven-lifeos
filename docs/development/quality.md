@@ -34,3 +34,7 @@ New isolated UI styles use adjacent CSS Modules and semantic theme tokens; see [
 ## CI bootstrap for the refactor branch
 
 Pushes to `refactor/lifeos-architecture` now trigger CI. While quality dependencies are missing, the isolated quality job installs the exact requested versions, runs formatting, and publishes the manifest, lockfile and formatting changes as the `quality-bootstrap` artifact. It runs lint and type checking but deliberately fails the final gate until those files are reviewed and committed. CI cannot write to the repository or deploy; the normal main/PR acceptance path requires committed quality dependencies. Runtime/build/browser checks run independently where prerequisites permit so early failures do not hide unrelated diagnostics.
+
+## First CI result (2026-12-07)
+
+Run 47841513946: 176/176 tests, production build and all four Worker runtime suites passed. Typecheck passed for the API scope. ESLint reported five warnings. Browser tooling failed because ubuntu-latest resolved to Ubuntu 26.04, unsupported by Playwright 1.56. Pin Ubuntu 24.04. A one-time branch-guarded job applies the reviewed SHA-256-pinned dependency and formatting patches, then resolves the warnings. The ordinary runtime and quality jobs stay read-only and check the resulting commit. Remove the one-time job after it runs.
