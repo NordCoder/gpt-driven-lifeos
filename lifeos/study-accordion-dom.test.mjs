@@ -1,0 +1,104 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {buildSync} from 'esbuild';
+import {JSDOM} from 'jsdom';
+
+const bundle=buildSync({
+  stdin:{
+    contents:`import React from 'react';import {createRoot} from 'react-dom/client';import StudyAccordion from './lifeos/ui/study-accordion.jsx';const root=createRoot(document.getElementById('root'));window.mountStudyAccordion=props=>root.render(React.createElement(StudyAccordion,props));`,
+    resolveDir:process.cwd(),
+    sourcefile:'study-accordion-test.jsx',
+    loader:'jsx'
+  },
+  bundle:true,
+  platform:'browser',
+  format:'iife',
+  target:'es2022',
+  write:false
+}).outputFiles[0].text;
+
+const waitFor=async predicate=>{
+  for(let attempt=0;attempt<100;attempt++){
+    if(predicate())return;
+    await new Promise(resolve=>setTimeout(resolve,10));
+  }
+  assert.ok(predicate(),'expected StudyAccordion DOM state did not appear');
+};
+
+test('StudyAccordion expands in place, shows state color and wires task and note actions',async t=>{
+  const dom=new JSDOM(`<!doctype html><head><style>${readFileSync(new URL('./ui/study-accordion.css',import.meta.url),'utf8')}</style></head><body><div id="root"></div></body>`,{
+    url:'https://lifeos.test/lifeos#area:study',
+    pretendToBeVisual:true,
+    runScripts:'outside-only'
+  });
+  const {window}=dom;
+  const names=['window','document','navigator','location','history','requestAnimationFrame','cancelAnimationFrame'];
+  const originalGlobals=new Map(names.map(name=>[name,Object.getOwnPropertyDescriptor(globalThis,name)]));
+  const originalConsoleError=console.error;
+  const errors=[];
+  console.error=(...args)=>errors.push(args.map(String).join(' '));
+  for(const [name,value] of Object.entries({
+    window,
+    document:window.document,
+    navigator:window.navigator,
+    location:window.location,
+    history:window.history,
+    requestAnimationFrame:window.requestAnimationFrame.bind(window),
+    cancelAnimationFrame:window.cancelAnimationFrame.bind(window)
+  }))Object.defineProperty(globalThis,name,{configurable:true,value});
+
+  t.after(()=>{
+    console.error=originalConsoleError;
+    window.close();
+    for(const [name,descriptor] of originalGlobals){
+      if(descriptor)Object.defineProperty(globalThis,name,descriptor);
+      else delete globalThis[name];
+    }
+  });
+
+  try{
+    window.eval(bundle);
+    const subject={id:'subject-1',title:'Mathematics',data:{state:'В процессе'}};
+    const task={id:'task-1',title:'Review integrals',data:{subject_id:subject.id,status:'doing'}};
+    const note={id:'note-1',title:'Lecture notes',data:{subject_id:subject.id,date:'2026-12-07'}};
+    const actions=[];
+    window.mountStudyAccordion({
+      subjects:[subject],tasks:[task],notes:[note],
+      onOpen:(...args)=>actions.push(['open',...args]),
+      onAdd:(...args)=>actions.push(['add',...args]),
+      onEditSubject:()=>{},onComplete:()=>{}
+    });
+
+    await waitFor(()=>window.document.querySelector('.study-subject-toggle'));
+    const subjectNode=window.document.querySelector('.study-subject');
+    const toggle=window.document.querySelector('.study-subject-toggle');
+    const state=window.document.querySelector('.study-subject-state');
+    assert.equal(toggle.getAttribute('aria-expanded'),'false');
+    assert.equal(state.textContent,'В процессе');
+    assert.ok(state.classList.contains('study-state-progress'));
+    assert.equal(window.getComputedStyle(state).color,'rgb(240, 203, 127)');
+
+    const content=window.document.querySelector('.study-subject-content');
+    assert.equal(content.hidden,true);
+    toggle.click();
+    await waitFor(()=>toggle.getAttribute('aria-expanded')==='true');
+    assert.equal(content.hidden,false);
+    assert.equal(window.document.querySelector('.study-subject'),subjectNode,'expand stays in the same subject DOM node');
+    assert.equal(window.location.hash,'#area:study','expand does not navigate away');
+
+    window.document.querySelector('.study-task .study-item-title').click();
+    window.document.querySelector('[aria-label="Add task to Mathematics"]').click();
+    window.document.querySelector('.study-note').click();
+    window.document.querySelector('[aria-label="Add note to Mathematics"]').click();
+    assert.equal(JSON.stringify(actions),JSON.stringify([
+      ['open','Task',task],
+      ['add','Task',{data:{subject_id:subject.id}}],
+      ['open','JournalEntry',note],
+      ['add','JournalEntry',{data:{subject_id:subject.id}}]
+    ]));
+    assert.deepEqual(errors,[]);
+  }finally{
+    window.document.getElementById('root').replaceChildren();
+  }
+});

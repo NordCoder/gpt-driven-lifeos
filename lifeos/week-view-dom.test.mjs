@@ -1,0 +1,122 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {buildSync} from 'esbuild';
+import {JSDOM} from 'jsdom';
+import {calendarBounds,localDate} from './ui/config.mjs';
+
+const bundle=buildSync({
+  stdin:{
+    contents:`import React from 'react';import {createRoot} from 'react-dom/client';import WeekView from './lifeos/ui/week-view.jsx';const root=createRoot(document.getElementById('root'));window.mountWeekView=props=>root.render(React.createElement(WeekView,props));`,
+    resolveDir:process.cwd(),
+    sourcefile:'week-view-test.jsx',
+    loader:'jsx'
+  },
+  bundle:true,
+  platform:'browser',
+  format:'iife',
+  target:'es2022',
+  write:false
+}).outputFiles[0].text;
+
+const waitFor=async predicate=>{
+  for(let attempt=0;attempt<100;attempt++){
+    if(predicate())return;
+    await new Promise(resolve=>setTimeout(resolve,10));
+  }
+  assert.ok(predicate(),'expected WeekView DOM state did not appear');
+};
+
+test('WeekView renders seven desktop lanes, groups dates, moves tasks, adds scheduled tasks and navigates weeks',async t=>{
+  const dom=new JSDOM(`<!doctype html><head><style>${readFileSync(new URL('./ui/week-view.css',import.meta.url),'utf8')}</style></head><body><div id="root"></div></body>`,{
+    url:'https://lifeos.test/lifeos#week',
+    pretendToBeVisual:true,
+    runScripts:'outside-only'
+  });
+  const {window}=dom;
+  const names=['window','document','navigator','location','history','requestAnimationFrame','cancelAnimationFrame'];
+  const originalGlobals=new Map(names.map(name=>[name,Object.getOwnPropertyDescriptor(globalThis,name)]));
+  const originalConsoleError=console.error;
+  const errors=[];
+  console.error=(...args)=>errors.push(args.map(String).join(' '));
+  for(const [name,value] of Object.entries({
+    window,
+    document:window.document,
+    navigator:window.navigator,
+    location:window.location,
+    history:window.history,
+    requestAnimationFrame:window.requestAnimationFrame.bind(window),
+    cancelAnimationFrame:window.cancelAnimationFrame.bind(window)
+  }))Object.defineProperty(globalThis,name,{configurable:true,value});
+
+  t.after(()=>{
+    console.error=originalConsoleError;
+    window.close();
+    for(const [name,descriptor] of originalGlobals){
+      if(descriptor)Object.defineProperty(globalThis,name,descriptor);
+      else delete globalThis[name];
+    }
+  });
+
+  try{
+    window.eval(bundle);
+    const {weekStart}=calendarBounds();
+    const second=day=>{
+      const date=new Date(`${day}T12:00:00`);
+      date.setDate(date.getDate()+1);
+      return localDate(date.toISOString());
+    };
+    const monday=weekStart;
+    const tuesday=second(monday);
+    const thursday=[0,1,2].reduce(day=>second(day),monday);
+    const tasks=[
+      {id:'scheduled-priority',title:'Scheduled priority',data:{scheduled_at:`${tuesday}T15:30:00.000Z`,due_date:monday}},
+      {id:'due-only',title:'Due only',data:{due_date:monday}},
+      {id:'backlog',title:'Outside this week',data:{due_date:'2000-01-01'}}
+    ];
+    const calls=[];
+    window.mountWeekView({
+      tasks,
+      onAdd:(...args)=>calls.push(['add',...args]),
+      onOpen:(...args)=>calls.push(['open',...args]),
+      onMoveDate:(...args)=>calls.push(['move',...args]),
+      onComplete:()=>{}
+    });
+
+    await waitFor(()=>window.document.querySelectorAll('.week-view-day').length===7);
+    const css=readFileSync(new URL('./ui/week-view.css',import.meta.url),'utf8');
+    assert.match(css,/@media\s*\(min-width:\s*768px\)[\s\S]*?\.week-view-grid\s*\{[^}]*grid-template-columns:\s*repeat\(7,minmax\(0,1fr\)\)/);
+
+    const lane=key=>[...window.document.querySelectorAll('.week-view-day')].find(day=>day.getAttribute('aria-label').startsWith(new Intl.DateTimeFormat('en-US',{weekday:'short'}).format(new Date(`${key}T12:00:00`))+' ')
+      &&day.querySelector('.week-view-day-label b')?.textContent===String(new Date(`${key}T12:00:00`).getDate()));
+    assert.ok(lane(monday),'Monday lane exists');
+    assert.match(lane(monday).textContent,/Due only/);
+    assert.doesNotMatch(lane(monday).textContent,/Scheduled priority/,'scheduled day takes priority over due date');
+    assert.match(lane(tuesday).textContent,/Scheduled priority/);
+    assert.match(window.document.querySelector('[aria-label="Tasks outside this week"]').textContent,/Outside this week/);
+
+    const move=window.document.querySelector('[aria-label="Move Due only to another day"]');
+    move.value=thursday;
+    move.dispatchEvent(new window.Event('change',{bubbles:true}));
+    assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))),['move',tasks[1],thursday]);
+
+    const addButton=window.document.querySelector(`[aria-label="Add task on ${thursday}"]`);
+    addButton.click();
+    const addCall=calls.at(-1);
+    assert.equal(addCall[1],'Task');
+    assert.equal(localDate(addCall[2].data.scheduled_at),thursday);
+    assert.equal(addCall[2].data.due_date,undefined,'adding a task schedules it without setting a deadline');
+
+    const initialLabel=window.document.querySelector('.week-view-heading p').textContent;
+    window.document.querySelector('[aria-label="Next week"]').click();
+    await waitFor(()=>window.document.querySelector('.week-view-heading p').textContent!==initialLabel);
+    const nextLabel=window.document.querySelector('.week-view-heading p').textContent;
+    window.document.querySelector('[aria-label="Previous week"]').click();
+    await waitFor(()=>window.document.querySelector('.week-view-heading p').textContent===initialLabel);
+    window.document.querySelector('[aria-label="Previous week"]').click();
+    await waitFor(()=>window.document.querySelector('.week-view-heading p').textContent!==initialLabel&&window.document.querySelector('.week-view-heading p').textContent!==nextLabel);
+    assert.deepEqual(errors,[]);
+  }finally{
+    window.document.getElementById('root').replaceChildren();
+  }
+});

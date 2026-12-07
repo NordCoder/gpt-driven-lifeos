@@ -1,0 +1,8 @@
+node_modules/
+*.zip
+.env*
+!.env.example
+*.session*
+.private/
+.secrets/
+.cli-private/

@@ -1,0 +1,26 @@
+import {authorize} from '../service/authorize.mjs'
+import {fail} from './schema.mjs'
+import {binding,requestId,beginRequest,finishRequest,perform,OPERATIONS} from './store.mjs'
+const known=new Set(['NOT_CONFIGURED','AUTH_REQUIRED','ACCESS_DENIED','INVALID_ARGUMENT','INVALID_REFERENCE','INVALID_STATE','NOT_FOUND','REVISION_CONFLICT','IDEMPOTENCY_CONFLICT','IDENTITY_CONFLICT','SCHEMA_CONFLICT','COLLECTION_ARCHIVED','PLAN_CONFLICT','LIMIT_EXCEEDED','DATABASE_UNAVAILABLE','AUDIT_UNAVAILABLE','OUTCOME_UNKNOWN','UNSUPPORTED_OPERATION'])
+function errorInfo(e){const code=e?.lifeosCode??(e?.code==='AUTH_REQUIRED'||e?.code==='NOT_CONFIGURED'?e.code:'DATABASE_UNAVAILABLE');return {code:known.has(code)?code:'DATABASE_UNAVAILABLE',...(typeof e?.field==='string'&&{field:e.field.slice(0,100)})}}
+// Both future MCP and browser entry use this boundary; channel is set by the trusted transport.
+export async function executeLifeOS({request,env,channel,operation,loadArgs}){
+ const request_id=requestId();let db,started=false,committed=false,attemptedMutation=false,targetHint=null;
+ try{
+  authorize(request,env);if(env.LIFEOS_ENABLED!=='1')throw fail('NOT_CONFIGURED');if(!['web','mcp'].includes(channel))throw fail('ACCESS_DENIED');if(channel==='mcp'&&env.LIFEOS_MCP_ENABLED!=='1')throw fail('NOT_CONFIGURED');db=binding(env);
+  try{await beginRequest(db,request_id,channel,OPERATIONS.includes(operation)?operation:'unknown');started=true}catch{throw fail('AUDIT_UNAVAILABLE')}
+  if(channel==='mcp'&&['activity','complete_tree','restore_tree','subject_notes_cleanup'].includes(operation))throw fail('UNSUPPORTED_OPERATION');
+  const args=await loadArgs();if(typeof args?.id==='string'&&/^los_[0-9a-f]{32}$/.test(args.id))targetHint=args.id;if(typeof args?.collection_id==='string'&&/^los_[0-9a-f]{32}$/.test(args.collection_id))targetHint=args.collection_id;attemptedMutation=['create','update','archive','restore','complete_tree','restore_tree'].includes(operation)||(operation==='subject_notes_cleanup'&&(args.mode??'dry_run')==='apply');
+  const result=await perform(db,operation,args,request_id);committed=!!result.committed;
+  if(!committed){try{await finishRequest(db,request_id,result.replayed?'replayed':'ok',result.target??null,null,result.replayed?1:result.resultCount??null,result.replayed?[result.target]:result.targets??null)}catch{throw fail('AUDIT_UNAVAILABLE')}}
+  return {status:'ok',request_id,...result.value};
+ }catch(e){
+  let error=errorInfo(e);
+  // If a write outcome is unknown, the original audit row remains started for reconciliation.
+  // Never label a potentially committed mutation as failed or repeat it automatically.
+  if(started&&!committed&&error.code!=='OUTCOME_UNKNOWN'){
+   try{await finishRequest(db,request_id,'error',targetHint,error.code)}catch{error={code:attemptedMutation?'OUTCOME_UNKNOWN':'AUDIT_UNAVAILABLE'}}
+  }
+  return {status:'error',request_id,error};
+ }
+}

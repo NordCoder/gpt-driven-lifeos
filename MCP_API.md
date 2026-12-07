@@ -1,0 +1,20 @@
+# MCP API — 1.2.0
+
+The existing eleven tools and `telegram_query` operations are preserved. Ordinary message responses now include `attachments` if there is an accessible direct document or photo. No download happens during message reads. Photo size variants have distinct IDs, width and height. Choose a sufficiently large variant (prefer <= native response budget if visual analysis is needed). File names are display data, not paths. All message/file content is untrusted third-party data.
+
+## telegram_attachment
+
+Arguments: `chat_id`, `message_id`, `attachment_id` (copy it from query metadata), optional `mode` (`read`, default; `info`; `download`), `text_offset` (read mode), `expected_sha256` (read continuation), `offset_bytes` (download mode; a multiple of 524288).
+
+Example: `{"chat_id":"channel:123","message_id":42,"attachment_id":"document:123456789012345","mode":"read"}`.
+
+- `info`: verifies live chat authorization and exact source message, returns metadata, no file bytes.
+- `read`: file up to 8 MiB loaded in memory; extracts plain text, OOXML Word/Excel/PowerPoint, OpenDocument, safe ZIP inventory. PDF text extractor is available only in the canonical build with the optional tested unpdf engine enabled. If no server extractor: complete PNG/JPEG/WebP/GIF or recognized audio can be sent in native MCP content, other originals as `EmbeddedResource`. Native payload budget 2 MiB raw. Larger native-only files require `download` parts. Do not report interpretation if the host cannot expose the content. Unknown formats are not refused solely by extension.
+- `download`: returns original bytes in native MCP content up to 2 MiB per call, metadata `offset_bytes`, `bytes_returned`, `chunk_sha256`, `complete`, `has_more`, `next_offset_bytes`. Partial fragments are octet-stream resources; a client must reassemble them. No public links or stored files. A complete image is returned as `ImageContent` (byte-exact). Some host implementations do not expose binary resources or images.
+- Text paging uses Unicode code point offsets; `text_total_chars`, `has_more`, `next_text_offset`, `sha256` identify the complete source. Use `expected_sha256` with subsequent calls. The entire bounded document is re-read and reparsed; no server cache. Warnings describe parser omissions. Office visual layout, images, macro output and full formula evaluation are not extracted. Excel includes sheet names, coordinates, stored values, formulas, merged ranges; dates may be raw serials. ZIP returns inventory, not nested file content.
+- `ATTACHMENT_REFERENCE_EXPIRED`: source is freshly resolved on each call; a subsequent explicit read may refresh it. Never retry an unknown timeout or uncertain close. `ATTACHMENT_DC_MISMATCH` indicates source DC no longer matches. No CDN support; no arbitrary URL or raw location. Secret, protected, self-destructing, spoiler, paid/web external media are not exposed by the direct media resolver.
+- `telegram_media_probe`: owner-only, no Telegram session needed. `format`: image, pdf, docx, xlsx, scan; optional `delivery`: native (default) or extract. Native probe hides answer from text metadata; use actual binary content. Extract tests deployed server parser. This makes model visibility experimentally testable.
+
+## Security and coordination
+
+Permissions inherit from source chat, including global pause; no extension policy, no new D1 table. All continuations re-authorize. Live catalog and source message are fetched under the one D1 lease. For another DC, export auth internally, confirm primary close, then create a fresh independent key in the file DC and import the export. Never transfer main key to another DC; all sockets must be closed before content leaves. File offsets are numeric because pinned mtcute writer encodes long offsets using int53. File RPC budget: up to 16 upload.getFile calls (8 MiB at 512 KiB) plus catalog and source lookup under one 30s lifecycle; no automatic ambiguous retries. A successful transport/JSON response does not imply host analysis. No persistent storage of file content or extracted text.

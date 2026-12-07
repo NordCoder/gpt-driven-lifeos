@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1796317200000,
+      "tag": "0001_coordinator",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796403600000,
+      "tag": "0002_access_policy",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796490000000,
+      "tag": "0003_lifeos_core",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796576400000,
+      "tag": "0004_lifeos_tree_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796662800000,
+      "tag": "0005_lifeos_subject_filter",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+# ADR 0003 — One atomic access policy snapshot
+
+Accepted for 1.1.1. Store all global/category/individual rules plus account binding in one bounded JSON document in the existing D1. Use single-row conditional UPDATE by revision; no multiple-table write race or torn snapshot. Fresh live dialog discovery is independent of rules; no persistent catalog. Policy mutation only through owner administration endpoints; MCP read path checks current policy and discards buffered results on revision change. Tradeoff: bounded policy size and catalog RPC overhead, conservative fail-closed behavior. See ARCHITECTURE.md.

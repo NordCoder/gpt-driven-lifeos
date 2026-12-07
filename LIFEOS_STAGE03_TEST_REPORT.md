@@ -1,0 +1,11 @@
+# LifeOS Stage 03 — local verification
+
+Source candidate v0.3.0; no production changes made. Base is Stage 02 archive, not verified deployed source.
+
+- Node 22.16.0 / npm 10.9.2. `node --test lifeos/*.test.mjs mtproto/socket.test.mjs`: **34 passed, 0 failed** (31 LifeOS: 14 core, 12 MCP, 5 UI; 3 Telegram socket regression). SQLite in memory with the existing D1 adapter. Tests include 18 record kinds, page config persistence/CAS/history/idempotency, invalid config and reference checks, MCP/web equivalence, exact static assets, route isolation, owner authorization and CSP headers, formula/null/filter/group/aggregate logic. No real Telegram data or sessions.
+- `node scripts/generate-lifeos-assets.mjs --check`: PASS. Exact local source and embedded asset comparison also tested. No new npm dependencies or SQL migrations.
+- Real Chromium on isolated synthetic fixture: PASS. Tested actual UI script and styles, task creation/check-off, custom table search/sort/edit, derived progress, chart, malicious text treated as text, page creation/persistence, calendar, quick capture and mobile layout. Chromium direct loopback navigation returned `ERR_BLOCKED_BY_ADMINISTRATOR`; used `--bridge`, which evaluates actual assets in browser with test-only HTTP bridge to actual service + SQLite. This does not test real Sites ingress, module loading or CSP enforcement by deployed browser. Header tests are separate.
+- `npm ci`, canonical esbuild build, Miniflare/workerd, canonical complete npm suite, real ChatGPT host / Dot and Site deployment: NOT RUN here (required Node >=24 and missing installed dependencies; previous npm-cache blockers). Work must execute actual gates. `scripts/lifeos-ui-runtime-test.mjs` provided but unexecuted. No independent audit of prior Telegram integration. No production snapshot for Stage 01/02 received; Work must reconcile actual baseline before changes.
+- No claims of comprehensive UI accessibility, arbitrary formula engine, complete unbounded analytics or full Notion-style visual builder. Views use bounded client-side loaded data, simple declarative formula, guided JSON configuration. Full details in UI contract.
+
+Logs: `test-evidence/lifeos-stage03/node-tests.log`, `browser-smoke.log`, `syntax.log`.
