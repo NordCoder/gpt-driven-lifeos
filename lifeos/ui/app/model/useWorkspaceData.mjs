@@ -124,12 +124,14 @@ export function useWorkspaceData({ onNotice }) {
     return () => removeEventListener('hashchange', onHash);
   }, [switchView]);
 
+  const invalidateLoad = useCallback(() => {
+    requestId.current++;
+  }, []);
+
   useEffect(() => {
     void load({ background: cache.current.has(active) });
-    return () => {
-      requestId.current++;
-    };
-  }, [active, load]);
+    return invalidateLoad;
+  }, [active, load, invalidateLoad]);
 
   const navigate = useCallback(
     (view) => {

@@ -22,7 +22,13 @@ function completionRequest(record) {
 
   const next = nextRepeatDate(record);
   if (record.data?.repeat && !next) return null;
-  const { completed_at, routine_id, routine_date, scheduled_at, ...data } = record.data;
+  const {
+    completed_at: _completedAt,
+    routine_id: _routineId,
+    routine_date: _routineDate,
+    scheduled_at,
+    ...data
+  } = record.data;
   const repeatArgs = next
     ? {
         kind: 'Task',

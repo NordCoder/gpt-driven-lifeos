@@ -126,7 +126,7 @@ export function TaskListView({ records, onOpen, onAdd, onComplete, query }) {
       )}
       {[...grouped.values()].length ? (
         <div className="task-sections">
-          {[...grouped.values()].map((section, index) => {
+          {[...grouped.values()].map((section) => {
             const isCollapsed = Boolean(collapsed[section.key]);
             return (
               <section className="task-section" key={section.key}>
