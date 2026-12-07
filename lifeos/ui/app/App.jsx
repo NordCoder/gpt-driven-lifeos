@@ -3,6 +3,7 @@ import { AppShell } from './layout/AppShell.jsx';
 import { WorkspaceRoutes } from './WorkspaceRoutes.jsx';
 import { WorkspaceEditors } from './WorkspaceEditors.jsx';
 import { useNavigationCatalog } from '../features/workspace-navigation/useNavigationCatalog.mjs';
+import { CATALOG_KINDS } from '../features/workspace-navigation/catalog-loader.mjs';
 import { useWorkspaceData } from './model/useWorkspaceData.mjs';
 import { useTaskMutations } from '../features/task-mutations/useTaskMutations.mjs';
 import { useEditorProjects } from '../features/record-editor/useEditorProjects.mjs';
@@ -142,6 +143,7 @@ export function App() {
         });
         collection = result.record;
         invalidateViews();
+        void catalog.refresh();
         if (!setSelectedCollection(collection, active)) {
           void load({ background: true });
           return;
@@ -181,7 +183,7 @@ export function App() {
       if (record.archived_at) select('pages');
       else if (!editor?.record) select('page:' + record.id);
     }
-    void catalog.refresh();
+    if (CATALOG_KINDS.includes(record?.kind)) void catalog.refresh();
     setTimeout(() => setNotice(''), 2200);
     void load({ background: true });
   };

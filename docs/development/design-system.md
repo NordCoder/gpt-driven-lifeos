@@ -140,3 +140,7 @@ Scope: this is foundation only. Task rendering, user-defined label metadata, tas
 ## UX 2.1 — Area and goal presentation
 
 Area pages use the common SpaceHeader and group projects under their persisted goal relationship. Independent projects remain separate. Completed goals remain visible inside their area; archive state is respected. Goal progress uses stored numeric values (including zero), or completed status when no estimate exists. Unknown progress stays unset. The Goals dashboard template uses the existing list-block contract and can be assigned as Overview or combined with other blocks. Study tasks reuse TaskRow, with lazy loading and partial-data states preserved. No schema migration is required.
+
+## UX 2.1 — navigation read budget
+
+The navigation catalog keeps its last confirmed snapshot in memory for up to 30 seconds between route changes, coalesces navigation-triggered reads, and refreshes explicitly on window focus, manual refresh and writes to catalog entities. Failed or superseded reads never replace a newer snapshot. Task-only saves no longer reload all five catalog collections. Overview reuses identical list sources within a single view load; no task result is reused across separate view generations. These changes reduce request counts; production latency has not been measured. No mutation retries or write caching are introduced.

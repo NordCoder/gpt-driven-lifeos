@@ -14,7 +14,7 @@ import {
 } from '../navigation.mjs';
 
 export function MobileNavigation({ active, catalog, onNavigate, onAddTask, onAdd }) {
-  const tree = buildNavigationCatalog(catalog?.records);
+  const tree = catalog?.tree || buildNavigationCatalog(catalog?.records);
   const favorites = tree.favorites.filter((record) => record.kind !== 'Goal');
   const [browse, setBrowse] = useState(false);
   const browsePanel = useRef(null);

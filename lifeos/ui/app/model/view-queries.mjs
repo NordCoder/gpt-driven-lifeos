@@ -144,13 +144,20 @@ export async function queryView(
     return { collection: collection.record, ...state };
   }
 
-  const state = await queryKinds(kindsByView[view] || [recordKindByView[view] || 'Task'], {}, list);
+  // Share identical sources only within this load, never across refresh generations.
+  const sources = new Map();
+  const read = (source) => {
+    const key = JSON.stringify(Object.entries(source).sort(([a], [b]) => a.localeCompare(b)));
+    if (!sources.has(key)) sources.set(key, Promise.resolve().then(() => list(source)));
+    return sources.get(key);
+  };
+  const state = await queryKinds(kindsByView[view] || [recordKindByView[view] || 'Task'], {}, read);
   if (view === 'home') {
     const choice = chooseHomePage(state.records.WorkspacePage, state.partial.WorkspacePage);
     return {
       ...state,
       homeChoice: choice,
-      ...(choice.page ? { dashboard: await queryDashboard(choice.page, { list }) } : {}),
+      ...(choice.page ? { dashboard: await queryDashboard(choice.page, { list: read }) } : {}),
     };
   }
   return {

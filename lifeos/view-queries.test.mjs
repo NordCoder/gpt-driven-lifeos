@@ -97,3 +97,28 @@ test('moving a confirmed task out of its project removes it immediately without 
   assert.deepEqual(mergeConfirmedRecords(current, [moved], 'project:p').Task.map(row => row.id), ['stay']);
   assert.deepEqual(mergeConfirmedRecords({Task:[]}, [moved], 'project:q').Task, [moved]);
 });
+
+test('custom Overview reuses its initial task list, including partial coverage', async () => {
+  const calls = [];
+  const page = {
+    id: 'page', kind: 'WorkspacePage',
+    data: {
+      show_on_home: true,
+      layout: [
+        { key: 'all', type: 'list', title: 'Tasks', source: { kind: 'Task' } },
+        { key: 'count', type: 'cards', title: 'Count', source: { kind: 'Task' } },
+      ],
+    },
+  };
+  const list = async (args) => {
+    calls.push(args);
+    return args.kind === 'WorkspacePage' ? result([page]) : result([task('t')], true);
+  };
+  const first = await queryView('home', { list });
+  assert.equal(first.dashboard.blocks.length, 2);
+  assert.equal(first.dashboard.blocks[0].result.partial, true);
+  assert.equal(first.dashboard.blocks[1].result.items[0].id, 't');
+  assert.equal(calls.filter((args) => args.kind === 'Task').length, 1);
+  await queryView('home', { list });
+  assert.equal(calls.filter((args) => args.kind === 'Task').length, 2);
+});

@@ -38,13 +38,23 @@ export function AreaPage({
           Workspace list is partial.
         </p>
       )}
-      <AreaGoals area={area} space={space} onOpen={onOpen} onAdd={onAdd} />
-      <SpaceLinks
-        title="Independent projects"
-        records={space.independentProjects}
-        onOpen={onOpen}
-        onAdd={() => onAdd('Project', { area_id: area.id })}
-      />
+      {catalog?.ready ? (
+        <>
+          <AreaGoals area={area} space={space} onOpen={onOpen} onAdd={onAdd} />
+          <SpaceLinks
+            title="Independent projects"
+            records={space.independentProjects}
+            onOpen={onOpen}
+            onAdd={() => onAdd('Project', { area_id: area.id })}
+          />
+        </>
+      ) : catalog?.error ? (
+        <button className="ghost-button" type="button" onClick={() => void catalog.refresh()}>
+          Retry goals and projects
+        </button>
+      ) : (
+        <p className="planning-caption" role="status">Loading goals and projects…</p>
+      )}
       {study ? (
         <>
           <div className="space-links-heading study-section-heading">

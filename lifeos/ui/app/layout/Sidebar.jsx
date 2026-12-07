@@ -13,7 +13,7 @@ export function Sidebar({ active, catalog, onNavigate }) {
   const [more, setMore] = useState(false);
   const [group, setGroup] = useState(null);
   const [expanded, setExpanded] = useState({});
-  const tree = buildNavigationCatalog(catalog?.records);
+  const tree = catalog?.tree || buildNavigationCatalog(catalog?.records);
   const navigate = (id) => {
     if (window.matchMedia?.('(min-width: 761px) and (max-width: 1000px)').matches) {
       setGroup(null);
