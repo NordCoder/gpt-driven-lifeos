@@ -57,12 +57,14 @@ function BlockSketch({ block }) {
 function CanvasBlock({ block, active, index, length, disabled, onSelect, onMove, onRemove }) {
   const drag = useDraggable({ id: block.key, disabled });
   const drop = useDroppable({ id: block.key, disabled });
+  const { setNodeRef: setDropNode } = drop;
+  const { setNodeRef: setDragNode } = drag;
   const setNode = useCallback(
     (node) => {
-      drop.setNodeRef(node);
-      drag.setNodeRef(node);
+      setDropNode(node);
+      setDragNode(node);
     },
-    [drop.setNodeRef, drag.setNodeRef],
+    [setDropNode, setDragNode],
   );
   return (
     <section
