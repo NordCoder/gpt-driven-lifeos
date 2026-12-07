@@ -19,6 +19,7 @@ export function ActivityPage({ items, cursor, busy, onMore, onOpen }) {
               ...change,
               request_id: group.request_id,
               created_at: group.created_at,
+              channel: group.channel,
             })),
           )
           .map((item) => {
@@ -42,6 +43,7 @@ export function ActivityPage({ items, cursor, busy, onMore, onOpen }) {
                   <b>{after.title}</b>
                   <small>
                     {action} · {kindLabels[after.kind] || after.kind}
+                    {item.channel && <span className={'activity-channel channel-' + item.channel}> · {item.channel === 'mcp' ? 'MCP' : 'Web'}</span>}
                   </small>
                 </button>
                 <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString()}</time>

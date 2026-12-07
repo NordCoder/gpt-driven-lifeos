@@ -3,6 +3,7 @@ import { first } from './persistence/d1.mjs'
 import { getRecord } from './persistence/records.mjs'
 import { mutate } from './application/record-mutations.mjs'
 import { listRecords } from './application/record-queries.mjs'
+import { previewWorkspace } from './application/workspace-preview.mjs'
 import { audit, history, activity } from './application/audit-queries.mjs'
 
 // Stable service boundary; implementation lives in domain, application and persistence.
@@ -15,7 +16,7 @@ const mutations=new Set(['create','update','archive','restore','complete_tree','
 
 export async function perform(db,op,args,request_id){if(mutations.has(op))return mutate(db,op,args,request_id);let value,target=null;switch(op){
  case 'status':only(args,[]);await first(db,'SELECT id FROM lifeos_records LIMIT 1');await first(db,'SELECT request_id FROM lifeos_changes LIMIT 1');value={version:CORE_VERSION,build_id:'lifeos-core-0.6.0-stage06',schema_version:1,ready:true,operations:OPERATIONS};break;
- case 'schema':only(args,[]);value=schemaInfo();break;
+ case 'schema':only(args,['preview']);value=Object.hasOwn(args,'preview')?{preview:await previewWorkspace(db,args.preview)}:schemaInfo();break;
  case 'get':only(args,['id']);target=id(args.id);value={record:await getRecord(db,target)};if(!value.record)throw fail('NOT_FOUND');break;
  case 'list':value=await listRecords(db,args);break;
  case 'audit':value=await audit(db,args);break;

@@ -13,6 +13,9 @@ export function AppShell({
   onQueryChange,
   notice,
   retryCompletion,
+  onRefresh,
+  refreshing,
+  syncedAt,
   sectionPartial,
   children,
   overlays,
@@ -29,7 +32,7 @@ export function AppShell({
     <div className="app-shell">
       <Sidebar active={active} catalog={catalog} onNavigate={onNavigate} onAddTask={onAddTask} />
       <main>
-        <Header active={active} onAdd={onAdd} query={query} onQueryChange={onQueryChange} />
+        <Header active={active} onAdd={onAdd} query={query} onQueryChange={onQueryChange} onRefresh={onRefresh} refreshing={refreshing} syncedAt={syncedAt} />
         {notice && (
           <div className="notice" role="status">
             {notice}

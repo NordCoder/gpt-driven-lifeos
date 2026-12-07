@@ -83,3 +83,12 @@ Scope: this is foundation only. Task rendering, user-defined label metadata, tas
 - Fetch sources independently, deduplicate identical source queries within a page, resolve daily/weekly plan membership by exact local date; reject ambiguous plans. Per-block failures and 250-record truncation are explicit, including incomplete aggregates. No implicit cross-currency totals.
 - Confirmed edits patch observed block records; reload after writes, on route entry, focus and explicit Refresh. No WebSocket or polling. New scoped records may not satisfy custom filters, so no automatic inference of field defaults from filters. Board grouping is a view, not a drag-and-drop mutation surface.
 - Optional favorite and show_on_home booleans extend the existing JSON schema without a migration. GPT uses the existing WorkspacePage create/update/list contracts. Full agent-oriented configuration documentation is the next stage.
+
+
+## UX 2.0 — GPT-controlled workspace
+
+- `lifeos_schema` exposes the machine-readable `workspace_contract` and an optional `preview` argument. The preview validates the entire proposed layout, verifies typed source references and computes per-block coverage using the same read/filter engine as the React view. The caller supplies the date and timezone explicitly.
+- No new MCP tool, resource, migration, or external permission. Existing CRUD remains revision-checked; preview writes only invocation audit metadata, never records or mutations.
+- Header Refresh workspace reloads the route and navigation; successful snapshots retain their last-refresh time. Window focus also refreshes all routes without polling.
+- Activity labels Web / MCP use trusted request channels. MCP is a transport, not proof of a particular GPT model or human identity.
+- Atomic task-tree complete/restore is still web-only; do not emulate it with a parent status change. Full layout replacement preserves unrelated blocks through read-modify-write.

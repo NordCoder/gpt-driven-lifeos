@@ -3,7 +3,7 @@ import { Icon } from '../../shared/ui/Icon.jsx';
 import { ButtonLink, IconButton } from '../../shared/ui/Button.jsx';
 import { getRouteTitle, viewSupportsFilter } from '../navigation.mjs';
 
-export function Header({ active, onAdd, query, onQueryChange }) {
+export function Header({ active, onAdd, query, onQueryChange, onRefresh, refreshing, syncedAt }) {
   return (
     <header className="header">
       <div>
@@ -29,6 +29,15 @@ export function Header({ active, onAdd, query, onQueryChange }) {
             />
           </label>
         )}
+        <IconButton
+          icon="refresh"
+          label="Refresh workspace"
+          variant="ghost"
+          title={refreshing ? 'Refreshing…' : syncedAt ? 'Last refreshed ' + new Date(syncedAt).toLocaleTimeString() : 'Refresh workspace'}
+          disabled={refreshing}
+          onClick={onRefresh}
+          className={refreshing ? 'workspace-refreshing' : ''}
+        />
         <IconButton icon="plus" label="Add record" onClick={onAdd} />
       </div>
     </header>

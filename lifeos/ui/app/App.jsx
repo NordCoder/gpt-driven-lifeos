@@ -212,6 +212,12 @@ export function App() {
             onQueryChange={setQuery}
             notice={notice}
             retryCompletion={retryCompletion}
+            onRefresh={() => {
+              void catalog.refresh();
+              void load({ background: true });
+            }}
+            refreshing={workspace.refreshing || workspace.loading}
+            syncedAt={workspace.syncedAt}
             sectionPartial={sectionPartial}
             overlays={
               <WorkspaceEditors

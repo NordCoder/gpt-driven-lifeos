@@ -1,0 +1,65 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {fixture,expectError,count,audit} from './test-fixture.mjs'
+import {callLifeOSTool,lifeosTools} from './mcp.mjs'
+const date='2026-12-07',time_zone='Europe/Moscow'
+const card=(key,extra={})=>({key,title:key,type:'cards',source:{kind:'Task'},...extra})
+const preview=(layout,extra={})=>({preview:{date,time_zone,layout,...extra}})
+const mcp=(f,op,args={})=>callLifeOSTool('lifeos_'+op,{name:'lifeos_'+op,arguments:args},f.req('status'),f.env)
+
+test('agent contract advertises preview without changing tool count',async()=>{
+ const f=fixture(),s=await mcp(f,'schema')
+ assert.equal(s.status,'ok');assert.equal(s.workspace_contract.preview.tool,'lifeos_schema')
+ assert.equal(lifeosTools.length,10)
+ assert.equal(lifeosTools.find(t=>t.name==='lifeos_schema').annotations.readOnlyHint,true)
+ assert.equal(count(f,'lifeos_records'),0)
+})
+test('preview respects explicit local timezone and existing filters, no record writes',async()=>{
+ const f=fixture()
+ await f.create('Task','Before midnight UTC',{scheduled_at:'2026-12-06T22:15:00Z'})
+ await f.create('Task','After local midnight next day',{scheduled_at:'2026-12-07T22:15:00Z'})
+ const layout=[card('today',{filters:[{field:'data.scheduled_at',op:'today'}]}),card('all'),{key:'note',title:'Note',type:'text',text:'Literal'}]
+ const before=count(f,'lifeos_changes')
+ const result=await mcp(f,'schema',preview(layout))
+ assert.equal(result.status,'ok',JSON.stringify(result))
+ assert.equal(result.preview.complete,true)
+ assert.equal(result.preview.blocks[0].matched_count,1)
+ assert.equal(result.preview.blocks[0].aggregate,1)
+ assert.equal(result.preview.blocks[1].aggregate,2)
+ assert.equal(result.preview.blocks[2].coverage,'not_applicable')
+ assert.equal(count(f,'lifeos_changes'),before)
+ assert.equal(count(f,'lifeos_records'),2)
+ assert.equal(audit(f,result).channel,'mcp')
+ assert.equal(audit(f,result).operation,'schema')
+})
+test('preview validates reference kinds, layout, date and timezone',async()=>{
+ const f=fixture(),a=await f.create('Area','Area')
+ expectError(await mcp(f,'schema',preview([card('bad',{source:{kind:'Task',project_id:a.id}})])),'INVALID_REFERENCE')
+ expectError(await mcp(f,'schema',preview([card('bad',{script:'alert(1)'})])),'INVALID_ARGUMENT')
+ expectError(await mcp(f,'schema',preview([],{date:'2026-02-30'})),'INVALID_ARGUMENT')
+ expectError(await mcp(f,'schema',preview([],{time_zone:'not-a-zone'})),'INVALID_ARGUMENT')
+ expectError(await mcp(f,'schema',{preview:{date,layout:[]}}),'INVALID_ARGUMENT')
+})
+test('preview identifies missing plans and partial aggregates explicitly',async()=>{
+ const f=fixture()
+ for(let i=0;i<251;i++)await f.create('Task','Task '+i)
+ const result=await mcp(f,'schema',preview([card('all'),card('plan',{source:{kind:'Task',plan_scope:'daily'}})]))
+ assert.equal(result.status,'ok',JSON.stringify(result))
+ assert.equal(result.preview.complete,false)
+ assert.equal(result.preview.blocks[0].coverage,'partial')
+ assert.equal(result.preview.blocks[0].aggregate,250)
+ assert.equal(result.preview.blocks[1].no_plan,true)
+ assert.equal(result.preview.blocks[1].aggregate,0)
+})
+test('activity shows trusted channel and preview remains an audited owner-only read',async()=>{
+ const f=fixture()
+ const a=await mcp(f,'create',{kind:'Task',title:'MCP change',mutation_key:f.mutation()})
+ assert.equal(a.status,'ok')
+ const b=await f.create('Task','Web change')
+ const result=await f.call('activity',{limit:50})
+ assert.equal(result.status,'ok',JSON.stringify(result))
+ assert.equal(result.items.find(x=>x.changes[0].record_id===a.record.id).channel,'mcp')
+ assert.equal(result.items.find(x=>x.changes[0].record_id===b.id).channel,'web')
+ const denied=await callLifeOSTool('lifeos_schema',{name:'lifeos_schema',arguments:preview([])},f.req('status',{}, {headers:{'oai-authenticated-user-id':'other'}}),f.env)
+ expectError(denied,'AUTH_REQUIRED')
+})

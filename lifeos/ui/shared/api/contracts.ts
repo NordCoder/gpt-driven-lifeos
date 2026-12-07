@@ -102,6 +102,7 @@ export interface RecordSummary {
 }
 
 export interface ActivityGroup {
+  channel?: 'web' | 'mcp' | null;
   request_id: string;
   created_at: string;
   changes: {

@@ -240,7 +240,7 @@ export function compare(a, b) {
     ? a - b
     : String(a).localeCompare(String(b), 'ru', { numeric: true });
 }
-export function matches(r, f, formulas, now = new Date()) {
+export function matches(r, f, formulas, now = new Date(), dayOf = localDate) {
   const a = getValue(r, f.field, formulas),
     b = f.value;
   switch (f.op) {
@@ -261,7 +261,7 @@ export function matches(r, f, formulas, now = new Date()) {
     case 'this_month':
     case 'before_today':
     case 'week_start':
-      return dateMatches(a, f.op, now);
+      return dateMatches(a, f.op, now, dayOf);
     case 'empty':
       return a == null || a === '' || (Array.isArray(a) && !a.length);
     case 'not_empty':
@@ -270,8 +270,8 @@ export function matches(r, f, formulas, now = new Date()) {
       return false;
   }
 }
-export function selectRows(rows, b, now = new Date()) {
-  let out = rows.filter((r) => (b.filters ?? []).every((f) => matches(r, f, b.formulas, now)));
+export function selectRows(rows, b, now = new Date(), dayOf = localDate) {
+  let out = rows.filter((r) => (b.filters ?? []).every((f) => matches(r, f, b.formulas, now, dayOf)));
   if (b.sort)
     out = out.slice().sort((a, c) => {
       const x = getValue(a, b.sort.field, b.formulas),
@@ -298,12 +298,12 @@ export function localDate(value) {
   if (!Number.isFinite(+d)) return null;
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
-export function groupRows(rows, b) {
+export function groupRows(rows, b, dayOf = localDate) {
   const map = new Map();
   for (const r of rows) {
     const val =
       b.date_field && !b.group_by
-        ? localDate(getValue(r, b.date_field, b.formulas))
+        ? dayOf(getValue(r, b.date_field, b.formulas))
         : getValue(r, b.group_by, b.formulas);
     const k = val == null || val === '' ? '—' : Array.isArray(val) ? val.join(', ') : String(val);
     if (!map.has(k)) map.set(k, []);
@@ -322,7 +322,7 @@ export function calendarBounds(now = new Date()) {
   d.setDate(d.getDate() + 7);
   return { today, weekStart, weekEnd: localDate(d.toISOString()), month: today.slice(0, 7) };
 }
-export function dateMatches(value, op, now = new Date()) {
+export function dateMatches(value, op, now = new Date(), dayOf = localDate) {
   if (
     typeof value !== 'string' ||
     !/^\d{4}-\d{2}-\d{2}(?:$|T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$)/.test(value)
@@ -331,7 +331,7 @@ export function dateMatches(value, op, now = new Date()) {
   const inputDay = value.slice(0, 10),
     testDay = new Date(inputDay + 'T00:00:00Z');
   if (!Number.isFinite(+testDay) || testDay.toISOString().slice(0, 10) !== inputDay) return false;
-  const day = localDate(value);
+  const day = dayOf(value);
   if (
     !day ||
     !/^\d{4}-\d{2}-\d{2}$/.test(day) ||

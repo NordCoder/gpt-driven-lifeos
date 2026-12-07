@@ -15,6 +15,7 @@ import {
   Layers2,
   LayoutDashboard,
   Plus,
+  RefreshCw,
   Search,
   Sparkles,
   Sun,
@@ -45,6 +46,7 @@ const icons = {
   search: Search,
   more: Ellipsis,
   plus: Plus,
+  refresh: RefreshCw,
 };
 
 export function Icon({ name, children }) {

@@ -17,6 +17,7 @@ export function useWorkspaceData({ onNotice }) {
   const [sections, setSections] = useState([]);
   const [sectionPartial, setSectionPartial] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [loadedView, setLoadedView] = useState(null);
   const [error, setError] = useState('');
   const [subjectLoading, setSubjectLoading] = useState(() => new Set());
@@ -47,6 +48,7 @@ export function useWorkspaceData({ onNotice }) {
     (view) => {
       if (view === activeRef.current) return;
       activeRef.current = view;
+      setRefreshing(false);
       requestId.current++;
       expandedSubjects.current.clear();
       subjectRequests.current.clear();
@@ -81,6 +83,7 @@ export function useWorkspaceData({ onNotice }) {
         view === activeRef.current;
       // A background refresh is only meaningful with a visible confirmed snapshot.
       const retainSnapshot = background && loadedViewRef.current === view;
+      setRefreshing(retainSnapshot);
       if (!retainSnapshot) {
         setLoading(true);
         setError('');
@@ -96,8 +99,9 @@ export function useWorkspaceData({ onNotice }) {
         setSchema(currentSchema);
         setSections(sectionsResult.items);
         setSectionPartial(sectionsResult.partial);
-        cache.current.set(view, snapshot);
-        installView(view, snapshot);
+        const confirmed = { ...snapshot, syncedAt: Date.now() };
+        cache.current.set(view, confirmed);
+        installView(view, confirmed);
       } catch (caught) {
         if (!valid()) return;
         if (retainSnapshot) {
@@ -108,7 +112,10 @@ export function useWorkspaceData({ onNotice }) {
           setError(caught.code || caught.message || 'Could not load workspace');
         }
       } finally {
-        if (valid()) setLoading(false);
+        if (valid()) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
     [installView, onNotice],
@@ -135,11 +142,10 @@ export function useWorkspaceData({ onNotice }) {
   }, [active, load, invalidateLoad]);
 
   useEffect(() => {
-    if (active !== 'home' && !active.startsWith('page:') && active !== 'pages') return;
     const onFocus = () => void load({ background: true });
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
-  }, [active, load]);
+  }, [load]);
 
   const navigate = useCallback(
     (view) => {
@@ -288,6 +294,8 @@ export function useWorkspaceData({ onNotice }) {
     sectionPartial,
     loadedView,
     loading,
+    refreshing,
+    syncedAt: loadedView === active ? state.syncedAt : null,
     error,
     selectedArea: state.area || null,
     selectedProject: state.project || null,

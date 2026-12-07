@@ -84,8 +84,9 @@ with sync_playwright() as playwright:
         layout[0]["text"] = "Updated through Core"
         updated = core_call("update", {"id": page_id, "expected_revision": record["revision"], "mutation_key": "browser_dashboard_update", "data": {"layout": layout}})
         assert updated["status"] == "ok", updated
-        dashboard.get_by_role("button", name="Refresh", exact=True).click()
+        page.get_by_role("button", name="Refresh workspace", exact=True).click()
         expect(dashboard.locator(".dashboard-text")).to_have_text("Updated through Core")
+        expect(page.get_by_role("button", name="Refresh workspace", exact=True)).to_be_enabled()
         dashboard.get_by_role("button", name="Edit page", exact=True).click()
         editor = page.get_by_role("dialog", name="Edit page")
         expect(editor).to_be_visible()
