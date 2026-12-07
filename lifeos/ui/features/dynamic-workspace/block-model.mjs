@@ -22,7 +22,9 @@ export function formattedValue(value, column, row) {
 export function aggregateLabel(value, block) {
   if (value == null) return '—';
   if (block.value_field === 'data.amount_minor' && (block.aggregation ?? 'count') !== 'count') {
-    const currency = block.filters?.find((filter) => filter.field === 'data.currency' && filter.op === 'eq')?.value;
+    const currency = block.filters?.find(
+      (filter) => filter.field === 'data.currency' && filter.op === 'eq',
+    )?.value;
     return moneyFormat(value, currency);
   }
   return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value);

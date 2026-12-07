@@ -20,8 +20,7 @@ export async function resolveSource(source, list, now) {
     kind: daily ? 'DailyPlan' : 'WeeklyPlan',
     plan_date: daily ? bounds.today : bounds.weekStart,
   });
-  if (plans.partial || plans.items.length > 1)
-    throw new LifeOSApiError('AMBIGUOUS_PLAN');
+  if (plans.partial || plans.items.length > 1) throw new LifeOSApiError('AMBIGUOUS_PLAN');
   if (!plans.items.length) return { items: [], partial: false, noPlan: true };
   return list({ kind: 'Task', plan_id: plans.items[0].id });
 }
@@ -70,7 +69,11 @@ export function mergeDashboard(dashboard, records) {
           if (!next || next.revision < record.revision) return [record];
           if (next.archived_at) return [];
           const source = block.source || {};
-          if (['area_id', 'project_id', 'collection_id'].some((key) => source[key] && source[key] !== next[key]))
+          if (
+            ['area_id', 'project_id', 'collection_id'].some(
+              (key) => source[key] && source[key] !== next[key],
+            )
+          )
             return [];
           if (source.query && !next.title.includes(source.query)) return [];
           return [next];

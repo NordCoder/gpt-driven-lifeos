@@ -1,6 +1,9 @@
 import { api, LifeOSApiError } from '../../shared/api/client.mjs';
 import { readAll } from '../../shared/api/pagination.mjs';
-import { chooseHomePage, queryDashboard } from '../../features/dynamic-workspace/query-dashboard.mjs';
+import {
+  chooseHomePage,
+  queryDashboard,
+} from '../../features/dynamic-workspace/query-dashboard.mjs';
 import { searchKinds } from '../../features/workspace-search/search-model.mjs';
 import { recordKindByView } from '../../shared/config/record-kinds.mjs';
 

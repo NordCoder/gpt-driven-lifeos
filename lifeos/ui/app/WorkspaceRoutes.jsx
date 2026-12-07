@@ -115,10 +115,16 @@ export function WorkspaceRoutes({ workspace, catalog, actions, query, pendingTas
     case 'home':
       return (
         <>
-          {homeChoice?.conflict && <p className="warning">Multiple pages are assigned to Overview. Choose one in Pages.</p>}
-          {homeChoice?.partial && <p className="warning">Page list is partial. Showing the default Overview.</p>}
+          {homeChoice?.conflict && (
+            <p className="warning">Multiple pages are assigned to Overview. Choose one in Pages.</p>
+          )}
+          {homeChoice?.partial && (
+            <p className="warning">Page list is partial. Showing the default Overview.</p>
+          )}
           <OverviewPage {...common} partial={partial} />
-          <button className="ghost-button" onClick={() => open('pages')}>Customize Overview</button>
+          <button className="ghost-button" onClick={() => open('pages')}>
+            Customize Overview
+          </button>
         </>
       );
     case 'completed':

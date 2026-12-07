@@ -2,7 +2,12 @@ const active = (record) =>
   !record.archived_at && !['completed', 'cancelled'].includes(record.data?.status);
 const sort = (items) => [...items].sort((a, b) => a.title.localeCompare(b.title));
 
-export function buildNavigationCatalog({ Area = [], Goal = [], Project = [], WorkspacePage = [] } = {}) {
+export function buildNavigationCatalog({
+  Area = [],
+  Goal = [],
+  Project = [],
+  WorkspacePage = [],
+} = {}) {
   const areas = sort(Area.filter(active));
   const goals = sort(Goal.filter(active));
   const projects = sort(Project.filter(active));

@@ -109,11 +109,16 @@ export function App() {
       selectedCollection,
     });
     let collection = selectedCollection;
-    if (inferred === 'CollectionRecord' && context.collection_id && collection?.id !== context.collection_id) {
+    if (
+      inferred === 'CollectionRecord' &&
+      context.collection_id &&
+      collection?.id !== context.collection_id
+    ) {
       try {
         collection = (await api('get', { id: context.collection_id })).record;
         if (location.hash !== '#' + active && !(active === 'home' && !location.hash)) return;
-        if (collection.kind !== 'Collection' || collection.archived_at) throw Error('Collection unavailable');
+        if (collection.kind !== 'Collection' || collection.archived_at)
+          throw Error('Collection unavailable');
       } catch (caught) {
         setNotice(caught.code || 'Could not load collection');
         return;

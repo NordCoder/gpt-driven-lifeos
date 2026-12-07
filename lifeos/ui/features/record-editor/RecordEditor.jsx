@@ -45,7 +45,9 @@ export function RecordEditor({
   );
   const [layoutText, setLayoutText] = useState(JSON.stringify(initial.layout || [], null, 2));
   const [saving, setSaving] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(Boolean(record) || kind === 'Event' || kind === 'WorkspacePage');
+  const [detailsOpen, setDetailsOpen] = useState(
+    Boolean(record) || kind === 'Event' || kind === 'WorkspacePage',
+  );
   const [error, setError] = useState('');
   const [intentOpen, setIntentOpen] = useState(false);
   const [retry, setRetry] = useState(false);
@@ -141,9 +143,12 @@ export function RecordEditor({
       try {
         const layout = JSON.parse(layoutText);
         validateLayout(layout, Object.keys(schema?.system || {}));
-        if (!record || JSON.stringify(layout) !== JSON.stringify(initial.layout)) payload.layout = layout;
+        if (!record || JSON.stringify(layout) !== JSON.stringify(initial.layout))
+          payload.layout = layout;
       } catch (caught) {
-        setError(caught.field ? 'Invalid layout: ' + caught.field : 'Enter a valid page layout JSON array');
+        setError(
+          caught.field ? 'Invalid layout: ' + caught.field : 'Enter a valid page layout JSON array',
+        );
         return;
       }
     }
@@ -241,7 +246,12 @@ export function RecordEditor({
   };
   return (
     <div className="modal-backdrop" onClick={() => !saving && !retry && onClose()}>
-      <div className={'editor-modal' + (kind === 'WorkspacePage' ? ' page-editor-modal' : '')} role={kind === 'WorkspacePage' ? 'dialog' : undefined} aria-label={kind === 'WorkspacePage' ? (record ? 'Edit page' : 'Create page') : undefined} onClick={(event) => event.stopPropagation()}>
+      <div
+        className={'editor-modal' + (kind === 'WorkspacePage' ? ' page-editor-modal' : '')}
+        role={kind === 'WorkspacePage' ? 'dialog' : undefined}
+        aria-label={kind === 'WorkspacePage' ? (record ? 'Edit page' : 'Create page') : undefined}
+        onClick={(event) => event.stopPropagation()}
+      >
         <button
           className="modal-close"
           aria-label="Close"

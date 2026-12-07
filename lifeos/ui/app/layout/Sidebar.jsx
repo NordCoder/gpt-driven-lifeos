@@ -25,8 +25,7 @@ export function Sidebar({ active, catalog, onNavigate, onAddTask }) {
       <span>{label}</span>
     </button>
   );
-  const recordEntry = (record) =>
-    entry(recordRoute(record), record.title, recordIcon(record));
+  const recordEntry = (record) => entry(recordRoute(record), record.title, recordIcon(record));
 
   return (
     <aside className="sidebar">

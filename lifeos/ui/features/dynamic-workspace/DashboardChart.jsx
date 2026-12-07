@@ -13,11 +13,15 @@ export function DashboardChart({ block, rows }) {
   const width = Math.max(300, points.length * step + 24);
   const y = (value) => 12 + ((max - value) / range) * height;
   const x = (index) => 38 + index * step;
-  const line = points.map((point, index) => {
-    if (!Number.isFinite(point.value)) return '';
-    const previous = points[index - 1];
-    return (previous && Number.isFinite(previous.value) ? 'L' : 'M') + x(index) + ' ' + y(point.value);
-  }).join(' ');
+  const line = points
+    .map((point, index) => {
+      if (!Number.isFinite(point.value)) return '';
+      const previous = points[index - 1];
+      return (
+        (previous && Number.isFinite(previous.value) ? 'L' : 'M') + x(index) + ' ' + y(point.value)
+      );
+    })
+    .join(' ');
   return (
     <>
       <div className="dashboard-chart-scroll">
@@ -26,17 +30,27 @@ export function DashboardChart({ block, rows }) {
           {block.chart_type === 'line' && <path d={line} className="dashboard-chart-line" />}
           {points.map((point, index) => (
             <g key={point.label}>
-              {Number.isFinite(point.value) && (
-                block.chart_type === 'line' ? (
+              {Number.isFinite(point.value) &&
+                (block.chart_type === 'line' ? (
                   <circle cx={x(index)} cy={y(point.value)} r="3" className="dashboard-chart-mark">
-                    <title>{point.label}: {aggregateLabel(point.value, block)}</title>
+                    <title>
+                      {point.label}: {aggregateLabel(point.value, block)}
+                    </title>
                   </circle>
                 ) : (
-                  <rect x={x(index) - 17} y={Math.min(y(0), y(point.value))} width="34" height={Math.max(1, Math.abs(y(0) - y(point.value)))} rx="3" className="dashboard-chart-mark">
-                    <title>{point.label}: {aggregateLabel(point.value, block)}</title>
+                  <rect
+                    x={x(index) - 17}
+                    y={Math.min(y(0), y(point.value))}
+                    width="34"
+                    height={Math.max(1, Math.abs(y(0) - y(point.value)))}
+                    rx="3"
+                    className="dashboard-chart-mark"
+                  >
+                    <title>
+                      {point.label}: {aggregateLabel(point.value, block)}
+                    </title>
                   </rect>
-                )
-              )}
+                ))}
               <text x={x(index)} y="202" textAnchor="middle" className="dashboard-chart-label">
                 {point.label.length > 10 ? point.label.slice(0, 9) + '…' : point.label}
               </text>
@@ -48,7 +62,10 @@ export function DashboardChart({ block, rows }) {
         <summary>Chart data ({points.length})</summary>
         <dl>
           {points.map((point) => (
-            <div key={point.label}><dt>{point.label}</dt><dd>{aggregateLabel(point.value, block)}</dd></div>
+            <div key={point.label}>
+              <dt>{point.label}</dt>
+              <dd>{aggregateLabel(point.value, block)}</dd>
+            </div>
           ))}
         </dl>
       </details>
