@@ -249,10 +249,6 @@
   background: var(--palette-neutral-262333);
 }
 
-.project-template {
-  background: var(--palette-neutral-17151e);
-}
-
 .editor-modal {
   max-height: min(90dvh, 900px);
   overflow: auto;

@@ -102,3 +102,12 @@ Scope: this is foundation only. Task rendering, user-defined label metadata, tas
 - Week remains a vertical seven-day planner on mobile, with a compact day jump strip. Mobile uses explicit date selection rather than drag handles; desktop drag-and-drop stays available. No gesture completes or deletes a record.
 - Collection rows present labeled key/value fields on phones. Desktop retains its table presentation; wide dynamic tables/charts/boards remain independently scrollable.
 - Viewport-fit, safe-area padding, reduced-motion rules and Chromium's interactive-widget resize hint are retained/used. Browser emulation is not a substitute for testing native iOS/Android keyboards and screen readers.
+
+
+## UX 2.0 — final product polish
+
+- Project header uses the neutral canvas; native progress reports manual vs derived estimates. Cancelled and archived tasks are excluded from derived completion, legacy done/completed states are recognized, and partial sources never yield a complete inferred percentage.
+- Direct Quick Add inherits the active context. Scoped confirmed task edits remove moved tasks immediately. Overview links to Today. Linked spaces align with task rows; parent area opens when navigating to a linked goal/project. Desktop-only and mobile-only controls are separated.
+- Generic route truncation is visible. All prior browser and runtime checks remain enabled; additional acceptance covers project progress, contextual quick add, neutral project header and mobile prefilled scheduling.
+- Release remains a candidate until both quality and runtime jobs succeed for the exact revision. Deployment uses the verified artifact from that run, retaining the existing private Site, D1 and all 23 tools. No data migration is required by this UX change. Never deploy from a failed run.
+- Outstanding limitations: bounded sources (250 records per source), 12 dashboard blocks, declarative two-column layout, no real-time push, mobile native device/keyboard/screen-reader testing not performed; task-tree completion is web-only. The task-owner policy is presentation-level and does not migrate legacy records.

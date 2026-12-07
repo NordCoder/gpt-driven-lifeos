@@ -109,6 +109,8 @@ with sync_playwright() as playwright:
         project_link.click()
         expect(page.locator(".project-view")).to_be_visible()
         expect(page.locator(".project-progress")).to_have_attribute("value", "0")
+        expect(page.locator(".project-template")).to_have_css("background-color", "rgba(0, 0, 0, 0)")
+        expect(page.locator(".project-template")).to_have_css("background-image", "none")
         expect(page.locator(".project-metrics").get_by_text("1", exact=True)).to_be_visible()
         expect(page.locator(".header-actions .mobile-filter-toggle")).not_to_be_visible()
         page.screenshot(path=str(output / "project-desktop.png"))
