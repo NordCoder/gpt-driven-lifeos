@@ -38,6 +38,11 @@ export function TodayPage({ records, partial, onOpen, onComplete, onAdd, query }
           <Plus size={16} aria-hidden="true" /> Add task
         </button>
       </div>
+      <div className="today-planning-summary" aria-label="Today at a glance">
+        <span><b>{overdue.length}</b> overdue</span>
+        <span><b>{due.length}</b> today</span>
+        <span><b>{events.length}</b> events</span>
+      </div>
       {(partial.Task || partial.Event) && (
         <p className="warning">Today data is partial (250 records per type).</p>
       )}

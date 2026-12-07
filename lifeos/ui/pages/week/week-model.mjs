@@ -1,3 +1,4 @@
+import { matchesRecord } from '../../entities/task/query.mjs';
 import { taskDate } from './week-dates.mjs';
 
 export const UNSCHEDULED = 'unscheduled';
@@ -24,8 +25,36 @@ export function groupWeekTasks(tasks, keys) {
   return { grouped, unscheduled, otherDates };
 }
 
-export function filterUnscheduled(tasks, project) {
-  return tasks.filter((task) =>
-    project === 'inbox' ? !task.project_id : !project || task.project_id === project,
+export function filterUnscheduled(tasks, project, query = '') {
+  return tasks.filter(
+    (task) =>
+      (project === 'inbox' ? !task.project_id : !project || task.project_id === project) &&
+      matchesRecord(task, query),
+  );
+}
+
+export function groupUnscheduled(tasks, projects) {
+  const names = new Map(projects.map((record) => [record.id, record.title]));
+  const groups = new Map();
+  for (const task of tasks) {
+    const key = task.project_id || 'inbox';
+    if (!groups.has(key)) {
+      groups.set(key, {
+        key,
+        title: task.project_id ? names.get(key) || 'Unavailable project' : 'Inbox',
+        tasks: [],
+      });
+    }
+    groups.get(key).tasks.push(task);
+  }
+  return [...groups.values()].sort(
+    (a, b) => Number(b.key === 'inbox') - Number(a.key === 'inbox') ||
+      a.title.localeCompare(b.title) || a.key.localeCompare(b.key),
+  );
+}
+
+export function selectedUnscheduled(tasks, selected, moves, pending) {
+  return tasks.filter(
+    (task) => selected.has(task.id) && !moves?.has(task.id) && !pending?.has?.(task.id),
   );
 }

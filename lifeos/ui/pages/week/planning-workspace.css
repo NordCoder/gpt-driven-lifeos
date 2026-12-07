@@ -1,0 +1,206 @@
+.week-pool-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.week-pool-heading h3 {
+  margin: 0;
+}
+
+.week-pool-heading button {
+  font-size: var(--type-caption);
+  padding-inline: var(--space-1);
+}
+
+.week-pool-heading button[aria-pressed='true'] {
+  color: var(--color-text-primary);
+  background: var(--color-surface-hover);
+}
+
+.week-pool-search {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: var(--space-2);
+  margin-bottom: var(--space-2);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-control);
+  color: var(--color-text-primary);
+  font-size: var(--type-body);
+}
+
+.week-pool-select,
+.week-batch-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption);
+}
+
+.week-pool-select input,
+.week-pool-row > input {
+  accent-color: var(--color-text-secondary);
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.week-batch-actions select {
+  margin: 0;
+}
+
+.week-batch-actions .add {
+  width: 100%;
+}
+
+.week-pool-group {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+}
+
+.week-pool-group h4 {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-600);
+  overflow-wrap: anywhere;
+}
+
+.week-pool-group h4 small {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-400);
+}
+
+.week-pool-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.week-pool-row > input {
+  margin: var(--space-3) 0 0;
+}
+
+.week-pool-row > .week-view-task {
+  flex: 1;
+}
+
+.week-pool-width,
+.week-mobile-modes {
+  display: none;
+}
+
+.week-view-day.is-today:not(.is-over) {
+  border-color: var(--color-border-subtle);
+  background: var(--color-surface-control);
+}
+
+.calendar-workspace {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+}
+
+.calendar-workspace .month-scroll {
+  min-width: 0;
+}
+
+.today-planning-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-2) 0;
+  border-block: 1px solid var(--color-border-subtle);
+  color: var(--color-text-muted);
+  font-size: var(--type-caption);
+}
+
+.today-planning-summary b {
+  margin-right: var(--space-1);
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 1800px) {
+  .week-layout.has-unscheduled {
+    grid-template-columns: minmax(0, 1fr) var(--pool-width, 280px);
+  }
+
+  .week-pool-width {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+    color: var(--color-text-muted);
+    font-size: var(--type-caption);
+  }
+
+  .week-pool-width input {
+    width: 100px;
+    accent-color: var(--color-text-secondary);
+  }
+
+  .calendar-workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 300px);
+    align-items: start;
+  }
+
+  .calendar-workspace .calendar-agenda {
+    margin-top: 0;
+    padding-left: var(--space-4);
+    border-left: 1px solid var(--color-border-subtle);
+    min-width: 0;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1799px) {
+  .week-unscheduled-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .week-pool-group {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  }
+
+  .week-pool-group h4 {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .week-mobile-modes {
+    display: flex;
+    gap: var(--space-1);
+    margin-bottom: var(--space-2);
+  }
+
+  .week-mobile-modes button[aria-pressed='true'],
+  .week-day-jump button[aria-pressed='true'] {
+    background: var(--color-surface-hover);
+    color: var(--color-text-primary);
+  }
+
+  .week-view-grid.is-day-mode > .week-view-day:not(.is-focused-day) {
+    display: none;
+  }
+
+  .week-pool-search {
+    min-height: var(--control-touch);
+    font-size: var(--font-size-16);
+  }
+
+  .week-pool-row > input,
+  .week-pool-select input {
+    width: 22px;
+    height: 22px;
+  }
+}

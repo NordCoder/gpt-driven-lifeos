@@ -92,6 +92,7 @@ export function CalendarPage({ records, onOpen, onAdd, loading = false, partial 
       {(partial.Event || partial.Task) && (
         <p className="warning">Calendar data is partial (250 records per type).</p>
       )}
+      <div className="calendar-workspace">
       <div className="month-scroll">
         <div className="month-grid">
           {weekdays.map((day) => (
@@ -161,6 +162,7 @@ export function CalendarPage({ records, onOpen, onAdd, loading = false, partial 
           <p className="planning-empty">No items in the selected layers.</p>
         )}
       </section>
+      </div>
     </section>
   );
 }

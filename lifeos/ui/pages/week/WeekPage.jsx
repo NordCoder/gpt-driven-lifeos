@@ -17,27 +17,88 @@ import { calendarBounds } from '../../config.mjs';
 import { moveDate, taskDate } from './week-dates.mjs';
 import { WeekTask, WeekTaskCard } from './WeekTask.jsx';
 import { WeekDay } from './WeekDay.jsx';
-import { filterUnscheduled, groupWeekTasks, projectWeekTasks, UNSCHEDULED } from './week-model.mjs';
+import {
+  filterUnscheduled,
+  groupUnscheduled,
+  groupWeekTasks,
+  projectWeekTasks,
+  selectedUnscheduled,
+  UNSCHEDULED,
+} from './week-model.mjs';
 
 const collision = (args) =>
   args.pointerCoordinates ? pointerWithin(args) : rectIntersection(args);
 
-function Unscheduled({ tasks, projects, project, setProject, taskProps, dragging }) {
+function Unscheduled({
+  tasks,
+  projects,
+  project,
+  setProject,
+  taskProps,
+  dragging,
+  dates,
+  selected,
+  setSelected,
+  onBatchMove,
+  batchBusy,
+  moves,
+  pending,
+}) {
   const { setNodeRef, isOver } = useDroppable({ id: UNSCHEDULED });
-  const visible = filterUnscheduled(tasks, project);
+  const [query, setQuery] = useState('');
+  const [grouped, setGrouped] = useState(true);
+  const [destination, setDestination] = useState('');
+  const visible = filterUnscheduled(tasks, project, query);
+  const groups = grouped
+    ? groupUnscheduled(visible, projects)
+    : [{ key: 'all', title: '', tasks: visible }];
+  const eligible = visible.filter((task) => !moves?.has(task.id) && !pending?.has?.(task.id));
+  const checked = selectedUnscheduled(visible, selected, moves, pending);
+  const toggle = (id) =>
+    setSelected((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const allSelected = eligible.length > 0 && checked.length === eligible.length;
   return (
     <aside
       ref={setNodeRef}
       className={'week-unscheduled' + (isOver ? ' is-over' : '')}
       aria-label="Unscheduled tasks"
     >
-      <h3>
-        Unscheduled <small>{visible.length}</small>
-      </h3>
+      <div className="week-pool-heading">
+        <h3>
+          Unscheduled <small>{visible.length}</small>
+        </h3>
+        <button
+          type="button"
+          className="ghost-button"
+          aria-pressed={grouped}
+          onClick={() => setGrouped((value) => !value)}
+        >
+          Group by project
+        </button>
+      </div>
+      <input
+        className="week-pool-search"
+        type="search"
+        aria-label="Search unscheduled tasks"
+        placeholder="Search tasks…"
+        value={query}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setSelected(new Set());
+        }}
+      />
       <select
         aria-label="Unscheduled project"
         value={project}
-        onChange={(event) => setProject(event.target.value)}
+        onChange={(event) => {
+          setProject(event.target.value);
+          setSelected(new Set());
+        }}
       >
         <option value="">All projects</option>
         <option value="inbox">Inbox</option>
@@ -47,11 +108,68 @@ function Unscheduled({ tasks, projects, project, setProject, taskProps, dragging
           </option>
         ))}
       </select>
+      {eligible.length > 0 && (
+        <label className="week-pool-select">
+          <input
+            type="checkbox"
+            checked={allSelected}
+            disabled={batchBusy}
+            onChange={() => setSelected(new Set(allSelected ? [] : eligible.map((task) => task.id)))}
+          />
+          Select visible
+        </label>
+      )}
+      {(checked.length > 0 || batchBusy) && (
+        <div className="week-batch-actions">
+          <span>{batchBusy ? 'Scheduling…' : checked.length + ' selected'}</span>
+          <select
+            aria-label="Schedule selected tasks"
+            value={destination}
+            disabled={batchBusy}
+            onChange={(event) => setDestination(event.target.value)}
+          >
+            <option value="">Choose day</option>
+            {dates.map((date) => (
+              <option key={date.key} value={date.key}>
+                {dayLabel(date.key)}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="add"
+            disabled={batchBusy || !checked.length || !dates.some((date) => date.key === destination)}
+            onClick={() => void onBatchMove(checked, destination)}
+          >
+            Schedule selected
+          </button>
+        </div>
+      )}
       <div className="week-unscheduled-list">
-        {visible.map((task) => (
-          <WeekTask key={task.id} record={task} {...taskProps(task)} />
+        {groups.map((group) => (
+          <section className="week-pool-group" key={group.key}>
+            {group.title && (
+              <h4>{group.title} <small>{group.tasks.length}</small></h4>
+            )}
+            {group.tasks.map((task) => (
+              <div className="week-pool-row" key={task.id}>
+                <input
+                  type="checkbox"
+                  aria-label={'Select ' + task.title}
+                  checked={selected.has(task.id)}
+                  disabled={batchBusy || moves?.has(task.id) || pending?.has?.(task.id)}
+                  onChange={() => toggle(task.id)}
+                />
+                <WeekTask record={task} {...taskProps(task)} />
+              </div>
+            ))}
+          </section>
         ))}
-        {!visible.length && <p className="planning-empty">No unscheduled tasks.</p>}
+        {!visible.length && (
+          <p className="planning-empty">
+            {tasks.length ? 'No matching tasks.' : 'No unscheduled tasks.'}
+          </p>
+        )}
         {isOver && dragging && !tasks.some((task) => task.id === dragging.id) && (
           <div
             className="week-drop-placeholder"
@@ -80,6 +198,11 @@ function WeekPage({
   const [showBacklog, setShowBacklog] = useState(true);
   const [showOther, setShowOther] = useState(false);
   const [project, setProject] = useState('');
+  const [poolWidth, setPoolWidth] = useState(280);
+  const [selected, setSelected] = useState(() => new Set());
+  const [batchBusy, setBatchBusy] = useState(false);
+  const [dayMode, setDayMode] = useState(false);
+  const [selectedDay, setSelectedDay] = useState(null);
   const [dragging, setDragging] = useState(null);
   const [choosing, setChoosing] = useState(null);
   const sensors = useSensors(
@@ -95,6 +218,7 @@ function WeekPage({
     });
   }, [offset, today]);
   const keys = dates.map((date) => date.key);
+  const focusDay = keys.includes(selectedDay) ? selectedDay : keys.includes(today) ? today : keys[0];
   const projected = projectWeekTasks(tasks, moves);
   const { grouped, unscheduled, otherDates } = groupWeekTasks(projected, keys);
   const projectNames = new Map(projects.map((record) => [record.id, record.title]));
@@ -103,7 +227,19 @@ function WeekPage({
   const move = (id, destination) => {
     const record = tasks.find((task) => task.id === id);
     if (!record || moves?.has(id) || pending?.has?.(id)) return;
-    if (taskDate(record) !== destination) onMoveDate?.(record, destination);
+    if (taskDate(record) !== destination) return onMoveDate?.(record, destination);
+  };
+  const batchMove = async (rows, destination) => {
+    if (batchBusy || !keys.includes(destination)) return;
+    setBatchBusy(true);
+    setSelected(new Set());
+    try {
+      // Each task is an independent revision-checked mutation. A partial failure
+      // is not a transaction rollback; per-task move state remains retryable.
+      for (const row of rows) await move(row.id, destination);
+    } finally {
+      setBatchBusy(false);
+    }
   };
   const taskProps = (task) => ({
     pending,
@@ -148,6 +284,14 @@ function WeekPage({
         </div>
       </header>
       {partial && <p className="warning">Only the first 250 tasks are shown.</p>}
+      <div className="week-mobile-modes" role="group" aria-label="Week layout">
+        <button type="button" className="ghost-button" aria-pressed={!dayMode} onClick={() => setDayMode(false)}>
+          Week
+        </button>
+        <button type="button" className="ghost-button" aria-pressed={dayMode} onClick={() => setDayMode(true)}>
+          Day
+        </button>
+      </div>
       <nav className="week-day-jump" aria-label="Jump to day">
         {dates.map((date) => (
           <button
@@ -155,9 +299,13 @@ function WeekPage({
             type="button"
             aria-label={'Jump to ' + date.key}
             aria-current={date.key === today ? 'date' : undefined}
-            onClick={() =>
-              document.getElementById('week-day-' + date.key)?.scrollIntoView({ block: 'start' })
-            }
+            aria-pressed={dayMode ? date.key === focusDay : undefined}
+            onClick={() => {
+              setSelectedDay(date.key);
+              if (!dayMode) {
+                document.getElementById('week-day-' + date.key)?.scrollIntoView({ block: 'start' });
+              }
+            }}
           >
             <small>{date.date.toLocaleDateString('en-US', { weekday: 'short' })}</small>
             <b>{date.date.getDate()}</b>
@@ -184,12 +332,30 @@ function WeekPage({
             move(active.id, id === UNSCHEDULED ? null : id);
         }}
       >
-        <div className={'week-layout' + (showBacklog ? ' has-unscheduled' : '')}>
-          <div className="week-view-grid">
+        {showBacklog && (
+          <label className="week-pool-width">
+            Panel width
+            <input
+              type="range"
+              aria-label="Unscheduled panel width"
+              min={220}
+              max={360}
+              step={20}
+              value={poolWidth}
+              onChange={(event) => setPoolWidth(Number(event.target.value))}
+            />
+          </label>
+        )}
+        <div
+          className={'week-layout' + (showBacklog ? ' has-unscheduled' : '')}
+          style={{ '--pool-width': poolWidth + 'px' }}
+        >
+          <div className={'week-view-grid' + (dayMode ? ' is-day-mode' : '')}>
             {dates.map((date) => (
               <WeekDay
                 key={date.key}
                 date={date}
+                focused={date.key === focusDay}
                 tasks={grouped.get(date.key)}
                 onAdd={onAdd}
                 taskProps={taskProps}
@@ -203,6 +369,13 @@ function WeekPage({
               projects={projects}
               project={project}
               setProject={setProject}
+              dates={dates}
+              selected={selected}
+              setSelected={setSelected}
+              onBatchMove={batchMove}
+              batchBusy={batchBusy}
+              moves={moves}
+              pending={pending}
               taskProps={taskProps}
               dragging={dragging}
             />

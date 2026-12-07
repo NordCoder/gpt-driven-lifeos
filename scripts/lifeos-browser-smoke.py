@@ -310,6 +310,14 @@ with sync_playwright() as playwright:
         backlog.get_by_label("Unscheduled project").select_option("inbox")
         expect(backlog.get_by_text("Synthetic study task", exact=True)).to_have_count(0)
         backlog.get_by_label("Unscheduled project").select_option("")
+        backlog.get_by_label("Search unscheduled tasks").fill("Synthetic study")
+        expect(backlog.get_by_text("Synthetic study task", exact=True)).to_be_visible()
+        expect(backlog.get_by_label("Select Synthetic study task", exact=True)).to_be_visible()
+        backlog.get_by_label("Select Synthetic study task", exact=True).check()
+        expect(backlog.get_by_text("1 selected", exact=True)).to_be_visible()
+        backlog.get_by_label("Search unscheduled tasks").fill("no matching task")
+        expect(backlog.get_by_text("No matching tasks.", exact=True)).to_be_visible()
+        backlog.get_by_label("Search unscheduled tasks").fill("")
 
         # Lost/invalid response is not a definitive rejection. Retry identical request.
         page.route("**/api/lifeos/v1/update", hold_move)
@@ -394,8 +402,11 @@ with sync_playwright() as playwright:
             }""")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
             if width == 3440:
+                page.get_by_label("Unscheduled panel width").fill("340")
+                expect(page.locator(".week-unscheduled")).to_have_css("width", "340px")
                 page.screenshot(path=str(output / "week-ultrawide.png"))
                 visit("calendar", ".calendar-view")
+                assert page.locator(".calendar-agenda").evaluate("el => el.getBoundingClientRect().left >= document.querySelector('.month-grid').getBoundingClientRect().right")
                 page.screenshot(path=str(output / "calendar-ultrawide.png"))
 
         for width in (360, 390, 430):
@@ -442,6 +453,13 @@ with sync_playwright() as playwright:
                 .every(button => button.getBoundingClientRect().height >= 44)""")
             if width == 390:
                 page.screenshot(path=str(output / "week-mobile.png"))
+                page.get_by_role("group", name="Week layout").get_by_role("button", name="Day", exact=True).click()
+                expect(page.locator(".week-view-day:visible")).to_have_count(1)
+                page.locator(".week-day-jump button").last.click()
+                expect(page.locator(".week-view-day:visible")).to_have_attribute("id", "week-day-" + page.locator(".week-day-jump button").last.get_attribute("aria-label")[8:])
+                page.screenshot(path=str(output / "week-day-mobile.png"))
+                page.get_by_role("group", name="Week layout").get_by_role("button", name="Week", exact=True).click()
+                expect(page.locator(".week-view-day:visible")).to_have_count(7)
 
         # Short phone viewport: use real controls instead of visual-only media assertions.
         page.set_viewport_size({"width": 360, "height": 640})
