@@ -65,14 +65,25 @@ with sync_playwright() as playwright:
         expect(dashboard.locator(".planning-title")).to_have_text("Browser dashboard")
 
         # A separate audited record update is visible after explicit refresh.
-        response = page.request.post(url + "/api/lifeos/v1/get", data={"id": page_id}, headers={"X-LifeOS-Client": "1"})
-        payload = response.json()
+        # Run the separate request from the same-origin browser, preserving HTTP guards.
+        def core_call(operation, args):
+            return page.evaluate("""async ({operation, args}) => {
+                const response = await fetch('/api/lifeos/v1/' + operation, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {'Content-Type': 'application/json', 'X-LifeOS-Client': '1'},
+                    body: JSON.stringify(args)
+                });
+                return response.json();
+            }""", {"operation": operation, "args": args})
+
+        payload = core_call("get", {"id": page_id})
         assert payload["status"] == "ok", payload
         record = payload["record"]
         layout = record["data"]["layout"]
         layout[0]["text"] = "Updated through Core"
-        response = page.request.post(url + "/api/lifeos/v1/update", data={"id": page_id, "expected_revision": record["revision"], "mutation_key": "browser_dashboard_update", "data": {"layout": layout}}, headers={"X-LifeOS-Client": "1"})
-        assert response.json()["status"] == "ok", response.text()
+        updated = core_call("update", {"id": page_id, "expected_revision": record["revision"], "mutation_key": "browser_dashboard_update", "data": {"layout": layout}})
+        assert updated["status"] == "ok", updated
         dashboard.get_by_role("button", name="Refresh", exact=True).click()
         expect(dashboard.locator(".dashboard-text")).to_have_text("Updated through Core")
         dashboard.get_by_role("button", name="Edit page", exact=True).click()
