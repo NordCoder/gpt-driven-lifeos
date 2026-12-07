@@ -63,7 +63,8 @@ export function ActionMenu({ label, actions, disabled = false }) {
                 ? 0
                 : event.key === 'End'
                   ? buttons.length - 1
-                  : (index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
+                  : (index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) %
+                    buttons.length;
             buttons[next].focus();
           }}
         >

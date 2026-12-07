@@ -27,7 +27,8 @@ export function RecordTableView({ kind, records, onOpen, onAdd, onComplete, quer
       <div className="view-toolbar">
         <div>
           <h2 className="list-summary">
-            {title ? title + ' · ' : ''}{filtered.length} records
+            {title ? title + ' · ' : ''}
+            {filtered.length} records
           </h2>
         </div>
         <div className="toolbar-actions">

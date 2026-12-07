@@ -11,7 +11,9 @@ export function CollectionPage({ collection, rows, onOpen, onAdd }) {
       <SpaceHeader
         kind="Collection"
         record={collection}
-        description={collection?.data?.description || `${rows.length} rows · ${fields.length} fields`}
+        description={
+          collection?.data?.description || `${rows.length} rows · ${fields.length} fields`
+        }
         actions={
           <Button onClick={() => onAdd('CollectionRecord')}>
             <span>+</span> New row
