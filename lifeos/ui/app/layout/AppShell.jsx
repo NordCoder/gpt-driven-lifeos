@@ -10,6 +10,7 @@ export function AppShell({
   catalog,
   onAddTask,
   onNavigate,
+  onSearch,
   onAdd,
   query,
   onQueryChange,
@@ -41,6 +42,7 @@ export function AppShell({
         active={active}
         catalog={catalog}
         onNavigate={onNavigate}
+        onSearch={onSearch}
         collapsed={collapsed}
         onToggleCollapse={() => setCollapsed((value) => !value)}
       />
@@ -87,6 +89,7 @@ export function AppShell({
         active={active}
         catalog={catalog}
         onNavigate={onNavigate}
+        onSearch={onSearch}
         onAddTask={onAddTask}
         onAdd={onAdd}
       />

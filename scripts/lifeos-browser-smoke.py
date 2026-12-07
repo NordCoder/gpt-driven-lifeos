@@ -131,13 +131,24 @@ with sync_playwright() as playwright:
 
         # Search, persistent favorite, and legacy route compatibility.
         expect(page.locator(".sidebar-group").first.get_by_role("button", name="Synthetic project")).to_be_visible()
+        previous_url = page.url
         page.keyboard.press("Control+k")
+        palette = page.get_by_role("dialog", name="Command palette")
+        expect(palette).to_be_visible()
+        assert page.url == previous_url
         search = page.get_by_role("textbox", name="Search all records")
         expect(search).to_be_focused()
         expect(search).to_have_css("outline-style", "none")
         expect(page.locator(".workspace-search-field")).to_have_css("border-color", "rgb(146, 146, 155)")
+        page.keyboard.press("Escape")
+        expect(palette).to_have_count(0)
+        assert page.url == previous_url
+        sidebar.get_by_role("button", name="Search", exact=True).click()
+        expect(palette).to_be_visible()
         search.fill("SYNTHETIC GOAL")
-        page.locator(".workspace-search").get_by_role("button", name="Synthetic goal").click()
+        expect(palette.get_by_role("button", name="Synthetic goal")).to_be_visible()
+        search.press("Enter")
+        expect(palette).to_have_count(0)
         expect(page.locator(".goal-page")).to_be_visible()
         project_link = page.locator(".goal-page").get_by_role("button", name="Synthetic project")
         expect(project_link).to_be_visible()

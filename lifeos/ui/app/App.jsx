@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { CommandPalette } from '../features/workspace-search/CommandPalette.jsx';
 import { AppShell } from './layout/AppShell.jsx';
 import { WorkspaceRoutes } from './WorkspaceRoutes.jsx';
 import { WorkspaceEditors } from './WorkspaceEditors.jsx';
@@ -26,6 +27,7 @@ export function App() {
   const [editor, setEditor] = useState(null);
   const [notice, setNotice] = useNotice();
   const [addMenu, setAddMenu] = useState(false);
+  const [palette, setPalette] = useState(false);
   const workspace = useWorkspaceData({ onNotice: setNotice });
   const {
     active,
@@ -50,17 +52,17 @@ export function App() {
         (event.ctrlKey || event.metaKey) &&
         event.key.toLowerCase() === 'k' &&
         !editor &&
-        !addMenu
+        !addMenu &&
+        !palette &&
+        !document.querySelector('[aria-modal="true"]')
       ) {
         event.preventDefault();
-        setQuery('');
-        navigate('search');
-        document.querySelector('[aria-label="Search all records"]')?.focus();
+        setPalette(true);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [navigate, editor, addMenu]);
+  }, [editor, addMenu, palette]);
   const applyRecords = (items) => mergeRecords(items, active);
   const projects = useEditorProjects(editor);
   const {
@@ -101,13 +103,18 @@ export function App() {
     navigate(view);
     setQuery('');
   };
-  const open = (kind, record = null) => {
+  const open = (kind, record = null, collectionOverride = null) => {
     if (['calendar', 'tasks', 'pages', 'today'].includes(kind)) return select(kind);
     if (kind === 'Collection') return select('collection:' + record.id);
     if (kind === 'Area') return select('area:' + record.id);
     if (kind === 'Project') return select('project:' + record.id);
     if (kind === 'Goal') return select('goal:' + record.id);
     if (kind === 'WorkspacePage') return select('page:' + record.id);
+    if (kind === 'CollectionRecord' && collectionOverride) {
+      if (collectionOverride.title === 'Предметы') return select('subject:' + record.id);
+      setEditor({ kind, record, collection: collectionOverride });
+      return;
+    }
     if (
       kind === 'CollectionRecord' &&
       (active === 'search' || active === 'home' || active.startsWith('page:'))
@@ -245,6 +252,9 @@ export function App() {
               active={active}
               heading={workspaceHeading(workspace, catalog)}
               onNavigate={select}
+              onSearch={() => {
+                if (!editor && !addMenu) setPalette(true);
+              }}
               catalog={catalog}
               onAddTask={() => void add('Task')}
               onAdd={() => setAddMenu(true)}
@@ -263,6 +273,21 @@ export function App() {
               syncedAt={workspace.syncedAt}
               sectionPartial={sectionPartial}
               overlays={
+                <>
+                {palette && (
+                  <CommandPalette
+                    catalog={catalog.records}
+                    onClose={() => setPalette(false)}
+                    onNavigate={select}
+                    onOpen={open}
+                    onAdd={add}
+                    onSaved={(record) => {
+                      applyRecords([record]);
+                      setNotice('Captured to Inbox', 2200);
+                      void load({ background: true });
+                    }}
+                  />
+                )}
                 <WorkspaceEditors
                   editor={editor}
                   workspace={workspace}
@@ -275,6 +300,7 @@ export function App() {
                   onCloseAdd={() => setAddMenu(false)}
                   onAdd={add}
                 />
+                </>
               }
             >
               <WorkspaceRoutes

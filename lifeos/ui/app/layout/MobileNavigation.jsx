@@ -13,7 +13,7 @@ import {
   secondaryNavigation,
 } from '../navigation.mjs';
 
-export function MobileNavigation({ active, catalog, onNavigate, onAddTask, onAdd }) {
+export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAddTask, onAdd }) {
   const tree = catalog?.tree || buildNavigationCatalog(catalog?.records);
   const favorites = tree.favorites.filter((record) => record.kind !== 'Goal');
   const [browse, setBrowse] = useState(false);
@@ -23,7 +23,8 @@ export function MobileNavigation({ active, catalog, onNavigate, onAddTask, onAdd
 
   const navigate = (id) => {
     close();
-    onNavigate(id);
+    if (id === 'search' && onSearch) onSearch();
+    else onNavigate(id);
   };
   const entry = ([id, label, icon]) => (
     <button key={id} aria-current={active === id ? 'page' : undefined} onClick={() => navigate(id)}>

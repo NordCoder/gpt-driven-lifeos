@@ -9,7 +9,7 @@ import {
 } from '../../features/workspace-navigation/catalog.mjs';
 import { SidebarDate } from './SidebarDate.jsx';
 
-export function Sidebar({ active, catalog, onNavigate, collapsed, onToggleCollapse }) {
+export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onToggleCollapse }) {
   const [more, setMore] = useState(false);
   const [group, setGroup] = useState(null);
   const [expanded, setExpanded] = useState({});
@@ -19,7 +19,8 @@ export function Sidebar({ active, catalog, onNavigate, collapsed, onToggleCollap
       setGroup(null);
     }
     setMore(false);
-    onNavigate(id);
+    if (id === 'search' && onSearch) onSearch();
+    else onNavigate(id);
   };
   const entry = (id, label, icon) => (
     <button
