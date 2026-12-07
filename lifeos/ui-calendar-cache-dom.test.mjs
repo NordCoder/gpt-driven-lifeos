@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {buildDomBundle} from './test-ui-bundle.mjs';
 import {JSDOM} from 'jsdom';
 import {calendarBounds,localDate} from './ui/config.mjs';
+import {dayLabel,scheduleAtDay} from './ui/shared/lib/planning-dates.mjs';
 import {schemaInfo} from './schema.mjs';
 
 const bundle=buildDomBundle({entryPoints:['lifeos/ui/react-app.jsx'],bundle:true,platform:'browser',format:'iife',target:'es2022',write:false});
@@ -30,6 +31,7 @@ test('Calendar paints immediately, caches loaded data, rejects stale fetches, an
   const {weekStart,today}=calendarBounds();
   const monday=weekStart;
   const wednesday=nextDate(nextDate(monday));
+  const destination=wednesday===today?nextDate(wednesday):wednesday;
   const records={
     Task:[{id:'los_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',kind:'Task',title:'Calendar task',revision:1,data:{status:'todo',due_date:today,scheduled_at:`${today}T09:15:00.000Z`}}],
     Event:[{id:'los_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',kind:'Event',title:'Calendar event',revision:1,data:{start:`${today}T10:00:00.000Z`}}]
@@ -107,15 +109,19 @@ test('Calendar paints immediately, caches loaded data, rejects stale fetches, an
     delayTasks=false;
     navButton('Week').click();
     await waitFor(()=>window.document.querySelector('.week-view-day'));
-    await waitFor(()=>window.document.querySelector('[aria-label="Move Calendar task to another day"]'));
-    const move=window.document.querySelector('[aria-label="Move Calendar task to another day"]');
-    move.value=wednesday;
-    move.dispatchEvent(new window.Event('change',{bubbles:true}));
+    await waitFor(()=>window.document.querySelector('button[aria-label="Move Calendar task"]'));
+    window.document.querySelector('button[aria-label="Move Calendar task"]').click();
+    await waitFor(()=>window.document.querySelector('[role="dialog"][aria-label="Move Calendar task"]'));
+    const dialog=window.document.querySelector('[role="dialog"][aria-label="Move Calendar task"]');
+    const move=[...dialog.querySelectorAll('button')].find(button=>button.textContent===dayLabel(destination));
+    assert.ok(move,'the destination is available in the move dialog');
+    const expectedSchedule=scheduleAtDay(destination,records.Task[0].data.scheduled_at);
+    move.click();
     await waitFor(()=>requests.some(request=>request.op==='update'&&request.args.id==='los_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'));
     const moveRequest=requests.find(request=>request.op==='update'&&request.args.id==='los_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
-    assert.deepEqual(moveRequest.args.data,{scheduled_at:`${wednesday}T09:15:00.000Z`});
+    assert.deepEqual(moveRequest.args.data,{scheduled_at:expectedSchedule});
     assert.equal(records.Task[0].data.due_date,today,'mocked server merge retains the original deadline');
-    assert.equal(localDate(records.Task[0].data.scheduled_at),wednesday);
+    assert.equal(localDate(records.Task[0].data.scheduled_at),destination);
     assert.deepEqual(errors,[]);
   }finally{
     window.document.body.replaceChildren();

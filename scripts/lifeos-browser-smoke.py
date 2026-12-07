@@ -1,6 +1,7 @@
 """Exercise the active React UI against a synthetic local SQLite fixture."""
 import os
 import sys
+import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
@@ -231,6 +232,15 @@ with sync_playwright() as playwright:
         def hold_move(route):
             moves.append(route)
 
+        def take_move():
+            # Request events can precede dispatch of the route callback. Pump
+            # Playwright's event loop until that specific interception arrives.
+            deadline = time.monotonic() + 5
+            while not moves and time.monotonic() < deadline:
+                page.wait_for_timeout(20)
+            assert len(moves) == 1, f"Expected one intercepted move, got {len(moves)}"
+            return moves.pop()
+
         def drag_card(card, lane):
             handle = card.locator(".week-view-drag")
             handle.scroll_into_view_if_needed()
@@ -248,8 +258,7 @@ with sync_playwright() as playwright:
             drag_card(root_card, target_lane)
         expect(target_lane.get_by_text("Synthetic root task", exact=True)).to_be_visible()
         expect(target_lane.locator(".week-move-state")).to_have_text("Saving…")
-        assert len(moves) == 1
-        moves.pop().continue_()
+        take_move().continue_()
         expect(page.get_by_text("Scheduled for " + target, exact=True)).to_be_visible()
         expect(target_lane.locator(".week-move-state")).to_have_count(0)
 
@@ -258,7 +267,7 @@ with sync_playwright() as playwright:
         with page.expect_request("**/api/lifeos/v1/update"):
             drag_card(target_lane.locator(".week-view-task").filter(has_text="Synthetic root task"), origin_lane)
         expect(origin_lane.get_by_text("Synthetic root task", exact=True)).to_be_visible()
-        moves.pop().fulfill(status=200, json={"status":"error","error":{"code":"REVISION_CONFLICT"}})
+        take_move().fulfill(status=200, json={"status":"error","error":{"code":"REVISION_CONFLICT"}})
         expect(target_lane.get_by_text("Synthetic root task", exact=True)).to_be_visible()
         expect(page.get_by_text("Could not move task. Restored last confirmed position (REVISION_CONFLICT).", exact=True)).to_be_visible()
         page.unroute("**/api/lifeos/v1/update", hold_move)
@@ -276,13 +285,13 @@ with sync_playwright() as playwright:
         page.route("**/api/lifeos/v1/update", hold_move)
         with page.expect_request("**/api/lifeos/v1/update"):
             drag_card(target_lane.locator(".week-view-task").filter(has_text="Synthetic root task"), origin_lane)
-        request = moves.pop()
+        request = take_move()
         frozen = request.request.post_data_json
         request.fulfill(status=200, json={"unexpected": True})
         expect(origin_lane.locator(".week-move-state")).to_contain_text("Not confirmed")
         with page.expect_request("**/api/lifeos/v1/update"):
             origin_lane.locator(".week-move-state").get_by_role("button", name="Retry").click()
-        retry = moves.pop()
+        retry = take_move()
         assert retry.request.post_data_json == frozen
         retry.continue_()
         expect(page.get_by_text("Scheduled for " + old_day, exact=True)).to_be_visible()
