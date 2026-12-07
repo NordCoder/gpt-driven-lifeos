@@ -31,246 +31,330 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
       <legend>Page layout</legend>
       <div className="builder-toolbar">
         <span>{layout?.length ?? '—'} / 12 blocks</span>
-        <button type="button" className="ghost-button" aria-pressed={!preview} onClick={() => setPreview(false)}>Design</button>
-        <button type="button" className="ghost-button" aria-pressed={preview} onClick={() => setPreview(true)}>Preview</button>
-      </div>
-      {preview ? <BuilderPreview value={value} kinds={kinds} /> : <>
-      <div className="layout-editor-template">
-        <label>
-          Template
-          <select value={template} onChange={(event) => setTemplate(event.target.value)}>
-            {Object.entries(PRESETS)
-              .filter(([key]) => key !== 'week' && key !== 'today')
-              .map(([key, preset]) => (
-                <option key={key} value={key}>
-                  {preset.title}
-                </option>
-              ))}
-          </select>
-        </label>
-        {template === 'finance' && (
-          <label>
-            Currency
-            <input
-              maxLength={3}
-              placeholder="RUB"
-              value={currency}
-              onChange={(event) => setCurrency(event.target.value.toUpperCase())}
-            />
-          </label>
-        )}
-        {template === 'study' && (
-          <label>
-            Collection
-            <select value={collectionId} onChange={(event) => setCollectionId(event.target.value)}>
-              <option value="">Choose collection</option>
-              {collections.map((collection) => (
-                <option key={collection.id} value={collection.id}>
-                  {collection.title}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
         <button
           type="button"
-          className="cancel"
-          disabled={!layout}
-          onClick={() => {
-            if (layout.length && !window.confirm('Replace all blocks with this template?')) return;
-            try {
-              if (template === 'finance' && !/^[A-Z]{3}$/.test(currency))
-                throw Error('Choose a currency');
-              setLayout(
-                presetLayout(template, {
-                  currency: currency || undefined,
-                  collection: collections.find((collection) => collection.id === collectionId),
-                }),
-              );
-              setTemplateError('');
-            } catch {
-              setTemplateError('Could not apply template. Check its options.');
-            }
-          }}
+          className="ghost-button"
+          aria-pressed={!preview}
+          onClick={() => setPreview(false)}
         >
-          Use template
+          Design
+        </button>
+        <button
+          type="button"
+          className="ghost-button"
+          aria-pressed={preview}
+          onClick={() => setPreview(true)}
+        >
+          Preview
         </button>
       </div>
-      {templateError && (
-        <p role="alert" className="form-error">
-          {templateError}
-        </p>
-      )}
-      {layout && <div className="builder-workspace">
-        <div className="builder-library">
-          <h3>Blocks</h3>
-          {COMPONENTS.map((kind) => (
-            <button key={kind} type="button" className="ghost-button" disabled={layout.length >= 12} onClick={() => {
-              const block = makeBlock(kind, layout);
-              setLayout([...layout, block]);
-              setSelectedKey(block.key);
-            }}>+ {names[kind]}</button>
-          ))}
-        </div>
-        <BuilderCanvas layout={layout} selected={selected?.key} disabled={disabled} onSelect={setSelectedKey} onChange={setLayout} />
-        <div className="builder-inspector">
-          <h3>Block settings</h3>
-      {layout.map((block, index) => block.key === selected?.key && (
-        <div className="layout-editor-block" key={block.key}>
-          <label>
-            Block title
-            <input
-              maxLength={100}
-              value={block.title || ''}
-              onChange={(event) => patch(index, { title: event.target.value })}
-            />
-          </label>
-          <label>
-            Width
-            <select
-              aria-label="Width"
-              value={block.span || 2}
-              onChange={(event) => patch(index, { span: Number(event.target.value) })}
-            >
-              <option value={1}>Half</option>
-              <option value={2}>Full</option>
-            </select>
-          </label>
-          {block.type === 'text' ? (
+      {preview ? (
+        <BuilderPreview value={value} kinds={kinds} />
+      ) : (
+        <>
+          <div className="layout-editor-template">
             <label>
-              Text
-              <textarea
-                maxLength={4000}
-                value={block.text || ''}
-                onChange={(event) => patch(index, { text: event.target.value })}
-              />
+              Template
+              <select value={template} onChange={(event) => setTemplate(event.target.value)}>
+                {Object.entries(PRESETS)
+                  .filter(([key]) => key !== 'week' && key !== 'today')
+                  .map(([key, preset]) => (
+                    <option key={key} value={key}>
+                      {preset.title}
+                    </option>
+                  ))}
+              </select>
             </label>
-          ) : (
-            <>
+            {template === 'finance' && (
               <label>
-                Source
+                Currency
+                <input
+                  maxLength={3}
+                  placeholder="RUB"
+                  value={currency}
+                  onChange={(event) => setCurrency(event.target.value.toUpperCase())}
+                />
+              </label>
+            )}
+            {template === 'study' && (
+              <label>
+                Collection
                 <select
-                  aria-label="Source"
-                  value={block.source?.kind || ''}
-                  onChange={(event) => {
-                    const kind = event.target.value;
-                    if (!kind) return;
-                    patch(index, {
-                      source: {
-                        kind,
-                      },
-                    });
-                  }}
+                  value={collectionId}
+                  onChange={(event) => setCollectionId(event.target.value)}
                 >
-                  <option value="" disabled>
-                    Choose record type
-                  </option>
-                  {sourceKinds.map((kind) => (
-                    <option key={kind} value={kind}>
-                      {kind}
+                  <option value="">Choose collection</option>
+                  {collections.map((collection) => (
+                    <option key={collection.id} value={collection.id}>
+                      {collection.title}
                     </option>
                   ))}
                 </select>
               </label>
-              {block.source?.kind === 'CollectionRecord' && (
-                <label>
-                  Collection
-                  <select
-                    aria-label="Block collection"
-                    value={block.source.collection_id || ''}
-                    onChange={(event) =>
-                      patch(index, {
-                        source: { ...block.source, collection_id: event.target.value },
-                      })
-                    }
-                  >
-                    <option value="">Choose collection</option>
-                    {block.source.collection_id &&
-                      !collections.some(
-                        (collection) => collection.id === block.source.collection_id,
-                      ) && <option value={block.source.collection_id}>Current collection</option>}
-                    {collections.map((collection) => (
-                      <option key={collection.id} value={collection.id}>
-                        {collection.title}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              {(block.type === 'board' || block.type === 'chart') && (
-                <FieldChoice label="Group by" value={block.group_by} options={fieldOptions(block, schema, catalog)} optional={block.type === 'chart'} onChange={(value) => patch(index, { group_by: value || undefined })} />
-              )}
-              {['calendar', 'chart'].includes(block.type) && (
-                <FieldChoice label="Date field" value={block.date_field} options={fieldOptions(block, schema, catalog)} optional={block.type === 'chart'} onChange={(value) => patch(index, { date_field: value || undefined })} />
-              )}
-              {['cards', 'chart'].includes(block.type) && (
-                <>
-                  <label>
-                    Aggregation
-                    <select
-                      aria-label="Aggregation"
-                    value={block.aggregation || 'count'}
-                      onChange={(event) => patch(index, { aggregation: event.target.value })}
-                    >
-                      <option value="count">Count</option>
-                      <option value="sum">Sum</option>
-                      <option value="avg">Average</option>
-                    </select>
-                  </label>
-                  {block.aggregation && block.aggregation !== 'count' && (
-                    <FieldChoice label="Value field" value={block.value_field} options={fieldOptions(block, schema, catalog)} onChange={(value) => patch(index, { value_field: value })} />
-                  )}
-                </>
-              )}
-              {block.type === 'chart' && (
-                <label>
-                  Chart type
-                  <select
-                    aria-label="Chart type"
-                    value={block.chart_type || 'bar'}
-                    onChange={(event) => patch(index, { chart_type: event.target.value })}
-                  >
-                    <option value="bar">Bar</option>
-                    <option value="line">Line</option>
-                  </select>
-                </label>
-              )}
-              <BlockDataSettings block={block} schema={schema} catalog={catalog} onChange={(fields) => patch(index, fields)} />
-              <small>Formulas and other advanced settings are preserved in JSON.</small>
-            </>
+            )}
+            <button
+              type="button"
+              className="cancel"
+              disabled={!layout}
+              onClick={() => {
+                if (layout.length && !window.confirm('Replace all blocks with this template?'))
+                  return;
+                try {
+                  if (template === 'finance' && !/^[A-Z]{3}$/.test(currency))
+                    throw Error('Choose a currency');
+                  setLayout(
+                    presetLayout(template, {
+                      currency: currency || undefined,
+                      collection: collections.find((collection) => collection.id === collectionId),
+                    }),
+                  );
+                  setTemplateError('');
+                } catch {
+                  setTemplateError('Could not apply template. Check its options.');
+                }
+              }}
+            >
+              Use template
+            </button>
+          </div>
+          {templateError && (
+            <p role="alert" className="form-error">
+              {templateError}
+            </p>
           )}
-        </div>
-      ))}
-        </div>
-      </div>}
-      <div className="layout-editor-add">
-        <select
-          aria-label="Block type"
-          value={type}
-          onChange={(event) => setType(event.target.value)}
-        >
-          {COMPONENTS.map((kind) => (
-            <option key={kind} value={kind}>
-              {names[kind]}
-            </option>
-          ))}
-        </select>
-        <button
-          className="cancel"
-          type="button"
-          disabled={!layout || layout.length >= 12}
-          onClick={() => {
-            const block = makeBlock(type, layout);
-            setLayout([...layout, block]);
-            setSelectedKey(block.key);
-          }}
-        >
-          Add block
-        </button>
-      </div>
-      </>}
-      {recordId && <LayoutHistory recordId={recordId} kinds={kinds} onApply={setLayout} disabled={disabled} />}
-      {checked.error && <p className="form-error" role="status">{checked.error}</p>}
+          {layout && (
+            <div className="builder-workspace">
+              <div className="builder-library">
+                <h3>Blocks</h3>
+                {COMPONENTS.map((kind) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    className="ghost-button"
+                    disabled={layout.length >= 12}
+                    onClick={() => {
+                      const block = makeBlock(kind, layout);
+                      setLayout([...layout, block]);
+                      setSelectedKey(block.key);
+                    }}
+                  >
+                    + {names[kind]}
+                  </button>
+                ))}
+              </div>
+              <BuilderCanvas
+                layout={layout}
+                selected={selected?.key}
+                disabled={disabled}
+                onSelect={setSelectedKey}
+                onChange={setLayout}
+              />
+              <div className="builder-inspector">
+                <h3>Block settings</h3>
+                {layout.map(
+                  (block, index) =>
+                    block.key === selected?.key && (
+                      <div className="layout-editor-block" key={block.key}>
+                        <label>
+                          Block title
+                          <input
+                            maxLength={100}
+                            value={block.title || ''}
+                            onChange={(event) => patch(index, { title: event.target.value })}
+                          />
+                        </label>
+                        <label>
+                          Width
+                          <select
+                            aria-label="Width"
+                            value={block.span || 2}
+                            onChange={(event) => patch(index, { span: Number(event.target.value) })}
+                          >
+                            <option value={1}>Half</option>
+                            <option value={2}>Full</option>
+                          </select>
+                        </label>
+                        {block.type === 'text' ? (
+                          <label>
+                            Text
+                            <textarea
+                              maxLength={4000}
+                              value={block.text || ''}
+                              onChange={(event) => patch(index, { text: event.target.value })}
+                            />
+                          </label>
+                        ) : (
+                          <>
+                            <label>
+                              Source
+                              <select
+                                aria-label="Source"
+                                value={block.source?.kind || ''}
+                                onChange={(event) => {
+                                  const kind = event.target.value;
+                                  if (!kind) return;
+                                  patch(index, {
+                                    source: {
+                                      kind,
+                                    },
+                                  });
+                                }}
+                              >
+                                <option value="" disabled>
+                                  Choose record type
+                                </option>
+                                {sourceKinds.map((kind) => (
+                                  <option key={kind} value={kind}>
+                                    {kind}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            {block.source?.kind === 'CollectionRecord' && (
+                              <label>
+                                Collection
+                                <select
+                                  aria-label="Block collection"
+                                  value={block.source.collection_id || ''}
+                                  onChange={(event) =>
+                                    patch(index, {
+                                      source: {
+                                        ...block.source,
+                                        collection_id: event.target.value,
+                                      },
+                                    })
+                                  }
+                                >
+                                  <option value="">Choose collection</option>
+                                  {block.source.collection_id &&
+                                    !collections.some(
+                                      (collection) => collection.id === block.source.collection_id,
+                                    ) && (
+                                      <option value={block.source.collection_id}>
+                                        Current collection
+                                      </option>
+                                    )}
+                                  {collections.map((collection) => (
+                                    <option key={collection.id} value={collection.id}>
+                                      {collection.title}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+                            )}
+                            {(block.type === 'board' || block.type === 'chart') && (
+                              <FieldChoice
+                                label="Group by"
+                                value={block.group_by}
+                                options={fieldOptions(block, schema, catalog)}
+                                optional={block.type === 'chart'}
+                                onChange={(value) => patch(index, { group_by: value || undefined })}
+                              />
+                            )}
+                            {['calendar', 'chart'].includes(block.type) && (
+                              <FieldChoice
+                                label="Date field"
+                                value={block.date_field}
+                                options={fieldOptions(block, schema, catalog)}
+                                optional={block.type === 'chart'}
+                                onChange={(value) =>
+                                  patch(index, { date_field: value || undefined })
+                                }
+                              />
+                            )}
+                            {['cards', 'chart'].includes(block.type) && (
+                              <>
+                                <label>
+                                  Aggregation
+                                  <select
+                                    aria-label="Aggregation"
+                                    value={block.aggregation || 'count'}
+                                    onChange={(event) =>
+                                      patch(index, { aggregation: event.target.value })
+                                    }
+                                  >
+                                    <option value="count">Count</option>
+                                    <option value="sum">Sum</option>
+                                    <option value="avg">Average</option>
+                                  </select>
+                                </label>
+                                {block.aggregation && block.aggregation !== 'count' && (
+                                  <FieldChoice
+                                    label="Value field"
+                                    value={block.value_field}
+                                    options={fieldOptions(block, schema, catalog)}
+                                    onChange={(value) => patch(index, { value_field: value })}
+                                  />
+                                )}
+                              </>
+                            )}
+                            {block.type === 'chart' && (
+                              <label>
+                                Chart type
+                                <select
+                                  aria-label="Chart type"
+                                  value={block.chart_type || 'bar'}
+                                  onChange={(event) =>
+                                    patch(index, { chart_type: event.target.value })
+                                  }
+                                >
+                                  <option value="bar">Bar</option>
+                                  <option value="line">Line</option>
+                                </select>
+                              </label>
+                            )}
+                            <BlockDataSettings
+                              block={block}
+                              schema={schema}
+                              catalog={catalog}
+                              onChange={(fields) => patch(index, fields)}
+                            />
+                            <small>
+                              Formulas and other advanced settings are preserved in JSON.
+                            </small>
+                          </>
+                        )}
+                      </div>
+                    ),
+                )}
+              </div>
+            </div>
+          )}
+          <div className="layout-editor-add">
+            <select
+              aria-label="Block type"
+              value={type}
+              onChange={(event) => setType(event.target.value)}
+            >
+              {COMPONENTS.map((kind) => (
+                <option key={kind} value={kind}>
+                  {names[kind]}
+                </option>
+              ))}
+            </select>
+            <button
+              className="cancel"
+              type="button"
+              disabled={!layout || layout.length >= 12}
+              onClick={() => {
+                const block = makeBlock(type, layout);
+                setLayout([...layout, block]);
+                setSelectedKey(block.key);
+              }}
+            >
+              Add block
+            </button>
+          </div>
+        </>
+      )}
+      {recordId && (
+        <LayoutHistory recordId={recordId} kinds={kinds} onApply={setLayout} disabled={disabled} />
+      )}
+      {checked.error && (
+        <p className="form-error" role="status">
+          {checked.error}
+        </p>
+      )}
       <button
         className="ghost-button"
         type="button"

@@ -144,7 +144,16 @@ export interface ApiOperations {
   restore_tree: { args: RevisionMutation; result: MutationReceipt & { records: Task[] } };
   history: {
     args: { id: RecordId; limit: number; cursor?: number };
-    result: { items: { request_id: string; revision: number; before: LifeOSRecord | null; after: LifeOSRecord; created_at: string }[]; next_cursor: number | null };
+    result: {
+      items: {
+        request_id: string;
+        revision: number;
+        before: LifeOSRecord | null;
+        after: LifeOSRecord;
+        created_at: string;
+      }[];
+      next_cursor: number | null;
+    };
   };
   activity: { args: { limit: number; cursor?: string | null }; result: Page<ActivityGroup> };
 }

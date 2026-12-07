@@ -162,14 +162,24 @@ const creatableKinds = new Set([
   'Decision',
 ]);
 
-export function DashboardPage({ dashboard, onOpen, onComplete, onEdit, onAdd, embedded = false, preview = false }) {
+export function DashboardPage({
+  dashboard,
+  onOpen,
+  onComplete,
+  onEdit,
+  onAdd,
+  embedded = false,
+  preview = false,
+}) {
   const { page, blocks } = dashboard;
   const now = new Date();
   return (
     <section className="dashboard-page">
-      {!preview && <SpaceHeader kind="Page" record={page} onEdit={onEdit}>
-        {embedded && <h3>{page.title}</h3>}
-      </SpaceHeader>}
+      {!preview && (
+        <SpaceHeader kind="Page" record={page} onEdit={onEdit}>
+          {embedded && <h3>{page.title}</h3>}
+        </SpaceHeader>
+      )}
       {!blocks.length && (
         <p className="planning-empty">This page is empty. Edit it to add blocks.</p>
       )}
@@ -178,7 +188,8 @@ export function DashboardPage({ dashboard, onOpen, onComplete, onEdit, onAdd, em
           <section key={block.key} className={'dashboard-block span-' + (block.span || 2)}>
             <div className="dashboard-block-heading">
               <h3>{block.title}</h3>
-              {!preview && block.source &&
+              {!preview &&
+                block.source &&
                 creatableKinds.has(block.source.kind) &&
                 !block.source.plan_scope &&
                 !block.source.query &&

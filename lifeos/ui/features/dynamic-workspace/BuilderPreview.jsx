@@ -17,20 +17,47 @@ export function BuilderPreview({ value, kinds }) {
     }
     setError('');
     const timer = setTimeout(() => {
-      void queryDashboard({ kind: 'WorkspacePage', title: 'Preview', data: { layout: checked.layout } }, { kinds }).then(
-        (dashboard) => { if (current) setSnapshot({ value, dashboard }); },
-        (caught) => { if (current) setError(caught.code || 'Could not load preview'); },
+      void queryDashboard(
+        { kind: 'WorkspacePage', title: 'Preview', data: { layout: checked.layout } },
+        { kinds },
+      ).then(
+        (dashboard) => {
+          if (current) setSnapshot({ value, dashboard });
+        },
+        (caught) => {
+          if (current) setError(caught.code || 'Could not load preview');
+        },
       );
     }, 350);
-    return () => { current = false; clearTimeout(timer); };
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
   }, [value, kinds]);
 
   return (
     <section className="builder-preview" aria-label="Read-only preview">
-      <p className="planning-caption">Preview uses current workspace data. Nothing is saved or modified.</p>
-      {error ? <p className="form-error" role="alert">{error}</p> : snapshot?.value !== value
-        ? <p role="status">Loading preview…</p>
-        : <div inert><DashboardPage dashboard={snapshot.dashboard} preview onOpen={noop} onComplete={noop} onAdd={noop} onEdit={noop} /></div>}
+      <p className="planning-caption">
+        Preview uses current workspace data. Nothing is saved or modified.
+      </p>
+      {error ? (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      ) : snapshot?.value !== value ? (
+        <p role="status">Loading preview…</p>
+      ) : (
+        <div inert>
+          <DashboardPage
+            dashboard={snapshot.dashboard}
+            preview
+            onOpen={noop}
+            onComplete={noop}
+            onAdd={noop}
+            onEdit={noop}
+          />
+        </div>
+      )}
     </section>
   );
 }

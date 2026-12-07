@@ -27,19 +27,52 @@ export function makeBlock(type, layout) {
   return block;
 }
 
-
 export function parseDraft(value) {
   try {
     const layout = JSON.parse(value);
-    if (!Array.isArray(layout) || layout.length > 12 ||
-      !layout.every((block) => block && typeof block === 'object' &&
-        !Array.isArray(block) && typeof block.key === 'string' &&
-        COMPONENTS.includes(block.type) &&
-        ['title', 'text', 'group_by', 'date_field', 'value_field', 'aggregation', 'chart_type'].every((key) => block[key] === undefined || typeof block[key] === 'string') &&
-        (!block.source || (typeof block.source === 'object' && !Array.isArray(block.source) && typeof block.source.kind === 'string')) &&
-        ['columns', 'filters', 'formulas'].every((key) => block[key] === undefined || (Array.isArray(block[key]) && block[key].every((item) => item && typeof item === 'object' && !Array.isArray(item) && Object.values(item).every((value) => value === null || ['string', 'number', 'boolean'].includes(typeof value))))) &&
-        (!block.sort || (typeof block.sort === 'object' && typeof block.sort.field === 'string'))) ||
-      new Set(layout.map((block) => block.key)).size !== layout.length) return null;
+    if (
+      !Array.isArray(layout) ||
+      layout.length > 12 ||
+      !layout.every(
+        (block) =>
+          block &&
+          typeof block === 'object' &&
+          !Array.isArray(block) &&
+          typeof block.key === 'string' &&
+          COMPONENTS.includes(block.type) &&
+          [
+            'title',
+            'text',
+            'group_by',
+            'date_field',
+            'value_field',
+            'aggregation',
+            'chart_type',
+          ].every((key) => block[key] === undefined || typeof block[key] === 'string') &&
+          (!block.source ||
+            (typeof block.source === 'object' &&
+              !Array.isArray(block.source) &&
+              typeof block.source.kind === 'string')) &&
+          ['columns', 'filters', 'formulas'].every(
+            (key) =>
+              block[key] === undefined ||
+              (Array.isArray(block[key]) &&
+                block[key].every(
+                  (item) =>
+                    item &&
+                    typeof item === 'object' &&
+                    !Array.isArray(item) &&
+                    Object.values(item).every(
+                      (value) =>
+                        value === null || ['string', 'number', 'boolean'].includes(typeof value),
+                    ),
+                )),
+          ) &&
+          (!block.sort || (typeof block.sort === 'object' && typeof block.sort.field === 'string')),
+      ) ||
+      new Set(layout.map((block) => block.key)).size !== layout.length
+    )
+      return null;
     return layout;
   } catch {
     return null;
@@ -71,23 +104,43 @@ export function reorderBlocks(layout, active, over) {
 
 export function fieldOptions(block, schema, catalog) {
   const kind = block.source?.kind;
-  const fields = kind === 'CollectionRecord'
-    ? (catalog?.Collection || []).find((item) => item.id === block.source?.collection_id)?.data?.fields || []
-    : Object.entries(schema?.system?.[kind] || {}).map(([key, definition]) => ({ key, ...definition }));
+  const fields =
+    kind === 'CollectionRecord'
+      ? (catalog?.Collection || []).find((item) => item.id === block.source?.collection_id)?.data
+          ?.fields || []
+      : Object.entries(schema?.system?.[kind] || {}).map(([key, definition]) => ({
+          key,
+          ...definition,
+        }));
   return [
     { value: 'title', label: 'Title' },
     { value: 'created_at', label: 'Created at' },
     { value: 'updated_at', label: 'Updated at' },
-    ...fields.map((field) => ({ value: 'data.' + field.key, label: field.label || field.key.replaceAll('_', ' ') })),
-    ...(Array.isArray(block.formulas) ? block.formulas : []).filter((formula) => typeof formula.key === 'string').map((formula) => ({ value: 'calc.' + formula.key, label: typeof formula.label === 'string' ? formula.label : formula.key })),
+    ...fields.map((field) => ({
+      value: 'data.' + field.key,
+      label: field.label || field.key.replaceAll('_', ' '),
+    })),
+    ...(Array.isArray(block.formulas) ? block.formulas : [])
+      .filter((formula) => typeof formula.key === 'string')
+      .map((formula) => ({
+        value: 'calc.' + formula.key,
+        label: typeof formula.label === 'string' ? formula.label : formula.key,
+      })),
   ];
 }
 
 export function historyLayouts(items, recordId, kinds) {
   return items.flatMap((entry) => {
     const record = entry.after;
-    if (record?.id !== recordId || record.kind !== 'WorkspacePage' || !Array.isArray(record.data?.layout)) return [];
+    if (
+      record?.id !== recordId ||
+      record.kind !== 'WorkspacePage' ||
+      !Array.isArray(record.data?.layout)
+    )
+      return [];
     const checked = validateDraft(JSON.stringify(record.data.layout), kinds);
-    return checked.layout ? [{ revision: entry.revision, date: entry.created_at, layout: checked.layout }] : [];
+    return checked.layout
+      ? [{ revision: entry.revision, date: entry.created_at, layout: checked.layout }]
+      : [];
   });
 }
