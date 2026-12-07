@@ -86,7 +86,7 @@ test('task editor registers window listeners once, keeps Escape/outside behaviou
   assert.equal(keydownAdds, 1, 'typing must not re-register the keydown listener');
   assert.equal(pointerAdds, 1, 'typing must not re-register the pointerdown listener');
 
-  const dateButton = document.querySelector('button[aria-label="Date"]');
+  const dateButton = document.querySelector('button[aria-label="Deadline"]');
   assert.ok(dateButton, 'date tool button rendered');
   dateButton.dispatchEvent(new window.MouseEvent('click', {bubbles: true}));
   await tick();
@@ -156,4 +156,30 @@ test('section list shows global sections plus the selected project only', async 
 
   const options = [...document.querySelectorAll('.quick-add-popover-section option')].map(option => option.textContent);
   assert.deepEqual(options, ['No section', 'Global', 'Own project', 'Legacy']);
+});
+
+
+test('editor keeps the deadline while editing and clearing the scheduled day', async () => {
+  const window = setup();
+  const document = window.document;
+  const submitted = [];
+  mount(window, {
+    record: {id:'plan-task',title:'Plan task',data:{due_date:'2027-01-10',scheduled_at:new Date(2027,0,4,9,15).toISOString()}},
+    onSubmit: value => submitted.push(value),
+  });
+  await tick();
+  document.querySelector('button[aria-label="Scheduled"]').click();
+  await tick();
+  const input = document.querySelector('#quick-add-schedule-popover input[type="date"]');
+  assert.equal(input.value,'2027-01-04');
+  type(window,input,'2027-01-05');
+  await tick();
+  document.querySelector('button[type="submit"]').click();
+  assert.equal(submitted[0].data.due_date,'2027-01-10');
+  assert.equal(submitted[0].data.scheduled_at,new Date(2027,0,5,9,15).toISOString());
+  [...document.querySelectorAll('#quick-add-schedule-popover button')].find(button=>button.textContent.trim()==='Clear').click();
+  await tick();
+  document.querySelector('button[type="submit"]').click();
+  assert.equal(submitted[1].data.scheduled_at,null);
+  assert.equal(submitted[1].data.due_date,'2027-01-10');
 });

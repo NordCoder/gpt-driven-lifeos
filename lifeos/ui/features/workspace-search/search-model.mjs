@@ -27,8 +27,10 @@ export function searchRecords(records, query) {
       return tokens.every((token) => text.includes(token));
     })
     .sort((a, b) => {
-      const titleMatch = (record) =>
-        tokens.every((token) => normalize(record.title).includes(token)) ? 0 : 1;
+      const titleMatch = (record) => {
+        const title = normalize(record.title);
+        return tokens.every((token) => title.includes(token)) ? 0 : 1;
+      };
       return titleMatch(a) - titleMatch(b) || a.title.localeCompare(b.title);
     });
 }

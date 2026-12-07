@@ -1,8 +1,7 @@
 import { taskLabels } from '../../entities/task/presentation.mjs';
-import { isTaskDone } from '../../entities/task/status.mjs';
+import { isOpenTask } from '../../entities/task/status.mjs';
 
-export const openTask = (task) =>
-  !task.archived_at && !isTaskDone(task) && task.data?.status !== 'cancelled';
+export const openTask = isOpenTask;
 
 export function filterTasks(tasks, { mode = 'all', label = '', project = '', today }) {
   return tasks.filter((task) => {

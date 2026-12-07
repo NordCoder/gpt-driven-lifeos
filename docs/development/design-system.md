@@ -62,3 +62,13 @@ Scope: this is foundation only. Task rendering, user-defined label metadata, tas
 - Goals have their own route; linked projects can be created from a goal and relationships can be edited by title. Area and project pages expose record editing. Existing project/goal area references are not rewritten.
 - Search reads up to 250 records per supported kind, includes title and existing scalar data (including labels), ranks title matches first and explicitly reports incomplete results. Filters can be combined by project, label and predefined mode. No full-text index, saved custom filters, manually assigned label colors or dynamic page renderer yet.
 - Catalog loading is separate from route loading and refreshes on navigation, focus and confirmed editor changes. User edits retain CAS and frozen retry args. No destructive changes to existing data.
+
+
+## UX 2.0 — planning experience
+
+- Today is a focused daily view using the shared task rows: overdue deadlines, scheduled/due today without duplicate tasks, and today's events. Creating a task for today schedules it; it does not invent a deadline.
+- Week remains a full-width seven-lane board on desktop and vertical on mobile. Card priorities, deadlines, labels and repeat markers use semantic tokens. Backlog is collapsible and the keyboard date select remains available.
+- Calendar has a compact shared date toolbar, independent Events/Deadlines/Scheduled layers, 42 local calendar cells, and a selected-day agenda. Mobile retains seven columns with markers rather than horizontally scrolling task previews. New records inherit the selected local day.
+- The task editor separates Deadline and Scheduled. Moving a schedule keeps the previous local time and never changes the deadline. Date-specific draft keys prevent a draft from a different day overriding the selected day.
+- Calendar displays event start days, not multi-day event spans. The existing per-kind 250-record bound is reported. No new schema or external integration.
+- Week and calendar styling have canonical owners; obsolete compact-layout overrides are removed. CI emits a format-only diff on a formatting failure without committing or relaxing checks.

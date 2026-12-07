@@ -4,6 +4,7 @@ import {
   AlignLeft,
   CalendarDays,
   CircleDot,
+  Clock,
   Flag,
   FolderKanban,
   ListTree,
@@ -16,6 +17,7 @@ import { draftCache, getDraftKey } from './model/draft-store.mjs';
 import { statusOptions, priorities } from './model/options.mjs';
 import { labelColor } from '../../entities/task/presentation.mjs';
 import { localDate, parseLocalDate, dateKey } from './model/date-utils.mjs';
+import { scheduleAtDay, shortDateLabel } from '../../shared/lib/planning-dates.mjs';
 import { OptionButton } from './ui/OptionButton.jsx';
 
 export { clearTaskDraft } from './model/draft-store.mjs';
@@ -41,6 +43,7 @@ export default function TaskEditor({
   const [title, setTitle] = useState(cached?.title ?? record?.title ?? '');
   const [description, setDescription] = useState(cached?.description ?? initial.description ?? '');
   const [manualDueDate, setManualDueDate] = useState(cached?.manualDueDate ?? null);
+  const [scheduledAt, setScheduledAt] = useState(cached?.scheduledAt ?? initial.scheduled_at ?? '');
   const [dateIntent, setDateIntent] = useState(cached?.dateIntent ?? true);
   const [priority, setPriority] = useState(cached?.priority ?? initial.priority ?? 'normal');
   const [labels, setLabels] = useState(cached?.labels ?? String(initial.labels || ''));
@@ -117,6 +120,7 @@ export default function TaskEditor({
       title,
       description,
       manualDueDate,
+      scheduledAt,
       dateIntent,
       priority,
       labels,
@@ -236,6 +240,7 @@ export default function TaskEditor({
       ...initial,
       description: description.trim() || null,
       due_date: dueDate || null,
+      ...(scheduledAt || initial.scheduled_at ? { scheduled_at: scheduledAt || null } : {}),
       priority,
       labels: allLabels || null,
       status,
@@ -253,7 +258,8 @@ export default function TaskEditor({
 
   const statusValue = status && status !== 'todo' ? status : '';
   const priorityValue = priority !== 'normal' ? priority : '';
-  const dateValue = dueDate || '';
+  const dateValue = dueDate ? shortDateLabel(dueDate) : '';
+  const scheduledDay = scheduledAt ? dateKey(new Date(scheduledAt)) : '';
   const sectionName = sections.find((section) => section.id === selectedSection)?.title;
   const projectName = projects.find((project) => project.id === selectedProject)?.title;
 
@@ -364,7 +370,7 @@ export default function TaskEditor({
                 checked={dateIntent}
                 onChange={(event) => setDateIntent(event.target.checked)}
               />
-              Use date
+              Use date as deadline
             </label>
           </div>
         )}
@@ -377,7 +383,7 @@ export default function TaskEditor({
         <div className="quick-add-toolbar">
           <OptionButton
             id="date"
-            label="Date"
+            label="Deadline"
             value={dateValue}
             icon={CalendarDays}
             activeOption={activeOption}
@@ -421,9 +427,57 @@ export default function TaskEditor({
                   checked={dateIntent}
                   onChange={(event) => setDateIntent(event.target.checked)}
                 />
-                Use date from title
+                Use deadline from title
               </label>
             )}
+          </OptionButton>
+          <OptionButton
+            id="schedule"
+            label="Scheduled"
+            value={scheduledDay ? shortDateLabel(scheduledDay) : ''}
+            icon={Clock}
+            activeOption={activeOption}
+            setActiveOption={setActiveOption}
+          >
+            <label className="quick-add-menu-label">
+              Planned day
+              <input
+                type="date"
+                value={scheduledDay}
+                onChange={(event) =>
+                  setScheduledAt(scheduleAtDay(event.target.value, scheduledAt))
+                }
+              />
+            </label>
+            <div className="quick-add-choice-row">
+              <button
+                type="button"
+                onClick={() => {
+                  setScheduledAt(scheduleAtDay(localDate(), scheduledAt));
+                  setActiveOption(null);
+                }}
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setScheduledAt(scheduleAtDay(localDate(1), scheduledAt));
+                  setActiveOption(null);
+                }}
+              >
+                Tomorrow
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setScheduledAt('');
+                  setActiveOption(null);
+                }}
+              >
+                Clear
+              </button>
+            </div>
           </OptionButton>
           <OptionButton
             id="priority"

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { TaskRow } from '../../entities/task/TaskRow.jsx';
+import { localNoon } from '../../shared/lib/planning-dates.mjs';
 import { localDate as dateKey } from '../../config.mjs';
 import { todayKey as localDate } from '../../shared/lib/dates.mjs';
 import { greeting, overviewTasks } from '../../overview.mjs';
@@ -52,7 +53,7 @@ export function OverviewPage({ records, onAdd, onOpen, onComplete, partial }) {
         )}
         <button
           className="section-add"
-          onClick={() => onAdd('Task', { data: { due_date: today } })}
+          onClick={() => onAdd('Task', { data: { scheduled_at: localNoon(today) } })}
         >
           <Icon name="plus" /> Add task
         </button>

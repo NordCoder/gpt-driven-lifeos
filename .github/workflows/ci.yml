@@ -87,8 +87,14 @@ jobs:
       - name: Lint (zero warnings)
         run: npm run lint
       - name: Prettier
+        id: format
         if: always()
         run: npm run format:check
+      - name: Formatting diagnostics
+        if: always() && steps.format.outcome == 'failure'
+        run: |
+          npm run format
+          git diff -- lifeos/ui
       - name: API typecheck
         if: always()
         run: npm run typecheck

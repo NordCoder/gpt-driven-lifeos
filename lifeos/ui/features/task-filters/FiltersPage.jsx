@@ -19,7 +19,11 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
       <div className="workspace-filters">
         <label>
           Filter
-          <select aria-label="Filter" value={mode} onChange={(event) => setMode(event.target.value)}>
+          <select
+            aria-label="Filter"
+            value={mode}
+            onChange={(event) => setMode(event.target.value)}
+          >
             <option value="all">All tasks</option>
             <option value="overdue">Overdue deadlines</option>
             <option value="undated">No date</option>
@@ -29,7 +33,11 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
         </label>
         <label>
           Label
-          <select aria-label="Label" value={label} onChange={(event) => setLabel(event.target.value)}>
+          <select
+            aria-label="Label"
+            value={label}
+            onChange={(event) => setLabel(event.target.value)}
+          >
             <option value="">All labels</option>
             {label && !labels.includes(label) && <option value={label}>{label}</option>}
             {labels.map((item) => (

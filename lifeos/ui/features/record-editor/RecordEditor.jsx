@@ -43,7 +43,7 @@ export function RecordEditor({
     JSON.stringify(initial.fields || [{ key: 'name', label: 'Name', type: 'text' }], null, 2),
   );
   const [saving, setSaving] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(Boolean(record));
+  const [detailsOpen, setDetailsOpen] = useState(Boolean(record) || kind === 'Event');
   const [error, setError] = useState('');
   const [intentOpen, setIntentOpen] = useState(false);
   const [retry, setRetry] = useState(false);

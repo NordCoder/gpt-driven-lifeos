@@ -2,7 +2,9 @@ import React, { useContext } from 'react';
 import { CompletionContext } from '../../entities/task/contexts.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 import { useDraggable } from '@dnd-kit/core';
-import { Circle, CircleCheck } from 'lucide-react';
+import { Circle, CircleCheck, Flag, GripVertical, Repeat2, Tag } from 'lucide-react';
+import { labelColor, taskLabels, taskPriority } from '../../entities/task/presentation.mjs';
+import { dueTone } from '../../entities/task/dates.mjs';
 import { isPending, taskDate, weekday, monthDay } from './week-dates.mjs';
 
 export function WeekTask({ record, onOpen, onComplete, onMoveDate, dates, pending }) {
@@ -14,6 +16,8 @@ export function WeekTask({ record, onOpen, onComplete, onMoveDate, dates, pendin
     disabled: busy,
   });
   const scheduledDay = taskDate(record);
+  const priority = taskPriority(record.data?.priority);
+  const labels = taskLabels(record.data?.labels);
 
   return (
     <article
@@ -29,11 +33,11 @@ export function WeekTask({ record, onOpen, onComplete, onMoveDate, dates, pendin
           {...attributes}
           {...listeners}
         >
-          <span aria-hidden="true">⠿</span>
+          <GripVertical size={15} aria-hidden="true" />
         </button>
         <button
           type="button"
-          className="week-view-complete"
+          className={'week-view-complete priority-' + priority}
           aria-label={`${complete ? 'Reopen' : 'Complete'} ${record.title}`}
           disabled={!onComplete || busy}
           aria-busy={busy || undefined}
@@ -45,15 +49,31 @@ export function WeekTask({ record, onOpen, onComplete, onMoveDate, dates, pendin
             <Circle size={17} aria-hidden="true" />
           )}
         </button>
-        <button type="button" className="week-view-title" onClick={() => onOpen?.('Task', record)}>
+        <button
+          type="button"
+          className="week-view-title"
+          disabled={busy}
+          onClick={() => onOpen?.('Task', record)}
+        >
           {record.title}
         </button>
       </div>
       <div className="week-view-task-meta">
         {record.data?.due_date && (
-          <time dateTime={record.data.due_date}>
+          <time className={'week-deadline tone-' + dueTone(record.data.due_date)} dateTime={record.data.due_date} title={'Deadline: ' + record.data.due_date}>
+            <Flag size={12} aria-hidden="true" />
             {monthDay.format(new Date(`${record.data.due_date}T12:00:00`))}
           </time>
+        )}
+        {record.data?.repeat && (
+          <span className="week-repeat" title={record.data.repeat}><Repeat2 size={12} aria-hidden="true" /> Repeat</span>
+        )}
+        {labels.length > 0 && (
+          <div className="week-labels">
+            {labels.map((label) => (
+              <span key={label} className={'label-' + labelColor(label)}><Tag size={11} aria-hidden="true" /> {label}</span>
+            ))}
+          </div>
         )}
         <label className="week-view-move-label">
           <span className="week-view-sr-only">Move {record.title} to another day</span>

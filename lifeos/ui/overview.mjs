@@ -1,3 +1,5 @@
+import { isOpenTask } from './entities/task/status.mjs';
+
 const greetings = {
   morning: [
     'Good morning, Dmitry',
@@ -39,10 +41,7 @@ export function greeting(now = new Date()) {
 }
 
 export function overviewTasks(tasks, today, toLocalDate) {
-  const open = tasks.filter(
-    (task) =>
-      !['done', 'completed', 'cancelled'].includes(String(task.data?.status || '').toLowerCase()),
-  );
+  const open = tasks.filter(isOpenTask);
   const overdue = [],
     due = [];
   for (const task of open) {

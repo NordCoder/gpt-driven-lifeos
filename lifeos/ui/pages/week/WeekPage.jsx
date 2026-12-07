@@ -1,13 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import { DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { DateNavigation } from '../../shared/ui/DateNavigation.jsx';
+import { weekRangeLabel } from '../../shared/lib/planning-dates.mjs';
 import { calendarBounds } from '../../config.mjs';
-import { monthDay, moveDate, taskDate } from './week-dates.mjs';
+import { moveDate, taskDate } from './week-dates.mjs';
 import { WeekTask } from './WeekTask.jsx';
 import { WeekDay } from './WeekDay.jsx';
 
-function WeekPage({ tasks = [], onAdd, onOpen, onComplete, onMoveDate, pending }) {
+function WeekPage({ tasks = [], onAdd, onOpen, onComplete, onMoveDate, pending, partial }) {
   const [offset, setOffset] = useState(0);
+  const [showBacklog, setShowBacklog] = useState(true);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor),
@@ -28,7 +30,8 @@ function WeekPage({ tasks = [], onAdd, onOpen, onComplete, onMoveDate, pending }
     if (grouped.has(date)) grouped.get(date).push(task);
     else backlog.push(task);
   }
-  const weekLabel = `${monthDay.format(dates[0].date)} – ${new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(dates[6].date)}`;
+  const weekLabel = weekRangeLabel(dates[0].date, dates[6].date);
+  const planned = tasks.length - backlog.length;
   const dateRecords = dates.map((date) => ({
     ...date,
     weekDates: dates,
@@ -43,33 +46,20 @@ function WeekPage({ tasks = [], onAdd, onOpen, onComplete, onMoveDate, pending }
   };
   return (
     <section className="week-view" aria-label="Weekly task planner">
-      <header className="week-view-heading">
+      <header className="week-view-heading planning-toolbar">
         <div>
-          <h2>Week</h2>
-          <p>{weekLabel}</p>
+          <p className="planning-title" aria-live="polite">{weekLabel}</p>
+          <span className="planning-caption">{planned} tasks this week · {backlog.length} outside this week</span>
         </div>
-        <nav className="week-view-navigation" aria-label="Week navigation">
-          <button
-            type="button"
-            aria-label="Previous week"
-            title="Previous week"
-            onClick={() => setOffset((value) => value - 1)}
-          >
-            <ChevronLeft size={18} />
-          </button>
-          <button type="button" className="week-view-today" onClick={() => setOffset(0)}>
-            This week
-          </button>
-          <button
-            type="button"
-            aria-label="Next week"
-            title="Next week"
-            onClick={() => setOffset((value) => value + 1)}
-          >
-            <ChevronRight size={18} />
-          </button>
-        </nav>
+        <DateNavigation
+          unit="week"
+          currentLabel="This week"
+          onPrevious={() => setOffset((value) => value - 1)}
+          onCurrent={() => setOffset(0)}
+          onNext={() => setOffset((value) => value + 1)}
+        />
       </header>
+      {partial && <p className="warning">Only the first 250 tasks are shown.</p>}
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>
         <div className="week-view-grid">
           {dateRecords.map((date) => (
@@ -84,21 +74,30 @@ function WeekPage({ tasks = [], onAdd, onOpen, onComplete, onMoveDate, pending }
         </div>
         {backlog.length > 0 && (
           <section className="week-view-backlog" aria-label="Tasks outside this week">
-            <h3>Other dates</h3>
-            <div className="week-view-backlog-list">
-              {backlog.map((task) => (
-                <div key={task.id}>
-                  <WeekTask
-                    record={task}
-                    dates={dateRecords}
-                    onOpen={onOpen}
-                    onComplete={onComplete}
-                    onMoveDate={onMoveDate}
-                    pending={pending}
-                  />
-                </div>
-              ))}
-            </div>
+            <button
+              type="button"
+              className="week-backlog-toggle"
+              aria-expanded={showBacklog}
+              onClick={() => setShowBacklog((value) => !value)}
+            >
+              Other dates &amp; unscheduled <small>{backlog.length}</small>
+            </button>
+            {showBacklog && (
+              <div className="week-view-backlog-list">
+                {backlog.map((task) => (
+                  <div key={task.id}>
+                    <WeekTask
+                      record={task}
+                      dates={dateRecords}
+                      onOpen={onOpen}
+                      onComplete={onComplete}
+                      onMoveDate={onMoveDate}
+                      pending={pending}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
         )}
       </DndContext>

@@ -99,6 +99,11 @@ with sync_playwright() as playwright:
         visit("completed", ".completed-group")
         expect(page.get_by_text("Browser acceptance task", exact=True)).to_be_visible()
 
+        visit("today", ".today-page")
+        expect(page.locator(".today-page").get_by_text("Synthetic root task", exact=True)).to_be_visible()
+        expect(page.locator(".today-page").get_by_text("Synthetic calendar event", exact=True)).to_be_visible()
+        page.screenshot(path=str(output / "today-desktop.png"))
+
         visit("week", ".week-view")
         expect(page.locator(".week-view-day")).to_have_count(7)
         move = page.get_by_role("combobox", name="Move Synthetic root task to another day")
@@ -112,9 +117,19 @@ with sync_playwright() as playwright:
 
         visit("calendar", ".calendar-view")
         expect(page.locator(".month-day")).to_have_count(42)
-        expect(page.get_by_text("Synthetic calendar event", exact=True)).to_be_visible()
+        grid = page.locator(".month-grid")
+        expect(grid.get_by_text("Synthetic calendar event", exact=True)).to_be_visible()
         page.get_by_role("button", name="Deadlines", exact=True).click()
-        expect(page.get_by_text("Synthetic study task", exact=True)).to_be_visible()
+        expect(grid.get_by_text("Synthetic study task", exact=True)).to_be_visible()
+        expect(grid.get_by_text("Synthetic calendar event", exact=True)).to_be_visible()
+        page.get_by_role("button", name="Scheduled", exact=True).click()
+        expect(grid.get_by_text("Synthetic root task", exact=True)).to_be_visible()
+        page.get_by_role("button", name="Events", exact=True).click()
+        expect(grid.get_by_text("Synthetic calendar event", exact=True)).to_have_count(0)
+        expect(grid.get_by_text("Synthetic study task", exact=True)).to_be_visible()
+        page.locator(".month-day.current .calendar-day-select").click()
+        expect(page.locator(".calendar-agenda").get_by_text("Synthetic study task", exact=True)).to_be_visible()
+        page.screenshot(path=str(output / "calendar-desktop.png"))
 
         visit("areas", ".collection-grid")
         page.locator(".collection-grid").get_by_role("button", name="Study", exact=False).click()
@@ -169,6 +184,18 @@ with sync_playwright() as playwright:
             browse.get_by_role("button", name="Calendar", exact=True).click()
             expect(page.locator(".calendar-view")).to_be_visible()
             expect(browse).to_have_count(0)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+            assert page.evaluate("""() => {
+                const grid = document.querySelector('.month-grid');
+                return getComputedStyle(grid).gridTemplateColumns.split(' ').length === 7
+                    && grid.scrollWidth <= grid.clientWidth + 1;
+            }""")
+            page.locator(".month-day.current .calendar-day-select").click()
+            expect(page.locator(".calendar-agenda").get_by_text("Synthetic calendar event", exact=True)).to_be_visible()
+            if width == 390:
+                page.screenshot(path=str(output / "calendar-mobile.png"))
+            nav.get_by_role("button", name="Today", exact=True).click()
+            expect(page.locator(".today-page")).to_be_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
             nav.get_by_role("button", name="Week", exact=True).click()
             expect(page.locator(".week-view-day")).to_have_count(7)
