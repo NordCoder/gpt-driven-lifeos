@@ -7,7 +7,7 @@ export function SubjectSummary({ subject, details = false }) {
   const { scores, deadline, teacher, resource } = subjectSummary(subject);
   if (!scores && !deadline && !(details && (teacher || resource))) return null;
   return (
-    <div className={'subject-summary' + (details ? ' is-detail' : '')}>
+    <span className={'subject-summary' + (details ? ' is-detail' : '')}>
       {scores && (
         <span className="subject-score">
           <progress
@@ -35,6 +35,6 @@ export function SubjectSummary({ subject, details = false }) {
           <ExternalLink size={14} aria-hidden="true" /> Materials
         </a>
       )}
-    </div>
+    </span>
   );
 }

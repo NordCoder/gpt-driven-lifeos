@@ -418,6 +418,7 @@ export function RecordEditor({
                 <label key={key} className="field-label">
                   Area view
                   <select
+                    aria-label="Area view"
                     value={data.area_view || ''}
                     onChange={(event) => setField(key, event.target.value || null)}
                   >
@@ -432,6 +433,9 @@ export function RecordEditor({
                 <label key={key} className="field-label">
                   {key === 'subject_collection_id' ? 'Subject collection' : 'Workspace page'}
                   <select
+                    aria-label={
+                      key === 'subject_collection_id' ? 'Subject collection' : 'Workspace page'
+                    }
                     value={data[key] || ''}
                     onChange={(event) => setField(key, event.target.value || null)}
                   >
