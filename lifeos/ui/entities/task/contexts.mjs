@@ -7,3 +7,5 @@ export const SectionsContext = createContext({
   scope: { scope_type: 'global' },
   change: () => {},
 });
+
+export const InlineTaskContext = createContext(null);

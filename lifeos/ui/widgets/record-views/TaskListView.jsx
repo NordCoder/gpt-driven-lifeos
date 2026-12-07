@@ -1,6 +1,7 @@
 import React, { useContext, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Icon } from '../../shared/ui/Icon.jsx';
+import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import { EmptyState as Empty } from '../../shared/ui/EmptyState.jsx';
 import { statusText } from '../../entities/record/presentation.mjs';
@@ -169,20 +170,17 @@ export function TaskListView({ records, onOpen, onAdd, onComplete, query, inbox 
                   </div>
                 )}
                 {(!inbox || section.key !== 'unsectioned') && (
-                  <button
-                    className="section-add"
-                    onClick={() =>
-                      onAdd('Task', {
-                        data: section.record
-                          ? { section_id: section.record.id }
-                          : section.key.startsWith('legacy:')
-                            ? { section: section.title }
-                            : {},
-                      })
-                    }
-                  >
-                    <Icon name="plus" /> Add task
-                  </button>
+                  <InlineTaskAdd
+                    slot={'section:' + section.key}
+                    defaults={{
+                      data: section.record
+                        ? { section_id: section.record.id }
+                        : section.key.startsWith('legacy:')
+                          ? { section: section.title }
+                          : {},
+                    }}
+                    onAdd={onAdd}
+                  />
                 )}
               </section>
             );
@@ -206,9 +204,7 @@ export function TaskListView({ records, onOpen, onAdd, onComplete, query, inbox 
         </p>
       )}
       <div className="task-list-additions">
-        <button className="section-add" aria-label="New task" onClick={() => onAdd('Task')}>
-          <Icon name="plus" /> Add task
-        </button>
+        <InlineTaskAdd slot="list" label="New task" onAdd={onAdd} />
         {inbox && (
           <button className="section-add" onClick={() => onAdd('Capture')}>
             <Icon name="plus" /> Add capture

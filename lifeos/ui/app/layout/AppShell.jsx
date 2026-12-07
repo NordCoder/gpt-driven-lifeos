@@ -15,6 +15,7 @@ export function AppShell({
   onQueryChange,
   notice,
   retryCompletion,
+  retryInline,
   onRefresh,
   refreshing,
   syncedAt,
@@ -54,9 +55,10 @@ export function AppShell({
           refreshing={refreshing}
           syncedAt={syncedAt}
         />
-        {notice && (
+        {(notice || retryInline) && (
           <div className="notice" role="status">
-            {notice}
+            {notice || 'Task creation not confirmed.'}
+            {retryInline && <button onClick={retryInline}>Retry task creation</button>}
             {retryCompletion && <button onClick={retryCompletion}>Retry</button>}
           </div>
         )}

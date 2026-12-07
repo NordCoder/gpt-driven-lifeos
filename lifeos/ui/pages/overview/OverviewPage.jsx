@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icon } from '../../shared/ui/Icon.jsx';
+import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { TaskRow } from '../../entities/task/TaskRow.jsx';
 import { localNoon } from '../../shared/lib/planning-dates.mjs';
 import { localDate as dateKey } from '../../config.mjs';
@@ -51,12 +51,11 @@ export function OverviewPage({ records, onAdd, onOpen, onComplete, partial }) {
         {!overdue.length && !due.length && (
           <p className="overview-empty">Nothing scheduled for today.</p>
         )}
-        <button
-          className="section-add"
-          onClick={() => onAdd('Task', { data: { scheduled_at: localNoon(today) } })}
-        >
-          <Icon name="plus" /> Add task
-        </button>
+        <InlineTaskAdd
+          slot="overview"
+          defaults={{ data: { scheduled_at: localNoon(today) } }}
+          onAdd={onAdd}
+        />
       </section>
     </div>
   );

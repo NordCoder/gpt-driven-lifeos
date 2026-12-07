@@ -4,6 +4,7 @@ import { WorkspaceRoutes } from './WorkspaceRoutes.jsx';
 import { WorkspaceEditors } from './WorkspaceEditors.jsx';
 import { useNavigationCatalog } from '../features/workspace-navigation/useNavigationCatalog.mjs';
 import { CATALOG_KINDS } from '../features/workspace-navigation/catalog-loader.mjs';
+import { useInlineTaskCreation } from '../features/task-editor/model/useInlineTaskCreation.mjs';
 import { useNotice } from './model/useNotice.mjs';
 import { useWorkspaceData } from './model/useWorkspaceData.mjs';
 import { workspaceHeading } from './model/workspace-heading.mjs';
@@ -11,7 +12,7 @@ import { useTaskMutations } from '../features/task-mutations/useTaskMutations.mj
 import { useEditorProjects } from '../features/record-editor/useEditorProjects.mjs';
 import { resolveEditorContext } from '../features/record-editor/record-context.mjs';
 import { getSectionScope, changeTaskSection } from '../features/task-sections/section-actions.mjs';
-import { CompletionContext, PendingContext, SectionsContext } from '../entities/task/contexts.mjs';
+import { CompletionContext, InlineTaskContext, PendingContext, SectionsContext } from '../entities/task/contexts.mjs';
 import { SUBJECT_FIELDS } from '../presets.mjs';
 import { api } from '../shared/api/client.mjs';
 
@@ -71,6 +72,23 @@ export function App() {
     onNotice: setNotice,
   });
   const sectionScope = getSectionScope(active);
+  const inline = useInlineTaskCreation({
+    active,
+    resolve: (defaults) =>
+      resolveEditorContext({
+        kind: 'Task',
+        defaults,
+        active,
+        selectedArea,
+        selectedProject,
+        selectedGoal,
+        selectedSubject,
+        selectedCollection,
+      }).defaults,
+    applyRecords: mergeRecords,
+    refresh: load,
+    onNotice: setNotice,
+  });
 
   const select = (view) => {
     navigate(view);
@@ -179,6 +197,7 @@ export function App() {
   };
   const saved = (record) => {
     applyRecords([record]);
+    if (editor?.defaults?.inlineScope) inline.clear(editor.defaults.inlineScope);
     setEditor(null);
     setNotice('Changes saved', 2200);
     if (record?.kind === 'WorkspacePage') {
@@ -214,6 +233,7 @@ export function App() {
     <PendingContext.Provider value={pendingTasks}>
       <CompletionContext.Provider value={completionPhases}>
         <SectionsContext.Provider value={{ sections, scope: sectionScope, change: changeSection }}>
+          <InlineTaskContext.Provider value={inline}>
           <AppShell
             active={active}
             heading={workspaceHeading(workspace, catalog)}
@@ -225,6 +245,7 @@ export function App() {
             onQueryChange={setQuery}
             notice={notice}
             retryCompletion={retryCompletion}
+            retryInline={inline.pending?.phase === 'unknown' ? inline.retry : null}
             onRefresh={() => {
               void catalog.refresh();
               void load({ background: true });
@@ -255,6 +276,7 @@ export function App() {
               pendingTasks={pendingTasks}
             />
           </AppShell>
+          </InlineTaskContext.Provider>
         </SectionsContext.Provider>
       </CompletionContext.Provider>
     </PendingContext.Provider>

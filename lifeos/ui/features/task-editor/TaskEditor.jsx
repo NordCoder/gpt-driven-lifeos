@@ -41,7 +41,7 @@ export default function TaskEditor({
   const initial = record?.data || defaults.data || {};
   const draftKey = getDraftKey(record, defaults);
   const cached = draftCache.get(draftKey);
-  const [title, setTitle] = useState(cached?.title ?? record?.title ?? '');
+  const [title, setTitle] = useState(cached?.title ?? record?.title ?? defaults.initialTitle ?? '');
   const [description, setDescription] = useState(cached?.description ?? initial.description ?? '');
   const [manualDueDate, setManualDueDate] = useState(cached?.manualDueDate ?? null);
   const [scheduledAt, setScheduledAt] = useState(cached?.scheduledAt ?? initial.scheduled_at ?? '');

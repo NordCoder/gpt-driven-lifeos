@@ -3,6 +3,7 @@ import { CalendarDays, Plus } from 'lucide-react';
 import { matchesRecord } from '../../entities/task/query.mjs';
 import { localDate } from '../../config.mjs';
 import { overviewTasks } from '../../overview.mjs';
+import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { TaskRow } from '../../entities/task/TaskRow.jsx';
 import { childTaskDefaults } from '../../entities/task/tree.mjs';
 import { clockLabel, dayLabel } from '../../shared/lib/planning-dates.mjs';
@@ -59,9 +60,7 @@ export function TodayPage({ records, partial, onOpen, onComplete, onAdd, query }
             {query ? 'No matching tasks.' : 'Nothing scheduled or due today.'}
           </p>
         )}
-        <button className="section-add" onClick={add}>
-          <Plus size={16} aria-hidden="true" /> Add task
-        </button>
+        <InlineTaskAdd slot="today" onAdd={onAdd} />
       </section>
       <section className="today-group">
         <h3>

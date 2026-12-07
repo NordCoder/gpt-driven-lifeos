@@ -1,13 +1,12 @@
 import React from 'react';
 import { useDroppable } from '@dnd-kit/core';
-import { Plus } from 'lucide-react';
+import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { weekday, monthDay, scheduledAtNoon } from './week-dates.mjs';
 import { WeekTask } from './WeekTask.jsx';
 
 export function WeekDay({ date, tasks, onAdd, taskProps, dragging }) {
   const key = date.key;
   const { setNodeRef, isOver } = useDroppable({ id: key });
-  const add = () => onAdd('Task', { data: { scheduled_at: scheduledAtNoon(key) } });
   return (
     <section
       ref={setNodeRef}
@@ -38,14 +37,13 @@ export function WeekDay({ date, tasks, onAdd, taskProps, dragging }) {
           />
         )}
         {onAdd && (
-          <button
-            type="button"
+          <InlineTaskAdd
+            slot={'day:' + key}
+            defaults={{ data: { scheduled_at: scheduledAtNoon(key) } }}
             className="week-view-empty"
-            aria-label={'Add task on ' + key}
-            onClick={add}
-          >
-            <Plus size={14} aria-hidden="true" /> Add task
-          </button>
+            label={'Add task on ' + key}
+            onAdd={onAdd}
+          />
         )}
       </div>
     </section>
