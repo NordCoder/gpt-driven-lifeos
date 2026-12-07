@@ -8,8 +8,20 @@ await f.create('CollectionRecord','Synthetic A',{points:75,max:100,state:'active
 await f.create('CollectionRecord','<img src=x onerror=alert(1)>',{points:90,max:100,state:'done'},{collection_id:c.id});
 await f.create('Task','Synthetic task',{due_date:'2026-12-05'});
 await f.create('WorkspacePage','Synthetic dashboard',{layout:[{key:'table',type:'table',title:'Предметы',source:{kind:'CollectionRecord',collection_id:c.id},columns:[{field:'title'},{field:'data.points',label:'Баллы'},{field:'calc.ratio',label:'Процент',format:'progress'}],formulas:[{key:'ratio',label:'Процент',op:'percent',left:'data.points',right:'data.max'}],sort:{field:'data.points',direction:'desc'}},{key:'chart',type:'chart',title:'Баллы по статусу',source:{kind:'CollectionRecord',collection_id:c.id},group_by:'data.state',aggregation:'sum',value_field:'data.points',chart_type:'bar'},{key:'note',type:'text',title:'Текст',text:'<script>window.__xss=1</script>'}]});
-if(process.argv.includes('--workspace')){
- const {calendarBounds}=await import('../lifeos/ui/config.mjs');const {SUBJECT_FIELDS}=await import('../lifeos/ui/presets.mjs');const d=calendarBounds();const study=await f.create('Area','Synthetic study');const subjects=await f.create('Collection','Synthetic subjects',{fields:SUBJECT_FIELDS},{area_id:study.id});await f.create('CollectionRecord','Synthetic subject',{points:42,maximum:60,state:'В процессе',deadline:d.today},{collection_id:subjects.id});const planned=await f.create('Task','Selected for today',{status:'todo'},{area_id:study.id});const notPlanned=await f.create('Task','Due but not selected',{due_date:d.today});await f.create('DailyPlan','Synthetic daily plan',{date:d.today,status:'approved',task_ids:[planned.id]});await f.create('WeeklyPlan','Synthetic weekly plan',{week_start:d.weekStart,task_ids:[notPlanned.id]});await f.create('Expense','Synthetic groceries',{date:d.today,currency:'RUB',amount_minor:85000,category:'Groceries'});await f.create('Expense','Synthetic EUR expense',{date:d.today,currency:'EUR',amount_minor:5000,category:'Other'});await f.create('Income','Synthetic income',{date:d.today,currency:'RUB',amount_minor:500000});await f.create('JournalEntry','Synthetic journal',{date:d.today,body:'Synthetic diary text'});await f.create('Routine','Synthetic routine',{status:'active',cadence:'Daily',next_date:d.today});await f.create('Review','Synthetic review',{period:'weekly',period_start:d.weekStart,period_end:d.today,body:'Synthetic review body'});
+if(process.argv.includes('--active-ui')){
+ const {calendarBounds}=await import('../lifeos/ui/config.mjs');
+ const {SUBJECT_FIELDS}=await import('../lifeos/ui/presets.mjs');
+ const d=calendarBounds(), scheduled=new Date(d.today+'T12:00:00').toISOString();
+ const study=await f.create('Area','Study');
+ const subjects=await f.create('Collection','Предметы',{fields:SUBJECT_FIELDS},{area_id:study.id});
+ const subject=await f.create('CollectionRecord','Synthetic subject',{points:42,maximum:60,state:'В процессе',deadline:d.today},{collection_id:subjects.id});
+ const project=await f.create('Project','Synthetic project',{}, {area_id:study.id});
+ const section=await f.create('Section','Synthetic section',{scope_type:'global',position:0});
+ await f.create('Task','Synthetic root task',{status:'todo',section_id:section.id,scheduled_at:scheduled});
+ await f.create('Task','Synthetic study task',{status:'todo',subject_id:subject.id,due_date:d.today},{area_id:study.id,project_id:project.id});
+ await f.create('JournalEntry','Synthetic study note',{date:d.today,body:'Synthetic study note body',subject_id:subject.id},{area_id:study.id});
+ await f.create('Event','Synthetic calendar event',{start:scheduled});
+ await f.create('Capture','Synthetic capture',{body:'Synthetic inbox text'});
 }
 if(process.argv.includes('--integrations')){
  const t=await f.create('Task','Synthetic integration task');const time='2026-12-06T09:00:00Z';

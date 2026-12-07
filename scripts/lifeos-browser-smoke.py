@@ -1,0 +1,89 @@
+"""Exercise the active React UI against a synthetic local SQLite fixture."""
+import os
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+
+url = sys.argv[1]
+output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
+output.mkdir(parents=True, exist_ok=True)
+
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(
+        executable_path=os.environ.get("CHROMIUM_PATH"), headless=True,
+        args=["--no-sandbox"],
+    )
+    page = browser.new_page(viewport={"width": 1360, "height": 900})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
+
+    def visit(route, selector):
+        page.goto(url + "/lifeos#" + route)
+        expect(page.locator(selector).first).to_be_visible()
+        expect(page.get_by_text("Workspace unavailable", exact=True)).to_have_count(0)
+
+    try:
+        visit("home", ".overview-greeting")
+        expect(page.get_by_role("link", name="Telegram settings")).to_have_attribute("href", "/admin")
+        page.screenshot(path=str(output / "overview-desktop.png"))
+
+        visit("tasks", ".task-list-view")
+        expect(page.get_by_text("Synthetic root task", exact=True)).to_be_visible()
+        page.get_by_role("button", name="New task", exact=True).click()
+        editor = page.get_by_role("dialog", name="Create task")
+        expect(editor).to_be_visible()
+        editor.get_by_role("textbox", name="Task name").fill("Browser acceptance task")
+        editor.get_by_role("button", name="Add task", exact=True).click()
+        expect(editor).to_have_count(0)
+        expect(page.get_by_text("Browser acceptance task", exact=True)).to_be_visible()
+        page.get_by_role("button", name="Complete Browser acceptance task").click()
+        expect(page.get_by_text("Browser acceptance task", exact=True)).to_have_count(0)
+        visit("completed", ".completed-group")
+        expect(page.get_by_text("Browser acceptance task", exact=True)).to_be_visible()
+
+        visit("week", ".week-view")
+        expect(page.locator(".week-view-day")).to_have_count(7)
+        move = page.get_by_role("combobox", name="Move Synthetic root task to another day")
+        expect(move).to_be_visible()
+        days = move.locator("option").evaluate_all("(options) => options.map(o => o.value).filter(Boolean)")
+        old_day = move.input_value()
+        target = next(day for day in days if day != old_day)
+        move.select_option(target)
+        expect(page.get_by_text("Scheduled for " + target, exact=True)).to_be_visible()
+        page.screenshot(path=str(output / "week-desktop.png"))
+
+        visit("calendar", ".calendar-view")
+        expect(page.locator(".month-day")).to_have_count(42)
+        expect(page.get_by_text("Synthetic calendar event", exact=True)).to_be_visible()
+        page.get_by_role("button", name="Deadlines", exact=True).click()
+        expect(page.get_by_text("Synthetic study task", exact=True)).to_be_visible()
+
+        visit("areas", ".collection-grid")
+        page.get_by_role("button", name="Study", exact=False).click()
+        expect(page.locator(".study-subject-toggle")).to_be_visible()
+        page.locator(".study-subject-toggle").click()
+        expect(page.get_by_text("Synthetic study task", exact=True)).to_be_visible()
+        expect(page.get_by_text("Synthetic study note", exact=True)).to_be_visible()
+        expect(page.locator(".study-subject-state")).to_have_css("color", "rgb(240, 203, 127)")
+        page.screenshot(path=str(output / "study-desktop.png"))
+
+        visit("inbox", ".inbox-list")
+        expect(page.get_by_text("Synthetic capture", exact=True)).to_be_visible()
+        visit("collections", ".collection-grid")
+        page.get_by_role("button", name="Synthetic courses", exact=False).click()
+        expect(page.get_by_text("<img src=x onerror=alert(1)>", exact=True)).to_be_visible()
+        expect(page.locator(".records-table img")).to_have_count(0)
+
+        page.set_viewport_size({"width": 390, "height": 844})
+        visit("home", ".overview-greeting")
+        expect(page.locator(".mobile-nav")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        page.screenshot(path=str(output / "overview-mobile.png"))
+        assert not errors, errors
+        print("PASS: active React UI, task create/complete, week scheduling, calendar, study, collection escaping, mobile layout")
+    except Exception:
+        page.screenshot(path=str(output / "failure.png"))
+        raise
+    finally:
+        browser.close()

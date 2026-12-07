@@ -3,7 +3,7 @@ import os, sys, json, urllib.request, urllib.error
 from playwright.sync_api import sync_playwright
 url=sys.argv[1]
 with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox'])
+    browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),headless=True,args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':1360,'height':900})
     errors=[]
     page.on('pageerror',lambda error:errors.append(str(error)))

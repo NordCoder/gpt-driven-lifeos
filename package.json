@@ -23,7 +23,10 @@
     "format": "prettier --write lifeos/ui",
     "format:check": "prettier --check lifeos/ui",
     "quality:check": "npm run lint && npm run format:check && npm run typecheck",
-    "typecheck": "tsc --project tsconfig.api.json"
+    "typecheck": "tsc --project tsconfig.api.json",
+    "verify:artifact": "node scripts/verify-artifact-layout.mjs",
+    "test:browser": "python3 scripts/run-browser-tests.py",
+    "test:acceptance": "npm test && npm run build && npm run validate && npm run test:browser"
   },
   "type": "module",
   "private": true,

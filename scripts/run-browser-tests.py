@@ -1,0 +1,43 @@
+"""Start isolated fixture processes and execute both real-browser suites."""
+from contextlib import contextmanager
+from pathlib import Path
+import os
+import select
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+OUTPUT = ROOT / "test-results" / "browser"
+
+@contextmanager
+def fixture(script, *args):
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    with (OUTPUT / (Path(script).stem + ".log")).open("w") as log:
+        process = subprocess.Popen(
+            ["node", script, *args], cwd=ROOT, stdout=subprocess.PIPE,
+            stderr=log, text=True, bufsize=1,
+        )
+        try:
+            readable, _, _ = select.select([process.stdout], [], [], 30)
+            if not readable:
+                raise RuntimeError("Fixture startup timed out: " + script)
+            url = process.stdout.readline().strip()
+            if not url.startswith("http://127.0.0.1:"):
+                raise RuntimeError("Fixture failed to start: " + script + "; see " + log.name)
+            yield url
+        finally:
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+
+def run(script, url):
+    subprocess.run([sys.executable, script, url], cwd=ROOT, check=True,
+                   env={**os.environ, "BROWSER_ARTIFACTS": str(OUTPUT)})
+
+with fixture("scripts/browser-fixture.mjs") as url:
+    run("scripts/browser-smoke.py", url)
+with fixture("scripts/lifeos-ui-browser-fixture.mjs", "--active-ui") as url:
+    run("scripts/lifeos-browser-smoke.py", url)

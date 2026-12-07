@@ -44,3 +44,11 @@ Centralized the exact legacy palette, semantic colors, spacing/radii, typography
 - Weekly cards, day lanes, study items, task draft cache, editor options and task tree logic are independent modules. The old flat JSX entries have been removed; DOM fixtures import the actual components. The three feature stylesheets now live beside their owning components, with cascade order unchanged.
 - Section operations moved out of App without changing the existing request protocol. The shared record data model and backend are unchanged.
 - Added four model regression tests for section inheritance, orphan/cyclic task visibility, child defaults and study grouping. Full formatting, CSS scoping, TypeScript expansion, production build and test execution remain pending. No deployment performed.
+
+## Phase V checkpoint — server and delivery infrastructure
+
+- Stable store dispatcher delegates to application, domain and persistence modules.
+- Artifact validation checks migration parity and exact packaged content before all runtime checks. Existing D1 migration files and Telegram code are unchanged.
+- Added active React browser acceptance and a local-only fixture runner. Screenshots/logs contain only synthetic data.
+- GitHub Actions validates locked dependencies, tests, build, runtime, browser and quality on main/PR or manual dispatch. The refactor branch does not trigger a push run yet. The quality job intentionally fails until the pending tooling dependencies are installed and committed.
+- No test or build execution in this checkpoint. Final acceptance must install the quality tools on Node 24, commit the lockfile, format, resolve lint/typecheck findings, run the consolidated suite, review browser output and verify the actual Sites deployment packaging contract.
