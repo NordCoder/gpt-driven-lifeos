@@ -417,24 +417,47 @@ export function RecordEditor({
               ) : kind === 'Area' && key === 'area_view' ? (
                 <label key={key} className="field-label">
                   Area view
-                  <select value={data.area_view || ''} onChange={(event) => setField(key, event.target.value || null)}>
+                  <select
+                    value={data.area_view || ''}
+                    onChange={(event) => setField(key, event.target.value || null)}
+                  >
                     <option value="">Automatic (based on linked records)</option>
                     <option value="tasks">Tasks</option>
                     <option value="study">Study</option>
                     <option value="finance">Finance</option>
                   </select>
                 </label>
-              ) : kind === 'Area' && ['subject_collection_id', 'workspace_page_id'].includes(key) ? (
+              ) : kind === 'Area' &&
+                ['subject_collection_id', 'workspace_page_id'].includes(key) ? (
                 <label key={key} className="field-label">
                   {key === 'subject_collection_id' ? 'Subject collection' : 'Workspace page'}
-                  <select value={data[key] || ''} onChange={(event) => setField(key, event.target.value || null)}>
-                    <option value="">{key === 'subject_collection_id' ? 'Discover existing subject table' : 'No linked page'}</option>
-                    {data[key] && !(catalog?.[definition.target] || []).some((item) => item.id === data[key] && !item.archived_at && (key !== 'subject_collection_id' || item.area_id === record?.id)) && (
-                      <option value={data[key]}>Current reference (unavailable)</option>
-                    )}
-                    {(catalog?.[definition.target] || []).filter((item) => !item.archived_at && (key !== 'subject_collection_id' || item.area_id === record?.id)).map((item) => (
-                      <option key={item.id} value={item.id}>{item.title}</option>
-                    ))}
+                  <select
+                    value={data[key] || ''}
+                    onChange={(event) => setField(key, event.target.value || null)}
+                  >
+                    <option value="">
+                      {key === 'subject_collection_id'
+                        ? 'Discover existing subject table'
+                        : 'No linked page'}
+                    </option>
+                    {data[key] &&
+                      !(catalog?.[definition.target] || []).some(
+                        (item) =>
+                          item.id === data[key] &&
+                          !item.archived_at &&
+                          (key !== 'subject_collection_id' || item.area_id === record?.id),
+                      ) && <option value={data[key]}>Current reference (unavailable)</option>}
+                    {(catalog?.[definition.target] || [])
+                      .filter(
+                        (item) =>
+                          !item.archived_at &&
+                          (key !== 'subject_collection_id' || item.area_id === record?.id),
+                      )
+                      .map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.title}
+                        </option>
+                      ))}
                   </select>
                 </label>
               ) : key === 'goal_id' && kind === 'Project' ? (

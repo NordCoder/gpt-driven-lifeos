@@ -44,14 +44,18 @@ async function queryKinds(kinds, filters, list) {
 
 async function queryArea(areaId, expandedSubjects, request, list) {
   const { record: area } = await request('get', { id: areaId });
-  if (!area || area.archived_at || area.kind !== 'Area') throw new LifeOSApiError('AREA_UNAVAILABLE');
+  if (!area || area.archived_at || area.kind !== 'Area')
+    throw new LifeOSApiError('AREA_UNAVAILABLE');
   const scope = { area_id: areaId };
   const [tables, tasks] = await Promise.all([
     list({ kind: 'Collection', ...scope }),
     list({ kind: 'Task', ...scope }),
   ]);
   // Explicit subject links remain usable even when the collection list is truncated.
-  if (area.data?.subject_collection_id && !tables.items.some((item) => item.id === area.data.subject_collection_id)) {
+  if (
+    area.data?.subject_collection_id &&
+    !tables.items.some((item) => item.id === area.data.subject_collection_id)
+  ) {
     try {
       const { record } = await request('get', { id: area.data.subject_collection_id });
       if (record?.kind === 'Collection' && !record.archived_at && record.area_id === areaId) {
@@ -77,7 +81,8 @@ async function queryArea(areaId, expandedSubjects, request, list) {
   const taskMap = new Map(tasks.items.map((row) => [row.id, row]));
   for (const detail of details) {
     for (const row of detail.tasks.items) {
-      if (!taskMap.has(row.id) || row.revision >= taskMap.get(row.id).revision) taskMap.set(row.id, row);
+      if (!taskMap.has(row.id) || row.revision >= taskMap.get(row.id).revision)
+        taskMap.set(row.id, row);
     }
   }
 

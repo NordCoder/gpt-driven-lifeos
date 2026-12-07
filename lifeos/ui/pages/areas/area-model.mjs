@@ -24,12 +24,19 @@ export function resolveAreaView(area, tables, finance = {}) {
   const selected = area.data?.subject_collection_id;
   const collection = candidates.length === 1 ? candidates[0] : null;
   let issue = '';
-  if (selected && !collection && (!explicit || explicit === 'study')) issue = 'SUBJECT_COLLECTION_UNAVAILABLE';
-  else if ((!explicit || explicit === 'study') && candidates.length > 1) issue = 'AMBIGUOUS_SUBJECT_COLLECTION';
-  else if ((!explicit || explicit === 'study') && tables.partial && !selected) issue = 'SUBJECT_COLLECTION_PARTIAL';
-  const mode = explicit || (selected || candidates.length || issue
-    ? 'study'
-    : finance.Expense?.length || finance.Income?.length ? 'finance' : 'tasks');
+  if (selected && !collection && (!explicit || explicit === 'study'))
+    issue = 'SUBJECT_COLLECTION_UNAVAILABLE';
+  else if ((!explicit || explicit === 'study') && candidates.length > 1)
+    issue = 'AMBIGUOUS_SUBJECT_COLLECTION';
+  else if ((!explicit || explicit === 'study') && tables.partial && !selected)
+    issue = 'SUBJECT_COLLECTION_PARTIAL';
+  const mode =
+    explicit ||
+    (selected || candidates.length || issue
+      ? 'study'
+      : finance.Expense?.length || finance.Income?.length
+        ? 'finance'
+        : 'tasks');
   return {
     mode,
     collection: mode === 'study' && !issue ? collection : null,

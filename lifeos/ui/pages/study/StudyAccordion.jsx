@@ -102,7 +102,11 @@ export default function StudyAccordion({
               )}
               <div className="subject-detail-actions">
                 <SubjectSummary subject={subject} details />
-                <button type="button" className="ghost-button" onClick={() => onOpen?.('CollectionRecord', subject)}>
+                <button
+                  type="button"
+                  className="ghost-button"
+                  onClick={() => onOpen?.('CollectionRecord', subject)}
+                >
                   Open subject <ChevronRight size={14} aria-hidden="true" />
                 </button>
               </div>

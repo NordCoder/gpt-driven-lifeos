@@ -173,7 +173,8 @@ export function App() {
       selectedSubject,
       selectedCollection,
     });
-    let collection = active.startsWith('collection:') || defaults.subjectCreation ? selectedCollection : null;
+    let collection =
+      active.startsWith('collection:') || defaults.subjectCreation ? selectedCollection : null;
     if (
       inferred === 'CollectionRecord' &&
       context.collection_id &&
@@ -189,7 +190,15 @@ export function App() {
         return;
       }
     }
-    if (inferred === 'CollectionRecord' && !collection && defaults.subjectCreation && selectedArea && workspace.areaMode === 'study' && !workspace.areaIssue && workspace.loadedView === active) {
+    if (
+      inferred === 'CollectionRecord' &&
+      !collection &&
+      defaults.subjectCreation &&
+      selectedArea &&
+      workspace.areaMode === 'study' &&
+      !workspace.areaIssue &&
+      workspace.loadedView === active
+    ) {
       try {
         const result = await api('create', {
           kind: 'Collection',
@@ -214,7 +223,13 @@ export function App() {
       setNotice('Open a collection before adding a row');
       return;
     }
-    setEditor({ kind: inferred, record: null, collection, defaults: context, isStudySubject: Boolean(defaults.subjectCreation) });
+    setEditor({
+      kind: inferred,
+      record: null,
+      collection,
+      defaults: context,
+      isStudySubject: Boolean(defaults.subjectCreation),
+    });
   };
 
   const changeSection = async (action, options) => {
@@ -263,7 +278,12 @@ export function App() {
     refresh: load,
     edit: (record) => setEditor({ kind: record.kind, record }),
     editSubject: (record) =>
-      setEditor({ kind: 'CollectionRecord', record, collection: selectedCollection, isStudySubject: true }),
+      setEditor({
+        kind: 'CollectionRecord',
+        record,
+        collection: selectedCollection,
+        isStudySubject: true,
+      }),
   };
 
   return (

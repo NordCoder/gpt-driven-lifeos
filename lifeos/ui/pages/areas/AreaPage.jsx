@@ -32,14 +32,21 @@ export function AreaPage({
   const space = organizeArea(area.id, catalog?.records);
   const study = mode === 'study';
   const subjectIds = new Set(subjects.map((subject) => subject.id));
-  const areaTasks = (records.Task || []).filter((task) => task.area_id === area.id && (!study || issue || !subjectIds.has(task.data?.subject_id)));
+  const areaTasks = (records.Task || []).filter(
+    (task) =>
+      task.area_id === area.id && (!study || issue || !subjectIds.has(task.data?.subject_id)),
+  );
   return (
     <section className="area-detail">
       <SpaceHeader kind="Area" record={area} onEdit={onEdit}>
-        <p className="planning-caption">{mode === 'study' ? 'Study' : mode === 'finance' ? 'Finance' : 'Tasks'} workspace</p>
+        <p className="planning-caption">
+          {mode === 'study' ? 'Study' : mode === 'finance' ? 'Finance' : 'Tasks'} workspace
+        </p>
       </SpaceHeader>
       {dashboardError && (
-        <p className="warning" role="alert">Linked workspace unavailable: {dashboardError}. Edit the area to change its page.</p>
+        <p className="warning" role="alert">
+          Linked workspace unavailable: {dashboardError}. Edit the area to change its page.
+        </p>
       )}
       {dashboard && (
         <DashboardPage
@@ -94,21 +101,26 @@ export function AreaPage({
             </button>
           </div>
           {issue ? (
-            <p className="warning" role="alert">Subject collection requires attention: {issue}. Select the correct collection in Edit area.</p>
-          ) : <StudyAccordion
-            subjects={subjects}
-            showEmptyAdd={false}
-            tasks={records.Task || []}
-            notes={records.JournalEntry || []}
-            onOpen={onOpen}
-            onEditSubject={onEditSubject}
-            onAdd={onAdd}
-            onComplete={onComplete}
-            partial={partial}
-            pending={pending}
-            onToggle={onSubjectToggle}
-            loading={subjectLoading}
-          />}
+            <p className="warning" role="alert">
+              Subject collection requires attention: {issue}. Select the correct collection in Edit
+              area.
+            </p>
+          ) : (
+            <StudyAccordion
+              subjects={subjects}
+              showEmptyAdd={false}
+              tasks={records.Task || []}
+              notes={records.JournalEntry || []}
+              onOpen={onOpen}
+              onEditSubject={onEditSubject}
+              onAdd={onAdd}
+              onComplete={onComplete}
+              partial={partial}
+              pending={pending}
+              onToggle={onSubjectToggle}
+              loading={subjectLoading}
+            />
+          )}
         </>
       )}
       {mode === 'finance' && (
@@ -123,7 +135,9 @@ export function AreaPage({
       )}
       <SpaceLinks
         title="Collections"
-        records={(records.Collection || []).filter((collection) => collection.id !== subjectCollection?.id)}
+        records={(records.Collection || []).filter(
+          (collection) => collection.id !== subjectCollection?.id,
+        )}
         onOpen={onOpen}
         onAdd={() => onAdd('Collection', { area_id: area.id })}
       />

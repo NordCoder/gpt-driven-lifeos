@@ -10,12 +10,22 @@ export function SubjectSummary({ subject, details = false }) {
     <div className={'subject-summary' + (details ? ' is-detail' : '')}>
       {scores && (
         <span className="subject-score">
-          <progress aria-label={'Recorded score for ' + subject.title} value={scores.progress} max={100} />
-          <span>{scores.points} / {scores.maximum}</span>
+          <progress
+            aria-label={'Recorded score for ' + subject.title}
+            value={scores.progress}
+            max={100}
+          />
+          <span>
+            {scores.points} / {scores.maximum}
+          </span>
         </span>
       )}
       {deadline && (
-        <time className={'subject-deadline due-' + dueTone(deadline)} dateTime={deadline} title="Recorded subject deadline">
+        <time
+          className={'subject-deadline due-' + dueTone(deadline)}
+          dateTime={deadline}
+          title="Recorded subject deadline"
+        >
           <CalendarDays size={13} aria-hidden="true" /> {dueLabel(deadline)}
         </time>
       )}

@@ -4,13 +4,17 @@ export function subjectSummary(subject) {
   let resource = null;
   try {
     const url = new URL(material);
-    if (['https:', 'http:'].includes(url.protocol) && !url.username && !url.password) resource = url.href;
+    if (['https:', 'http:'].includes(url.protocol) && !url.username && !url.password)
+      resource = url.href;
   } catch {
     // A missing or invalid resource is not a link.
   }
   return {
-    scores: scores ? { points, maximum, progress: Math.max(0, Math.min(100, points / maximum * 100)) } : null,
-    deadline: typeof deadline === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(deadline) ? deadline : null,
+    scores: scores
+      ? { points, maximum, progress: Math.max(0, Math.min(100, (points / maximum) * 100)) }
+      : null,
+    deadline:
+      typeof deadline === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(deadline) ? deadline : null,
     teacher: typeof teacher === 'string' && teacher.trim() ? teacher : null,
     resource,
   };
