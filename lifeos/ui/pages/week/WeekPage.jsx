@@ -41,6 +41,7 @@ function Unscheduled({
   setSelected,
   onBatchMove,
   batchBusy,
+  batchResult,
   moves,
   pending,
 }) {
@@ -145,6 +146,13 @@ function Unscheduled({
           </button>
         </div>
       )}
+      {batchResult && (
+        <div className="week-batch-result" role="status">
+          {batchResult.saved} scheduled · {batchResult.rejected} rejected · {batchResult.unknown} unconfirmed
+          {batchResult.skipped > 0 && ' · ' + batchResult.skipped + ' skipped'}
+          {batchResult.unknown > 0 && <p>Retry unconfirmed moves from their task cards.</p>}
+        </div>
+      )}
       <div className="week-unscheduled-list">
         {groups.map((group) => (
           <section className="week-pool-group" key={group.key}>
@@ -201,6 +209,7 @@ function WeekPage({
   const [poolWidth, setPoolWidth] = useState(280);
   const [selected, setSelected] = useState(() => new Set());
   const [batchBusy, setBatchBusy] = useState(false);
+  const [batchResult, setBatchResult] = useState(null);
   const [dayMode, setDayMode] = useState(false);
   const [selectedDay, setSelectedDay] = useState(null);
   const [dragging, setDragging] = useState(null);
@@ -226,17 +235,24 @@ function WeekPage({
     task.project_id ? projectNames.get(task.project_id) || 'Project' : 'Inbox';
   const move = (id, destination) => {
     const record = tasks.find((task) => task.id === id);
-    if (!record || moves?.has(id) || pending?.has?.(id)) return;
+    if (!record || moves?.has(id) || pending?.has?.(id)) return 'skipped';
     if (taskDate(record) !== destination) return onMoveDate?.(record, destination);
+    return 'skipped';
   };
   const batchMove = async (rows, destination) => {
     if (batchBusy || !keys.includes(destination)) return;
     setBatchBusy(true);
+    setBatchResult(null);
     setSelected(new Set());
+    const result = { saved: 0, rejected: 0, unknown: 0, skipped: 0 };
     try {
       // Each task is an independent revision-checked mutation. A partial failure
       // is not a transaction rollback; per-task move state remains retryable.
-      for (const row of rows) await move(row.id, destination);
+      for (const row of rows) {
+        const outcome = await move(row.id, destination);
+        result[Object.hasOwn(result, outcome) ? outcome : 'skipped']++;
+      }
+      setBatchResult(result);
     } finally {
       setBatchBusy(false);
     }
@@ -374,6 +390,7 @@ function WeekPage({
               setSelected={setSelected}
               onBatchMove={batchMove}
               batchBusy={batchBusy}
+              batchResult={batchResult}
               moves={moves}
               pending={pending}
               taskProps={taskProps}

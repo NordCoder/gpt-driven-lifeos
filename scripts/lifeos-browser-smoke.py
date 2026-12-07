@@ -338,6 +338,40 @@ with sync_playwright() as playwright:
 
         page.screenshot(path=str(output / "week-desktop.png"))
 
+        # Two independent revision-checked updates from the grouped task pool.
+        # Use dedicated fixture tasks, then archive them so subsequent checks
+        # of the original project and calendar fixtures remain unchanged.
+        batch_tasks = []
+        for index in (1, 2):
+            payload = core_call("create", {
+                "kind": "Task", "title": f"Batch fixture {index}",
+                "mutation_key": f"browser_batch_create_{index}",
+                "data": {"status": "todo", "due_date": old_day},
+            })
+            assert payload["status"] == "ok", payload
+            batch_tasks.append(payload["record"])
+        page.get_by_role("button", name="Refresh workspace", exact=True).click()
+        backlog.get_by_label("Search unscheduled tasks").fill("Batch fixture")
+        expect(backlog.get_by_text("Batch fixture 1", exact=True)).to_be_visible()
+        expect(backlog.get_by_text("Batch fixture 2", exact=True)).to_be_visible()
+        backlog.get_by_label("Select visible", exact=True).check()
+        backlog.get_by_label("Schedule selected tasks").select_option(target)
+        backlog.get_by_role("button", name="Schedule selected", exact=True).click()
+        expect(backlog.locator(".week-batch-result")).to_contain_text("2 scheduled · 0 rejected · 0 unconfirmed")
+        for record in batch_tasks:
+            saved = core_call("get", {"id": record["id"]})["record"]
+            assert saved["data"]["due_date"] == old_day
+            assert saved["project_id"] == record["project_id"]
+            assert saved["data"]["scheduled_at"]
+            expect(target_lane.get_by_text(record["title"], exact=True)).to_be_visible()
+            archived = core_call("archive", {
+                "id": saved["id"], "expected_revision": saved["revision"],
+                "mutation_key": "browser_batch_archive_" + saved["id"],
+            })
+            assert archived["status"] == "ok", archived
+        backlog.get_by_label("Search unscheduled tasks").fill("")
+        page.get_by_role("button", name="Refresh workspace", exact=True).click()
+
         visit("calendar", ".calendar-view")
         expect(page.locator(".month-day")).to_have_count(42)
         grid = page.locator(".month-grid")

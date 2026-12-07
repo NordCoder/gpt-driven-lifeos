@@ -30,9 +30,6 @@ export function TodayPage({ records, partial, onOpen, onComplete, onAdd, query }
       <div className="planning-toolbar">
         <div>
           <h2 className="planning-title">{dayLabel(today)}</h2>
-          <p className="planning-caption">
-            {overdue.length + due.length} open tasks · {events.length} events
-          </p>
         </div>
         <button className="ghost-button" onClick={add}>
           <Plus size={16} aria-hidden="true" /> Add task

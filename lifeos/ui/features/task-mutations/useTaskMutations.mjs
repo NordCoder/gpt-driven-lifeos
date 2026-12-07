@@ -233,11 +233,11 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
   }
 
   async function moveTaskDate(record, day) {
-    if (finishing.current.has(record.id) || completionJournal.current.has(record.id)) return;
+    if (finishing.current.has(record.id) || completionJournal.current.has(record.id)) return 'skipped';
     let operation = moveJournal.current.get(record.id);
     if (operation && operation.day !== day) {
       onNotice('Finish checking the previous move before scheduling another day.');
-      return;
+      return 'skipped';
     }
     if (!operation) {
       operation = moveRequest(record, day);
@@ -263,6 +263,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
       applyRecords([result.record]);
       clearMove();
       success(day ? 'Scheduled for ' + day : 'Removed from the week', 1800);
+      return 'saved';
     } catch (caught) {
       if (isUnknownOutcome(caught)) {
         setMoves((previous) =>
@@ -270,6 +271,8 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
         );
         onNotice('Move not confirmed. Retry the same request to reconcile it.');
         setRetryCompletion(() => () => moveTaskDate(operation.record, operation.day));
+        void refresh({ background: true });
+        return 'unknown';
       } else {
         moveJournal.current.delete(record.id);
         clearMove();
@@ -280,6 +283,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
         );
       }
       void refresh({ background: true });
+      return 'rejected';
     } finally {
       end(record.id);
     }
