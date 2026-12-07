@@ -1,9 +1,10 @@
-import React, { useRef, useState } from 'react';
+import React, { useContext, useRef, useState } from 'react';
 import {
   buildNavigationCatalog,
   recordRoute,
   recordIcon,
 } from '../../features/workspace-navigation/catalog.mjs';
+import { FilterPreferences } from '../../features/task-filters/useFilterPreferences.mjs';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import {
@@ -15,7 +16,9 @@ import {
 
 export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAddTask, onAdd }) {
   const tree = catalog?.tree || buildNavigationCatalog(catalog?.records);
-  const favorites = tree.favorites.filter((record) => record.kind !== 'Goal');
+  const favorites = tree.favorites;
+  const preferences = useContext(FilterPreferences);
+  const pinnedFilters = (preferences?.filters || []).filter((filter) => filter.favorite);
   const [browse, setBrowse] = useState(false);
   const browsePanel = useRef(null);
   const close = () => setBrowse(false);
@@ -67,10 +70,16 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAddT
                 <section className="mobile-browse-group" aria-label="Quick access">
                   {quickNavigation.map(entry)}
                 </section>
-                {favorites.length > 0 && (
+                {(favorites.length > 0 || pinnedFilters.length > 0) && (
                   <section className="mobile-browse-group">
                     <h3>Favorites</h3>
                     {favorites.map(recordEntry)}
+                    {pinnedFilters.map((filter) => (
+                      <button key={filter.id} onClick={() => { close(); preferences.onApply(filter); }}>
+                        <Icon name="tags" />
+                        <span>{filter.name}</span>
+                      </button>
+                    ))}
                   </section>
                 )}
                 <section className="mobile-browse-group">

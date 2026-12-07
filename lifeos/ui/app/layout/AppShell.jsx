@@ -7,6 +7,7 @@ import { MobileNavigation } from './MobileNavigation.jsx';
 export function AppShell({
   active,
   heading,
+  favorite,
   catalog,
   onAddTask,
   onNavigate,
@@ -51,6 +52,7 @@ export function AppShell({
           key={active}
           active={active}
           heading={heading}
+          favorite={favorite}
           onNavigate={onNavigate}
           onAdd={onAdd}
           query={query}
@@ -59,7 +61,7 @@ export function AppShell({
           refreshing={refreshing}
           syncedAt={syncedAt}
         />
-        {(notice || retryInline || undo) && (
+        {(notice || retryInline || undo || retryCompletion || favorite?.phase === 'unknown') && (
           <div className="notice" role="status">
             <span>{notice || (retryInline ? 'Task creation not confirmed.' : 'Task completed')}</span>
             {undo && (
@@ -76,6 +78,7 @@ export function AppShell({
                     : 'Undo'}
               </button>
             )}
+            {favorite?.phase === 'unknown' && <button onClick={favorite.retry}>Retry favorite change</button>}
             {retryInline && <button onClick={retryInline}>Retry task creation</button>}
             {retryCompletion && <button onClick={retryCompletion}>Retry</button>}
           </div>

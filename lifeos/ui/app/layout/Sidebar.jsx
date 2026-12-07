@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { quickNavigation, workspaceNavigation, secondaryNavigation } from '../navigation.mjs';
@@ -7,12 +7,18 @@ import {
   recordRoute,
   recordIcon,
 } from '../../features/workspace-navigation/catalog.mjs';
+import { FilterPreferences } from '../../features/task-filters/useFilterPreferences.mjs';
+import { readExpandedAreas, writeExpandedAreas, readSidebarGroup, writeSidebarGroup } from './sidebar-preference.mjs';
 import { SidebarDate } from './SidebarDate.jsx';
 
 export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onToggleCollapse }) {
   const [more, setMore] = useState(false);
-  const [group, setGroup] = useState(null);
-  const [expanded, setExpanded] = useState({});
+  const [group, setGroup] = useState(() => collapsed ? null : readSidebarGroup());
+  const [expanded, setExpanded] = useState(readExpandedAreas);
+  useEffect(() => writeExpandedAreas(expanded), [expanded]);
+  useEffect(() => writeSidebarGroup(group), [group]);
+  const preferences = useContext(FilterPreferences);
+  const pinnedFilters = (preferences?.filters || []).filter((filter) => filter.favorite);
   const tree = catalog?.tree || buildNavigationCatalog(catalog?.records);
   const navigate = (id) => {
     if (collapsed || window.matchMedia?.('(min-width: 761px) and (max-width: 1000px)').matches) {
@@ -84,10 +90,27 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
       </div>
       <nav id="workspace-sidebar-navigation" aria-label="Workspace">
         {quickNavigation.map(([id, label, icon]) => entry(id, label, icon))}
-        {tree.favorites.some((record) => record.kind !== 'Goal') && (
+        {(tree.favorites.length > 0 || pinnedFilters.length > 0) && (
           <div className="sidebar-group">
             <div className="side-label">Favorites</div>
-            {tree.favorites.filter((record) => record.kind !== 'Goal').map(recordEntry)}
+            {tree.favorites.map(recordEntry)}
+            {pinnedFilters.map((filter) => (
+              <button
+                type="button"
+                key={filter.id}
+                className="nav-item"
+                title={filter.name}
+                aria-label={'Open filter ' + filter.name}
+                onClick={() => {
+                  setGroup(null);
+                  setMore(false);
+                  preferences.onApply(filter);
+                }}
+              >
+                <Icon name="tags" />
+                <span>{filter.name}</span>
+              </button>
+            ))}
           </div>
         )}
         <div className="sidebar-group">

@@ -4,6 +4,7 @@ import { CommandPalette } from '../features/workspace-search/CommandPalette.jsx'
 import { AppShell } from './layout/AppShell.jsx';
 import { WorkspaceRoutes } from './WorkspaceRoutes.jsx';
 import { WorkspaceEditors } from './WorkspaceEditors.jsx';
+import { useSpaceFavorite } from '../features/workspace-navigation/useSpaceFavorite.mjs';
 import { useNavigationCatalog } from '../features/workspace-navigation/useNavigationCatalog.mjs';
 import { CATALOG_KINDS } from '../features/workspace-navigation/catalog-loader.mjs';
 import { useInlineTaskCreation } from '../features/task-editor/model/useInlineTaskCreation.mjs';
@@ -69,6 +70,16 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [editor, addMenu, palette]);
   const applyRecords = (items) => mergeRecords(items, active);
+  const favorite = useSpaceFavorite({
+    workspace,
+    catalog,
+    onNotice: setNotice,
+    onSaved: (record) => {
+      mergeRecords([record]);
+      void catalog.refresh();
+      void load({ background: true });
+    },
+  });
   const projects = useEditorProjects(editor);
   const {
     complete,
@@ -257,6 +268,7 @@ export function App() {
             <AppShell
               active={active}
               heading={workspaceHeading(workspace, catalog)}
+              favorite={favorite}
               onNavigate={select}
               onSearch={() => {
                 if (!editor && !addMenu) setPalette(true);

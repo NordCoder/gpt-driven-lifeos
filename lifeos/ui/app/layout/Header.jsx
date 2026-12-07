@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Star } from 'lucide-react';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { IconButton } from '../../shared/ui/Button.jsx';
 import { getRouteTitle, viewSupportsFilter } from '../navigation.mjs';
@@ -7,6 +7,7 @@ import { getRouteTitle, viewSupportsFilter } from '../navigation.mjs';
 export function Header({
   active,
   heading,
+  favorite,
   onNavigate,
   onAdd,
   query,
@@ -36,6 +37,19 @@ export function Header({
         <h1>{heading?.title || getRouteTitle(active)}</h1>
       </div>
       <div className="header-actions">
+        {favorite?.record && (
+          <button
+            type="button"
+            className="ghost-button header-favorite"
+            aria-label={favorite.record.data?.favorite ? 'Remove from Favorites' : 'Pin to Favorites'}
+            title={favorite.record.data?.favorite ? 'Remove from Favorites' : 'Pin to Favorites'}
+            aria-pressed={Boolean(favorite.record.data?.favorite)}
+            disabled={Boolean(favorite.phase)}
+            onClick={favorite.toggle}
+          >
+            <Star size={18} aria-hidden="true" />
+          </button>
+        )}
         {viewSupportsFilter(active) && (
           <label className="search header-filter">
             <Icon name="search" />

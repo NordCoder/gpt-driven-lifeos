@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { api } from '../../shared/api/client.mjs';
 import { commandResults, loadCommandIndex } from './command-model.mjs';
+import { FilterPreferences } from '../task-filters/useFilterPreferences.mjs';
 import { QuickCapture } from './QuickCapture.jsx';
 
 export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen, onSaved }) {
@@ -14,7 +15,14 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen, on
   const [capture, setCapture] = useState(false);
   const [locked, setLocked] = useState(false);
   const [error, setError] = useState('');
-  const results = commandResults(query, catalog, index);
+  const preferences = useContext(FilterPreferences);
+  const saved = (preferences?.filters || []).filter((filter) =>
+    query.trim() &&
+    query.trim().toLocaleLowerCase().split(/\s+/).every((token) =>
+      (filter.name + ' saved filter').toLocaleLowerCase().includes(token),
+    ),
+  ).map((filter) => ({ id: 'filter:' + filter.id, title: filter.name, detail: 'Saved filter', filter }));
+  const results = [...saved, ...commandResults(query, catalog, index)];
 
   useEffect(() => {
     const node = dialog.current;
@@ -51,7 +59,8 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen, on
       }
     }
     onClose();
-    if (entry.route) onNavigate(entry.route);
+    if (entry.filter) preferences.onApply(entry.filter);
+    else if (entry.route) onNavigate(entry.route);
     else if (entry.record) onOpen(entry.record.kind, entry.record, collection);
     else if (entry.kind) onAdd(entry.kind);
   }
