@@ -148,7 +148,11 @@ export async function queryView(
   const sources = new Map();
   const read = (source) => {
     const key = JSON.stringify(Object.entries(source).sort(([a], [b]) => a.localeCompare(b)));
-    if (!sources.has(key)) sources.set(key, Promise.resolve().then(() => list(source)));
+    if (!sources.has(key))
+      sources.set(
+        key,
+        Promise.resolve().then(() => list(source)),
+      );
     return sources.get(key);
   };
   const state = await queryKinds(kindsByView[view] || [recordKindByView[view] || 'Task'], {}, read);

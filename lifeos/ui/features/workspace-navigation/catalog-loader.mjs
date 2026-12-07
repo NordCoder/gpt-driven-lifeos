@@ -1,4 +1,10 @@
-export const CATALOG_KINDS = Object.freeze(['Area', 'Goal', 'Project', 'WorkspacePage', 'Collection']);
+export const CATALOG_KINDS = Object.freeze([
+  'Area',
+  'Goal',
+  'Project',
+  'WorkspacePage',
+  'Collection',
+]);
 export const CATALOG_MAX_AGE = 30_000;
 
 /**

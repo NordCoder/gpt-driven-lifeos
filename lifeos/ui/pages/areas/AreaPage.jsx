@@ -53,7 +53,9 @@ export function AreaPage({
           Retry goals and projects
         </button>
       ) : (
-        <p className="planning-caption" role="status">Loading goals and projects…</p>
+        <p className="planning-caption" role="status">
+          Loading goals and projects…
+        </p>
       )}
       {study ? (
         <>
