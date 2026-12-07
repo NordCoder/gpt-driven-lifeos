@@ -20,10 +20,6 @@ export function SubjectPage({ subject, records, onOpen, onAdd, onComplete, query
       />
       <div className="subject-columns">
         <div className="subject-column">
-          <div className="section-heading">
-            <span className="kicker">TASKS</span>
-            <h3>{tasks.length} tasks</h3>
-          </div>
           <DataView
             kind="Task"
             records={{ Task: tasks }}
@@ -36,12 +32,9 @@ export function SubjectPage({ subject, records, onOpen, onAdd, onComplete, query
           />
         </div>
         <div className="subject-column">
-          <div className="section-heading">
-            <span className="kicker">NOTES</span>
-            <h3>{notes.length} notes</h3>
-          </div>
           <DataView
             kind="JournalEntry"
+            title="Notes"
             records={{ JournalEntry: notes }}
             onOpen={onOpen}
             onAdd={(kind, defaults = {}) =>

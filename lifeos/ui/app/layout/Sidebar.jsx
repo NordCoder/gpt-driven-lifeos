@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { quickNavigation, workspaceNavigation, secondaryNavigation } from '../navigation.mjs';
 import {
@@ -9,13 +9,13 @@ import {
 } from '../../features/workspace-navigation/catalog.mjs';
 import { SidebarDate } from './SidebarDate.jsx';
 
-export function Sidebar({ active, catalog, onNavigate }) {
+export function Sidebar({ active, catalog, onNavigate, collapsed, onToggleCollapse }) {
   const [more, setMore] = useState(false);
   const [group, setGroup] = useState(null);
   const [expanded, setExpanded] = useState({});
   const tree = catalog?.tree || buildNavigationCatalog(catalog?.records);
   const navigate = (id) => {
-    if (window.matchMedia?.('(min-width: 761px) and (max-width: 1000px)').matches) {
+    if (collapsed || window.matchMedia?.('(min-width: 761px) and (max-width: 1000px)').matches) {
       setGroup(null);
     }
     setMore(false);
@@ -65,8 +65,23 @@ export function Sidebar({ active, catalog, onNavigate }) {
     <aside className="sidebar">
       <div className="brand">
         <strong>LifeOS</strong>
+        <button
+          type="button"
+          className="ghost-button sidebar-collapse"
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
+          aria-controls="workspace-sidebar-navigation"
+          onClick={() => {
+            setGroup(null);
+            setMore(false);
+            onToggleCollapse();
+          }}
+        >
+          {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+        </button>
       </div>
-      <nav aria-label="Workspace">
+      <nav id="workspace-sidebar-navigation" aria-label="Workspace">
         {quickNavigation.map(([id, label, icon]) => entry(id, label, icon))}
         {tree.favorites.some((record) => record.kind !== 'Goal') && (
           <div className="sidebar-group">

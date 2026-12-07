@@ -32,6 +32,7 @@ export function IconButton({ icon, label, className, ...props }) {
     <Button
       className={[iconOnly, className].filter(Boolean).join(' ')}
       aria-label={label}
+      title={label}
       {...props}
     >
       <Icon name={icon} />

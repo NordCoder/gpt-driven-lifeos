@@ -47,6 +47,20 @@ with sync_playwright() as playwright:
         sidebar.get_by_role("button", name="Projects", exact=True).click()
         page.screenshot(path=str(output / "overview-desktop.png"))
 
+        # User-controlled compact rail preserves access to hierarchy and is persisted.
+        sidebar.get_by_role("button", name="Collapse sidebar", exact=True).click()
+        expect(page.locator(".app-shell")).to_have_class(__import__("re").compile(r"is-sidebar-collapsed"))
+        expect(sidebar).to_have_css("width", "72px")
+        sidebar.get_by_role("button", name="Areas", exact=True).click()
+        expect(sidebar.locator("#sidebar-group-areas").get_by_role("button", name="Study", exact=True)).to_be_visible()
+        sidebar.get_by_role("button", name="Areas", exact=True).click()
+        page.screenshot(path=str(output / "overview-compact-rail.png"))
+        page.reload()
+        expect(sidebar.get_by_role("button", name="Expand sidebar", exact=True)).to_be_visible()
+        sidebar.get_by_role("button", name="Expand sidebar", exact=True).click()
+        expect(sidebar).to_have_css("width", "240px")
+        expect(page.locator(".overview-greeting")).to_be_visible()
+
         # Persisted pages use the same validated Core records as GPT/MCP.
         visit("pages", ".pages-index")
         page.locator(".pages-index").get_by_role("button", name="Synthetic dashboard", exact=False).click()

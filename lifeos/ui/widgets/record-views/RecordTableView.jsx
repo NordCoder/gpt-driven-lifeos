@@ -6,7 +6,7 @@ import { kindLabels } from '../../shared/config/record-labels.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 import { summary } from '../../entities/record/presentation.mjs';
 
-export function RecordTableView({ kind, records, onOpen, onAdd, onComplete, query }) {
+export function RecordTableView({ kind, records, onOpen, onAdd, onComplete, query, title }) {
   const [filter, setFilter] = useState('all');
   const all = (records[kind] || []).filter(
     (record) => kind !== 'Capture' || record.data.status !== 'processed',
@@ -26,8 +26,9 @@ export function RecordTableView({ kind, records, onOpen, onAdd, onComplete, quer
     <section className="data-view">
       <div className="view-toolbar">
         <div>
-          <span className="kicker">{kindLabels[kind] || kind}</span>
-          <h2>{filtered.length} records</h2>
+          <h2 className="list-summary">
+            {title ? title + ' · ' : ''}{filtered.length} records
+          </h2>
         </div>
         <div className="toolbar-actions">
           {statuses.length > 0 && (
@@ -61,10 +62,7 @@ export function RecordTableView({ kind, records, onOpen, onAdd, onComplete, quer
             <div className="record-row" key={record.id}>
               <button className="record-title" onClick={() => onOpen(kind, record)}>
                 <b>{record.title}</b>
-                <small>
-                  {record.data?.parent_id ? 'Subtask · ' : ''}
-                  {record.id}
-                </small>
+                {record.data?.parent_id && <small>Subtask</small>}
               </button>
               <span className={'pill status-pill status-' + statusClass(record.data?.status)}>
                 {statusText(record.data?.status || 'active')}

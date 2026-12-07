@@ -58,8 +58,7 @@ export function TaskListView({ records, onOpen, onAdd, onComplete, query, inbox 
     <section className={'data-view task-list-view' + (inbox ? ' inbox-unified' : '')}>
       <div className="view-toolbar">
         <div>
-          {!inbox && <span className="kicker">TASKS</span>}
-          <h2>
+          <h2 className="list-summary">
             {inbox
               ? inbox.visibleCount +
                 (inbox.incomplete ? '+' : '') +

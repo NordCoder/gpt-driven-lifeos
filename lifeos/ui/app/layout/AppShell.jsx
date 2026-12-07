@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { readSidebarPreference, writeSidebarPreference } from './sidebar-preference.mjs';
 import { Header } from './Header.jsx';
 import { Sidebar } from './Sidebar.jsx';
 import { MobileNavigation } from './MobileNavigation.jsx';
@@ -21,6 +22,8 @@ export function AppShell({
   children,
   overlays,
 }) {
+  const [collapsed, setCollapsed] = useState(readSidebarPreference);
+  useEffect(() => writeSidebarPreference(collapsed), [collapsed]);
   const layoutClass =
     {
       home: ' main-scroll-overview',
@@ -30,8 +33,14 @@ export function AppShell({
     }[active] || (active.startsWith('page:') ? ' main-scroll-overview' : '');
 
   return (
-    <div className="app-shell">
-      <Sidebar active={active} catalog={catalog} onNavigate={onNavigate} />
+    <div className={'app-shell' + (collapsed ? ' is-sidebar-collapsed' : '')}>
+      <Sidebar
+        active={active}
+        catalog={catalog}
+        onNavigate={onNavigate}
+        collapsed={collapsed}
+        onToggleCollapse={() => setCollapsed((value) => !value)}
+      />
       <main id="main-content" tabIndex={-1}>
         <Header
           key={active}

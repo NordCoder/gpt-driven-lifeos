@@ -1,17 +1,17 @@
 .root {
   text-align: center;
-  padding: 17vh var(--space-5);
+  padding: var(--space-12) var(--space-5);
 }
 
 .root h2 {
-  font-size: var(--font-size-32);
-  letter-spacing: -0.06em;
-  margin: var(--space-3-5) 0 9px;
+  font-size: var(--font-size-20);
+  letter-spacing: -0.02em;
+  margin: 0 0 var(--space-2);
 }
 
 .root p {
   color: var(--color-text-subtle);
   max-width: 360px;
-  margin: 0 auto 25px;
+  margin: 0 auto var(--space-4);
   font-size: var(--font-size-13);
 }

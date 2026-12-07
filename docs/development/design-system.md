@@ -144,3 +144,7 @@ Area pages use the common SpaceHeader and group projects under their persisted g
 ## UX 2.1 — navigation read budget
 
 The navigation catalog keeps its last confirmed snapshot in memory for up to 30 seconds between route changes, coalesces navigation-triggered reads, and refreshes explicitly on window focus, manual refresh and writes to catalog entities. Failed or superseded reads never replace a newer snapshot. Task-only saves no longer reload all five catalog collections. Overview reuses identical list sources within a single view load; no task result is reused across separate view generations. These changes reduce request counts; production latency has not been measured. No mutation retries or write caching are introduced.
+
+## UX 2.2 — Visual cohesion
+
+The shell owns the single primary page heading and displays confirmed record titles for detail routes and custom Overview. Parent breadcrumbs use existing record links, not guessed ownership. SpaceHeader is a metadata/action row shared by areas, goals, projects, subjects, collections and dashboards. Lists use smaller count headings; record IDs no longer appear in ordinary collection and table rows. The desktop sidebar can collapse to the existing 72px navigation rail; only this boolean presentation preference is stored locally, and mobile navigation is unchanged. Keyboard focus remains visible; action menus support arrow navigation, Home, End, Escape and focus-out dismissal. Visual changes do not modify record contracts, schema, mutation semantics or server behavior.

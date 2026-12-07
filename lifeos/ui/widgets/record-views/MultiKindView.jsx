@@ -17,8 +17,7 @@ export function MultiKindView({ kinds, records, onOpen, onAdd, query, title }) {
     <section className="data-view">
       <div className="view-toolbar">
         <div>
-          <span className="kicker">{title.toUpperCase()}</span>
-          <h2>{rows.length} records</h2>
+          <h2 className="list-summary">{rows.length} records</h2>
         </div>
         <button className="add" onClick={() => onAdd(kinds[0])}>
           <span>+</span> New record
@@ -36,7 +35,6 @@ export function MultiKindView({ kinds, records, onOpen, onAdd, query, title }) {
             <div className="record-row" key={record.id}>
               <button className="record-title" onClick={() => onOpen(record.displayKind, record)}>
                 <b>{record.title}</b>
-                <small>{record.id}</small>
               </button>
               <span className="pill">{kindLabels[record.displayKind] || record.displayKind}</span>
               <span className="record-detail">{summary(record, record.displayKind)}</span>

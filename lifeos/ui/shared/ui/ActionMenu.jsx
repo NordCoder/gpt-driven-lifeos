@@ -28,7 +28,13 @@ export function ActionMenu({ label, actions, disabled = false }) {
   }, [visible]);
 
   return (
-    <div className="action-menu" ref={root}>
+    <div
+      className="action-menu"
+      ref={root}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
         ref={trigger}
         type="button"
@@ -42,7 +48,25 @@ export function ActionMenu({ label, actions, disabled = false }) {
         <Ellipsis size={18} aria-hidden="true" />
       </button>
       {visible && (
-        <div className="action-menu-panel" role="group" aria-label={label}>
+        <div
+          className="action-menu-panel"
+          role="group"
+          aria-label={label}
+          onKeyDown={(event) => {
+            if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+            const buttons = [...event.currentTarget.querySelectorAll('button:not(:disabled)')];
+            if (!buttons.length) return;
+            event.preventDefault();
+            const index = buttons.indexOf(document.activeElement);
+            const next =
+              event.key === 'Home'
+                ? 0
+                : event.key === 'End'
+                  ? buttons.length - 1
+                  : (index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
+            buttons[next].focus();
+          }}
+        >
           {actions.map(({ label: title, onSelect, disabled }) => (
             <button
               type="button"
