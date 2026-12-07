@@ -99,6 +99,18 @@ with sync_playwright() as playwright:
         expect(canvas.locator(".builder-canvas-block.is-selected")).to_have_class(re.compile(r"span-2"))
         editor.get_by_role("button", name="Move block 2 up", exact=True).click()
         expect(canvas.locator(".builder-canvas-block").first).to_contain_text("Task count")
+        # Pointer reorder must move the entire block, keeping its configuration.
+        handle = canvas.get_by_role("button", name="Drag block 1", exact=True)
+        handle.scroll_into_view_if_needed()
+        source = handle.bounding_box()
+        target = canvas.locator(".builder-canvas-block").nth(1).bounding_box()
+        page.mouse.move(source["x"] + source["width"] / 2, source["y"] + source["height"] / 2)
+        page.mouse.down()
+        page.mouse.move(target["x"] + target["width"] / 2, target["y"] + target["height"] / 2, steps=20)
+        page.mouse.up()
+        expect(canvas.locator(".builder-canvas-block").first).to_contain_text("Daily note")
+        editor.get_by_role("button", name="Move block 2 up", exact=True).click()
+        expect(canvas.locator(".builder-canvas-block").first).to_contain_text("Task count")
         editor.get_by_role("button", name="Preview", exact=True).click()
         preview = editor.locator(".builder-preview")
         expect(preview.locator(".dashboard-metric strong")).to_have_text(re.compile(r"^\d+$"))
@@ -117,6 +129,9 @@ with sync_playwright() as playwright:
         editor.get_by_role("button", name="+ Column", exact=True).click()
         editor.get_by_label("Column 2 field", exact=True).select_option("data.status")
         editor.get_by_label("Column 2 format", exact=True).select_option("badge")
+        editor.locator(".builder-inspector").evaluate("el => el.scrollTop = 0")
+        editor.locator(".builder-workspace").scroll_into_view_if_needed()
+        assert canvas.evaluate("el => el.getBoundingClientRect().bottom > 0 && el.getBoundingClientRect().top < innerHeight")
         page.screenshot(path=str(output / "workspace-builder-desktop.png"))
         editor.get_by_role("button", name="Advanced JSON", exact=True).click()
         draft = json.loads(editor.get_by_label("Layout JSON", exact=True).input_value())
@@ -178,6 +193,25 @@ with sync_playwright() as playwright:
         expect(editor).to_have_count(0)
         expect(page.locator(".overview-greeting")).to_be_visible()
 
+
+        # A stale editor must not overwrite an intervening Core update.
+        visit("page:" + page_id, ".dashboard-page")
+        dashboard.get_by_role("button", name="Edit page", exact=True).click()
+        expect(editor).to_be_visible()
+        editor.get_by_label("Text", exact=True).fill("Stale draft must not win")
+        before_conflict = core_call("get", {"id": page_id})["record"]
+        concurrent = core_call("update", {
+            "id": page_id, "expected_revision": before_conflict["revision"],
+            "mutation_key": "browser_builder_concurrent", "data": {"description": "Concurrent update"},
+        })
+        assert concurrent["status"] == "ok", concurrent
+        editor.get_by_role("button", name="Save changes", exact=True).click()
+        expect(editor.locator(".form-error").filter(has_text="CONFLICT")).to_be_visible()
+        expect(editor.get_by_label("Text", exact=True)).to_have_value("Stale draft must not win")
+        assert core_call("get", {"id": page_id})["record"]["data"]["layout"][0]["text"] == "Updated through Core"
+        editor.get_by_role("button", name="Cancel", exact=True).click()
+        expect(editor).to_have_count(0)
+        visit("home", ".overview-greeting")
 
         # Search, persistent favorite, and legacy route compatibility.
         expect(page.locator(".sidebar-group").first.get_by_role("button", name="Synthetic project")).to_be_visible()
@@ -578,6 +612,18 @@ with sync_playwright() as playwright:
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
             if width == 390:
                 page.screenshot(path=str(output / "dashboard-mobile.png"))
+                dashboard.get_by_role("button", name="Edit page", exact=True).click()
+                expect(editor).to_be_visible()
+                expect(editor).to_have_attribute("aria-modal", "true")
+                editor.get_by_role("button", name="+ Metric", exact=True).click()
+                editor.get_by_label("Block title", exact=True).fill("Mobile draft")
+                editor.get_by_role("button", name="Preview", exact=True).click()
+                expect(editor.locator(".builder-preview .dashboard-metric strong")).to_be_visible()
+                assert editor.evaluate("el => el.scrollWidth <= el.clientWidth + 1")
+                page.screenshot(path=str(output / "workspace-builder-mobile.png"))
+                editor.get_by_role("button", name="Cancel", exact=True).click()
+                expect(editor).to_have_count(0)
+                expect(dashboard.locator(".dashboard-block")).to_have_count(1)
             visit("home", ".overview-greeting")
             expect(page.locator(".mobile-nav")).to_be_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
@@ -689,8 +735,11 @@ with sync_playwright() as playwright:
         expect(page.locator(".mobile-nav")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         page.screenshot(path=str(output / "overview-mobile.png"))
+        page.emulate_media(reduced_motion="reduce")
+        assert page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches")
+        assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--motion-normal').trim() === '0ms'")
         assert not errors, errors
-        print("PASS: active React UI, task create/complete, week scheduling, calendar, study, collection escaping, mobile layout")
+        print("PASS: active React UI, task create/complete/undo, week scheduling, calendar, adaptive areas, visual builder, stale revision, collection escaping, mobile layout, reduced motion")
     except Exception:
         page.screenshot(path=str(output / "failure.png"))
         raise

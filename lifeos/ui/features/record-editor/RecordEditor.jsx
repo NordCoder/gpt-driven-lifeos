@@ -55,7 +55,8 @@ export function RecordEditor({
   const [retry, setRetry] = useState(false);
   const pending = useRef(null);
   const modal = useRef(null);
-  const mobile = useMobileSheet(modal, {
+  useMobileSheet(modal, {
+    desktop: true,
     initialFocus: '.modal-close',
     onEscape: () => {
       if (!saving && !retry) onClose();
@@ -259,7 +260,7 @@ export function RecordEditor({
         ref={modal}
         className={'editor-modal' + (kind === 'WorkspacePage' ? ' page-editor-modal' : '')}
         role="dialog"
-        aria-modal={mobile || undefined}
+        aria-modal="true"
         aria-label={
           (record ? 'Edit ' : 'Create ') +
           (kind === 'WorkspacePage' ? 'page' : (kindLabels[kind] || kind).toLowerCase())
@@ -289,7 +290,7 @@ export function RecordEditor({
                 }
               }}
               placeholder="Give this task a clear name"
-              autoFocus={!mobile}
+              autoFocus
             />
           ) : (
             <input
@@ -307,7 +308,7 @@ export function RecordEditor({
                   save();
                 }
               }}
-              autoFocus={!mobile}
+              autoFocus
             />
           )}
         </label>
