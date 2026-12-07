@@ -1,23 +1,46 @@
-# Personal Telegram MCP 1.2.0 — Universal Attachment Access
+# GPT-driven LifeOS
 
-Integrated upgrade of existing v1.1.1 private Sites application. Chat access remains owner-managed; no new storage resources or file-type controls. Adds native attachment metadata to messages and two owner-authorized MCP tools: `telegram_attachment`, `telegram_media_probe` (synthetic compatibility test). Existing eleven tools unchanged in name.
+A private personal workspace operated through ChatGPT MCP and React, hosted on the existing OpenAI Site. LifeOS stores structured personal state in D1; Telegram is accessed through an owner-authorized read-only MTProto gateway.
 
-**Source candidate, not cloud-accepted release.** 77 local offline tests passed. Native image/file host support and live cross-DC file transport are unverified. Local source build is pinned to old dependencies; optional PDF engine requires exact dependency installation and test in Node 24. See HANDOFF_TO_WORK.md before deployment, MCP_API.md for contracts, TEST_REPORT.md for evidence and LIMITATIONS.md for remaining limitations. Use the actual currently deployed source when merging; preserve D1/session/owner/policy configuration.
+## Entry points
 
-Canonical build baseline: `npm ci --ignore-scripts`, `npm test`, `npm run build`, `npm run test:runtime`, `npm run validate`. PDF-enabled production build steps in HANDOFF_TO_WORK.md. Offline candidate is NOT a production substitute. No new secrets/migration. Existing app uses private Site, owner identity, D1 exclusive lease, memory-only Telegram data, strict read-only application RPC.
+- `/lifeos` — React workspace.
+- `/admin` — Telegram access management.
+- `/mcp` — existing Telegram and LifeOS tools.
+- `/api/lifeos/v1/` — LifeOS HTTP API.
 
-## LifeOS Stage 03
+The retired `/lifeos/workspace` route redirects to the main interface. WorkspacePage records and API contracts remain supported; no data is deleted.
 
-Private UI at `/lifeos`, gated by `LIFEOS_UI_ENABLED=1` plus Core enabled. 18 record kinds including WorkspacePage; same 23 tool catalog. See `LIFEOS_STAGE03_UI_CONTRACT.md`, `LIFEOS_STAGE03_HANDOFF.md`, `LIFEOS_STAGE03_TEST_REPORT.md`. Source candidate only, verify actual deployed baseline first.
+## Development
 
-## LifeOS Stage 04 — Personal Workspace
+Requires Node.js 24 and the committed npm lockfile.
 
-Nine data-only presets (Today, Week, Projects, Routines, Study, Finance, Journal, Reviews, Inbox) at `/lifeos`, saveable as ordinary WorkspacePage records. Study uses any explicitly selected collection; no seed data. Exact plan lookup/membership filters added to list, date-relative view filters and currency-aware manual input/display. No migration, dependency or new tool name. See LIFEOS_STAGE04_WORKSPACE_CONTRACT.md and LIFEOS_STAGE04_HANDOFF.md for details. Candidate only, no deployment confirmation.
+```sh
+npm ci --ignore-scripts
+npm test
+TELEGRAM_ENABLE_PDF=1 npm run build
+npm run test:lifeos:ui:assets
+npm run test:runtime
+npm run test:lifeos:runtime
+npm run test:lifeos:mcp:runtime
+npm run test:lifeos:ui:runtime
+npm run validate
+```
 
-## LifeOS Stage 05 — Context & Integrations
+Tests generate UI assets first. The production build generates the Worker, UI assets and deployment migration history in `dist/`. Generated files are not tracked; build before runtime tests or packaging.
 
-22 kinds, same ten LifeOS and thirteen Telegram tools. Additive deterministic external identities and operation/checkpoint records using existing D1 tables. New `/lifeos#integrations` preset. Google Drive is file/Markdown authority; external calls remain entirely on ChatGPT's connected tools. No independent sync process or new migration. See `LIFEOS_STAGE05_INTEGRATION_CONTRACT.md`, `LIFEOS_STAGE05_HANDOFF.md`, `lifeos/playbooks/`, `lifeos/context-templates/`. Candidate only; actual provider and deployment acceptance remains required.
+## Repository map
 
-## LifeOS Stage 06 — Automation & Release candidate
+| Path | Responsibility |
+| --- | --- |
+| `lifeos/` | LifeOS schema, persistence, services and MCP |
+| `lifeos/ui/` | React frontend and shared layout contracts |
+| `service/`, `worker/` | Worker entry, authorization and transport |
+| `access/`, `query/`, `mtproto/`, `attachments/` | Read-only Telegram integration |
+| `drizzle/`, `migrations/` | Deployment migrations and test fixtures |
+| `scripts/` | Build and verification |
+| `docs/` | Current notes, decisions and historical documents |
 
-23 record kinds, 23 MCP tools, 11 saveable presets. `AutomationRun` records deterministic per-slot claims and factual terminal results; routine Tasks can have immutable `routine_id` + `routine_date` identity. `/lifeos#automations` is a run-history view, not a scheduler. `lifeos/playbooks/AUTOMATION_PLAYBOOK.md` and `LIFEOS_STAGE06_AUTOMATION_SETUP.md` cover eight workflows and proposed schedule prompts. No new migration, dependency, service, flags or tool name. Deployment and actual ChatGPT/Dot/scheduled availability remain unverified. Read `LIFEOS_STAGE06_HANDOFF.md` for cumulative release/rollback gates, `LIFEOS_STAGE06_TEST_REPORT.md` for measured evidence. Do not activate automation or change external sources until owner approval.
+See [development](docs/development/README.md), [deployment](docs/deployment/README.md), [architecture](docs/architecture/README.md) and [historical records](docs/archive/README.md).
+
+Architecture refactor in progress; full validation is deferred until the end. No production deployment or D1 changes are part of repository cleanup.

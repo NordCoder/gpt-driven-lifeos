@@ -14,7 +14,10 @@
     "test:lifeos:runtime": "node scripts/lifeos-runtime-test.mjs",
     "test:lifeos:mcp:runtime": "node scripts/lifeos-mcp-runtime-test.mjs",
     "test:lifeos:ui:runtime": "node scripts/lifeos-ui-runtime-test.mjs",
-    "test:lifeos:ui:assets": "node scripts/generate-lifeos-assets.mjs --check"
+    "test:lifeos:ui:assets": "node scripts/generate-lifeos-assets.mjs --check",
+    "generate:ui": "node scripts/generate-lifeos-assets.mjs",
+    "pretest": "npm run generate:ui",
+    "pretest:lifeos": "npm run generate:ui"
   },
   "type": "module",
   "private": true,

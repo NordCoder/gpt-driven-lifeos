@@ -6,3 +6,9 @@ node_modules/
 .private/
 .secrets/
 .cli-private/
+/dist/
+/lifeos/ui/assets.generated.mjs
+/coverage/
+/playwright-report/
+/test-results/
+*.tsbuildinfo
