@@ -4,6 +4,7 @@ import {
   chooseHomePage,
   queryDashboard,
 } from '../../features/dynamic-workspace/query-dashboard.mjs';
+import { resolveAreaView } from '../../pages/areas/area-model.mjs';
 import { searchKinds } from '../../features/workspace-search/search-model.mjs';
 import { recordKindByView } from '../../shared/config/record-kinds.mjs';
 
@@ -43,35 +44,61 @@ async function queryKinds(kinds, filters, list) {
 
 async function queryArea(areaId, expandedSubjects, request, list) {
   const { record: area } = await request('get', { id: areaId });
-  const title = area?.title?.trim() || '';
-  if (!/^(уч[её]ба|study)$/iu.test(title)) {
-    const kinds = /^(финансы|finance)$/iu.test(title) ? ['Task', 'Expense', 'Income'] : ['Task'];
-    return { area, ...(await queryKinds(kinds, { area_id: areaId }, list)) };
-  }
-
-  const tables = await list({ kind: 'Collection', area_id: areaId });
-  const matches = tables.items.filter((item) => item.title === 'Предметы');
-  if (matches.length > 1) {
-    throw new LifeOSApiError('AMBIGUOUS_SUBJECT_COLLECTION');
-  }
-  const collection = matches[0] || null;
+  if (!area || area.archived_at || area.kind !== 'Area') throw new LifeOSApiError('AREA_UNAVAILABLE');
+  const scope = { area_id: areaId };
+  const [tables, tasks] = await Promise.all([
+    list({ kind: 'Collection', ...scope }),
+    list({ kind: 'Task', ...scope }),
+  ]);
+  let choice = resolveAreaView(area, tables);
+  // A finance view is discovered from actual scoped records, not its name.
+  const finance =
+    choice.mode === 'finance' || (!area.data?.area_view && choice.mode === 'tasks')
+      ? await queryKinds(['Expense', 'Income'], scope, list)
+      : { records: {}, partial: {} };
+  choice = resolveAreaView(area, tables, finance.records);
+  const collection = choice.collection;
   const rows = collection
     ? await list({ kind: 'CollectionRecord', collection_id: collection.id })
     : { items: [], partial: false };
   const ids = [...expandedSubjects()].filter((id) => rows.items.some((row) => row.id === id));
   const details = await Promise.all(ids.map((id) => querySubject(id, list)));
+  const taskMap = new Map(tasks.items.map((row) => [row.id, row]));
+  for (const detail of details) {
+    for (const row of detail.tasks.items) {
+      if (!taskMap.has(row.id) || row.revision >= taskMap.get(row.id).revision) taskMap.set(row.id, row);
+    }
+  }
+
+  let dashboard = null;
+  let areaDashboardError = '';
+  if (area.data?.workspace_page_id) {
+    try {
+      const { record: page } = await request('get', { id: area.data.workspace_page_id });
+      if (page?.id !== area.data.workspace_page_id) throw new LifeOSApiError('PAGE_UNAVAILABLE');
+      dashboard = await queryDashboard(page, { list });
+    } catch (caught) {
+      areaDashboardError = caught.code || 'Could not load area workspace';
+    }
+  }
 
   return {
     area,
     collection,
+    areaMode: choice.mode,
+    areaIssue: choice.issue,
+    areaDashboardError,
+    dashboard,
     records: {
-      Task: details.flatMap((entry) => entry.tasks.items),
+      ...finance.records,
+      Task: [...taskMap.values()],
       JournalEntry: details.flatMap((entry) => entry.notes.items),
       CollectionRecord: rows.items,
       Collection: tables.items,
     },
     partial: {
-      Task: details.some((entry) => entry.tasks.partial),
+      ...finance.partial,
+      Task: tasks.partial || details.some((entry) => entry.tasks.partial),
       JournalEntry: details.some((entry) => entry.notes.partial),
       CollectionRecord: rows.partial,
       Collection: tables.partial,

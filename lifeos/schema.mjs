@@ -27,7 +27,7 @@ const lifecycle=select(['active','paused','completed','cancelled'])
 const taskStatus=select(['inbox','todo','doing','done','cancelled'])
 const money={amount_minor:{type:'integer',min:1,required:true},currency:{type:'currency',required:true},date:date(true),category:text(100),notes:text(4000)}
 export const SYSTEM_SCHEMAS=Object.freeze({
- Area:{...common,status:lifecycle,favorite:{type:'checkbox'}},
+ Area:{...common,status:lifecycle,favorite:{type:'checkbox'},area_view:select(['tasks','study','finance']),subject_collection_id:ref('Collection'),workspace_page_id:ref('WorkspacePage')},
  Goal:{...common,status:lifecycle,favorite:{type:'checkbox'},target_date:date(),progress:{type:'number',min:0,max:100}},
  Project:{...common,status:lifecycle,favorite:{type:'checkbox'},goal_id:ref('Goal'),target_date:date(),progress:{type:'number',min:0,max:100}},
  Task:{...common,status:{type:'text',max:80},priority:select(['low','normal','high','urgent']),due_date:date(),scheduled_at:{type:'datetime'},completed_at:{type:'datetime'},estimate_minutes:{type:'integer',min:0,max:10080},repeat:text(120),section:text(100),section_id:ref('Section'),position:{type:'integer',min:0,max:1000000},routine_id:ref('Routine'),routine_date:date(),parent_id:ref('Task'),subject_id:ref('CollectionRecord'),labels:text(1000)},

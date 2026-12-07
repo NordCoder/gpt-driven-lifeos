@@ -162,12 +162,14 @@ const creatableKinds = new Set([
   'Decision',
 ]);
 
-export function DashboardPage({ dashboard, onOpen, onComplete, onEdit, onAdd }) {
+export function DashboardPage({ dashboard, onOpen, onComplete, onEdit, onAdd, embedded = false }) {
   const { page, blocks } = dashboard;
   const now = new Date();
   return (
     <section className="dashboard-page">
-      <SpaceHeader kind="Page" record={page} onEdit={onEdit} />
+      <SpaceHeader kind="Page" record={page} onEdit={onEdit}>
+        {embedded && <h3>{page.title}</h3>}
+      </SpaceHeader>
       {!blocks.length && (
         <p className="planning-empty">This page is empty. Edit it to add blocks.</p>
       )}
@@ -180,13 +182,14 @@ export function DashboardPage({ dashboard, onOpen, onComplete, onEdit, onAdd }) 
                 creatableKinds.has(block.source.kind) &&
                 !block.source.plan_scope &&
                 !block.source.query &&
+                (block.source.kind !== 'CollectionRecord' || block.source.collection_id) &&
                 !result.error && (
                   <button
                     className="ghost-button"
                     aria-label={'Add record to ' + block.title}
                     onClick={() => {
                       const { kind, area_id, project_id, collection_id } = block.source;
-                      onAdd(kind, { area_id, project_id, collection_id });
+                      onAdd(kind, { area_id, project_id, collection_id, preserveScope: embedded });
                     }}
                   >
                     + Add

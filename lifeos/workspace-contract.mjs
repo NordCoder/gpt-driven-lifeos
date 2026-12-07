@@ -11,6 +11,12 @@ export const workspaceContract = {
     favorite: 'Optional boolean; pins page in shared navigation.',
     show_on_home: 'Optional boolean; exactly one active page must be assigned. Multiple assignments or partial discovery retain default Overview.',
   },
+  area_fields: {
+    area_view: 'Optional tasks, study or finance; null uses structural discovery, never the area title.',
+    subject_collection_id: 'Optional Collection reference belonging to this area. Selects the subject table explicitly; null discovers legacy subject collections.',
+    workspace_page_id: 'Optional WorkspacePage reference. Embeds its validated layout alongside native area structure. Page sources remain explicit; area membership is not silently added to a source.',
+    compatibility: 'Old records need no migration. Existing subject tables are discovered by their field structure or legacy table name, and finance areas by scoped money records. Empty areas may explicitly choose a view. No automatic writes.',
+  },
   block_types: {
     table: 'Rows with configurable columns and formats.',
     list: 'Record links and task completion circles.',

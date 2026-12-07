@@ -5,10 +5,15 @@ import { organizeArea } from '../../entities/goal/progress.mjs';
 import { SpaceHeader } from '../../shared/ui/SpaceHeader.jsx';
 import { AreaGoals } from './AreaGoals.jsx';
 import { SpaceLinks } from '../../features/workspace-navigation/SpaceLinks.jsx';
+import { DashboardPage } from '../../features/dynamic-workspace/DashboardPage.jsx';
 import StudyAccordion from '../study/StudyAccordion.jsx';
 
 export function AreaPage({
   area,
+  mode,
+  issue,
+  dashboard,
+  dashboardError,
   catalog,
   onEdit,
   subjects,
@@ -24,10 +29,26 @@ export function AreaPage({
 }) {
   if (!area) return <p>Area unavailable</p>;
   const space = organizeArea(area.id, catalog?.records);
-  const study = /^(уч[её]ба|study)$/iu.test(area?.title?.trim() || '');
+  const study = mode === 'study';
+  const areaTasks = (records.Task || []).filter((task) => task.area_id === area.id && (!study || !task.data?.subject_id));
   return (
     <section className="area-detail">
-      <SpaceHeader kind="Area" record={area} onEdit={onEdit} />
+      <SpaceHeader kind="Area" record={area} onEdit={onEdit}>
+        <p className="planning-caption">{mode === 'study' ? 'Study' : mode === 'finance' ? 'Finance' : 'Tasks'} workspace</p>
+      </SpaceHeader>
+      {dashboardError && (
+        <p className="warning" role="alert">Linked workspace unavailable: {dashboardError}. Edit the area to change its page.</p>
+      )}
+      {dashboard && (
+        <DashboardPage
+          dashboard={dashboard}
+          onOpen={onOpen}
+          onComplete={onComplete}
+          onEdit={onEdit}
+          onAdd={onAdd}
+          embedded
+        />
+      )}
       {catalog?.error && (
         <p className="warning" role="status">
           Workspace list unavailable; showing last loaded records.
@@ -57,19 +78,22 @@ export function AreaPage({
           Loading goals and projects…
         </p>
       )}
-      {study ? (
+      {study && (
         <>
           <div className="space-links-heading study-section-heading">
             <h3>Subjects</h3>
             <button
               className="ghost-button"
               type="button"
-              onClick={() => onAdd('CollectionRecord')}
+              disabled={Boolean(issue)}
+              onClick={() => onAdd('CollectionRecord', { subjectCreation: true })}
             >
               + Add subject
             </button>
           </div>
-          <StudyAccordion
+          {issue ? (
+            <p className="warning" role="alert">Subject collection requires attention: {issue}. Select the correct collection in Edit area.</p>
+          ) : <StudyAccordion
             subjects={subjects}
             showEmptyAdd={false}
             tasks={records.Task || []}
@@ -82,9 +106,10 @@ export function AreaPage({
             pending={pending}
             onToggle={onSubjectToggle}
             loading={subjectLoading}
-          />
+          />}
         </>
-      ) : /^(финансы|finance)$/iu.test(area?.title?.trim() || '') ? (
+      )}
+      {mode === 'finance' && (
         <MultiKindView
           title="Finance"
           kinds={['Expense', 'Income']}
@@ -93,16 +118,24 @@ export function AreaPage({
           onAdd={(kind) => onAdd(kind, { area_id: area.id })}
           query=""
         />
-      ) : (
+      )}
+      <SpaceLinks
+        title="Collections"
+        records={(records.Collection || []).filter((collection) => collection.id !== area.data?.subject_collection_id && (!study || collection.id !== subjects[0]?.collection_id))}
+        onOpen={onOpen}
+        onAdd={() => onAdd('Collection', { area_id: area.id })}
+      />
+      <div className="area-task-list">
+        <h3>Area tasks</h3>
         <DataView
           kind="Task"
-          records={records}
+          records={{ Task: areaTasks }}
           onOpen={onOpen}
           onAdd={(kind, defaults = {}) => onAdd(kind, { ...defaults, area_id: area.id })}
           onComplete={onComplete}
           query=""
         />
-      )}
+      </div>
     </section>
   );
 }

@@ -108,6 +108,10 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
         key={active}
         {...common}
         area={selectedArea}
+        mode={workspace.areaMode}
+        issue={workspace.areaIssue}
+        dashboard={dashboard}
+        dashboardError={workspace.areaDashboardError}
         catalog={catalog}
         onEdit={actions.edit}
         subjects={records.CollectionRecord || []}
