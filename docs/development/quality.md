@@ -30,3 +30,7 @@ Full test execution, browser acceptance, type checking and final strict lint rem
 The first strict TypeScript/checkJs scope is `tsconfig.api.json` (browser API contracts, client and pagination only). Expand it as modules migrate; it is not a claim that the entire React app is type checked.
 
 New isolated UI styles use adjacent CSS Modules and semantic theme tokens; see [design-system.md](design-system.md). Migrate compatibility styles along with page/component extraction.
+
+## CI bootstrap for the refactor branch
+
+Pushes to `refactor/lifeos-architecture` now trigger CI. While quality dependencies are missing, the isolated quality job installs the exact requested versions, runs formatting, and publishes the manifest, lockfile and formatting changes as the `quality-bootstrap` artifact. It runs lint and type checking but deliberately fails the final gate until those files are reviewed and committed. CI cannot write to the repository or deploy; the normal main/PR acceptance path requires committed quality dependencies. Runtime/build/browser checks run independently where prerequisites permit so early failures do not hide unrelated diagnostics.
