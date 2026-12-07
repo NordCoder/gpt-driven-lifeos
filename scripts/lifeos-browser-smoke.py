@@ -318,10 +318,12 @@ with sync_playwright() as playwright:
 
         visit("areas", ".collection-grid")
         page.locator(".collection-grid").get_by_role("button", name="Study", exact=False).click()
+        expect(page.locator(".area-detail").get_by_role("heading", name="Subjects", exact=True)).to_have_count(1)
         expect(page.locator(".study-subject-toggle")).to_be_visible()
         page.locator(".study-subject-toggle").click()
         expect(page.get_by_text("Synthetic study task", exact=True)).to_be_visible()
         expect(page.get_by_text("Synthetic study note", exact=True)).to_be_visible()
+        expect(page.locator(".study-task .task-row").get_by_text("Synthetic study task", exact=True)).to_be_visible()
         expect(page.locator(".study-subject-state")).to_have_css("color", "rgb(240, 203, 127)")
         page.screenshot(path=str(output / "study-desktop.png"))
 

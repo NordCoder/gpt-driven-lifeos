@@ -5,17 +5,16 @@
 }
 
 .study-subject {
-  overflow: hidden;
-  border: 1px solid var(--palette-neutral-35343b);
-  border-radius: var(--radius-7);
-  background: var(--color-surface-panel);
-  color: var(--palette-neutral-f0eff3);
+  min-width: 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: transparent;
+  color: var(--color-text-primary);
 }
 
 .study-subject-heading {
   display: flex;
   align-items: stretch;
-  min-height: 54px;
+  min-height: var(--control-touch);
 }
 
 .study-subject-toggle {
@@ -34,7 +33,7 @@
 
 .study-subject-toggle:hover,
 .study-subject.is-expanded .study-subject-toggle {
-  background: var(--palette-neutral-202026);
+  background: var(--color-surface-hover);
 }
 
 .study-chevron {
@@ -44,7 +43,7 @@
 }
 
 .study-subject.is-expanded .study-chevron {
-  transform: rotate(180deg);
+  transform: rotate(90deg);
 }
 
 .study-subject-name {
@@ -116,8 +115,7 @@
 }
 
 .study-subject-content {
-  padding: var(--space-1) var(--space-3-5) var(--space-3-5) 42px;
-  border-top: 1px solid var(--palette-neutral-302f36);
+  padding: var(--space-1) var(--space-3) var(--space-4) var(--space-6);
 }
 
 .study-subject-content[hidden] {
@@ -138,8 +136,8 @@
   gap: var(--space-2);
   margin: 0;
   color: var(--palette-neutral-c5c1cb);
-  font-size: var(--font-size-12);
-  font-weight: var(--font-weight-700);
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-600);
 }
 
 .study-content-heading h3 svg {
@@ -308,7 +306,7 @@
 }
 
 .study-accordion button:focus-visible {
-  outline: 2px solid var(--color-danger-text);
+  outline: 2px solid var(--color-text-muted);
   outline-offset: 2px;
 }
 

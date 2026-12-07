@@ -1,7 +1,9 @@
 import React from 'react';
 import { DataView } from '../../widgets/record-views/DataView.jsx';
 import { MultiKindView } from '../../widgets/record-views/MultiKindView.jsx';
-import { buildNavigationCatalog } from '../../features/workspace-navigation/catalog.mjs';
+import { organizeArea } from '../../entities/goal/progress.mjs';
+import { SpaceHeader } from '../../shared/ui/SpaceHeader.jsx';
+import { AreaGoals } from './AreaGoals.jsx';
 import { SpaceLinks } from '../../features/workspace-navigation/SpaceLinks.jsx';
 import StudyAccordion from '../study/StudyAccordion.jsx';
 
@@ -20,43 +22,34 @@ export function AreaPage({
   onSubjectToggle,
   subjectLoading,
 }) {
-  const space = buildNavigationCatalog(catalog?.records).areas.find((item) => item.id === area?.id);
+  if (!area) return <p>Area unavailable</p>;
+  const space = organizeArea(area.id, catalog?.records);
   const study = /^(уч[её]ба|study)$/iu.test(area?.title?.trim() || '');
   return (
     <section className="area-detail">
-      <div className="view-toolbar">
-        <div>
-          <span className="kicker">AREA</span>
-          <h2>{area?.title || 'Area'}</h2>
-          <p className="view-description">
-            {area?.data?.description || 'A focused space for related work.'}
-          </p>
-        </div>
-        <button className="cancel" onClick={() => onEdit(area)}>
-          Edit area
-        </button>
-      </div>
-      {catalog?.partial && <p className="warning">Workspace list is partial.</p>}
+      <SpaceHeader kind="Area" record={area} onEdit={onEdit} />
+      {catalog?.error && (
+        <p className="warning" role="status">Workspace list unavailable; showing last loaded records.</p>
+      )}
+      {catalog?.partial && <p className="warning" role="status">Workspace list is partial.</p>}
+      <AreaGoals area={area} space={space} onOpen={onOpen} onAdd={onAdd} />
       <SpaceLinks
-        title="Goals"
-        records={space?.goals || []}
-        onOpen={onOpen}
-        onAdd={() => onAdd('Goal', { area_id: area.id })}
-      />
-      <SpaceLinks
-        title="Projects"
-        records={space?.projects || []}
+        title="Independent projects"
+        records={space.independentProjects}
         onOpen={onOpen}
         onAdd={() => onAdd('Project', { area_id: area.id })}
       />
       {study ? (
         <>
-          <div className="section-heading">
-            <span className="kicker">SUBJECTS</span>
+          <div className="space-links-heading study-section-heading">
             <h3>Subjects</h3>
+            <button className="ghost-button" type="button" onClick={() => onAdd('CollectionRecord')}>
+              + Add subject
+            </button>
           </div>
           <StudyAccordion
             subjects={subjects}
+            showEmptyAdd={false}
             tasks={records.Task || []}
             notes={records.JournalEntry || []}
             onOpen={onOpen}

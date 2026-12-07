@@ -35,6 +35,7 @@ export const styleSources = Object.freeze([
   "entities/task/completion-feedback.css",
   "features/workspace-navigation/navigation.css",
   "features/dynamic-workspace/dashboard.css",
+  "pages/areas/area-experience.css",
   "app/layout/mobile-experience.css"
 ]);
 

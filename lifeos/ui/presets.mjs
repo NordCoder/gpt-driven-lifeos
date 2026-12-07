@@ -36,6 +36,7 @@ export const PRESETS = {
   today: { title: 'Сегодня', icon: '◉', description: '' },
   week: { title: 'Неделя', icon: '▦', description: '' },
   projects: { title: 'Проекты', icon: '◇', description: '' },
+  goals: { title: 'Цели', icon: '◎', description: '' },
   routines: {
     title: 'Рутины',
     icon: '↻',
@@ -71,6 +72,8 @@ export function presetLayout(name, { currency = 'RUB', collection = null } = {})
       ];
     case 'week':
       return [];
+    case 'goals':
+      return [b('goal_progress', 'list', 'Цели', 'Goal', { sort: asc('title') })];
     case 'projects':
       return [
         b('areas', 'table', 'Зоны', 'Area', {

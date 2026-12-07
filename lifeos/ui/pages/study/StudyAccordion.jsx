@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, ChevronDown, ListTodo, Pencil, Plus } from 'lucide-react';
+import { BookOpen, ChevronRight, Pencil, Plus } from 'lucide-react';
+import { childTaskDefaults } from '../../entities/task/tree.mjs';
 import { statusTone } from './subject-status.mjs';
 import { groupSubjectRecords } from './subject-groups.mjs';
 import { TaskItem } from './StudyTaskItem.jsx';
@@ -13,7 +14,7 @@ export default function StudyAccordion({
   onEditSubject,
   onAdd,
   onComplete,
-  pending = new Set(),
+  showEmptyAdd = true,
   partial = {},
   onToggle,
   loading = new Set(),
@@ -27,9 +28,11 @@ export default function StudyAccordion({
     return (
       <div className="study-empty">
         <span>No subjects yet</span>
-        <button type="button" onClick={() => onAdd?.('CollectionRecord')}>
-          Add subject
-        </button>
+        {showEmptyAdd && (
+          <button type="button" className="ghost-button" onClick={() => onAdd?.('CollectionRecord')}>
+            Add subject
+          </button>
+        )}
       </div>
     );
 
@@ -60,13 +63,13 @@ export default function StudyAccordion({
                   }
                 }}
               >
-                <ChevronDown size={17} className="study-chevron" aria-hidden="true" />
+                <ChevronRight size={17} className="study-chevron" aria-hidden="true" />
                 <span className="study-subject-name">{subject.title}</span>
                 <span className={`study-subject-state study-state-${statusTone(state)}`}>
                   {state}
                 </span>
                 <span className="study-subject-count">
-                  {open ? `${subjectTasks.length} open · ${subjectNotes.length} notes` : ''}
+                  {open && !loading.has(subject.id) ? `${subjectTasks.length} open · ${subjectNotes.length} notes` : ''}
                 </span>
               </button>
               <button
@@ -90,10 +93,7 @@ export default function StudyAccordion({
                 </p>
               )}
               <div className="study-content-heading">
-                <h3>
-                  <ListTodo size={16} aria-hidden="true" />
-                  Tasks
-                </h3>
+                <h3>Tasks</h3>
                 <button
                   type="button"
                   aria-label={`Add task to ${subject.title}`}
@@ -110,12 +110,12 @@ export default function StudyAccordion({
                     task={task}
                     onOpen={onOpen}
                     onComplete={onComplete}
-                    pending={pending.has(task.id)}
+                    onAddSubtask={(parent) => onAdd?.('Task', childTaskDefaults(parent))}
                   />
                 ))
-              ) : (
-                <p className="study-empty-line">No tasks</p>
-              )}
+              ) : !loading.has(subject.id) ? (
+                <p className="study-empty-line">{taskPartial ? 'No tasks in loaded records' : 'No tasks'}</p>
+              ) : null}
               {taskPartial && <p className="study-partial">Some tasks may not be shown.</p>}
               <div className="study-content-heading study-notes-heading">
                 <h3>
@@ -133,9 +133,9 @@ export default function StudyAccordion({
               </div>
               {subjectNotes.length ? (
                 subjectNotes.map((note) => <NoteItem key={note.id} note={note} onOpen={onOpen} />)
-              ) : (
-                <p className="study-empty-line">No notes</p>
-              )}
+              ) : !loading.has(subject.id) ? (
+                <p className="study-empty-line">{notePartial ? 'No notes in loaded records' : 'No notes'}</p>
+              ) : null}
               {notePartial && <p className="study-partial">Some notes may not be shown.</p>}
             </div>
           </section>

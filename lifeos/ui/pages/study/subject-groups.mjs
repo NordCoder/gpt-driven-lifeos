@@ -1,4 +1,4 @@
-import { isTaskDone } from '../../entities/task/status.mjs';
+import { isOpenTask } from '../../entities/task/status.mjs';
 
 export function groupSubjectRecords(tasks, notes) {
   const taskMap = new Map();
@@ -11,7 +11,7 @@ export function groupSubjectRecords(tasks, notes) {
 
   for (const task of tasks) {
     const id = task.data?.subject_id;
-    if (id && !isTaskDone(task) && task.data?.status !== 'cancelled') append(taskMap, id, task);
+    if (id && isOpenTask(task)) append(taskMap, id, task);
   }
   for (const note of notes) {
     const id = note.data?.subject_id;

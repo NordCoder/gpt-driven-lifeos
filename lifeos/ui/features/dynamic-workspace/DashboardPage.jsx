@@ -1,5 +1,6 @@
 import React from 'react';
 import { aggregate, groupRows } from '../../config.mjs';
+import { GoalProgress } from '../../entities/goal/GoalProgress.jsx';
 import { TaskRow } from '../../entities/task/TaskRow.jsx';
 import {
   aggregateLabel,
@@ -128,7 +129,14 @@ function BlockContent({ block, rows, onOpen, onComplete }) {
           row.kind === 'Task' ? (
             <TaskRow key={row.id} record={row} onOpen={onOpen} onComplete={onComplete} />
           ) : (
-            <RecordLink key={row.id} row={row} onOpen={onOpen} />
+            row.kind === 'Goal' ? (
+              <div className="dashboard-goal-row" key={row.id}>
+                <RecordLink row={row} onOpen={onOpen} />
+                <GoalProgress goal={row} />
+              </div>
+            ) : (
+              <RecordLink key={row.id} row={row} onOpen={onOpen} />
+            )
           ),
         )
       ) : (
