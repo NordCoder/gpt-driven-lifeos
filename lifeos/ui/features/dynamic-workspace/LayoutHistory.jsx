@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { api } from '../../shared/api/client.mjs';
 import { historyLayouts } from './builder-model.mjs';
 
@@ -15,14 +15,9 @@ export function LayoutHistory({ recordId, kinds, onApply, disabled }) {
       setState((previous) => ({ ...previous, busy: false, error: caught.code || 'Could not load history' }));
     }
   }
-  useEffect(() => {
-    // The record editor is keyed by record id. Load only on explicit opening.
-    if (!open || state.loaded || state.busy || state.error) return;
-    void load();
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <section className="builder-history">
-      <button type="button" className="ghost-button" aria-expanded={open} disabled={disabled} onClick={() => setOpen(!open)}>Revision history</button>
+      <button type="button" className="ghost-button" aria-expanded={open} disabled={disabled} onClick={() => { if (!open && !state.loaded && !state.busy) void load(); setOpen(!open); }}>Revision history</button>
       {open && <>
         <p className="planning-caption">Apply an earlier layout to this draft. Other page settings stay unchanged. Save to publish a new revision.</p>
         {state.error && <p role="alert" className="form-error">{state.error} <button type="button" className="ghost-button" onClick={() => void load()}>Retry</button></p>}

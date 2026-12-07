@@ -34,7 +34,11 @@ export function parseDraft(value) {
     if (!Array.isArray(layout) || layout.length > 12 ||
       !layout.every((block) => block && typeof block === 'object' &&
         !Array.isArray(block) && typeof block.key === 'string' &&
-        COMPONENTS.includes(block.type)) ||
+        COMPONENTS.includes(block.type) &&
+        ['title', 'text', 'group_by', 'date_field', 'value_field', 'aggregation', 'chart_type'].every((key) => block[key] === undefined || typeof block[key] === 'string') &&
+        (!block.source || (typeof block.source === 'object' && !Array.isArray(block.source) && typeof block.source.kind === 'string')) &&
+        ['columns', 'filters', 'formulas'].every((key) => block[key] === undefined || (Array.isArray(block[key]) && block[key].every((item) => item && typeof item === 'object' && !Array.isArray(item) && Object.values(item).every((value) => value === null || ['string', 'number', 'boolean'].includes(typeof value))))) &&
+        (!block.sort || (typeof block.sort === 'object' && typeof block.sort.field === 'string'))) ||
       new Set(layout.map((block) => block.key)).size !== layout.length) return null;
     return layout;
   } catch {

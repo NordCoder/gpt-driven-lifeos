@@ -30,7 +30,7 @@ export function BuilderPreview({ value, kinds }) {
       <p className="planning-caption">Preview uses current workspace data. Nothing is saved or modified.</p>
       {error ? <p className="form-error" role="alert">{error}</p> : snapshot?.value !== value
         ? <p role="status">Loading preview…</p>
-        : <DashboardPage dashboard={snapshot.dashboard} preview onOpen={noop} onComplete={noop} onAdd={noop} onEdit={noop} />}
+        : <div inert><DashboardPage dashboard={snapshot.dashboard} preview onOpen={noop} onComplete={noop} onAdd={noop} onEdit={noop} /></div>}
     </section>
   );
 }

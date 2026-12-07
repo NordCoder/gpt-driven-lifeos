@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { COMPONENTS } from '../../config.mjs';
 import { PRESETS, presetLayout } from '../../presets.mjs';
-import { names, makeBlock, parseDraft, validateDraft } from './builder-model.mjs';
+import { names, makeBlock, parseDraft, validateDraft, fieldOptions } from './builder-model.mjs';
 import { BuilderCanvas } from './BuilderCanvas.jsx';
 import { BuilderPreview } from './BuilderPreview.jsx';
 import { LayoutHistory } from './LayoutHistory.jsx';
-import { BlockDataSettings } from './BlockDataSettings.jsx';
+import { BlockDataSettings, FieldChoice } from './BlockDataSettings.jsx';
 
 export { makeBlock } from './builder-model.mjs';
 
@@ -127,6 +127,7 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
           <label>
             Width
             <select
+              aria-label="Width"
               value={block.span || 2}
               onChange={(event) => patch(index, { span: Number(event.target.value) })}
             >
@@ -147,6 +148,7 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
               <label>
                 Source
                 <select
+                  aria-label="Source"
                   value={block.source?.kind || ''}
                   onChange={(event) => {
                     const kind = event.target.value;
@@ -173,6 +175,7 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
                 <label>
                   Collection
                   <select
+                    aria-label="Block collection"
                     value={block.source.collection_id || ''}
                     onChange={(event) =>
                       patch(index, {
@@ -194,24 +197,10 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
                 </label>
               )}
               {(block.type === 'board' || block.type === 'chart') && (
-                <label>
-                  Group by
-                  <input
-                    value={block.group_by || ''}
-                    placeholder="data.status"
-                    onChange={(event) => patch(index, { group_by: event.target.value })}
-                  />
-                </label>
+                <FieldChoice label="Group by" value={block.group_by} options={fieldOptions(block, schema, catalog)} optional={block.type === 'chart'} onChange={(value) => patch(index, { group_by: value || undefined })} />
               )}
-              {block.type === 'calendar' && (
-                <label>
-                  Date field
-                  <input
-                    value={block.date_field || ''}
-                    placeholder="data.due_date"
-                    onChange={(event) => patch(index, { date_field: event.target.value })}
-                  />
-                </label>
+              {['calendar', 'chart'].includes(block.type) && (
+                <FieldChoice label="Date field" value={block.date_field} options={fieldOptions(block, schema, catalog)} optional={block.type === 'chart'} onChange={(value) => patch(index, { date_field: value || undefined })} />
               )}
               {['cards', 'chart'].includes(block.type) && (
                 <>
@@ -227,14 +216,7 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
                     </select>
                   </label>
                   {block.aggregation && block.aggregation !== 'count' && (
-                    <label>
-                      Value field
-                      <input
-                        value={block.value_field || ''}
-                        placeholder="data.value"
-                        onChange={(event) => patch(index, { value_field: event.target.value })}
-                      />
-                    </label>
+                    <FieldChoice label="Value field" value={block.value_field} options={fieldOptions(block, schema, catalog)} onChange={(value) => patch(index, { value_field: value })} />
                   )}
                 </>
               )}

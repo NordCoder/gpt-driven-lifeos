@@ -17,13 +17,13 @@ function CanvasBlock({ block, active, index, length, disabled, onSelect, onMove,
   const drop = useDroppable({ id: block.key, disabled });
   return (
     <section
-      ref={drop.setNodeRef}
+      ref={(node) => { drop.setNodeRef(node); drag.setNodeRef(node); }}
       className={'builder-canvas-block span-' + (block.span || 2) + (active ? ' is-selected' : '') + (drop.isOver && !drag.isDragging ? ' is-over' : '')}
       data-block-key={block.key}
       style={drag.transform ? { transform: 'translate3d(' + drag.transform.x + 'px,' + drag.transform.y + 'px,0)', zIndex: 2 } : undefined}
     >
       <div className="builder-block-tools">
-        <button type="button" className="ghost-button builder-drag-handle" ref={drag.setNodeRef} {...drag.attributes} {...drag.listeners} aria-label={'Drag block ' + (index + 1)} disabled={disabled}>
+        <button type="button" className="ghost-button builder-drag-handle" ref={drag.setActivatorNodeRef} {...drag.attributes} {...drag.listeners} aria-label={'Drag block ' + (index + 1)} disabled={disabled}>
           <GripVertical size={16} aria-hidden="true" />
         </button>
         <small>{names[block.type]} · {block.span === 1 ? 'Half' : 'Full'}</small>
@@ -31,7 +31,7 @@ function CanvasBlock({ block, active, index, length, disabled, onSelect, onMove,
         <button type="button" className="ghost-button" aria-label={'Move block ' + (index + 1) + ' down'} disabled={disabled || index === length - 1} onClick={() => onMove(1)}><ChevronDown size={15} /></button>
         <button type="button" className="ghost-button" aria-label={'Remove block ' + (index + 1)} disabled={disabled} onClick={onRemove}><X size={15} /></button>
       </div>
-      <button type="button" className="builder-block-select" aria-pressed={active} onClick={onSelect}>
+      <button type="button" className="builder-block-select" disabled={disabled} aria-pressed={active} onClick={onSelect}>
         <strong>{block.title || 'Untitled block'}</strong>
         <BlockSketch block={block} />
         {block.source && <small>{block.source.kind}{block.source.plan_scope ? ' · ' + block.source.plan_scope + ' plan' : ''}</small>}
