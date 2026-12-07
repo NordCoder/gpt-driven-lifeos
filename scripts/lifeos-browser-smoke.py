@@ -613,6 +613,7 @@ with sync_playwright() as playwright:
             if width == 390:
                 page.screenshot(path=str(output / "dashboard-mobile.png"))
                 dashboard.get_by_role("button", name="Edit page", exact=True).click()
+                editor = page.get_by_role("dialog", name="Edit page")
                 expect(editor).to_be_visible()
                 expect(editor).to_have_attribute("aria-modal", "true")
                 editor.get_by_role("button", name="+ Metric", exact=True).click()
