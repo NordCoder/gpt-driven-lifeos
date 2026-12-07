@@ -24,9 +24,9 @@ export const styleSources = Object.freeze([
   "shared/styles/compatibility/workspace-layout.css",
   "shared/styles/compatibility/accent-overview.css",
   "shared/styles/compatibility/compact-layout.css",
-  "task-editor.css",
-  "study-accordion.css",
-  "week-view.css"
+  "features/task-editor/TaskEditor.css",
+  "pages/study/StudyAccordion.css",
+  "pages/week/WeekPage.css"
 ]);
 
 export async function readLifeOSStyles() {

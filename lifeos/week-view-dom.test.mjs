@@ -8,7 +8,7 @@ import {calendarBounds,localDate} from './ui/config.mjs';
 
 const bundle=buildDomBundle({
   stdin:{
-    contents:`import React from 'react';import {createRoot} from 'react-dom/client';import WeekView from './lifeos/ui/week-view.jsx';const root=createRoot(document.getElementById('root'));window.mountWeekView=props=>root.render(React.createElement(WeekView,props));`,
+    contents:`import React from 'react';import {createRoot} from 'react-dom/client';import WeekView from './lifeos/ui/pages/week/WeekPage.jsx';const root=createRoot(document.getElementById('root'));window.mountWeekView=props=>root.render(React.createElement(WeekView,props));`,
     resolveDir:process.cwd(),
     sourcefile:'week-view-test.jsx',
     loader:'jsx'
@@ -85,7 +85,7 @@ test('WeekView renders seven desktop lanes, groups dates, moves tasks, adds sche
     });
 
     await waitFor(()=>window.document.querySelectorAll('.week-view-day').length===7);
-    const css=readFileSync(new URL('./ui/week-view.css',import.meta.url),'utf8');
+    const css=readFileSync(new URL('./ui/pages/week/WeekPage.css',import.meta.url),'utf8');
     assert.match(css,/@media\s*\(min-width:\s*768px\)[\s\S]*?\.week-view-grid\s*\{[^}]*grid-template-columns:\s*repeat\(7,minmax\(0,1fr\)\)/);
 
     const lane=key=>[...window.document.querySelectorAll('.week-view-day')].find(day=>day.getAttribute('aria-label').startsWith(new Intl.DateTimeFormat('en-US',{weekday:'short'}).format(new Date(`${key}T12:00:00`))+' ')

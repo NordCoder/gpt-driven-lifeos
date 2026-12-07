@@ -6,7 +6,7 @@ import {JSDOM} from 'jsdom';
 
 const bundle=buildDomBundle({
   stdin:{
-    contents:`import React from 'react';import {createRoot} from 'react-dom/client';import StudyAccordion from './lifeos/ui/study-accordion.jsx';const root=createRoot(document.getElementById('root'));window.mountStudyAccordion=props=>root.render(React.createElement(StudyAccordion,props));`,
+    contents:`import React from 'react';import {createRoot} from 'react-dom/client';import StudyAccordion from './lifeos/ui/pages/study/StudyAccordion.jsx';const root=createRoot(document.getElementById('root'));window.mountStudyAccordion=props=>root.render(React.createElement(StudyAccordion,props));`,
     resolveDir:process.cwd(),
     sourcefile:'study-accordion-test.jsx',
     loader:'jsx'

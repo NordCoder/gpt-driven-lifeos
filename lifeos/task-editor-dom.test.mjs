@@ -8,7 +8,7 @@ const bundle = buildDomBundle({
     contents: `
       import React from 'react';
       import {createRoot} from 'react-dom/client';
-      import TaskEditor from './lifeos/ui/task-editor.jsx';
+      import TaskEditor from './lifeos/ui/features/task-editor/TaskEditor.jsx';
       window.__mount = (props, el) => createRoot(el).render(React.createElement(TaskEditor, props));
     `,
     resolveDir: process.cwd(),

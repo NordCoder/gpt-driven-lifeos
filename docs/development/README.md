@@ -41,6 +41,6 @@ Centralized the exact legacy palette, semantic colors, spacing/radii, typography
 
 - `react-app.jsx` is a bootstrap; `app/App.jsx` owns application composition, `WorkspaceRoutes.jsx` and `WorkspaceEditors.jsx` compose screens and dialogs.
 - Screens live in `pages/`; reusable task and record tables in `widgets/record-views/`; task presentation and tree grouping in `entities/`; task and record editor flows in `features/`.
-- Weekly cards, day lanes, study items, task draft cache, editor options and task tree logic are independent modules. Three old JSX source files remain as import-only compatibility entry points for current DOM fixtures.
+- Weekly cards, day lanes, study items, task draft cache, editor options and task tree logic are independent modules. The old flat JSX entries have been removed; DOM fixtures import the actual components. The three feature stylesheets now live beside their owning components, with cascade order unchanged.
 - Section operations moved out of App without changing the existing request protocol. The shared record data model and backend are unchanged.
 - Added four model regression tests for section inheritance, orphan/cyclic task visibility, child defaults and study grouping. Full formatting, CSS scoping, TypeScript expansion, production build and test execution remain pending. No deployment performed.
