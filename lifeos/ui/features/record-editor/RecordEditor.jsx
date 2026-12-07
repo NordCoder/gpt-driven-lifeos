@@ -54,7 +54,12 @@ export function RecordEditor({
   const [retry, setRetry] = useState(false);
   const pending = useRef(null);
   const modal = useRef(null);
-  const mobile = useMobileSheet(modal, { initialFocus: '.modal-close', onEscape: () => { if (!saving && !retry) onClose(); } });
+  const mobile = useMobileSheet(modal, {
+    initialFocus: '.modal-close',
+    onEscape: () => {
+      if (!saving && !retry) onClose();
+    },
+  });
   async function submit(op, args) {
     if (saving || (pending.current && pending.current.op !== op)) return;
     const request = pending.current ?? { op, args };
@@ -254,7 +259,10 @@ export function RecordEditor({
         className={'editor-modal' + (kind === 'WorkspacePage' ? ' page-editor-modal' : '')}
         role="dialog"
         aria-modal={mobile || undefined}
-        aria-label={(record ? 'Edit ' : 'Create ') + (kind === 'WorkspacePage' ? 'page' : (kindLabels[kind] || kind).toLowerCase())}
+        aria-label={
+          (record ? 'Edit ' : 'Create ') +
+          (kind === 'WorkspacePage' ? 'page' : (kindLabels[kind] || kind).toLowerCase())
+        }
         onClick={(event) => event.stopPropagation()}
       >
         <button
@@ -288,7 +296,12 @@ export function RecordEditor({
               onChange={(event) => updateTitle(event.target.value)}
               placeholder="Give this record a clear name"
               onKeyDown={(event) => {
-                if (kind !== 'WorkspacePage' && !event.nativeEvent?.isComposing && event.key === 'Enter' && !event.shiftKey) {
+                if (
+                  kind !== 'WorkspacePage' &&
+                  !event.nativeEvent?.isComposing &&
+                  event.key === 'Enter' &&
+                  !event.shiftKey
+                ) {
                   event.preventDefault();
                   save();
                 }

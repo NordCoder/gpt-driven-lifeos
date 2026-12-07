@@ -32,7 +32,17 @@ export function OptionButton({
           role="group"
           aria-label={label}
         >
-          <div className="mobile-option-heading"><strong>{label}</strong><button type="button" className="ghost-button" aria-label={'Close ' + label + ' options'} onClick={() => setActiveOption(null)}>Done</button></div>
+          <div className="mobile-option-heading">
+            <strong>{label}</strong>
+            <button
+              type="button"
+              className="ghost-button"
+              aria-label={'Close ' + label + ' options'}
+              onClick={() => setActiveOption(null)}
+            >
+              Done
+            </button>
+          </div>
           {children}
         </div>
       )}

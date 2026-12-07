@@ -47,7 +47,8 @@ export function CollectionPage({ collection, rows, onOpen, onAdd }) {
               {fields.map((field) => (
                 <span
                   className={
-                    'collection-field ' + (field.type === 'status'
+                    'collection-field ' +
+                    (field.type === 'status'
                       ? 'subject-state ' +
                         (row.data?.[field.key] === 'Закрыт'
                           ? 'closed'

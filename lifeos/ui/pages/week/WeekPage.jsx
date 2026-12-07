@@ -66,7 +66,15 @@ function WeekPage({ tasks = [], onAdd, onOpen, onComplete, onMoveDate, pending, 
       {partial && <p className="warning">Only the first 250 tasks are shown.</p>}
       <nav className="week-day-jump" aria-label="Jump to day">
         {dateRecords.map((date) => (
-          <button key={date.key} type="button" aria-label={'Jump to ' + date.key} aria-current={date.key === today ? 'date' : undefined} onClick={() => document.getElementById('week-day-' + date.key)?.scrollIntoView({ block: 'start' })}>
+          <button
+            key={date.key}
+            type="button"
+            aria-label={'Jump to ' + date.key}
+            aria-current={date.key === today ? 'date' : undefined}
+            onClick={() =>
+              document.getElementById('week-day-' + date.key)?.scrollIntoView({ block: 'start' })
+            }
+          >
             <small>{date.date.toLocaleDateString('en-US', { weekday: 'short' })}</small>
             <b>{date.date.getDate()}</b>
             <span>{grouped.get(date.key).length || '—'}</span>

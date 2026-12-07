@@ -19,7 +19,15 @@ export function AddMenu({ onSelect, onClose }) {
   const mobile = useMobileSheet(panel, { onEscape: onClose });
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div ref={panel} className="add-menu" role="dialog" aria-modal={mobile || undefined} aria-label="Add record" tabIndex={-1} onClick={(event) => event.stopPropagation()}>
+      <div
+        ref={panel}
+        className="add-menu"
+        role="dialog"
+        aria-modal={mobile || undefined}
+        aria-label="Add record"
+        tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+      >
         <button className="modal-close" aria-label="Close" onClick={onClose}>
           ×
         </button>

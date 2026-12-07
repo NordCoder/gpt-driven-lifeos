@@ -34,10 +34,22 @@ export function Header({ active, onAdd, query, onQueryChange, onRefresh, refresh
           </label>
         )}
         {viewSupportsFilter(active) && (
-          <IconButton icon="search" label={expanded ? 'Close filter' : 'Filter this view'} variant="ghost" className="mobile-filter-toggle" aria-expanded={expanded} onClick={() => {
-            if (expanded) { onQueryChange(''); setFilterOpen(false); }
-            else { setFilterOpen(true); requestAnimationFrame(() => filter.current?.focus()); }
-          }} />
+          <IconButton
+            icon="search"
+            label={expanded ? 'Close filter' : 'Filter this view'}
+            variant="ghost"
+            className="mobile-filter-toggle"
+            aria-expanded={expanded}
+            onClick={() => {
+              if (expanded) {
+                onQueryChange('');
+                setFilterOpen(false);
+              } else {
+                setFilterOpen(true);
+                requestAnimationFrame(() => filter.current?.focus());
+              }
+            }}
+          />
         )}
         <IconButton
           icon="refresh"

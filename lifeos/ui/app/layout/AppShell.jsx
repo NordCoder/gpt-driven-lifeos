@@ -53,7 +53,13 @@ export function AppShell({
           {children}
         </div>
       </main>
-      <MobileNavigation active={active} catalog={catalog} onNavigate={onNavigate} onAddTask={onAddTask} onAdd={onAdd} />
+      <MobileNavigation
+        active={active}
+        catalog={catalog}
+        onNavigate={onNavigate}
+        onAddTask={onAddTask}
+        onAdd={onAdd}
+      />
       {overlays}
     </div>
   );
