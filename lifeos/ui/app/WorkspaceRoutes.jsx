@@ -1,4 +1,6 @@
 import React from 'react';
+import { DashboardPage } from '../features/dynamic-workspace/DashboardPage.jsx';
+import { PagesIndex } from '../features/dynamic-workspace/PagesIndex.jsx';
 import { SearchPage } from '../features/workspace-search/SearchPage.jsx';
 import { FiltersPage } from '../features/task-filters/FiltersPage.jsx';
 import { GoalPage } from '../pages/goals/GoalPage.jsx';
@@ -24,6 +26,8 @@ import { ErrorState, LoadingState } from '../shared/ui/FeedbackState.jsx';
 export function WorkspaceRoutes({ workspace, catalog, actions, query, pendingTasks }) {
   const {
     active,
+    dashboard,
+    homeChoice,
     records,
     partial,
     areas,
@@ -54,6 +58,19 @@ export function WorkspaceRoutes({ workspace, catalog, actions, query, pendingTas
     );
   }
   if (error) return <ErrorState detail={error} onRetry={() => void refresh()} />;
+  if (dashboard && (active === 'home' || active.startsWith('page:'))) {
+    return (
+      <DashboardPage
+        key={dashboard.page.id}
+        dashboard={dashboard}
+        onOpen={open}
+        onComplete={complete}
+        onEdit={actions.edit}
+        onRefresh={refresh}
+        onAdd={add}
+      />
+    );
+  }
   if (active.startsWith('area:')) {
     return (
       <AreaPage
@@ -93,8 +110,17 @@ export function WorkspaceRoutes({ workspace, catalog, actions, query, pendingTas
       return <SearchPage records={records} partial={partial} onOpen={open} />;
     case 'tasks':
       return <FiltersPage {...common} catalog={catalog} partial={partial} />;
+    case 'pages':
+      return <PagesIndex {...common} partial={partial} />;
     case 'home':
-      return <OverviewPage {...common} partial={partial} />;
+      return (
+        <>
+          {homeChoice?.conflict && <p className="warning">Multiple pages are assigned to Overview. Choose one in Pages.</p>}
+          {homeChoice?.partial && <p className="warning">Page list is partial. Showing the default Overview.</p>}
+          <OverviewPage {...common} partial={partial} />
+          <button className="ghost-button" onClick={() => open('pages')}>Customize Overview</button>
+        </>
+      );
     case 'completed':
       return (
         <CompletedPage

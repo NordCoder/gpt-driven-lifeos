@@ -10,6 +10,7 @@ const options = [
   ['Expense', 'Expense', 'A manual money entry.'],
   ['Area', 'Area', 'A lasting part of your life, such as study or finance.'],
   ['Collection', 'Collection', 'A custom table for structured information.'],
+  ['WorkspacePage', 'Page', 'A configurable dashboard built from your records.'],
 ];
 
 export function AddMenu({ onSelect, onClose }) {

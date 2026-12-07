@@ -8,7 +8,7 @@ test('navigation accepts all supported routes and record details', () => {
     assert.equal(getRouteTitle(id), title);
   }
   assert.equal(normalizeRoute('#finance'), 'finance');
-  for (const kind of ['area', 'project', 'subject', 'collection', 'goal']) {
+  for (const kind of ['area', 'project', 'subject', 'collection', 'goal', 'page']) {
     const route = kind + ':los_' + 'a'.repeat(32);
     assert.equal(normalizeRoute('#' + route), route);
   }

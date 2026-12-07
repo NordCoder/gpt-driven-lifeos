@@ -10,6 +10,7 @@ export const searchKinds = [
   'Event',
   'ContextDocument',
   'ExternalReference',
+  'WorkspacePage',
 ];
 
 const normalize = (value) =>

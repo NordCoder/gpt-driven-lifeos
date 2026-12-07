@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { api, mutationKey, isUnknownOutcome } from '../../shared/api/client.mjs';
 import { kindLabels, moneyKinds } from '../../shared/config/record-labels.mjs';
-import { majorToMinor, minorToMajorInput } from '../../config.mjs';
+import { LayoutEditor } from '../dynamic-workspace/LayoutEditor.jsx';
+import { validateLayout, majorToMinor, minorToMajorInput } from '../../config.mjs';
 import { parseTaskIntent } from '../../task-intent.mjs';
 import { RecordField as Field } from './RecordField.jsx';
 
@@ -34,7 +35,7 @@ export function RecordEditor({
         )
       : schema?.system?.[kind] || {};
   const initial = record?.data ?? defaults.data ?? {};
-  const hasArea = kind === 'Project' || kind === 'Goal';
+  const hasArea = ['Project', 'Goal', 'WorkspacePage'].includes(kind);
   const initialArea = record?.area_id ?? defaults.area_id ?? '';
   const [areaId, setAreaId] = useState(initialArea);
   const [title, setTitle] = useState(record?.title || '');
@@ -42,8 +43,9 @@ export function RecordEditor({
   const [fieldsText, setFieldsText] = useState(
     JSON.stringify(initial.fields || [{ key: 'name', label: 'Name', type: 'text' }], null, 2),
   );
+  const [layoutText, setLayoutText] = useState(JSON.stringify(initial.layout || [], null, 2));
   const [saving, setSaving] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(Boolean(record) || kind === 'Event');
+  const [detailsOpen, setDetailsOpen] = useState(Boolean(record) || kind === 'Event' || kind === 'WorkspacePage');
   const [error, setError] = useState('');
   const [intentOpen, setIntentOpen] = useState(false);
   const [retry, setRetry] = useState(false);
@@ -135,6 +137,16 @@ export function RecordEditor({
         setError('Fields must be a valid non-empty JSON array');
         return;
       }
+    if (kind === 'WorkspacePage') {
+      try {
+        const layout = JSON.parse(layoutText);
+        validateLayout(layout, Object.keys(schema?.system || {}));
+        if (!record || JSON.stringify(layout) !== JSON.stringify(initial.layout)) payload.layout = layout;
+      } catch (caught) {
+        setError(caught.field ? 'Invalid layout: ' + caught.field : 'Enter a valid page layout JSON array');
+        return;
+      }
+    }
     const name =
       intent.title ||
       String(data.body || '')
@@ -229,7 +241,7 @@ export function RecordEditor({
   };
   return (
     <div className="modal-backdrop" onClick={() => !saving && !retry && onClose()}>
-      <div className="editor-modal" onClick={(event) => event.stopPropagation()}>
+      <div className={'editor-modal' + (kind === 'WorkspacePage' ? ' page-editor-modal' : '')} role={kind === 'WorkspacePage' ? 'dialog' : undefined} aria-label={kind === 'WorkspacePage' ? (record ? 'Edit page' : 'Create page') : undefined} onClick={(event) => event.stopPropagation()}>
         <button
           className="modal-close"
           aria-label="Close"
@@ -247,7 +259,7 @@ export function RecordEditor({
               value={title}
               onChange={(event) => updateTitle(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.shiftKey) {
+                if (kind !== 'WorkspacePage' && event.key === 'Enter' && !event.shiftKey) {
                   event.preventDefault();
                   save();
                 }
@@ -340,6 +352,15 @@ export function RecordEditor({
               spellCheck="false"
             />
           </label>
+        )}
+        {kind === 'WorkspacePage' && (
+          <LayoutEditor
+            value={layoutText}
+            onChange={setLayoutText}
+            kinds={Object.keys(schema?.system || {})}
+            catalog={catalog}
+            disabled={saving || retry}
+          />
         )}
         <button
           type="button"

@@ -1,6 +1,7 @@
 export const labels = {
   description: 'Description',
   favorite: 'Pin to Favorites',
+  show_on_home: 'Show as Overview',
   notes: 'Notes',
   status: 'Status',
   priority: 'Priority',

@@ -28,6 +28,62 @@ with sync_playwright() as playwright:
         expect(page.get_by_role("link", name="Telegram settings")).to_have_attribute("href", "/admin")
         page.screenshot(path=str(output / "overview-desktop.png"))
 
+        # Persisted pages use the same validated Core records as GPT/MCP.
+        visit("pages", ".pages-index")
+        page.locator(".pages-index").get_by_role("button", name="Synthetic dashboard", exact=False).click()
+        dashboard = page.locator(".dashboard-page")
+        expect(dashboard).to_be_visible()
+        expect(dashboard.locator(".dashboard-block")).to_have_count(7)
+        expect(dashboard.locator(".dashboard-table")).to_be_visible()
+        expect(dashboard.locator(".dashboard-progress").filter(has_text="75%")).to_be_visible()
+        expect(dashboard.locator(".dashboard-chart-scroll svg")).to_be_visible()
+        expect(dashboard.locator(".dashboard-metric strong")).to_have_text("3")
+        expect(dashboard.locator(".dashboard-board")).to_be_visible()
+        expect(dashboard.locator(".dashboard-month button")).to_have_count(42)
+        expect(dashboard.locator(".dashboard-text")).to_have_text("<script>window.__xss=1</script>")
+        expect(dashboard.locator("script, img")).to_have_count(0)
+        assert page.evaluate("window.__xss === undefined")
+        page.screenshot(path=str(output / "dashboard-desktop.png"))
+
+        visit("pages", ".pages-index")
+        page.get_by_role("button", name="New page").click()
+        editor = page.get_by_role("dialog", name="Create page")
+        expect(editor).to_be_visible()
+        editor.get_by_label("Title", exact=True).fill("Browser dashboard")
+        editor.get_by_label("Block type", exact=True).select_option("text")
+        editor.get_by_role("button", name="Add block", exact=True).click()
+        editor.get_by_label("Block title", exact=True).fill("Daily note")
+        editor.get_by_label("Text", exact=True).fill("Initial dashboard text")
+        editor.get_by_label("Pin to Favorites", exact=True).check()
+        editor.get_by_label("Show as Overview", exact=True).check()
+        editor.get_by_role("button", name="Create", exact=True).click()
+        expect(editor).to_have_count(0)
+        expect(dashboard.locator(".dashboard-text")).to_have_text("Initial dashboard text")
+        page_id = page.url.split("#page:")[-1]
+        assert page_id.startswith("los_")
+        visit("home", ".dashboard-page")
+        expect(dashboard.locator(".planning-title")).to_have_text("Browser dashboard")
+
+        # A separate audited record update is visible after explicit refresh.
+        response = page.request.post(url + "/api/lifeos/v1/get", data={"id": page_id}, headers={"X-LifeOS-Client": "1"})
+        payload = response.json()
+        assert payload["status"] == "ok", payload
+        record = payload["record"]
+        layout = record["data"]["layout"]
+        layout[0]["text"] = "Updated through Core"
+        response = page.request.post(url + "/api/lifeos/v1/update", data={"id": page_id, "expected_revision": record["revision"], "mutation_key": "browser_dashboard_update", "data": {"layout": layout}}, headers={"X-LifeOS-Client": "1"})
+        assert response.json()["status"] == "ok", response.text()
+        dashboard.get_by_role("button", name="Refresh", exact=True).click()
+        expect(dashboard.locator(".dashboard-text")).to_have_text("Updated through Core")
+        dashboard.get_by_role("button", name="Edit page", exact=True).click()
+        editor = page.get_by_role("dialog", name="Edit page")
+        expect(editor).to_be_visible()
+        editor.get_by_label("Show as Overview", exact=True).uncheck()
+        editor.get_by_role("button", name="Save changes", exact=True).click()
+        expect(editor).to_have_count(0)
+        expect(page.locator(".overview-greeting")).to_be_visible()
+
+
         # Search, persistent favorite, and legacy route compatibility.
         expect(page.locator(".sidebar-group").first.get_by_role("button", name="Synthetic project")).to_be_visible()
         page.keyboard.press("Control+k")
@@ -167,6 +223,11 @@ with sync_playwright() as playwright:
 
         for width in (360, 390, 430):
             page.set_viewport_size({"width": width, "height": 844})
+            visit("page:" + page_id, ".dashboard-page")
+            expect(dashboard.locator(".dashboard-text")).to_have_text("Updated through Core")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+            if width == 390:
+                page.screenshot(path=str(output / "dashboard-mobile.png"))
             visit("home", ".overview-greeting")
             expect(page.locator(".mobile-nav")).to_be_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")

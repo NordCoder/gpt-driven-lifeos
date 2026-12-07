@@ -72,3 +72,14 @@ Scope: this is foundation only. Task rendering, user-defined label metadata, tas
 - The task editor separates Deadline and Scheduled. Moving a schedule keeps the previous local time and never changes the deadline. Date-specific draft keys prevent a draft from a different day overriding the selected day.
 - Calendar displays event start days, not multi-day event spans. The existing per-kind 250-record bound is reported. No new schema or external integration.
 - Week and calendar styling have canonical owners; obsolete compact-layout overrides are removed. CI emits a format-only diff on a formatting failure without committing or relaxing checks.
+
+
+## UX 2.0 — dynamic workspace engine
+
+- Existing WorkspacePage records now render under /lifeos#page:<id>. Pages index, sidebar and workspace search discover them; optional favorite pins a page. No retired frontend or duplicated storage.
+- The seven validated block types render declaratively: table, list, board, calendar, chart, cards (aggregate metric), text. Blocks use the existing getValue/selectRows/groupRows/aggregate helpers and literal React text, never raw HTML or executable configuration. Tables open real records and use native progress; charts use bounded SVG with exact-value details; calendars expose a month grid and selected-day list.
+- A visual block editor supports adding/removing/reordering, half/full width, title, source kind, collection, text, chart grouping and aggregate settings. Nine existing templates (excluding the dedicated Today and Week) are available. Advanced JSON retains complete contract including columns, filters, formulas and scoped sources. Validate before saving and again in Core. All edits use ordinary revision-checked record mutations and frozen retry keys.
+- Optional show_on_home selects a custom Overview. If there are multiple assignments or page discovery is partial, show a warning and retain the standard Overview; no silent selection or automatic writes. An empty page is valid.
+- Fetch sources independently, deduplicate identical source queries within a page, resolve daily/weekly plan membership by exact local date; reject ambiguous plans. Per-block failures and 250-record truncation are explicit, including incomplete aggregates. No implicit cross-currency totals.
+- Confirmed edits patch observed block records; reload after writes, on route entry, focus and explicit Refresh. No WebSocket or polling. New scoped records may not satisfy custom filters, so no automatic inference of field defaults from filters. Board grouping is a view, not a drag-and-drop mutation surface.
+- Optional favorite and show_on_home booleans extend the existing JSON schema without a migration. GPT uses the existing WorkspacePage create/update/list contracts. Full agent-oriented configuration documentation is the next stage.

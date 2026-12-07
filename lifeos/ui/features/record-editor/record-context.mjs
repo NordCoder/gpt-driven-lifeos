@@ -23,7 +23,7 @@ export function resolveEditorContext({
           : recordKindByView[active] || 'Capture');
 
   const context = { ...defaults };
-  const supportsArea = ['Task', 'JournalEntry', 'Goal', 'Project'].includes(inferred);
+  const supportsArea = ['Task', 'JournalEntry', 'Goal', 'Project', 'WorkspacePage'].includes(inferred);
   if (supportsArea && active.startsWith('subject:') && selectedCollection?.area_id) {
     context.area_id = selectedCollection.area_id;
   }

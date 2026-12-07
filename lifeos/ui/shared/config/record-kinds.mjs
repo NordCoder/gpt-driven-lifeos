@@ -5,6 +5,7 @@ export const recordKindByView = {
   tasks: 'Task',
   projects: 'Project',
   goals: 'Goal',
+  pages: 'WorkspacePage',
   journal: 'JournalEntry',
   finance: 'Expense',
   integrations: 'ExternalReference',

@@ -3,6 +3,7 @@ import { api } from '../../shared/api/client.mjs';
 import { readAll } from '../../shared/api/pagination.mjs';
 import { normalizeRoute } from '../navigation.mjs';
 import { querySubject, queryView } from './view-queries.mjs';
+import { mergeDashboard } from '../../features/dynamic-workspace/query-dashboard.mjs';
 import { mergeConfirmedRecords } from './record-cache.mjs';
 
 const EMPTY_VIEW = { records: {}, partial: {} };
@@ -133,6 +134,13 @@ export function useWorkspaceData({ onNotice }) {
     return invalidateLoad;
   }, [active, load, invalidateLoad]);
 
+  useEffect(() => {
+    if (active !== 'home' && !active.startsWith('page:') && active !== 'pages') return;
+    const onFocus = () => void load({ background: true });
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [active, load]);
+
   const navigate = useCallback(
     (view) => {
       const route = normalizeRoute(view);
@@ -220,6 +228,7 @@ export function useWorkspaceData({ onNotice }) {
       setState((previous) => ({
         ...previous,
         records: mergeConfirmedRecords(previous.records, items, view),
+        dashboard: mergeDashboard(previous.dashboard, items),
       }));
     },
     [invalidateViews],
@@ -270,6 +279,8 @@ export function useWorkspaceData({ onNotice }) {
     navigate,
     schema,
     records: state.records,
+    dashboard: state.dashboard,
+    homeChoice: state.homeChoice,
     partial: state.partial,
     areas,
     collections,

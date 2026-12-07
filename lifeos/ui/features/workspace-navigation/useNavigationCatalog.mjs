@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { readAll } from '../../shared/api/pagination.mjs';
 
-const kinds = ['Area', 'Goal', 'Project'];
+const kinds = ['Area', 'Goal', 'Project', 'WorkspacePage', 'Collection'];
 
 export function useNavigationCatalog(active) {
   const [records, setRecords] = useState({});

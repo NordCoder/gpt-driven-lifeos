@@ -23,7 +23,7 @@ export function AppShell({
       week: ' main-scroll-week',
       calendar: ' main-scroll-calendar',
       journal: ' main-scroll-journal',
-    }[active] || '';
+    }[active] || (active.startsWith('page:') ? ' main-scroll-overview' : '');
 
   return (
     <div className="app-shell">

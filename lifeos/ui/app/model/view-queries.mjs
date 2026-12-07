@@ -1,10 +1,11 @@
 import { api, LifeOSApiError } from '../../shared/api/client.mjs';
 import { readAll } from '../../shared/api/pagination.mjs';
+import { chooseHomePage, queryDashboard } from '../../features/dynamic-workspace/query-dashboard.mjs';
 import { searchKinds } from '../../features/workspace-search/search-model.mjs';
 import { recordKindByView } from '../../shared/config/record-kinds.mjs';
 
 const kindsByView = {
-  home: ['Task'],
+  home: ['Task', 'WorkspacePage'],
   today: ['Task', 'Event'],
   inbox: ['Capture', 'Task'],
   search: searchKinds,
@@ -91,6 +92,11 @@ export async function queryView(
       activity: { items: result.items, cursor: result.next_cursor },
     };
   }
+  if (view.startsWith('page:')) {
+    const { record } = await request('get', { id: view.slice(5) });
+    const dashboard = await queryDashboard(record, { list });
+    return { dashboard, records: {}, partial: {} };
+  }
   if (view.startsWith('subject:')) {
     const id = view.slice(8);
     const [result, { tasks, notes }] = await Promise.all([
@@ -136,6 +142,14 @@ export async function queryView(
   }
 
   const state = await queryKinds(kindsByView[view] || [recordKindByView[view] || 'Task'], {}, list);
+  if (view === 'home') {
+    const choice = chooseHomePage(state.records.WorkspacePage, state.partial.WorkspacePage);
+    return {
+      ...state,
+      homeChoice: choice,
+      ...(choice.page ? { dashboard: await queryDashboard(choice.page, { list }) } : {}),
+    };
+  }
   return {
     ...state,
     ...(state.records.Collection && { collections: state.records.Collection }),

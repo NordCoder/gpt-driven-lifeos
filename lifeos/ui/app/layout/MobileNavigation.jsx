@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   buildNavigationCatalog,
   recordRoute,
+  recordIcon,
 } from '../../features/workspace-navigation/catalog.mjs';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { mobileNavigation, primaryNavigation, secondaryNavigation } from '../navigation.mjs';
@@ -54,7 +55,7 @@ export function MobileNavigation({ active, catalog, onNavigate, onAdd }) {
           )}
           {favorites.map((record) => (
             <button key={record.id} onClick={() => navigate(recordRoute(record))}>
-              <Icon name={record.kind.toLowerCase() + 's'} />
+              <Icon name={recordIcon(record)} />
               {record.title}
             </button>
           ))}

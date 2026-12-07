@@ -67,16 +67,20 @@ export function App() {
     setQuery('');
   };
   const open = (kind, record = null) => {
-    if (kind === 'calendar' || kind === 'tasks') return select(kind);
+    if (kind === 'calendar' || kind === 'tasks' || kind === 'pages') return select(kind);
     if (kind === 'Collection') return select('collection:' + record.id);
     if (kind === 'Area') return select('area:' + record.id);
     if (kind === 'Project') return select('project:' + record.id);
     if (kind === 'Goal') return select('goal:' + record.id);
-    if (kind === 'CollectionRecord' && active === 'search') {
+    if (kind === 'WorkspacePage') return select('page:' + record.id);
+    if (
+      kind === 'CollectionRecord' &&
+      (active === 'search' || active === 'home' || active.startsWith('page:'))
+    ) {
       // A search hit can refer to any collection, not the current editor context.
       void api('get', { id: record.collection_id }).then(
         ({ record: collection }) => {
-          if (location.hash !== '#search') return;
+          if (location.hash !== '#' + active && !(active === 'home' && !location.hash)) return;
           if (collection.title === 'Предметы') select('subject:' + record.id);
           else setEditor({ kind, record, collection });
         },
@@ -105,6 +109,16 @@ export function App() {
       selectedCollection,
     });
     let collection = selectedCollection;
+    if (inferred === 'CollectionRecord' && context.collection_id && collection?.id !== context.collection_id) {
+      try {
+        collection = (await api('get', { id: context.collection_id })).record;
+        if (location.hash !== '#' + active && !(active === 'home' && !location.hash)) return;
+        if (collection.kind !== 'Collection' || collection.archived_at) throw Error('Collection unavailable');
+      } catch (caught) {
+        setNotice(caught.code || 'Could not load collection');
+        return;
+      }
+    }
     if (inferred === 'CollectionRecord' && !collection && selectedArea) {
       try {
         const result = await api('create', {
@@ -151,6 +165,10 @@ export function App() {
     applyRecords([record]);
     setEditor(null);
     setNotice('Changes saved');
+    if (record?.kind === 'WorkspacePage') {
+      if (record.archived_at) select('pages');
+      else if (!editor?.record) select('page:' + record.id);
+    }
     void catalog.refresh();
     setTimeout(() => setNotice(''), 2200);
     void load({ background: true });

@@ -9,6 +9,7 @@ export const primaryNavigation = [
   ['areas', 'Areas', 'areas'],
   ['goals', 'Goals', 'goals'],
   ['projects', 'Projects', 'projects'],
+  ['pages', 'Pages', 'pages'],
   ['journal', 'Journal', 'journal'],
 ];
 
@@ -35,12 +36,13 @@ const detailTitles = {
   collection: 'Collection',
   project: 'Project',
   goal: 'Goal',
+  page: 'Page',
 };
 
 export function normalizeRoute(hash = '') {
   const route = String(hash).replace(/^#/, '');
   if (routeTitles.has(route)) return route;
-  if (/^(collection|area|subject|project|goal):los_[a-f0-9]{32}$/.test(route)) return route;
+  if (/^(collection|area|subject|project|goal|page):los_[a-f0-9]{32}$/.test(route)) return route;
   return 'home';
 }
 

@@ -4,6 +4,7 @@ import { primaryNavigation, secondaryNavigation } from '../navigation.mjs';
 import {
   buildNavigationCatalog,
   recordRoute,
+  recordIcon,
 } from '../../features/workspace-navigation/catalog.mjs';
 import { SidebarDate } from './SidebarDate.jsx';
 
@@ -25,7 +26,7 @@ export function Sidebar({ active, catalog, onNavigate, onAddTask }) {
     </button>
   );
   const recordEntry = (record) =>
-    entry(recordRoute(record), record.title, record.kind.toLowerCase() + 's');
+    entry(recordRoute(record), record.title, recordIcon(record));
 
   return (
     <aside className="sidebar">
@@ -74,6 +75,7 @@ export function Sidebar({ active, catalog, onNavigate, onAddTask }) {
             );
           })}
           {tree.standaloneProjects.map(recordEntry)}
+          {tree.pages.filter((page) => !page.data?.favorite).map(recordEntry)}
           {catalog?.partial && <small>Workspace list is partial.</small>}
           {catalog?.error && (
             <button className="nav-item" onClick={() => void catalog.refresh()}>

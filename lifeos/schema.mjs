@@ -43,7 +43,7 @@ export const SYSTEM_SCHEMAS=Object.freeze({
  Event:{start:{type:'datetime',required:true},end:{type:'datetime'},notes:text(4000),source_ref:text(1000)},
  Collection:{description:text(8000),fields:{type:'fields',required:true}},
  CollectionRecord:{},
- WorkspacePage:{description:text(8000),layout:{type:'layout',required:true}},
+ WorkspacePage:{description:text(8000),favorite:{type:'checkbox'},show_on_home:{type:'checkbox'},layout:{type:'layout',required:true}},
  ...INTEGRATION_SCHEMAS,
  AutomationRun:AUTOMATION_SCHEMA
 })
