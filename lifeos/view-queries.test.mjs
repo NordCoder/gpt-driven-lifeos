@@ -25,18 +25,20 @@ test('study queries only request expanded subjects belonging to the current coll
     request: async (operation, args) => {
       assert.equal(operation, 'get');
       assert.equal(args.id, 'study');
-      return { record: { id: 'study', title: 'Study' } };
+      return { record: { id: 'study', kind: 'Area', title: 'Renamed area' } };
     },
     expandedSubjects: () => new Set(['subject-a', 'unrelated']),
     list: async (args) => {
       calls.push(args);
-      if (args.kind === 'Collection') return result([{ id: 'subjects', title: 'Предметы' }]);
+      if (args.kind === 'Collection') return result([{ id: 'subjects', title: 'Предметы', area_id: 'study' }]);
+      if (args.kind === 'Task' && args.area_id) return result([]);
       if (args.kind === 'CollectionRecord') return result([{ id: 'subject-a' }, { id: 'subject-b' }]);
       return result([{ id: args.kind, data: { subject_id: args.subject_id } }], args.kind === 'Task');
     },
   });
   assert.deepEqual(calls, [
     { kind: 'Collection', area_id: 'study' },
+    { kind: 'Task', area_id: 'study' },
     { kind: 'CollectionRecord', collection_id: 'subjects' },
     { kind: 'Task', subject_id: 'subject-a' },
     { kind: 'JournalEntry', subject_id: 'subject-a' },
@@ -46,11 +48,16 @@ test('study queries only request expanded subjects belonging to the current coll
   assert.equal(snapshot.partial.JournalEntry, false);
 });
 
-test('ambiguous study collections fail explicitly instead of choosing one', async () => {
-  await assert.rejects(queryView('area:study', {
-    request: async () => ({ record: { id: 'study', title: 'Учёба' } }),
-    list: async () => result([{ id: 'a', title: 'Предметы' }, { id: 'b', title: 'Предметы' }]),
-  }), { code: 'AMBIGUOUS_SUBJECT_COLLECTION' });
+test('ambiguous study collections report a local warning instead of choosing one or hiding tasks', async () => {
+  const snapshot = await queryView('area:study', {
+    request: async () => ({ record: { id: 'study', kind: 'Area', title: 'Учёба' } }),
+    list: async ({kind}) => result(kind === 'Collection'
+      ? [{ id: 'a', title: 'Предметы', area_id: 'study' }, { id: 'b', title: 'Предметы', area_id: 'study' }]
+      : [task('keep', {area_id:'study'})]),
+  });
+  assert.equal(snapshot.areaIssue, 'AMBIGUOUS_SUBJECT_COLLECTION');
+  assert.equal(snapshot.collection, null);
+  assert.equal(snapshot.records.Task[0].id, 'keep');
 });
 
 test('confirmed records cannot overwrite newer revisions or insert unrelated rows', () => {

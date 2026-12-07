@@ -436,6 +436,47 @@ with sync_playwright() as playwright:
         expect(page.locator(".study-subject-state")).to_have_css("color", "rgb(240, 203, 127)")
         page.screenshot(path=str(output / "study-desktop.png"))
 
+        # Configure an existing area's native mode and reuse the exact same
+        # WorkspacePage that was edited through Core earlier in this scenario.
+        area_id = page.url.split("#area:")[-1]
+        tables = core_call("list", {"kind": "Collection", "area_id": area_id, "full": True, "limit": 50})
+        subject_table = next(item for item in tables["items"] if item["title"] == "Предметы")
+        page.get_by_role("button", name="Refresh workspace", exact=True).click()
+        expect(page.get_by_role("button", name="Refresh workspace", exact=True)).to_be_enabled()
+        page.get_by_role("button", name="Edit area", exact=True).click()
+        editor = page.get_by_role("dialog", name="Edit areas")
+        expect(editor).to_be_visible()
+        editor.get_by_label("Title", exact=True).fill("Renamed study workspace")
+        editor.get_by_label("Area view", exact=True).select_option("study")
+        editor.get_by_label("Subject collection", exact=True).select_option(subject_table["id"])
+        editor.get_by_label("Workspace page", exact=True).select_option(page_id)
+        editor.get_by_role("button", name="Save changes", exact=True).click()
+        expect(editor).to_have_count(0)
+        expect(page.locator(".header h1")).to_have_text("Renamed study workspace")
+        expect(page.locator(".area-detail .dashboard-text")).to_have_text("Updated through Core")
+        expect(page.locator(".study-subject-toggle")).to_be_visible()
+        renamed = core_call("update", {
+            "id": subject_table["id"], "expected_revision": subject_table["revision"],
+            "mutation_key": "browser_rename_subject_table", "title": "Renamed courses",
+        })
+        assert renamed["status"] == "ok", renamed
+        page.get_by_role("button", name="Refresh workspace", exact=True).click()
+        expect(page.get_by_role("button", name="Refresh workspace", exact=True)).to_be_enabled()
+        expect(page.locator(".study-subject-toggle")).to_be_visible()
+        page.screenshot(path=str(output / "adaptive-area-desktop.png"))
+        area_record = core_call("get", {"id": area_id})["record"]
+        restored = core_call("update", {
+            "id": area_id, "expected_revision": area_record["revision"],
+            "mutation_key": "browser_restore_area_fixture", "title": "Study",
+            "data": {"area_view": None, "subject_collection_id": None, "workspace_page_id": None},
+        })
+        assert restored["status"] == "ok", restored
+        restored_table = core_call("update", {
+            "id": subject_table["id"], "expected_revision": renamed["record"]["revision"],
+            "mutation_key": "browser_restore_subject_table", "title": subject_table["title"],
+        })
+        assert restored_table["status"] == "ok", restored_table
+
         visit("inbox", ".inbox-unified")
         expect(page.locator(".inbox-list").get_by_text("Synthetic capture", exact=True)).to_be_visible()
         expect(page.locator(".inbox-list").get_by_text("Synthetic root task", exact=True)).to_be_visible()

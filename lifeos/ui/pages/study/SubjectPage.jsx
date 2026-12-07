@@ -1,5 +1,6 @@
 import React from 'react';
 import { SpaceHeader } from '../../shared/ui/SpaceHeader.jsx';
+import { SubjectSummary } from './SubjectSummary.jsx';
 import { Button } from '../../shared/ui/Button.jsx';
 import { DataView } from '../../widgets/record-views/DataView.jsx';
 
@@ -17,7 +18,9 @@ export function SubjectPage({ subject, records, onOpen, onAdd, onComplete, query
             <span>+</span> New task
           </Button>
         }
-      />
+      >
+        <SubjectSummary subject={subject} details />
+      </SpaceHeader>
       <div className="subject-columns">
         <div className="subject-column">
           <DataView

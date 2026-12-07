@@ -4,6 +4,7 @@ import { childTaskDefaults } from '../../entities/task/tree.mjs';
 import { statusTone } from './subject-status.mjs';
 import { groupSubjectRecords } from './subject-groups.mjs';
 import { TaskItem } from './StudyTaskItem.jsx';
+import { SubjectSummary } from './SubjectSummary.jsx';
 import { NoteItem } from './StudyNoteItem.jsx';
 
 export default function StudyAccordion({
@@ -72,6 +73,7 @@ export default function StudyAccordion({
                 <span className={`study-subject-state study-state-${statusTone(state)}`}>
                   {state}
                 </span>
+                <SubjectSummary subject={subject} />
                 <span className="study-subject-count">
                   {open && !loading.has(subject.id)
                     ? `${subjectTasks.length} open · ${subjectNotes.length} notes`
@@ -98,6 +100,12 @@ export default function StudyAccordion({
                   Loading…
                 </p>
               )}
+              <div className="subject-detail-actions">
+                <SubjectSummary subject={subject} details />
+                <button type="button" className="ghost-button" onClick={() => onOpen?.('CollectionRecord', subject)}>
+                  Open subject <ChevronRight size={14} aria-hidden="true" />
+                </button>
+              </div>
               <div className="study-content-heading">
                 <h3>Tasks</h3>
                 <button
