@@ -5,9 +5,11 @@ import { mobileNavigation, primaryNavigation, secondaryNavigation } from '../nav
 export function MobileNavigation({ active, onNavigate, onAdd }) {
   const [browse, setBrowse] = useState(false);
   const browseButton = useRef(null);
+  const browsePanel = useRef(null);
 
   useEffect(() => {
     if (!browse) return;
+    browsePanel.current?.querySelector('button')?.focus();
     const onKey = (event) => {
       if (event.key === 'Escape') {
         setBrowse(false);
@@ -20,13 +22,19 @@ export function MobileNavigation({ active, onNavigate, onAdd }) {
 
   const navigate = (id) => {
     setBrowse(false);
+    if (browse) browseButton.current?.focus();
     onNavigate(id);
   };
 
   return (
     <>
       {browse && (
-        <div className="mobile-browse" id="mobile-browse" aria-label="Browse workspace">
+        <nav
+          ref={browsePanel}
+          className="mobile-browse"
+          id="mobile-browse"
+          aria-label="Browse workspace"
+        >
           {[...primaryNavigation, ...secondaryNavigation, ['finance', 'Finance', 'finance']].map(
             ([id, label, icon]) => (
               <button
@@ -43,7 +51,7 @@ export function MobileNavigation({ active, onNavigate, onAdd }) {
             <Icon name="integrations" />
             Telegram settings
           </a>
-        </div>
+        </nav>
       )}
       <nav className="mobile-nav" aria-label="Primary navigation">
         {mobileNavigation.map(([id, label, icon]) => (

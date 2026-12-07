@@ -319,7 +319,7 @@
 
   .header-actions > .add,
   .header-actions > .ghost-button {
-    width: var(--control-touch);
+    display: none;
   }
 
   .search {

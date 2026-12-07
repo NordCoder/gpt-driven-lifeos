@@ -1,7 +1,7 @@
 import React from 'react';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { ButtonLink, IconButton } from '../../shared/ui/Button.jsx';
-import { getRouteTitle } from '../navigation.mjs';
+import { getRouteTitle, viewSupportsFilter } from '../navigation.mjs';
 
 export function Header({ active, onAdd, query, onQueryChange }) {
   return (
@@ -18,15 +18,17 @@ export function Header({ active, onAdd, query, onQueryChange }) {
         >
           <Icon name="integrations" />
         </ButtonLink>
-        <label className="search">
-          <Icon name="search" />
-          <input
-            aria-label="Filter this view"
-            value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="Filter this view"
-          />
-        </label>
+        {viewSupportsFilter(active) && (
+          <label className="search">
+            <Icon name="search" />
+            <input
+              aria-label="Filter this view"
+              value={query}
+              onChange={(event) => onQueryChange(event.target.value)}
+              placeholder="Filter this view"
+            />
+          </label>
+        )}
         <IconButton icon="plus" label="Add record" onClick={onAdd} />
       </div>
     </header>

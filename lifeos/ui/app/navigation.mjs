@@ -44,3 +44,19 @@ export function normalizeRoute(hash = '') {
 export function getRouteTitle(route) {
   return routeTitles.get(route) ?? detailTitles[route.split(':')[0]] ?? 'Workspace';
 }
+
+const filterableViews = new Set([
+  'today',
+  'tasks',
+  'inbox',
+  'projects',
+  'journal',
+  'finance',
+  'integrations',
+  'automations',
+]);
+
+/** Until global search is implemented, offer only a filter with a real route consumer. */
+export function viewSupportsFilter(route) {
+  return filterableViews.has(route) || route.startsWith('project:') || route.startsWith('subject:');
+}
