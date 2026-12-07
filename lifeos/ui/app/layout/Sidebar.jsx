@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { primaryNavigation, secondaryNavigation } from '../navigation.mjs';
-import { buildNavigationCatalog, recordRoute } from '../../features/workspace-navigation/catalog.mjs';
+import {
+  buildNavigationCatalog,
+  recordRoute,
+} from '../../features/workspace-navigation/catalog.mjs';
 import { SidebarDate } from './SidebarDate.jsx';
 
 export function Sidebar({ active, catalog, onNavigate, onAddTask }) {
@@ -37,7 +40,11 @@ export function Sidebar({ active, catalog, onNavigate, onAddTask }) {
         {primaryNavigation.slice(0, 6).map(([id, label, icon]) => entry(id, label, icon))}
         <div className="sidebar-group">
           <div className="side-label">Favorites</div>
-          {tree.favorites.length ? tree.favorites.map(recordEntry) : <small>No favorites yet</small>}
+          {tree.favorites.length ? (
+            tree.favorites.map(recordEntry)
+          ) : (
+            <small>No favorites yet</small>
+          )}
         </div>
         <div className="sidebar-group">
           <div className="side-label">Workspace</div>
@@ -87,18 +94,20 @@ export function Sidebar({ active, catalog, onNavigate, onAddTask }) {
         </button>
         {more && (
           <div className="sidebar-more" aria-label="More navigation">
-            {[...secondaryNavigation, ['finance', 'Finance', 'finance']].map(([id, label, icon]) => (
-              <button
-                key={id}
-                onClick={() => {
-                  setMore(false);
-                  onNavigate(id);
-                }}
-              >
-                <Icon name={icon} />
-                {label}
-              </button>
-            ))}
+            {[...secondaryNavigation, ['finance', 'Finance', 'finance']].map(
+              ([id, label, icon]) => (
+                <button
+                  key={id}
+                  onClick={() => {
+                    setMore(false);
+                    onNavigate(id);
+                  }}
+                >
+                  <Icon name={icon} />
+                  {label}
+                </button>
+              ),
+            )}
             <a href="/admin">
               <Icon name="integrations" />
               Telegram settings

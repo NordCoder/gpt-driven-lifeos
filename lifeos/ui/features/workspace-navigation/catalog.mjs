@@ -9,7 +9,9 @@ export function buildNavigationCatalog({ Area = [], Goal = [], Project = [] } = 
   const goalById = new Map(goals.map((goal) => [goal.id, goal]));
   const areaFor = (project) => project.area_id || goalById.get(project.data?.goal_id)?.area_id;
   const areaIds = new Set(areas.map((area) => area.id));
-  const favorites = sort([...areas, ...goals, ...projects].filter((record) => record.data?.favorite));
+  const favorites = sort(
+    [...areas, ...goals, ...projects].filter((record) => record.data?.favorite),
+  );
   return {
     areas: areas.map((area) => ({
       ...area,

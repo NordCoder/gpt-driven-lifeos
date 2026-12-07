@@ -19,7 +19,7 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
       <div className="workspace-filters">
         <label>
           Filter
-          <select value={mode} onChange={(event) => setMode(event.target.value)}>
+          <select aria-label="Filter" value={mode} onChange={(event) => setMode(event.target.value)}>
             <option value="all">All tasks</option>
             <option value="overdue">Overdue deadlines</option>
             <option value="undated">No date</option>
@@ -29,7 +29,7 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
         </label>
         <label>
           Label
-          <select value={label} onChange={(event) => setLabel(event.target.value)}>
+          <select aria-label="Label" value={label} onChange={(event) => setLabel(event.target.value)}>
             <option value="">All labels</option>
             {label && !labels.includes(label) && <option value={label}>{label}</option>}
             {labels.map((item) => (
@@ -41,7 +41,11 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
         </label>
         <label>
           Project
-          <select value={project} onChange={(event) => setProject(event.target.value)}>
+          <select
+            aria-label="Project"
+            value={project}
+            onChange={(event) => setProject(event.target.value)}
+          >
             <option value="">All projects</option>
             <option value="inbox">Inbox</option>
             {projects.map((item) => (

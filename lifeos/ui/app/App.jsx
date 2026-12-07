@@ -37,7 +37,12 @@ export function App() {
   const catalog = useNavigationCatalog(active);
   useEffect(() => {
     const onKey = (event) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !editor && !addMenu) {
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        event.key.toLowerCase() === 'k' &&
+        !editor &&
+        !addMenu
+      ) {
         event.preventDefault();
         setQuery('');
         navigate('search');

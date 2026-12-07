@@ -9,7 +9,8 @@ export function filterTasks(tasks, { mode = 'all', label = '', project = '', tod
     if (!openTask(task)) return false;
     const data = task.data || {};
     if (label && !taskLabels(data.labels).includes(label)) return false;
-    if (project === 'inbox' ? task.project_id : project && task.project_id !== project) return false;
+    if (project === 'inbox' ? task.project_id : project && task.project_id !== project)
+      return false;
     if (mode === 'overdue') return Boolean(data.due_date && data.due_date < today);
     if (mode === 'undated') return !data.due_date && !data.scheduled_at;
     if (mode === 'waiting') return data.status?.toLowerCase() === 'waiting';

@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { buildNavigationCatalog, recordRoute } from '../../features/workspace-navigation/catalog.mjs';
+import {
+  buildNavigationCatalog,
+  recordRoute,
+} from '../../features/workspace-navigation/catalog.mjs';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { mobileNavigation, primaryNavigation, secondaryNavigation } from '../navigation.mjs';
 

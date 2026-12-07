@@ -20,14 +20,17 @@ export function useNavigationCatalog(active) {
       if (generation.current === current) setError(true);
     }
   }, []);
+  const invalidate = useCallback(() => {
+    generation.current++;
+  }, []);
   useEffect(() => {
     void refresh();
     const onFocus = () => void refresh();
     window.addEventListener('focus', onFocus);
     return () => {
-      generation.current++;
+      invalidate();
       window.removeEventListener('focus', onFocus);
     };
-  }, [active, refresh]);
+  }, [active, refresh, invalidate]);
   return { records, partial, error, refresh };
 }

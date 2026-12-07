@@ -93,7 +93,7 @@ test('Calendar paints immediately, caches loaded data, rejects stale fetches, an
     await waitFor(()=>window.document.querySelector('.calendar-view')?.textContent.includes('Calendar task'));
 
     delayTasks=true;
-    navButton('Tasks').click();
+    navButton('Filters & Labels').click();
     await waitFor(()=>pending.some(item=>item.args.kind==='Task'));
     navButton('Calendar').click();
     await waitFor(()=>window.document.querySelector('.calendar-view')?.textContent.includes('Calendar event'));

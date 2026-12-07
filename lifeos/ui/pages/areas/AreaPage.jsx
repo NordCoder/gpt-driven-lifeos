@@ -20,9 +20,7 @@ export function AreaPage({
   onSubjectToggle,
   subjectLoading,
 }) {
-  const space = buildNavigationCatalog(catalog?.records).areas.find(
-    (item) => item.id === area?.id,
-  );
+  const space = buildNavigationCatalog(catalog?.records).areas.find((item) => item.id === area?.id);
   const study = /^(уч[её]ба|study)$/iu.test(area?.title?.trim() || '');
   return (
     <section className="area-detail">

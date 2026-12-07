@@ -1,7 +1,16 @@
 import React from 'react';
 import { DataView } from '../../widgets/record-views/DataView.jsx';
 
-export function ProjectPage({ project, records, catalog, onEdit, onOpen, onAdd, onComplete, query }) {
+export function ProjectPage({
+  project,
+  records,
+  catalog,
+  onEdit,
+  onOpen,
+  onAdd,
+  onComplete,
+  query,
+}) {
   const area = (catalog?.records.Area || []).find((item) => item.id === project?.area_id);
   const goal = (catalog?.records.Goal || []).find((item) => item.id === project?.data?.goal_id);
   const tasks = records.Task || [];
