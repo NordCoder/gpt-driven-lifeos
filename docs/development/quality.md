@@ -11,6 +11,7 @@ npm run quality:setup
 npm run format
 npm run lint
 npm run format:check
+npm run typecheck
 ```
 
 Commit the resulting package.json and package-lock.json together; commit mechanical formatting separately. Do not mix it with application changes. After the lockfile is updated, normal setup remains npm ci --ignore-scripts. Do not make quality:setup a build lifecycle hook.
@@ -25,3 +26,5 @@ Commit the resulting package.json and package-lock.json together; commit mechani
 - The initial shell and navigation modules live in lifeos/ui/app; record-creation context in features/record-editor; reusable primitives in shared/ui. The existing top-level entry stays in place until the build migration.
 
 Full test execution, browser acceptance, type checking and final strict lint remain pending. The owner requested consolidated verification at the end of the refactor.
+
+The first strict TypeScript/checkJs scope is `tsconfig.api.json` (browser API contracts, client and pagination only). Expand it as modules migrate; it is not a claim that the entire React app is type checked.

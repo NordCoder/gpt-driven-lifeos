@@ -1,0 +1,180 @@
+import { useRef, useState } from 'react';
+import { api, isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
+import { isTaskDone } from '../../entities/task/status.mjs';
+import { nextRepeatDate } from '../../task-intent.mjs';
+
+const UNKNOWN_NOTICE = 'The result is unknown. Retry the same request to check it.';
+
+function completionRequest(record) {
+  if (isTaskDone(record)) {
+    return {
+      phase: 'complete',
+      operation: 'update',
+      args: {
+        id: record.id,
+        expected_revision: record.revision,
+        mutation_key: mutationKey(),
+        data: { status: 'todo', completed_at: null },
+      },
+      record,
+    };
+  }
+
+  const next = nextRepeatDate(record);
+  if (record.data?.repeat && !next) return null;
+  const { completed_at, routine_id, routine_date, scheduled_at, ...data } = record.data;
+  const repeatArgs = next ? {
+    kind: 'Task',
+    title: record.title,
+    mutation_key: 'repeat_' + record.id + '_' + record.revision,
+    data: {
+      ...data,
+      status: 'todo',
+      due_date: next,
+      ...(scheduled_at && {
+        scheduled_at: new Date(next + 'T' + new Date(scheduled_at).toTimeString().slice(0, 8)).toISOString(),
+      }),
+    },
+    ...(record.area_id && { area_id: record.area_id }),
+    ...(record.project_id && { project_id: record.project_id }),
+  } : null;
+
+  return {
+    phase: repeatArgs ? 'repeat' : 'complete',
+    repeatArgs,
+    operation: 'complete_tree',
+    args: {
+      id: record.id,
+      expected_revision: record.revision,
+      mutation_key: 'complete_' + record.id + '_' + record.revision,
+    },
+    record,
+  };
+}
+
+function moveRequest(record, day) {
+  const time = record.data.scheduled_at
+    ? new Date(record.data.scheduled_at).toTimeString().slice(0, 8)
+    : '12:00:00';
+  return {
+    record,
+    day,
+    args: {
+      id: record.id,
+      expected_revision: record.revision,
+      mutation_key: mutationKey(),
+      data: { scheduled_at: day ? new Date(day + 'T' + time).toISOString() : null },
+    },
+  };
+}
+
+/**
+ * Own the in-memory mutation journals independently of pages and navigation.
+ * A retry reuses the saved request, not the current editor state or revision.
+ */
+export function useTaskMutations({ applyRecords, refresh, onNotice }) {
+  const finishing = useRef(new Set());
+  const completionJournal = useRef(new Map());
+  const moveJournal = useRef(new Map());
+  const [retryCompletion, setRetryCompletion] = useState(null);
+  const [pendingTasks, setPendingTasks] = useState(() => new Set());
+
+  function begin(id) {
+    finishing.current.add(id);
+    setPendingTasks((previous) => new Set(previous).add(id));
+    setRetryCompletion(null);
+  }
+
+  function end(id) {
+    finishing.current.delete(id);
+    setPendingTasks((previous) => {
+      const next = new Set(previous);
+      next.delete(id);
+      return next;
+    });
+  }
+
+  function success(message, duration) {
+    onNotice(message);
+    setTimeout(() => onNotice(''), duration);
+    void refresh({ background: true });
+  }
+
+  async function complete(record) {
+    if (finishing.current.has(record.id)) return;
+    let operation = completionJournal.current.get(record.id);
+    if (operation?.blocked) {
+      onNotice('The recurring task changed after its next occurrence was created. Review both tasks before continuing.');
+      return;
+    }
+    if (!operation) {
+      operation = completionRequest(record);
+      if (!operation) {
+        onNotice('Repeat not recognized. Use daily, weekly, or a weekday.');
+        return;
+      }
+      completionJournal.current.set(record.id, operation);
+    }
+
+    begin(record.id);
+    try {
+      if (operation.phase === 'repeat') {
+        const created = await api('create', operation.repeatArgs);
+        applyRecords([created.record]);
+        operation.phase = 'complete';
+      }
+      const result = await api(operation.operation, operation.args);
+      applyRecords(result.records || [result.record]);
+      completionJournal.current.delete(record.id);
+      success(operation.operation === 'update' ? 'Task reopened' : 'Task completed', 2200);
+    } catch (caught) {
+      if (isUnknownOutcome(caught)) {
+        onNotice(UNKNOWN_NOTICE);
+        setRetryCompletion(() => () => complete(operation.record));
+      } else if (operation.repeatArgs && operation.phase === 'complete') {
+        operation.blocked = true;
+        onNotice('The next occurrence was created, but completion failed. Review both tasks before continuing.');
+      } else {
+        completionJournal.current.delete(record.id);
+        onNotice(caught.code || 'Could not update task');
+      }
+      void refresh({ background: true });
+    } finally {
+      end(record.id);
+    }
+  }
+
+  async function moveTaskDate(record, day) {
+    if (finishing.current.has(record.id)) return;
+    let operation = moveJournal.current.get(record.id);
+    if (operation && operation.day !== day) {
+      onNotice('Finish checking the previous move before scheduling another day.');
+      return;
+    }
+    if (!operation) {
+      operation = moveRequest(record, day);
+      moveJournal.current.set(record.id, operation);
+    }
+
+    begin(record.id);
+    try {
+      const result = await api('update', operation.args);
+      moveJournal.current.delete(record.id);
+      applyRecords([result.record]);
+      success(day ? 'Scheduled for ' + day : 'Removed from the week', 1800);
+    } catch (caught) {
+      if (isUnknownOutcome(caught)) {
+        onNotice(UNKNOWN_NOTICE);
+        setRetryCompletion(() => () => moveTaskDate(operation.record, operation.day));
+      } else {
+        moveJournal.current.delete(record.id);
+        onNotice(caught.code || 'Could not reschedule task');
+      }
+      void refresh({ background: true });
+    } finally {
+      end(record.id);
+    }
+  }
+
+  return { complete, moveTaskDate, pendingTasks, retryCompletion };
+}

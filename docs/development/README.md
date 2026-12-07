@@ -22,3 +22,13 @@ Retired workspace-only browser scripts are removed, not counted as passed. Repla
 ## Current checkpoint
 
 Quality-tool configuration and first layout decomposition are in place. See [quality.md](quality.md) for the pending npm bootstrap and mechanical formatting. Navigation no longer redirects to the retired workspace. Task intent and record-context tests import the actual functions.
+
+## Phase II checkpoint — API and state ownership
+
+- Browser transport, revision/mutation types and bounded cursor pagination: `lifeos/ui/shared/api/`.
+- Route query composition, confirmed-record merging and workspace state ownership: `lifeos/ui/app/model/`.
+- Editor project lookup: `features/record-editor/useEditorProjects.mjs`.
+- Task completion, recurrence, scheduling and their stable mutation journals: `features/task-mutations/useTaskMutations.mjs`. No change to server validation, API URLs or persistence.
+- Retain the existing cache rather than introducing TanStack Query before equivalent tests exist. No automatic write retries. TypeScript bootstrap and actual type checking remain pending.
+
+Added API/pagination/view-query/record reconciliation regression tests. They have not been executed. Subject request tokens and activity pagination are invalidated on route change, and stale mutation receipts cannot replace newer revisions. Confirm these behaviors in final browser acceptance.

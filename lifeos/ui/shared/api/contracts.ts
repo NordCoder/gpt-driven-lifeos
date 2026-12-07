@@ -1,0 +1,140 @@
+/** Browser transport types. Runtime validation remains owned by lifeos/schema.mjs. */
+export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
+export type RecordData = Record<string, JsonValue>;
+export type RecordId = string;
+export type MutationKey = string;
+
+export type TaskData = RecordData & {
+  status?: string | null;
+  due_date?: string | null;
+  scheduled_at?: string | null;
+  completed_at?: string | null;
+  parent_id?: RecordId | null;
+  subject_id?: RecordId | null;
+  section_id?: RecordId | null;
+  repeat?: string | null;
+  labels?: string | null;
+};
+
+export interface LifeOSRecord<Kind extends string = string, Data extends RecordData = RecordData> {
+  id: RecordId;
+  kind: Kind;
+  title: string;
+  data: Data;
+  area_id: RecordId | null;
+  project_id: RecordId | null;
+  collection_id: RecordId | null;
+  revision: number;
+  created_at: string;
+  updated_at: string;
+  archived_at: string | null;
+}
+
+export type Task = LifeOSRecord<'Task', TaskData>;
+
+export interface ListSource {
+  kind: string;
+  area_id?: RecordId;
+  project_id?: RecordId;
+  collection_id?: RecordId;
+  section_id?: RecordId;
+  subject_id?: RecordId;
+  include_archived?: boolean;
+  query?: string;
+  plan_id?: RecordId;
+  plan_date?: string;
+  [filter: string]: JsonValue | undefined;
+}
+
+export interface Page<T> {
+  items: T[];
+  next_cursor: string | null;
+}
+
+export interface BoundedList<T> {
+  items: T[];
+  partial: boolean;
+}
+
+export interface MutationIdentity {
+  mutation_key: MutationKey;
+}
+
+export interface RevisionMutation extends MutationIdentity {
+  id: RecordId;
+  expected_revision: number;
+}
+
+export interface CreateArgs extends MutationIdentity {
+  kind: string;
+  title: string;
+  data: RecordData;
+  area_id?: RecordId | null;
+  project_id?: RecordId | null;
+  collection_id?: RecordId | null;
+}
+
+export interface UpdateArgs extends RevisionMutation {
+  title?: string;
+  data?: RecordData;
+  area_id?: RecordId | null;
+  project_id?: RecordId | null;
+  collection_id?: RecordId | null;
+}
+
+export interface MutationReceipt {
+  mutation_request_id: string;
+  replayed: boolean;
+}
+
+export interface RecordSummary {
+  id: RecordId;
+  kind: string;
+  title: string;
+  archived_at: string | null;
+  data: { status: JsonValue };
+}
+
+export interface ActivityGroup {
+  request_id: string;
+  created_at: string;
+  changes: {
+    record_id: RecordId;
+    revision: number;
+    before: RecordSummary | null;
+    after: RecordSummary;
+  }[];
+}
+
+export interface FieldDefinition {
+  type: string;
+  required?: boolean;
+  max?: number;
+  min?: number;
+  options?: string[];
+  target?: string;
+}
+
+export interface SchemaInfo {
+  version: string;
+  system: Record<string, Record<string, FieldDefinition>>;
+  custom_types: string[];
+  limits: { data_bytes: number; collection_fields: number; query_limit: number };
+}
+
+export interface ApiOperations {
+  schema: { args: Record<string, never>; result: SchemaInfo };
+  get: { args: { id: RecordId }; result: { record: LifeOSRecord } };
+  list: { args: ListSource & { full: true; limit: number; cursor: string | null }; result: Page<LifeOSRecord> };
+  create: { args: CreateArgs; result: MutationReceipt & { record: LifeOSRecord } };
+  update: { args: UpdateArgs; result: MutationReceipt & { record: LifeOSRecord } };
+  archive: { args: RevisionMutation; result: MutationReceipt & { record: LifeOSRecord } };
+  restore: { args: RevisionMutation; result: MutationReceipt & { record: LifeOSRecord } };
+  complete_tree: { args: RevisionMutation; result: MutationReceipt & { records: Task[] } };
+  restore_tree: { args: RevisionMutation; result: MutationReceipt & { records: Task[] } };
+  activity: { args: { limit: number; cursor?: string | null }; result: Page<ActivityGroup> };
+}
+
+export type ApiOperation = keyof ApiOperations;
+export type ApiArgs<Op extends ApiOperation> = ApiOperations[Op]['args'];
+export type ApiResult<Op extends ApiOperation> = { status: 'ok'; request_id: string } & ApiOperations[Op]['result'];

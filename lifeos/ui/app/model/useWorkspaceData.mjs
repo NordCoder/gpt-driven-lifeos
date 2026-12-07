@@ -1,0 +1,253 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api } from '../../shared/api/client.mjs';
+import { readAll } from '../../shared/api/pagination.mjs';
+import { normalizeRoute } from '../navigation.mjs';
+import { querySubject, queryView } from './view-queries.mjs';
+import { mergeConfirmedRecords } from './record-cache.mjs';
+
+const EMPTY_VIEW = { records: {}, partial: {} };
+
+export function useWorkspaceData({ onNotice }) {
+  const [active, setActive] = useState(() => normalizeRoute(location.hash));
+  const [schema, setSchema] = useState(null);
+  const [state, setState] = useState(EMPTY_VIEW);
+  const [areas, setAreas] = useState([]);
+  const [collections, setCollections] = useState([]);
+  const [sections, setSections] = useState([]);
+  const [sectionPartial, setSectionPartial] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadedView, setLoadedView] = useState(null);
+  const [error, setError] = useState('');
+  const [subjectLoading, setSubjectLoading] = useState(() => new Set());
+  const [activityBusy, setActivityBusy] = useState(false);
+
+  const activeRef = useRef(active);
+  const schemaRef = useRef(null);
+  const loadedViewRef = useRef(null);
+  const cache = useRef(new Map());
+  const requestId = useRef(0);
+  const recordsVersion = useRef(0);
+  const subjectMutationVersion = useRef(0);
+  const expandedSubjects = useRef(new Set());
+  const subjectRequests = useRef(new Map());
+  const activityRequest = useRef(0);
+  const activityPending = useRef(false);
+
+  const installView = useCallback((view, snapshot) => {
+    setState(snapshot);
+    if (snapshot.areas) setAreas(snapshot.areas);
+    if (snapshot.collections) setCollections(snapshot.collections);
+    loadedViewRef.current = view;
+    setLoadedView(view);
+    setError('');
+  }, []);
+
+  const switchView = useCallback((view) => {
+    if (view === activeRef.current) return;
+    activeRef.current = view;
+    requestId.current++;
+    expandedSubjects.current.clear();
+    subjectRequests.current.clear();
+    setSubjectLoading(new Set());
+    activityRequest.current++;
+    activityPending.current = false;
+    setActivityBusy(false);
+
+    const snapshot = cache.current.get(view);
+    if (snapshot) {
+      installView(view, snapshot);
+      setLoading(false);
+    } else {
+      loadedViewRef.current = null;
+      setLoadedView(null);
+      setLoading(true);
+      setError('');
+    }
+    setActive(view);
+  }, [installView]);
+
+  const load = useCallback(async ({ background = false } = {}) => {
+    const view = activeRef.current;
+    const request = ++requestId.current;
+    const version = recordsVersion.current;
+    const valid = () => request === requestId.current &&
+      version === recordsVersion.current && view === activeRef.current;
+    // A background refresh is only meaningful with a visible confirmed snapshot.
+    const retainSnapshot = background && loadedViewRef.current === view;
+    if (!retainSnapshot) {
+      setLoading(true);
+      setError('');
+    }
+    try {
+      const [snapshot, currentSchema, sectionsResult] = await Promise.all([
+        queryView(view, { expandedSubjects: () => expandedSubjects.current }),
+        schemaRef.current ? Promise.resolve(schemaRef.current) : api('schema', {}),
+        readAll({ kind: 'Section' }),
+      ]);
+      if (!valid()) return;
+      schemaRef.current = currentSchema;
+      setSchema(currentSchema);
+      setSections(sectionsResult.items);
+      setSectionPartial(sectionsResult.partial);
+      cache.current.set(view, snapshot);
+      installView(view, snapshot);
+    } catch (caught) {
+      if (!valid()) return;
+      if (retainSnapshot) {
+        onNotice('Could not refresh. Your last confirmed changes are shown.');
+      } else {
+        loadedViewRef.current = view;
+        setLoadedView(view);
+        setError(caught.code || caught.message || 'Could not load workspace');
+      }
+    } finally {
+      if (valid()) setLoading(false);
+    }
+  }, [installView, onNotice]);
+
+  useEffect(() => {
+    const onHash = () => {
+      if (location.hash === '#page') return;
+      const view = normalizeRoute(location.hash);
+      if (location.hash && location.hash !== '#' + view) history.replaceState(null, '', '#' + view);
+      switchView(view);
+    };
+    addEventListener('hashchange', onHash);
+    return () => removeEventListener('hashchange', onHash);
+  }, [switchView]);
+
+  useEffect(() => {
+    void load({ background: cache.current.has(active) });
+    return () => {
+      requestId.current++;
+    };
+  }, [active, load]);
+
+  const navigate = useCallback((view) => {
+    const route = normalizeRoute(view);
+    switchView(route);
+    if (location.hash !== '#' + route) history.pushState(null, '', '#' + route);
+  }, [switchView]);
+
+  const toggleSubject = useCallback(async (subject, open) => {
+    const id = subject.id;
+    // Use unique tokens rather than per-subject counters that can be reset on navigation.
+    const token = Symbol(id);
+    subjectRequests.current.set(id, token);
+    if (!open) {
+      expandedSubjects.current.delete(id);
+      setSubjectLoading((previous) => {
+        const next = new Set(previous);
+        next.delete(id);
+        return next;
+      });
+      return;
+    }
+
+    expandedSubjects.current.add(id);
+    recordsVersion.current++;
+    setSubjectLoading((previous) => new Set(previous).add(id));
+    const view = activeRef.current;
+    const version = subjectMutationVersion.current;
+    const current = () => activeRef.current === view && subjectRequests.current.get(id) === token;
+    const valid = () => current() && version === subjectMutationVersion.current &&
+      expandedSubjects.current.has(id);
+
+    try {
+      const { tasks, notes } = await querySubject(id);
+      if (!valid()) return;
+      setState((previous) => ({
+        ...previous,
+        records: {
+          ...previous.records,
+          Task: [...(previous.records.Task || []).filter((item) => item.data?.subject_id !== id), ...tasks.items],
+          JournalEntry: [...(previous.records.JournalEntry || []).filter((item) => item.data?.subject_id !== id), ...notes.items],
+        },
+        partial: {
+          ...previous.partial,
+          Task: previous.partial.Task || tasks.partial,
+          JournalEntry: previous.partial.JournalEntry || notes.partial,
+        },
+      }));
+    } catch (caught) {
+      if (valid()) onNotice(caught.code || 'Could not load subject');
+    } finally {
+      if (current()) {
+        setSubjectLoading((previous) => {
+          const next = new Set(previous);
+          next.delete(id);
+          return next;
+        });
+      }
+    }
+  }, [onNotice]);
+
+  const invalidateViews = useCallback(() => {
+    cache.current.clear();
+    recordsVersion.current++;
+    subjectMutationVersion.current++;
+  }, []);
+
+  const applyRecords = useCallback((items, expectedView = activeRef.current) => {
+    invalidateViews();
+    const view = activeRef.current;
+    if (expectedView !== view || loadedViewRef.current !== view) return;
+    setState((previous) => ({
+      ...previous,
+      records: mergeConfirmedRecords(previous.records, items, view),
+    }));
+  }, [invalidateViews]);
+
+  const setSelectedCollection = useCallback((collection, expectedView) => {
+    if (expectedView !== activeRef.current) return false;
+    setState((previous) => ({ ...previous, collection }));
+    return true;
+  }, []);
+
+  const moreActivity = useCallback(async () => {
+    const cursor = state.activity?.cursor;
+    if (!cursor || activityPending.current || activeRef.current !== 'activity') return;
+    const token = ++activityRequest.current;
+    const version = recordsVersion.current;
+    const valid = () => activityRequest.current === token && activeRef.current === 'activity' &&
+      recordsVersion.current === version;
+    activityPending.current = true;
+    setActivityBusy(true);
+    try {
+      const result = await api('activity', { limit: 30, cursor });
+      if (!valid()) return;
+      setState((previous) => {
+        if (previous.activity?.cursor !== cursor) return previous;
+        return {
+          ...previous,
+          activity: {
+            items: [...previous.activity.items, ...result.items],
+            cursor: result.next_cursor,
+          },
+        };
+      });
+    } catch (caught) {
+      if (valid()) onNotice(caught.code || 'Could not load activity');
+    } finally {
+      if (activityRequest.current === token) {
+        activityPending.current = false;
+        setActivityBusy(false);
+      }
+    }
+  }, [state.activity, onNotice]);
+
+  return {
+    active, navigate, schema, records: state.records, partial: state.partial,
+    areas, collections, sections, sectionPartial, loadedView, loading, error,
+    selectedArea: state.area || null,
+    selectedProject: state.project || null,
+    selectedSubject: state.subject || null,
+    selectedCollection: state.collection || null,
+    setSelectedCollection,
+    subjectLoading, toggleSubject,
+    activityItems: state.activity?.items || [],
+    activityCursor: state.activity?.cursor || null,
+    activityBusy, moreActivity,
+    applyRecords, invalidateViews, load,
+  };
+}

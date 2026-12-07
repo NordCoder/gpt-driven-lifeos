@@ -1,0 +1,78 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { queryView } from './ui/app/model/view-queries.mjs';
+import { mergeConfirmedRecords } from './ui/app/model/record-cache.mjs';
+
+const result = (items, partial = false) => ({ items, partial });
+const task = (id, fields = {}) => ({ id, kind: 'Task', revision: 1, data: {}, ...fields });
+
+test('calendar loads tasks and events with independent partial flags', async () => {
+  const calls = [];
+  const snapshot = await queryView('calendar', {
+    list: async (args) => {
+      calls.push(args);
+      return result([{ id: args.kind }], args.kind === 'Event');
+    },
+  });
+  assert.deepEqual(calls, [{ kind: 'Task' }, { kind: 'Event' }]);
+  assert.deepEqual(snapshot.records, { Task: [{ id: 'Task' }], Event: [{ id: 'Event' }] });
+  assert.deepEqual(snapshot.partial, { Task: false, Event: true });
+});
+
+test('study queries only request expanded subjects belonging to the current collection', async () => {
+  const calls = [];
+  const snapshot = await queryView('area:study', {
+    request: async (operation, args) => {
+      assert.equal(operation, 'get');
+      assert.equal(args.id, 'study');
+      return { record: { id: 'study', title: 'Study' } };
+    },
+    expandedSubjects: () => new Set(['subject-a', 'unrelated']),
+    list: async (args) => {
+      calls.push(args);
+      if (args.kind === 'Collection') return result([{ id: 'subjects', title: 'Предметы' }]);
+      if (args.kind === 'CollectionRecord') return result([{ id: 'subject-a' }, { id: 'subject-b' }]);
+      return result([{ id: args.kind, data: { subject_id: args.subject_id } }], args.kind === 'Task');
+    },
+  });
+  assert.deepEqual(calls, [
+    { kind: 'Collection', area_id: 'study' },
+    { kind: 'CollectionRecord', collection_id: 'subjects' },
+    { kind: 'Task', subject_id: 'subject-a' },
+    { kind: 'JournalEntry', subject_id: 'subject-a' },
+  ]);
+  assert.equal(snapshot.records.CollectionRecord.length, 2);
+  assert.equal(snapshot.partial.Task, true);
+  assert.equal(snapshot.partial.JournalEntry, false);
+});
+
+test('ambiguous study collections fail explicitly instead of choosing one', async () => {
+  await assert.rejects(queryView('area:study', {
+    request: async () => ({ record: { id: 'study', title: 'Учёба' } }),
+    list: async () => result([{ id: 'a', title: 'Предметы' }, { id: 'b', title: 'Предметы' }]),
+  }), { code: 'AMBIGUOUS_SUBJECT_COLLECTION' });
+});
+
+test('confirmed records cannot overwrite newer revisions or insert unrelated rows', () => {
+  const current = { Task: [
+    task('old', { revision: 5, project_id: 'p' }),
+    task('archive', { project_id: 'p' }),
+  ] };
+  const next = mergeConfirmedRecords(current, [
+    task('old', { revision: 4, title: 'stale receipt' }),
+    task('archive', { revision: 2, archived_at: '2026-12-07T10:00:00Z' }),
+    task('other', { project_id: 'q' }),
+    task('new', { project_id: 'p' }),
+  ], 'project:p');
+  assert.deepEqual(next.Task.map((row) => row.id), ['new', 'old']);
+  assert.equal(next.Task[1].revision, 5);
+  assert.equal(current.Task.length, 2);
+});
+
+test('collection receipts cannot insert rows from another collection', () => {
+  const next = mergeConfirmedRecords({ CollectionRecord: [] }, [
+    { id: 'other', kind: 'CollectionRecord', collection_id: 'q' },
+    { id: 'own', kind: 'CollectionRecord', collection_id: 'p' },
+  ], 'collection:p');
+  assert.deepEqual(next.CollectionRecord.map((row) => row.id), ['own']);
+});

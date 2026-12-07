@@ -1,4 +1,4 @@
-import React, {useContext, createContext, useEffect, useRef, useState} from 'react';
+import React, {useContext, createContext, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import TaskEditor, {clearTaskDraft} from './task-editor.jsx';
 import StudyAccordion from './study-accordion.jsx';
@@ -9,11 +9,16 @@ import {ChevronRight} from 'lucide-react';
 import {AppShell} from './app/layout/AppShell.jsx';
 import {normalizeRoute} from './app/navigation.mjs';
 import {recordKindByView as kindForView} from './shared/config/record-kinds.mjs';
+import {api, mutationKey, isUnknownOutcome} from './shared/api/client.mjs';
+import {useWorkspaceData} from './app/model/useWorkspaceData.mjs';
+import {useEditorProjects} from './features/record-editor/useEditorProjects.mjs';
 import {Icon} from './shared/ui/Icon.jsx';
 import {EmptyState as Empty} from './shared/ui/EmptyState.jsx';
 import {AddMenu} from './features/record-editor/AddMenu.jsx';
 import {resolveEditorContext} from './features/record-editor/record-context.mjs';
-import {parseTaskIntent, nextRepeatDate} from './task-intent.mjs';
+import {parseTaskIntent} from './task-intent.mjs';
+import {isTaskDone} from './entities/task/status.mjs';
+import {useTaskMutations} from './features/task-mutations/useTaskMutations.mjs';
 import {calendarBounds,localDate as dateKey,moneyFormat,majorToMinor,minorToMajorInput} from './config.mjs';
 
 const PendingContext=createContext(new Set());
@@ -21,19 +26,16 @@ const SectionsContext=createContext({sections:[],scope:{scope_type:'global'},cha
 const labels={description:'Description',notes:'Notes',status:'Status',priority:'Priority',due_date:'Due date',scheduled_at:'Scheduled',completed_at:'Completed',estimate_minutes:'Estimate (min)',repeat:'Repeat',section:'Section',target_date:'Target date',progress:'Progress',date:'Date',body:'Body',amount_minor:'Amount (minor units)',currency:'Currency',category:'Category',value:'Value',unit:'Unit',start:'Start',end:'End',week_start:'Week start',goal_id:'Goal',routine_id:'Routine',parent_id:'Parent task',subject_id:'Subject',labels:'Labels',source:'Source',source_ref:'Source reference',period:'Period',period_start:'Period start',period_end:'Period end',cadence:'Cadence',next_date:'Next date',provider:'Provider',external_key:'External key',target_id:'LifeOS record',stream:'Stream',checkpoint:'Checkpoint',intent_key:'Intent key',action:'Action',plan_id:'Plan',workflow:'Workflow',slot:'Slot',scope:'Scope',summary:'Summary',finished_at:'Finished at',routine_date:'Routine date',drive_file_id:'Drive file ID',role:'Role'};
 const kindLabels={Area:'Areas',Goal:'Goals',Project:'Projects',Task:'Tasks',DailyPlan:'Daily plans',WeeklyPlan:'Weekly plans',JournalEntry:'Journal',Expense:'Expenses',Income:'Income',Metric:'Metrics',Review:'Reviews',Decision:'Decisions',Capture:'Inbox',Event:'Events',Collection:'Collections',CollectionRecord:'Rows',WorkspacePage:'Pages',ContextDocument:'Context documents',ExternalReference:'External references',IntegrationState:'Integration states',IntegrationOperation:'Integration operations',AutomationRun:'Automation runs'};
 const moneyKinds=new Set(['Expense','Income']);
-const api=async(op,args={})=>{let response,json;try{response=await fetch('/api/lifeos/v1/'+op,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-LifeOS-Client':'1'},body:JSON.stringify(args)});json=await response.json()}catch{throw Object.assign(Error('Network unavailable'),{code:'NETWORK_UNKNOWN'})}if(json.status!=='ok')throw Object.assign(Error(json.error?.code||'Request failed'),json.error);return json};
-const mutationKey=()=>`ui_${crypto.randomUUID().replaceAll('-','')}`;
 const localDate=()=>calendarBounds().today;
 const taskDay=(task,days)=>[task.data.scheduled_at,task.data.due_date].map(dateKey).find(key=>days.includes(key));
 const display=(value)=>{if(value==null||value==='')return '—';if(Array.isArray(value))return value.join(', ');if(typeof value==='boolean')return value?'Yes':'No';if(typeof value==='number')return new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(value);return String(value)};
 const statusText=(value)=>String(value??'').replaceAll('_',' ');
-async function readAll(source){let cursor=null,items=[];do{const result=await api('list',{...source,full:true,limit:Math.min(50,250-items.length),cursor});items.push(...result.items);cursor=result.next_cursor}while(cursor&&items.length<250);return {items,partial:Boolean(cursor)}}
+
 
 
 
 function Dashboard({records,onAdd,onOpen,onComplete,partial}){const today=localDate(),{overdue,due}=overviewTasks(records.Task||[],today,dateKey);return <div className="overview"><section className="overview-greeting"><h2>{greeting()}</h2></section><section className="overview-tasks"><div className="overview-heading"><div><span className="kicker">YOUR FOCUS</span><h2>Today</h2></div><button className="text-button" onClick={()=>onOpen('tasks')}>All tasks →</button></div>{partial.Task&&<p className="warning">Only the first 250 tasks are shown.</p>}{overdue.length>0&&<><h3 className="overview-overdue">Overdue</h3>{overdue.map(task=><TaskRow key={task.id} record={task} onOpen={onOpen} onComplete={onComplete}/>)}</>}{due.length>0&&<>{overdue.length>0&&<h3>Today</h3>}{due.map(task=><TaskRow key={task.id} record={task} onOpen={onOpen} onComplete={onComplete}/>)}</>}{!overdue.length&&!due.length&&<p className="overview-empty">Nothing scheduled for today.</p>}<button className="section-add" onClick={()=>onAdd('Task',{data:{due_date:today}})}><Icon name="plus"/> Add task</button></section></div>}
 
-const isTaskDone=record=>['done','completed'].includes(String(record?.data?.status||'').toLowerCase());
 const DAY_MS=86400000;
 const noonDate=value=>{if(!value)return null;const date=new Date(value+'T12:00:00');return Number.isNaN(date.getTime())?null:date};
 const daysFromToday=value=>{const date=noonDate(value);if(!date)return null;const today=new Date();today.setHours(12,0,0,0);return Math.round((date-today)/DAY_MS)};
@@ -194,83 +196,34 @@ class EditorBoundary extends React.Component{
 
 function TaskEditorBridge({editor,records,sections,projects,onClose,onSaved}){
   const [saving,setSaving]=useState(false),[error,setError]=useState(''),[uncertain,setUncertain]=useState(false);const pending=useRef(null);
-  const send=async request=>{if(saving)return;setSaving(true);setError('');try{const result=await api(request.op,request.args);pending.current=null;setUncertain(false);clearTaskDraft(editor.record,editor.defaults);onSaved(result.record)}catch(caught){const unknown=['NETWORK_UNKNOWN','OUTCOME_UNKNOWN'].includes(caught.code);if(!unknown)pending.current=null;setUncertain(unknown);setError(unknown?'Result unknown. Retry will use the same request.':caught.code||caught.message||'Could not save task')}finally{setSaving(false)}};
+  const send=async request=>{if(saving)return;setSaving(true);setError('');try{const result=await api(request.op,request.args);pending.current=null;setUncertain(false);clearTaskDraft(editor.record,editor.defaults);onSaved(result.record)}catch(caught){const unknown=isUnknownOutcome(caught);if(!unknown)pending.current=null;setUncertain(unknown);setError(unknown?'Result unknown. Retry will use the same request.':caught.code||caught.message||'Could not save task')}finally{setSaving(false)}};
   const submit=({title,data,project_id})=>{if(!title.trim()){setError('Enter a task name');return}if(['done','completed'].includes(String(data.status||'').toLowerCase())&&!isTaskDone(editor.record||{})){setError('Complete the task using its circle so subtasks are completed too.');return}const record=editor.record;const defaults=editor.defaults||{};const args=record?{id:record.id,expected_revision:record.revision,mutation_key:mutationKey(),title,data,project_id}:{kind:'Task',title,mutation_key:mutationKey(),data,...(defaults.area_id?{area_id:defaults.area_id}:{}),...(project_id?{project_id}:{})};pending.current={op:record?'update':'create',args};void send(pending.current)};
   return <TaskEditor record={editor.record} defaults={editor.defaults} taskRecords={records.Task||[]} projects={projects} sections={sections} onClose={uncertain?()=>{}:onClose} onSubmit={submit} busy={saving} error={error} onRetry={uncertain?()=>send(pending.current):undefined} retryLabel={uncertain?'Retry request':'Save task'}/>;
 }
 
 function App(){
-  const [active,setActive]=useState(()=>normalizeRoute(location.hash));
-  const [schema,setSchema]=useState(null);
-  const [records,setRecords]=useState({});
-  const [partial,setPartial]=useState({});
-  const loadId=useRef(0);
-  const recordsVersion=useRef(0);
-  const finishing=useRef(new Set());
-  const completionJournal=useRef(new Map());const moveJournal=useRef(new Map());const subjectRequests=useRef(new Map());const subjectMutationVersion=useRef(0);
-  const [retryCompletion,setRetryCompletion]=useState(null);
-  const [collections,setCollections]=useState([]);
-  const [selectedCollection,setSelectedCollection]=useState(null);
-  const [selectedSubject,setSelectedSubject]=useState(null);
-  const [selectedProject,setSelectedProject]=useState(null);
-  const [areas,setAreas]=useState([]);
-  const [selectedArea,setSelectedArea]=useState(null);
-  const [loading,setLoading]=useState(true);
-  const [loadedView,setLoadedView]=useState(null);const viewCache=useRef(new Map());
-  const expandedSubjects=useRef(new Set());const [subjectLoading,setSubjectLoading]=useState(()=>new Set());
-  const [pendingTasks,setPendingTasks]=useState(()=>new Set());
-  const activeRef=useRef(active);activeRef.current=active;
-  const [error,setError]=useState('');
   const [query,setQuery]=useState('');
   const [editor,setEditor]=useState(null);
   const [notice,setNotice]=useState('');
   const [addMenu,setAddMenu]=useState(false);
-  const [sections,setSections]=useState([]);const [sectionPartial,setSectionPartial]=useState(false);const [projectsForEditor,setProjectsForEditor]=useState([]);const [activityItems,setActivityItems]=useState([]),[activityCursor,setActivityCursor]=useState(null),[activityBusy,setActivityBusy]=useState(false);
+  const {
+    active, navigate, schema, records, partial, areas, collections, sections,
+    sectionPartial, loadedView, loading, error, selectedArea, selectedProject,
+    selectedSubject, selectedCollection, setSelectedCollection, subjectLoading,
+    toggleSubject, activityItems, activityCursor, activityBusy, moreActivity,
+    applyRecords:mergeRecords, invalidateViews, load,
+  }=useWorkspaceData({onNotice:setNotice});
+  const applyRecords=items=>mergeRecords(items,active);
+  const projectsForEditor=useEditorProjects(editor);
+  const {complete,moveTaskDate,pendingTasks,retryCompletion}=useTaskMutations({
+    applyRecords,refresh:load,onNotice:setNotice,
+  });
   const sectionScope=active.startsWith('project:')?{scope_type:'project',scope_id:active.slice(8)}:active.startsWith('area:')?{scope_type:'area',scope_id:active.slice(5)}:active.startsWith('subject:')?{scope_type:'subject',scope_id:active.slice(8)}:{scope_type:'global'};
 
-  const restoreView=view=>{setError('');const cached=viewCache.current.get(view);if(!cached){setLoadedView(null);setLoading(true);return false}setRecords(cached.records);setPartial(cached.partial);setSelectedArea(cached.area||null);setSelectedProject(cached.project||null);setSelectedSubject(cached.subject||null);setSelectedCollection(cached.collection||null);if(cached.areas)setAreas(cached.areas);if(cached.collections)setCollections(cached.collections);if(cached.activity){setActivityItems(cached.activity.items);setActivityCursor(cached.activity.cursor)}setLoadedView(view);setLoading(false);return true};
   const select=view=>{
-    if(view!==activeRef.current){activeRef.current=view;loadId.current++;expandedSubjects.current.clear();restoreView(view);setActive(view)}
-    if(location.hash!=='#'+view)history.pushState(null,'','#'+view);setQuery('');
+    navigate(view);
+    setQuery('');
   };
-  const load=async({background=false}={})=>{
-    if(activeRef.current!==active)return;const request=++loadId.current,version=recordsVersion.current;
-    if(!background){setLoading(true);setError('')}
-    const valid=()=>request===loadId.current&&version===recordsVersion.current&&activeRef.current===active;
-    const commit=state=>{if(!valid())return;setError('');viewCache.current.set(active,state);setRecords(state.records);setPartial(state.partial);setSelectedArea(state.area||null);setSelectedProject(state.project||null);setSelectedSubject(state.subject||null);setSelectedCollection(state.collection||null);if(state.collections)setCollections(state.collections);if(state.areas)setAreas(state.areas);if(state.activity){setActivityItems(state.activity.items);setActivityCursor(state.activity.cursor)}setLoadedView(active)};
-    try{
-      const preparation=Promise.all([schema?Promise.resolve(schema):api('schema'),readAll({kind:'Section'})]).then(value=>({value}),error=>({error}));
-      const areaId=active.startsWith('area:')?active.slice(5):null,subjectId=active.startsWith('subject:')?active.slice(8):null,collectionId=active.startsWith('collection:')?active.slice(11):null,projectId=active.startsWith('project:')?active.slice(8):null;
-      let state;
-      if(active==='activity'){const result=await api('activity',{limit:30});state={records:{},partial:{},activity:{items:result.items,cursor:result.next_cursor}}}
-      else if(subjectId){const [subjectResult,tasks,notes]=await Promise.all([api('get',{id:subjectId}),readAll({kind:'Task',subject_id:subjectId}),readAll({kind:'JournalEntry',subject_id:subjectId})]);const subject=subjectResult.record,collection=subject?.collection_id?(await api('get',{id:subject.collection_id})).record:null;state={subject,collection,records:{Task:tasks.items,JournalEntry:notes.items},partial:{Task:tasks.partial,JournalEntry:notes.partial}}}
-      else if(projectId){const [project,tasks]=await Promise.all([api('get',{id:projectId}),readAll({kind:'Task',project_id:projectId})]);state={project:project.record,records:{Task:tasks.items},partial:{Task:tasks.partial}}}
-      else if(areaId){
-        const area=(await api('get',{id:areaId})).record;const study=/^(уч[её]ба|study)$/iu.test(area?.title?.trim()||'');
-        if(study){const tableResult=await readAll({kind:'Collection',area_id:areaId});const matches=tableResult.items.filter(item=>item.title==='Предметы');if(matches.length>1)throw Object.assign(Error('Several collections are named Предметы. Rename the intended collection.'),{code:'AMBIGUOUS_SUBJECT_COLLECTION'});const collection=matches[0]||null;const rows=collection?await readAll({kind:'CollectionRecord',collection_id:collection.id}):{items:[],partial:false};const ids=[...expandedSubjects.current].filter(id=>rows.items.some(row=>row.id===id));const details=await Promise.all(ids.map(async id=>{const [tasks,notes]=await Promise.all([readAll({kind:'Task',subject_id:id}),readAll({kind:'JournalEntry',subject_id:id})]);return {tasks,notes}}));state={area,collection,records:{Task:details.flatMap(x=>x.tasks.items),JournalEntry:details.flatMap(x=>x.notes.items),CollectionRecord:rows.items,Collection:tableResult.items},partial:{Task:details.some(x=>x.tasks.partial),JournalEntry:details.some(x=>x.notes.partial),CollectionRecord:rows.partial,Collection:tableResult.partial}}}
-        else {const kinds=/^(финансы|finance)$/iu.test(area?.title?.trim()||'')?['Task','Expense','Income']:['Task'];const results=await Promise.all(kinds.map(kind=>readAll({kind,area_id:areaId})));state={area,records:Object.fromEntries(kinds.map((kind,i)=>[kind,results[i].items])),partial:Object.fromEntries(kinds.map((kind,i)=>[kind,results[i].partial]))}}
-      }else if(collectionId){const [collection,rows]=await Promise.all([api('get',{id:collectionId}),readAll({kind:'CollectionRecord',collection_id:collectionId})]);state={collection:collection.record,records:{CollectionRecord:rows.items},partial:{CollectionRecord:rows.partial}}}
-      else {const kinds=active==='home'?['Task']:active==='calendar'?['Task','Event']:active==='collections'?['Collection']:active==='areas'?['Area']:active==='finance'?['Expense','Income']:active==='integrations'?['ContextDocument','ExternalReference','IntegrationState','IntegrationOperation']:active==='automations'?['AutomationRun']:[kindForView[active]||'Task'];const responses=await Promise.all(kinds.map(kind=>readAll({kind})));const records=Object.fromEntries(kinds.map((kind,i)=>[kind,responses[i].items]));state={records,partial:Object.fromEntries(kinds.map((kind,i)=>[kind,responses[i].partial])),...(records.Collection&&{collections:records.Collection}),...(records.Area&&{areas:records.Area})}}
-      const prepared=await preparation;if(prepared.error)throw prepared.error;const [currentSchema,sectionsResult]=prepared.value;if(!valid())return;setSchema(currentSchema);setSections(sectionsResult.items);setSectionPartial(sectionsResult.partial);commit(state);
-    }catch(caught){if(valid()){if(background)setNotice('Could not refresh. Your last confirmed changes are shown.');else {setLoadedView(active);setError(caught.code||caught.message||'Could not load workspace')}}}finally{if(valid())setLoading(false)}
-  };
-  useEffect(()=>{
-    const onHash=()=>{
-      if(location.hash==='#page')return;
-      const view=normalizeRoute(location.hash);
-      if(location.hash&&location.hash!=='#'+view)history.replaceState(null,'','#'+view);
-      if(view===activeRef.current)return;
-      activeRef.current=view;
-      loadId.current++;
-      expandedSubjects.current.clear();
-      restoreView(view);
-      setActive(view);
-    };
-    addEventListener('hashchange',onHash);
-    return()=>removeEventListener('hashchange',onHash);
-  },[]);
-  useEffect(()=>{void load({background:viewCache.current.has(active)})},[active]);
-  const toggleSubject=async(subject,open)=>{if(!open){expandedSubjects.current.delete(subject.id);subjectRequests.current.set(subject.id,(subjectRequests.current.get(subject.id)||0)+1);return}const token=(subjectRequests.current.get(subject.id)||0)+1;subjectRequests.current.set(subject.id,token);expandedSubjects.current.add(subject.id);recordsVersion.current++;setSubjectLoading(old=>new Set(old).add(subject.id));const view=activeRef.current,version=subjectMutationVersion.current;try{const [tasks,notes]=await Promise.all([readAll({kind:'Task',subject_id:subject.id}),readAll({kind:'JournalEntry',subject_id:subject.id})]);if(activeRef.current!==view||subjectRequests.current.get(subject.id)!==token||version!==subjectMutationVersion.current||!expandedSubjects.current.has(subject.id))return;setRecords(old=>({...old,Task:[...(old.Task||[]).filter(item=>item.data?.subject_id!==subject.id),...tasks.items],JournalEntry:[...(old.JournalEntry||[]).filter(item=>item.data?.subject_id!==subject.id),...notes.items]}));setPartial(old=>({...old,Task:old.Task||tasks.partial,JournalEntry:old.JournalEntry||notes.partial}))}catch(error){setNotice(error.code||'Could not load subject')}finally{if(subjectRequests.current.get(subject.id)===token)setSubjectLoading(old=>{const next=new Set(old);next.delete(subject.id);return next})}};
 
   const open=(kind,record=null)=>{
     if(kind==='calendar')return select('calendar');
@@ -288,46 +241,16 @@ function App(){
     });
     let collection=selectedCollection;
     if(inferred==='CollectionRecord'&&!collection&&selectedArea){
-      try{const result=await api('create',{kind:'Collection',title:'Предметы',area_id:selectedArea.id,mutation_key:'subjects_'+selectedArea.id,data:{fields:SUBJECT_FIELDS}});collection=result.record;setSelectedCollection(collection)}
+      try{const result=await api('create',{kind:'Collection',title:'Предметы',area_id:selectedArea.id,mutation_key:'subjects_'+selectedArea.id,data:{fields:SUBJECT_FIELDS}});collection=result.record;invalidateViews();if(!setSelectedCollection(collection,active)){void load({background:true});return}}
       catch(caught){setNotice(caught.code||'Could not create subjects list');return}
     }
     if(inferred==='CollectionRecord'&&!collection){setNotice('Open a collection before adding a row');return}
     setEditor({kind:inferred,record:null,collection,defaults:context});
   };
 
-  useEffect(()=>{if(editor?.kind==='Task')readAll({kind:'Project'}).then(result=>setProjectsForEditor(result.items)).catch(()=>setProjectsForEditor([]))},[editor]);
-  const changeSection=async(action,options)=>{try{if(action==='create')await api('create',{kind:'Section',title:options.title,mutation_key:mutationKey(),data:{...options.scope,position:options.position}});else if(action==='rename')await api('update',{id:options.record.id,expected_revision:options.record.revision,mutation_key:mutationKey(),title:options.title});else if(action==='convert'){if(sectionPartial||partial.Task)throw Error('Load all tasks and sections before converting');const matches=options.sections.filter(s=>s.title===options.title);if(matches.length>1)throw Error('Multiple sections share this name');let section=matches[0];if(!section){const result=await api('create',{kind:'Section',title:options.title,mutation_key:'legacy_section_'+options.tasks[0].id,data:{...options.scope,position:options.sections.length?Math.max(...options.sections.map(s=>s.data.position||0))+1:0}});section=result.record}for(const task of options.tasks)if(task.data.section===options.title&&!task.data.section_id)await api('update',{id:task.id,expected_revision:task.revision,mutation_key:'legacy_task_'+task.id+'_'+task.revision,data:{section_id:section.id,section:null}})}else if(action==='move'){const index=options.sections.findIndex(s=>s.id===options.record.id),other=options.sections[index+options.direction];if(!other)return;const position=options.record.data.position||0,otherPosition=other.data.position||0;await api('update',{id:options.record.id,expected_revision:options.record.revision,mutation_key:mutationKey(),data:{position:otherPosition===position?Math.max(0,position+options.direction):otherPosition}});if(otherPosition!==position)await api('update',{id:other.id,expected_revision:other.revision,mutation_key:mutationKey(),data:{position}})}viewCache.current.clear();await load({background:true})}catch(error){setNotice(error.code||error.message||'Could not update section');void load({background:true});throw error}};
-  const moreActivity=async()=>{if(!activityCursor||activityBusy)return;setActivityBusy(true);try{const result=await api('activity',{limit:30,cursor:activityCursor});setActivityItems(items=>[...items,...result.items]);setActivityCursor(result.next_cursor)}catch(error){setNotice(error.code||'Could not load activity')}finally{setActivityBusy(false)}};
+  const changeSection=async(action,options)=>{try{if(action==='create')await api('create',{kind:'Section',title:options.title,mutation_key:mutationKey(),data:{...options.scope,position:options.position}});else if(action==='rename')await api('update',{id:options.record.id,expected_revision:options.record.revision,mutation_key:mutationKey(),title:options.title});else if(action==='convert'){if(sectionPartial||partial.Task)throw Error('Load all tasks and sections before converting');const matches=options.sections.filter(s=>s.title===options.title);if(matches.length>1)throw Error('Multiple sections share this name');let section=matches[0];if(!section){const result=await api('create',{kind:'Section',title:options.title,mutation_key:'legacy_section_'+options.tasks[0].id,data:{...options.scope,position:options.sections.length?Math.max(...options.sections.map(s=>s.data.position||0))+1:0}});section=result.record}for(const task of options.tasks)if(task.data.section===options.title&&!task.data.section_id)await api('update',{id:task.id,expected_revision:task.revision,mutation_key:'legacy_task_'+task.id+'_'+task.revision,data:{section_id:section.id,section:null}})}else if(action==='move'){const index=options.sections.findIndex(s=>s.id===options.record.id),other=options.sections[index+options.direction];if(!other)return;const position=options.record.data.position||0,otherPosition=other.data.position||0;await api('update',{id:options.record.id,expected_revision:options.record.revision,mutation_key:mutationKey(),data:{position:otherPosition===position?Math.max(0,position+options.direction):otherPosition}});if(otherPosition!==position)await api('update',{id:other.id,expected_revision:other.revision,mutation_key:mutationKey(),data:{position}})}invalidateViews();await load({background:true})}catch(error){setNotice(error.code||error.message||'Could not update section');void load({background:true});throw error}};
 
-  const complete=async record=>{
-    if(finishing.current.has(record.id))return;
-    let operation=completionJournal.current.get(record.id);
-    if(operation?.blocked){setNotice('The recurring task changed after its next occurrence was created. Review both tasks before continuing.');return}
-    if(!operation){
-      if(isTaskDone(record))operation={phase:'complete',operation:'update',args:{id:record.id,expected_revision:record.revision,mutation_key:mutationKey(),data:{status:'todo',completed_at:null}},record};
-      else {const next=nextRepeatDate(record);if(record.data?.repeat&&!next){setNotice('Repeat not recognized. Use daily, weekly, or a weekday.');return}const {completed_at,routine_id,routine_date,scheduled_at,...data}=record.data;const repeatArgs=next?{kind:'Task',title:record.title,mutation_key:'repeat_'+record.id+'_'+record.revision,data:{...data,status:'todo',due_date:next,...(scheduled_at?{scheduled_at:new Date(next+'T'+new Date(scheduled_at).toTimeString().slice(0,8)).toISOString()}:{})},...(record.area_id?{area_id:record.area_id}:{}),...(record.project_id?{project_id:record.project_id}:{})}:null;operation={phase:repeatArgs?'repeat':'complete',repeatArgs,operation:'complete_tree',args:{id:record.id,expected_revision:record.revision,mutation_key:'complete_'+record.id+'_'+record.revision},record}}
-      completionJournal.current.set(record.id,operation);
-    }
-    finishing.current.add(record.id);setPendingTasks(previous=>new Set(previous).add(record.id));setRetryCompletion(null);
-    try{
-      if(operation.phase==='repeat'){const created=await api('create',operation.repeatArgs);applyRecords([created.record]);operation.phase='complete'}
-      const result=await api(operation.operation,operation.args);applyRecords(result.records||[result.record]);completionJournal.current.delete(record.id);setNotice(operation.operation==='update'?'Task reopened':'Task completed');setTimeout(()=>setNotice(''),2200);void load({background:true});
-    }catch(caught){const uncertain=['OUTCOME_UNKNOWN','NETWORK_UNKNOWN'].includes(caught.code);if(uncertain){setNotice('The result is unknown. Retry the same request to check it.');setRetryCompletion(()=>()=>complete(operation.record))}else if(operation.repeatArgs&&operation.phase==='complete'){operation.blocked=true;setNotice('The next occurrence was created, but completion failed. Review both tasks before continuing.')}else{completionJournal.current.delete(record.id);setNotice(caught.code||'Could not update task')}void load({background:true})}
-    finally{finishing.current.delete(record.id);setPendingTasks(previous=>{const next=new Set(previous);next.delete(record.id);return next})}
-  };
 
-  const moveTaskDate=async(record,day)=>{
-    if(finishing.current.has(record.id))return;
-    let operation=moveJournal.current.get(record.id);
-    if(operation&&operation.day!==day){setNotice('Finish checking the previous move before scheduling another day.');return}
-    if(!operation){operation={record,day,args:{id:record.id,expected_revision:record.revision,mutation_key:mutationKey(),data:{scheduled_at:day?new Date(day+'T'+(record.data.scheduled_at?new Date(record.data.scheduled_at).toTimeString().slice(0,8):'12:00:00')).toISOString():null}}};moveJournal.current.set(record.id,operation)}
-    finishing.current.add(record.id);setPendingTasks(previous=>new Set(previous).add(record.id));setRetryCompletion(null);
-    try{const result=await api('update',operation.args);moveJournal.current.delete(record.id);applyRecords([result.record]);setNotice(day?`Scheduled for ${day}`:'Removed from the week');setTimeout(()=>setNotice(''),1800);void load({background:true})}
-    catch(caught){if(['NETWORK_UNKNOWN','OUTCOME_UNKNOWN'].includes(caught.code)){setNotice('The result is unknown. Retry the same request to check it.');setRetryCompletion(()=>()=>moveTaskDate(operation.record,operation.day))}else{moveJournal.current.delete(record.id);setNotice(caught.code||'Could not reschedule task')}void load({background:true})}
-    finally{finishing.current.delete(record.id);setPendingTasks(previous=>{const next=new Set(previous);next.delete(record.id);return next})}
-  };
-
-  const applyRecords=items=>{viewCache.current.clear();if(activeRef.current!==active)return;recordsVersion.current++;subjectMutationVersion.current++;setRecords(current=>{const next={...current};for(const item of items||[]){if(!item||!next[item.kind])continue;const list=next[item.kind],existing=list.some(row=>row.id===item.id);const relevant=(!active.startsWith('area:')||item.area_id===active.slice(5))&&(!active.startsWith('project:')||item.project_id===active.slice(8))&&(!active.startsWith('subject:')||item.data?.subject_id===active.slice(8));if(existing)next[item.kind]=item.archived_at?list.filter(row=>row.id!==item.id):list.map(row=>row.id===item.id?item:row);else if(relevant&&!item.archived_at)next[item.kind]=[item,...list]}return next})};
   const saved=(record)=>{
     applyRecords([record]);setEditor(null);
     setNotice('Changes saved');
