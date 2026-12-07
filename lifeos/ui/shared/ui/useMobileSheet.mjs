@@ -4,7 +4,10 @@ const media = '(max-width: 760px)';
 const focusable =
   'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], summary, [tabindex="0"]';
 
-export function useMobileSheet(panel, { onEscape, initialFocus = 'button', enabled = true, desktop = false } = {}) {
+export function useMobileSheet(
+  panel,
+  { onEscape, initialFocus = 'button', enabled = true, desktop = false } = {},
+) {
   const [mobile, setMobile] = useState(() => window.matchMedia?.(media).matches ?? false);
   const escape = useRef(onEscape);
   useEffect(() => {
