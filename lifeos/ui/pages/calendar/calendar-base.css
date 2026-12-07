@@ -1,0 +1,70 @@
+.week {
+  display: grid;
+  grid-template-columns: 30px repeat(7,1fr);
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--palette-neutral-29292e);
+  padding: 3px 0 var(--space-4);
+}
+
+.week-label,.day {
+  color: var(--palette-neutral-74747d);
+  text-align: center;
+  font-size: var(--font-size-10);
+}
+
+.day b {
+  display: block;
+  margin-top: 7px;
+  color: var(--palette-neutral-aaaaaa);
+  font-size: var(--font-size-14);
+}
+
+.day i {
+  display: block;
+  width: 4px;
+  height: 4px;
+  background: var(--palette-neutral-777777);
+  border-radius: var(--radius-round);
+  margin: 7px auto 0;
+}
+
+.day.selected b {
+  color: var(--color-white);
+}
+
+.event {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--color-surface-hover);
+  padding: var(--space-4) 0;
+}
+
+.event-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-round);
+}
+
+.blue {
+  background: var(--palette-blue-7ea9ff);
+}
+
+.violet {
+  background: var(--palette-red-ed8a80);
+}
+
+.event div {
+  display: grid;
+  gap: var(--space-1);
+  flex: 1;
+}
+
+.event b {
+  font-size: var(--font-size-12);
+}
+
+.event span {
+  font-size: var(--font-size-10);
+  color: var(--palette-neutral-707079);
+}

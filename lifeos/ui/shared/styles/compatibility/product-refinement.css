@@ -1,0 +1,326 @@
+/* Product refinement */
+
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 258px;
+  height: 100dvh;
+  overflow-y: auto;
+  z-index: var(--z-sidebar);
+}
+
+.app-shell {
+  display: block;
+  min-height: 100dvh;
+}
+
+main {
+  margin-left: 258px;
+  min-height: 100dvh;
+}
+
+.main-scroll {
+  width: min(1160px,100%);
+  max-width: none;
+  margin-inline: auto;
+  padding-inline: clamp(var(--space-7),6vw,88px);
+}
+
+.brand {
+  padding-bottom: 42px;
+}
+
+.brand strong {
+  font-size: var(--font-size-19);
+  letter-spacing: -.04em;
+}
+
+.add-menu {
+  position: relative;
+  width: min(560px,calc(100% - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-20);
+  background: var(--color-surface-panel);
+  padding: 30px;
+  box-shadow: var(--shadow-dialog);
+}
+
+.add-menu h2 {
+  font-size: var(--font-size-28);
+  letter-spacing: -.05em;
+  margin: var(--space-3) 0 22px;
+}
+
+.add-options {
+  display: grid;
+  gap: 7px;
+}
+
+.add-options button {
+  display: grid;
+  grid-template-columns: 34px minmax(0,1fr) 20px;
+  align-items: center;
+  gap: var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-12);
+  background: var(--color-surface-card);
+  color: var(--color-text-secondary);
+  padding: var(--space-3);
+  text-align: left;
+  cursor: pointer;
+}
+
+.add-options button:hover {
+  border-color: var(--palette-blue-4b4561);
+  background: var(--palette-neutral-2c2221);
+}
+
+.add-option-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-9);
+  display: grid;
+  place-items: center;
+  background: var(--palette-blue-2c2740);
+  color: var(--palette-blue-b9a7ff);
+  font-size: var(--font-size-20);
+}
+
+.add-options b,.add-options small {
+  display: block;
+}
+
+.add-options b {
+  font-size: var(--font-size-13);
+}
+
+.add-options small {
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-11);
+  margin-top: 3px;
+}
+
+.add-options strong {
+  color: var(--palette-neutral-6b6875);
+}
+
+.status-pill {
+  border: 1px solid transparent;
+}
+
+.status-todo,.status-inbox {
+  color: var(--color-info-text);
+  background: var(--palette-blue-262039);
+  border-color: var(--palette-blue-4a3c75);
+}
+
+.status-doing {
+  color: var(--color-warning-text);
+  background: var(--palette-warm-3a2f1e);
+  border-color: var(--palette-warm-6b5129);
+}
+
+.status-done,.status-completed {
+  color: var(--palette-green-8fdbb5);
+  background: var(--palette-green-1d382b);
+  border-color: var(--palette-green-306347);
+}
+
+.status-cancelled {
+  color: var(--palette-neutral-9898a2);
+  background: var(--palette-neutral-26262b);
+  border-color: var(--palette-neutral-41414b);
+}
+
+.status-pill[class*="status-"]:not(.status-todo):not(.status-inbox):not(.status-doing):not(.status-done):not(.status-completed):not(.status-cancelled) {
+  color: var(--palette-blue-9bc5ff);
+  background: var(--palette-blue-1e2d45);
+  border-color: var(--palette-blue-365981);
+}
+
+.check {
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--palette-neutral-555563);
+  color: transparent;
+  display: grid;
+  place-items: center;
+  flex: none;
+  transition: background .18s,border .18s,color .18s;
+}
+
+.check:hover {
+  border-color: var(--palette-red-e4766d);
+  background: var(--palette-red-402827);
+  color: var(--palette-blue-d4c8ff);
+}
+
+.check:disabled {
+  background: var(--palette-red-e4766d);
+  border-color: var(--palette-red-e4766d);
+  color: var(--palette-neutral-15121f);
+}
+
+.task-date-far {
+  color: var(--color-text-subtle);
+}
+
+.task-date-near {
+  color: var(--palette-red-f0a0a0);
+}
+
+.task-tag,.task-labels span {
+  border-radius: var(--radius-5);
+  background: var(--palette-blue-25223a);
+  color: var(--palette-red-efaaa2);
+  padding: 3px var(--space-1-5);
+  font-size: var(--font-size-10);
+}
+
+.task-tag {
+  white-space: nowrap;
+}
+
+.kanban-board {
+  grid-template-columns: repeat(4,minmax(210px,1fr));
+  align-items: start;
+}
+
+.status-lane {
+  min-height: 420px;
+}
+
+.status-lane>header>div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.status-lane>header small {
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-10);
+}
+
+.lane-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-round);
+  background: var(--color-accent);
+}
+
+.status-doing .lane-dot {
+  background: var(--color-warning-text);
+}
+
+.status-done .lane-dot {
+  background: var(--palette-green-8fdbb5);
+}
+
+.status-cancelled .lane-dot {
+  background: var(--color-text-subtle);
+}
+
+.lane-cards {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.kanban-card {
+  border: 1px solid var(--palette-neutral-2c2c33);
+  border-radius: var(--radius-11);
+  background: var(--palette-neutral-19191d);
+  padding: var(--space-0-5) var(--space-2-5) 9px;
+  cursor: grab;
+}
+
+.kanban-card:active {
+  cursor: grabbing;
+}
+
+.kanban-card .task {
+  border: 0;
+  padding: var(--space-2-5) 0 var(--space-1);
+}
+
+.lane-empty {
+  border: 1px dashed var(--palette-neutral-35353e);
+  border-radius: var(--radius-9);
+  padding: 22px var(--space-2-5);
+  text-align: center;
+  color: var(--palette-neutral-666674);
+  font-size: var(--font-size-11);
+}
+
+.study-view>.data-view {
+  display: none;
+}
+
+@media(max-width:900px) {
+  .sidebar {
+    width: 76px;
+  }
+
+  .sidebar .brand {
+    justify-content: center;
+  }
+
+  .sidebar .brand strong {
+    font-size: 0;
+  }
+
+  .sidebar .brand strong::first-letter {
+    font-size: var(--font-size-19);
+  }
+
+  .sidebar .side-label,.sidebar .nav-item span,.sidebar .profile,.sidebar .nav-item[href] {
+    display: none;
+  }
+
+  main {
+    margin-left: 76px;
+  }
+
+  .main-scroll {
+    padding-inline: var(--space-7);
+  }
+}
+
+@media(max-width:600px) {
+  .sidebar {
+    display: none;
+  }
+
+  main {
+    margin-left: 0;
+  }
+
+  .main-scroll {
+    padding-inline: var(--space-4-5);
+  }
+
+  .kanban-board {
+    grid-template-columns: repeat(4,minmax(220px,1fr));
+    overflow-x: auto;
+  }
+
+  .header {
+    padding-inline: var(--space-4-5);
+  }
+
+  .header h1 {
+    font-size: var(--font-size-24);
+  }
+
+  .header-actions .add {
+    width: 38px;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .header-actions .add span {
+    font-size: var(--font-size-20);
+    margin: 0;
+  }
+}

@@ -9,10 +9,10 @@ export function clearTaskDraft(record, defaults = {}) {
 }
 const statusOptions = ['todo', 'doing', 'done', 'blocked', 'waiting', 'cancelled'];
 const priorities = [
-  {value: 'urgent', label: 'Urgent', color: '#df504d'},
-  {value: 'high', label: 'High', color: '#e99a42'},
-  {value: 'normal', label: 'Normal', color: '#558fd7'},
-  {value: 'low', label: 'Low', color: '#87838c'},
+  {value: 'urgent', label: 'Urgent'},
+  {value: 'high', label: 'High'},
+  {value: 'normal', label: 'Normal'},
+  {value: 'low', label: 'Low'},
 ];
 
 function getDraftKey(record, defaults) {

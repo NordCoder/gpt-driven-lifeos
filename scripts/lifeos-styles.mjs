@@ -1,0 +1,34 @@
+import { readFile } from 'node:fs/promises';
+
+const root = new URL('../lifeos/ui/', import.meta.url);
+
+// Order is a contract until compatibility rules are migrated to scoped modules.
+export const styleSources = Object.freeze([
+  "shared/styles/tokens/palette.css",
+  "shared/styles/tokens/theme.css",
+  "shared/styles/tokens/spacing.css",
+  "shared/styles/tokens/typography.css",
+  "shared/styles/tokens/elevation.css",
+  "shared/styles/foundation.css",
+  "app/layout/shell-base.css",
+  "pages/overview/overview-base.css",
+  "entities/task/task-row.css",
+  "pages/calendar/calendar-base.css",
+  "shared/ui/feedback.css",
+  "features/record-editor/dialog-base.css",
+  "shared/styles/compatibility/base-responsive.css",
+  "shared/styles/record-views.css",
+  "shared/styles/compatibility/product-refinement.css",
+  "shared/styles/compatibility/subject-project.css",
+  "shared/styles/compatibility/task-planner.css",
+  "shared/styles/compatibility/workspace-layout.css",
+  "shared/styles/compatibility/accent-overview.css",
+  "shared/styles/compatibility/compact-layout.css",
+  "task-editor.css",
+  "study-accordion.css",
+  "week-view.css"
+]);
+
+export async function readLifeOSStyles() {
+  return (await Promise.all(styleSources.map((path) => readFile(new URL(path, root), 'utf8')))).join('\n');
+}

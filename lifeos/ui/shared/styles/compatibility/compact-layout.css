@@ -1,0 +1,140 @@
+/* Compact application chrome */
+
+.sidebar .brand {
+  height: 68px;
+  margin-bottom: var(--space-2);
+}
+
+.sidebar-date {
+  margin-top: auto;
+  padding: var(--space-4-5) 13px var(--space-0-5);
+  display: grid;
+  gap: 3px;
+  border-top: 1px solid var(--palette-neutral-302b2b);
+  color: var(--palette-neutral-ddd3d2);
+  text-transform: capitalize;
+  font-size: var(--font-size-13);
+}
+
+.sidebar-date time {
+  font-size: var(--font-size-11);
+  color: var(--palette-neutral-aaa09f);
+}
+
+.header {
+  height: 72px;
+}
+
+.header h1 {
+  font-size: var(--font-size-22);
+}
+
+.main-scroll {
+  padding-top: 34px;
+}
+
+.main-scroll-week {
+  width: 100%;
+  max-width: none;
+  padding: var(--space-8) var(--space-7) 90px;
+}
+
+.week-view-day,.week-view-day.is-today {
+  border-color: transparent;
+  background: transparent;
+}
+
+.week-view-day.is-over {
+  border-color: var(--palette-red-c94946);
+  background: var(--palette-red-322020);
+}
+
+.week-view-day-head {
+  border: 0;
+}
+
+.week-view-count {
+  background: none;
+}
+
+.week-view-day-label {
+  display: flex!important;
+  align-items: center;
+}
+
+.week-view-day-label span {
+  font-size: .75rem!important;
+  color: var(--palette-neutral-e8e0df);
+  text-transform: none;
+}
+
+.week-view-title {
+  font-size: .8rem!important;
+  line-height: 1.35;
+}
+
+.week-view-task-meta {
+  display: flex!important;
+}
+
+.week-view-move-label select {
+  font-size: .7rem!important;
+}
+
+.week-view-grid {
+  gap: var(--space-3)!important;
+}
+
+.week-view-task {
+  border-radius: var(--radius-9);
+}
+
+.week-view-day {
+  padding: var(--space-0-5)!important;
+}
+
+.week-view-heading h2 {
+  font-size: var(--font-size-20);
+}
+
+.week-view-day-tasks {
+  min-height: 100px;
+}
+
+@media(max-width:900px) {
+  .sidebar-date {
+    padding: var(--space-3) 0;
+    text-align: center;
+    font-size: var(--font-size-10);
+  }
+
+  .sidebar-date time {
+    font-size: 9px;
+  }
+
+  .sidebar .brand {
+    height: 68px;
+  }
+}
+
+@media(max-width:600px) {
+  .header {
+    height: 62px;
+    align-items: center;
+    padding: 0 var(--space-4-5);
+  }
+
+  .main-scroll-week {
+    padding: 25px var(--space-4-5) 100px;
+  }
+
+  .week-view-day-tasks {
+    min-height: 0;
+  }
+}
+
+.calendar-loading {
+  font-size: var(--font-size-12);
+  color: var(--palette-neutral-a69b99);
+  margin: 0 0 var(--space-3-5);
+}
