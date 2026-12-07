@@ -1,0 +1,206 @@
+.sidebar-add-task {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-700);
+}
+
+.sidebar-add-task .icon {
+  color: inherit;
+}
+
+.sidebar-group {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+}
+
+.sidebar-group > .side-label {
+  padding: var(--space-2) var(--space-3) 0;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.sidebar-group > small {
+  padding-inline: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--type-caption);
+}
+
+.sidebar .nav-item > span:not(.icon) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-tree-heading {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.sidebar-tree-heading .nav-item {
+  min-width: 0;
+  padding-left: var(--space-1);
+}
+
+.sidebar-tree-toggle {
+  flex: none;
+  width: 22px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-5);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.sidebar-tree-toggle:hover {
+  background: var(--color-surface-hover);
+}
+
+.sidebar-tree-children {
+  padding-left: var(--space-4);
+}
+
+.sidebar-tree-children .nav-item .icon {
+  color: var(--color-label-purple);
+}
+
+.workspace-search h2 {
+  margin: 0 0 var(--space-4);
+  font-size: var(--type-title);
+}
+
+.workspace-search-field {
+  min-height: var(--control-touch);
+  max-width: 100%;
+}
+
+.workspace-search-field input {
+  flex: 1;
+  width: 100%;
+  font-size: var(--type-body);
+}
+
+.workspace-search-count {
+  color: var(--color-text-muted);
+  font-size: var(--type-caption);
+}
+
+.workspace-search-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-touch);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: var(--type-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.workspace-search-result:hover {
+  background: var(--color-surface-hover);
+}
+
+.workspace-search-result span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.workspace-search-result small {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--type-caption);
+}
+
+.workspace-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+
+.workspace-filters label {
+  display: grid;
+  flex: 1 1 160px;
+  min-width: 0;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--type-caption);
+}
+
+.workspace-filters select {
+  width: 100%;
+  min-height: var(--control-height);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-7);
+  padding: var(--space-2);
+  background: var(--color-surface-control);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-14);
+}
+
+.space-links {
+  margin-bottom: var(--space-5);
+}
+
+.space-links-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.space-links-heading h3 {
+  margin: 0;
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-650);
+}
+
+.space-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.space-breadcrumbs button {
+  min-height: var(--control-height);
+  border: 0;
+  background: transparent;
+  color: var(--color-label-purple);
+  cursor: pointer;
+}
+
+.inbox-captures {
+  margin-top: var(--space-8);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+@media (min-width: 761px) and (max-width: 1000px) {
+  .sidebar-group > .side-label,
+  .sidebar-group > small,
+  .sidebar-tree,
+  .sidebar-tree-children {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .workspace-filters select {
+    min-height: var(--control-touch);
+  }
+
+  .workspace-search-result {
+    flex-wrap: wrap;
+  }
+}

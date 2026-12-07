@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AppShell } from './layout/AppShell.jsx';
 import { WorkspaceRoutes } from './WorkspaceRoutes.jsx';
 import { WorkspaceEditors } from './WorkspaceEditors.jsx';
+import { useNavigationCatalog } from '../features/workspace-navigation/useNavigationCatalog.mjs';
 import { useWorkspaceData } from './model/useWorkspaceData.mjs';
 import { useTaskMutations } from '../features/task-mutations/useTaskMutations.mjs';
 import { useEditorProjects } from '../features/record-editor/useEditorProjects.mjs';
@@ -25,6 +26,7 @@ export function App() {
     sectionPartial,
     selectedArea,
     selectedProject,
+    selectedGoal,
     selectedSubject,
     selectedCollection,
     setSelectedCollection,
@@ -32,6 +34,19 @@ export function App() {
     invalidateViews,
     load,
   } = workspace;
+  const catalog = useNavigationCatalog(active);
+  useEffect(() => {
+    const onKey = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !editor && !addMenu) {
+        event.preventDefault();
+        setQuery('');
+        navigate('search');
+        document.querySelector('[aria-label="Search all records"]')?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [navigate, editor, addMenu]);
   const applyRecords = (items) => mergeRecords(items, active);
   const projects = useEditorProjects(editor);
   const { complete, moveTaskDate, pendingTasks, completionPhases, retryCompletion } =
@@ -51,6 +66,19 @@ export function App() {
     if (kind === 'Collection') return select('collection:' + record.id);
     if (kind === 'Area') return select('area:' + record.id);
     if (kind === 'Project') return select('project:' + record.id);
+    if (kind === 'Goal') return select('goal:' + record.id);
+    if (kind === 'CollectionRecord' && active === 'search') {
+      // A search hit can refer to any collection, not the current editor context.
+      void api('get', { id: record.collection_id }).then(
+        ({ record: collection }) => {
+          if (location.hash !== '#search') return;
+          if (collection.title === 'Предметы') select('subject:' + record.id);
+          else setEditor({ kind, record, collection });
+        },
+        () => setNotice('Could not load the collection'),
+      );
+      return;
+    }
     if (
       kind === 'CollectionRecord' &&
       (active.startsWith('area:') || selectedCollection?.title === 'Предметы')
@@ -67,6 +95,7 @@ export function App() {
       active,
       selectedArea,
       selectedProject,
+      selectedGoal,
       selectedSubject,
       selectedCollection,
     });
@@ -117,6 +146,7 @@ export function App() {
     applyRecords([record]);
     setEditor(null);
     setNotice('Changes saved');
+    void catalog.refresh();
     setTimeout(() => setNotice(''), 2200);
     void load({ background: true });
   };
@@ -135,6 +165,7 @@ export function App() {
     moveTaskDate,
     openActivityRecord,
     refresh: load,
+    edit: (record) => setEditor({ kind: record.kind, record }),
     editSubject: (record) =>
       setEditor({ kind: 'CollectionRecord', record, collection: selectedCollection }),
   };
@@ -146,6 +177,8 @@ export function App() {
           <AppShell
             active={active}
             onNavigate={select}
+            catalog={catalog}
+            onAddTask={() => setEditor({ kind: 'Task', record: null, defaults: {} })}
             onAdd={() => setAddMenu(true)}
             query={query}
             onQueryChange={setQuery}
@@ -158,6 +191,7 @@ export function App() {
                 workspace={workspace}
                 sectionScope={sectionScope}
                 projects={projects}
+                catalog={catalog.records}
                 onClose={() => setEditor(null)}
                 onSaved={saved}
                 addMenu={addMenu}
@@ -168,6 +202,7 @@ export function App() {
           >
             <WorkspaceRoutes
               workspace={workspace}
+              catalog={catalog}
               actions={actions}
               query={query}
               pendingTasks={pendingTasks}

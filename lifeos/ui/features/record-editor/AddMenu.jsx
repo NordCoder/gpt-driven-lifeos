@@ -6,6 +6,7 @@ const options = [
   ['Event', 'Event', 'A time-bound item for your calendar.'],
   ['JournalEntry', 'Journal entry', 'A note or reflection.'],
   ['Project', 'Project', 'A container for related tasks.'],
+  ['Goal', 'Goal', 'A desired result that projects can help achieve.'],
   ['Expense', 'Expense', 'A manual money entry.'],
   ['Area', 'Area', 'A lasting part of your life, such as study or finance.'],
   ['Collection', 'Collection', 'A custom table for structured information.'],

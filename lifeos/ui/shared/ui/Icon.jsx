@@ -17,6 +17,8 @@ import {
   Search,
   Sparkles,
   Sun,
+  Tags,
+  Target,
   Wallet,
 } from 'lucide-react';
 
@@ -31,6 +33,8 @@ const icons = {
   inbox: Inbox,
   areas: Layers2,
   projects: FolderKanban,
+  goals: Target,
+  tags: Tags,
   journal: BookOpen,
   finance: Wallet,
   collections: Grid2X2,

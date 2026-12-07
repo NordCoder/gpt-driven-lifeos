@@ -1,11 +1,13 @@
 export const primaryNavigation = [
-  ['home', 'Overview', 'home'],
-  ['today', 'Today', 'today'],
-  ['tasks', 'Tasks', 'tasks'],
-  ['calendar', 'Calendar', 'calendar'],
-  ['week', 'Week', 'week'],
+  ['search', 'Search', 'search'],
   ['inbox', 'Inbox', 'inbox'],
+  ['today', 'Today', 'today'],
+  ['week', 'Week', 'week'],
+  ['calendar', 'Calendar', 'calendar'],
+  ['tasks', 'Filters & Labels', 'tags'],
+  ['home', 'Overview', 'home'],
   ['areas', 'Areas', 'areas'],
+  ['goals', 'Goals', 'goals'],
   ['projects', 'Projects', 'projects'],
   ['journal', 'Journal', 'journal'],
 ];
@@ -32,12 +34,13 @@ const detailTitles = {
   subject: 'Subject',
   collection: 'Collection',
   project: 'Project',
+  goal: 'Goal',
 };
 
 export function normalizeRoute(hash = '') {
   const route = String(hash).replace(/^#/, '');
   if (routeTitles.has(route)) return route;
-  if (/^(collection|area|subject|project):los_[a-f0-9]{32}$/.test(route)) return route;
+  if (/^(collection|area|subject|project|goal):los_[a-f0-9]{32}$/.test(route)) return route;
   return 'home';
 }
 

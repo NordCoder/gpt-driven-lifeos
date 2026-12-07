@@ -8,7 +8,7 @@ test('navigation accepts all supported routes and record details', () => {
     assert.equal(getRouteTitle(id), title);
   }
   assert.equal(normalizeRoute('#finance'), 'finance');
-  for (const kind of ['area', 'project', 'subject', 'collection']) {
+  for (const kind of ['area', 'project', 'subject', 'collection', 'goal']) {
     const route = kind + ':los_' + 'a'.repeat(32);
     assert.equal(normalizeRoute('#' + route), route);
   }
@@ -27,4 +27,10 @@ test('local filter is available only on views which consume query state', () => 
   for (const route of ['home', 'week', 'calendar', 'areas', 'collections', 'completed', 'activity', 'area:example', 'collection:example']) {
     assert.equal(viewSupportsFilter(route), false, route);
   }
+});
+
+test('legacy tasks URL is the filters view and search is a top-level route', () => {
+  assert.equal(normalizeRoute('#tasks'), 'tasks');
+  assert.equal(getRouteTitle('tasks'), 'Filters & Labels');
+  assert.equal(normalizeRoute('#search'), 'search');
 });

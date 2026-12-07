@@ -52,3 +52,13 @@ Scope: this is foundation only. Task rendering, user-defined label metadata, tas
 - CompletionContext tracks checking and leaving phases separately from mutation journals. A click gives immediate visual feedback, confirmed mutations receive a short 180ms exit, and an error clears the phase. Reduced motion skips the exit delay. The existing recurrence, CAS and unknown-outcome retry protocol remains authoritative.
 - Week and study retain their existing layouts and gain completion feedback. Task editor retains date parsing, drafts and existing fields; visual controls are restyled.
 - Full optimistic removal and one-click undo of recurrent/tree completion are deliberately deferred: neither can be implemented safely as a local status toggle.
+
+
+## UX 2.0 — navigation and domain
+
+- Navigation offers Search (Ctrl/Cmd+K), Inbox, Today, Week, Calendar and Filters & Labels. The existing `#tasks` URL opens the filter view, not a separate ownership container.
+- Sidebar areas expand into goals and projects, including projects linked indirectly via a goal. Independent projects remain visible. Favorites use optional boolean `data.favorite` on Area, Goal and Project; these are ordinary revisioned records, editable through the UI and existing MCP update tool. No new kind or SQL migration.
+- Inbox combines unassigned tasks and Capture records. Existing area and subject links are preserved as context. Task ownership is a presentation convention: project_id or Inbox; no retroactive reparenting or enforced migration.
+- Goals have their own route; linked projects can be created from a goal and relationships can be edited by title. Area and project pages expose record editing. Existing project/goal area references are not rewritten.
+- Search reads up to 250 records per supported kind, includes title and existing scalar data (including labels), ranks title matches first and explicitly reports incomplete results. Filters can be combined by project, label and predefined mode. No full-text index, saved custom filters, manually assigned label colors or dynamic page renderer yet.
+- Catalog loading is separate from route loading and refreshes on navigation, focus and confirmed editor changes. User edits retain CAS and frozen retry args. No destructive changes to existing data.

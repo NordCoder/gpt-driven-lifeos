@@ -1,10 +1,14 @@
 import React from 'react';
 import { DataView } from '../../widgets/record-views/DataView.jsx';
 import { MultiKindView } from '../../widgets/record-views/MultiKindView.jsx';
+import { buildNavigationCatalog } from '../../features/workspace-navigation/catalog.mjs';
+import { SpaceLinks } from '../../features/workspace-navigation/SpaceLinks.jsx';
 import StudyAccordion from '../study/StudyAccordion.jsx';
 
 export function AreaPage({
   area,
+  catalog,
+  onEdit,
   subjects,
   records,
   onOpen,
@@ -16,6 +20,9 @@ export function AreaPage({
   onSubjectToggle,
   subjectLoading,
 }) {
+  const space = buildNavigationCatalog(catalog?.records).areas.find(
+    (item) => item.id === area?.id,
+  );
   const study = /^(уч[её]ба|study)$/iu.test(area?.title?.trim() || '');
   return (
     <section className="area-detail">
@@ -27,10 +34,23 @@ export function AreaPage({
             {area?.data?.description || 'A focused space for related work.'}
           </p>
         </div>
-        <button className="add" onClick={() => onAdd('Task', { area_id: area.id })}>
-          <span>+</span> New task
+        <button className="cancel" onClick={() => onEdit(area)}>
+          Edit area
         </button>
       </div>
+      {catalog?.partial && <p className="warning">Workspace list is partial.</p>}
+      <SpaceLinks
+        title="Goals"
+        records={space?.goals || []}
+        onOpen={onOpen}
+        onAdd={() => onAdd('Goal', { area_id: area.id })}
+      />
+      <SpaceLinks
+        title="Projects"
+        records={space?.projects || []}
+        onOpen={onOpen}
+        onAdd={() => onAdd('Project', { area_id: area.id })}
+      />
       {study ? (
         <>
           <div className="section-heading">

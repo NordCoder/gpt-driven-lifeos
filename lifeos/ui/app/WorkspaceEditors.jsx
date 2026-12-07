@@ -9,6 +9,7 @@ export function WorkspaceEditors({
   workspace,
   sectionScope,
   projects,
+  catalog,
   onClose,
   onSaved,
   addMenu,
@@ -47,6 +48,7 @@ export function WorkspaceEditors({
               kind={editor.kind}
               record={editor.record}
               schema={schema}
+              catalog={catalog}
               collection={editor.collection}
               defaults={editor.defaults}
               taskRecords={records.Task || []}

@@ -1,4 +1,7 @@
 import React from 'react';
+import { SearchPage } from '../features/workspace-search/SearchPage.jsx';
+import { FiltersPage } from '../features/task-filters/FiltersPage.jsx';
+import { GoalPage } from '../pages/goals/GoalPage.jsx';
 import { OverviewPage } from '../pages/overview/OverviewPage.jsx';
 import { CalendarPage } from '../pages/calendar/CalendarPage.jsx';
 import { AreasPage } from '../pages/areas/AreasPage.jsx';
@@ -19,7 +22,7 @@ import { taskDay } from '../entities/task/dates.mjs';
 import { isTaskDone } from '../entities/task/status.mjs';
 import { ErrorState, LoadingState } from '../shared/ui/FeedbackState.jsx';
 
-export function WorkspaceRoutes({ workspace, actions, query, pendingTasks }) {
+export function WorkspaceRoutes({ workspace, catalog, actions, query, pendingTasks }) {
   const {
     active,
     records,
@@ -28,6 +31,7 @@ export function WorkspaceRoutes({ workspace, actions, query, pendingTasks }) {
     collections,
     selectedArea,
     selectedProject,
+    selectedGoal,
     selectedSubject,
     selectedCollection,
     subjectLoading,
@@ -57,6 +61,8 @@ export function WorkspaceRoutes({ workspace, actions, query, pendingTasks }) {
         key={active}
         {...common}
         area={selectedArea}
+        catalog={catalog}
+        onEdit={actions.edit}
         subjects={records.CollectionRecord || []}
         onEditSubject={editSubject}
         partial={partial}
@@ -67,7 +73,12 @@ export function WorkspaceRoutes({ workspace, actions, query, pendingTasks }) {
     );
   }
   if (active.startsWith('subject:')) return <SubjectPage {...common} subject={selectedSubject} />;
-  if (active.startsWith('project:')) return <ProjectPage {...common} project={selectedProject} />;
+  if (active.startsWith('project:'))
+    return (
+      <ProjectPage {...common} project={selectedProject} catalog={catalog} onEdit={actions.edit} />
+    );
+  if (active.startsWith('goal:'))
+    return <GoalPage {...common} goal={selectedGoal} partial={partial} onEdit={actions.edit} />;
   if (active.startsWith('collection:')) {
     return (
       <CollectionPage
@@ -79,6 +90,10 @@ export function WorkspaceRoutes({ workspace, actions, query, pendingTasks }) {
     );
   }
   switch (active) {
+    case 'search':
+      return <SearchPage records={records} partial={partial} onOpen={open} />;
+    case 'tasks':
+      return <FiltersPage {...common} catalog={catalog} partial={partial} />;
     case 'home':
       return <OverviewPage {...common} partial={partial} />;
     case 'completed':
@@ -118,7 +133,7 @@ export function WorkspaceRoutes({ workspace, actions, query, pendingTasks }) {
     case 'calendar':
       return <CalendarPage records={records} onOpen={open} onAdd={add} />;
     case 'inbox':
-      return <InboxPage {...common} />;
+      return <InboxPage {...common} partial={partial} />;
     case 'collections':
       return <CollectionsPage collections={collections} onOpen={open} onAdd={add} />;
     case 'finance':

@@ -5,6 +5,8 @@ import { MobileNavigation } from './MobileNavigation.jsx';
 
 export function AppShell({
   active,
+  catalog,
+  onAddTask,
   onNavigate,
   onAdd,
   query,
@@ -25,7 +27,7 @@ export function AppShell({
 
   return (
     <div className="app-shell">
-      <Sidebar active={active} onNavigate={onNavigate} />
+      <Sidebar active={active} catalog={catalog} onNavigate={onNavigate} onAddTask={onAddTask} />
       <main>
         <Header active={active} onAdd={onAdd} query={query} onQueryChange={onQueryChange} />
         {notice && (
@@ -39,7 +41,7 @@ export function AppShell({
           {children}
         </div>
       </main>
-      <MobileNavigation active={active} onNavigate={onNavigate} onAdd={onAdd} />
+      <MobileNavigation active={active} catalog={catalog} onNavigate={onNavigate} onAdd={onAdd} />
       {overlays}
     </div>
   );

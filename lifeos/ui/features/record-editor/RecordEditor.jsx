@@ -9,6 +9,7 @@ export function RecordEditor({
   kind,
   record,
   schema,
+  catalog,
   collection,
   defaults = {},
   taskRecords = [],
@@ -33,6 +34,9 @@ export function RecordEditor({
         )
       : schema?.system?.[kind] || {};
   const initial = record?.data ?? defaults.data ?? {};
+  const hasArea = kind === 'Project' || kind === 'Goal';
+  const initialArea = record?.area_id ?? defaults.area_id ?? '';
+  const [areaId, setAreaId] = useState(initialArea);
   const [title, setTitle] = useState(record?.title || '');
   const [data, setData] = useState({ ...initial });
   const [fieldsText, setFieldsText] = useState(
@@ -136,7 +140,12 @@ export function RecordEditor({
       String(data.body || '')
         .trim()
         .slice(0, 100);
-    if (record && name === record.title && !Object.keys(payload).length) {
+    if (
+      record &&
+      name === record.title &&
+      !Object.keys(payload).length &&
+      (!hasArea || areaId === initialArea)
+    ) {
       onClose();
       return;
     }
@@ -147,13 +156,20 @@ export function RecordEditor({
           mutation_key: mutationKey(),
           title: name,
           data: payload,
+          ...(hasArea && areaId !== initialArea ? { area_id: areaId || null } : {}),
         }
       : {
           kind,
           title: name,
           mutation_key: mutationKey(),
           data: payload,
-          ...(defaults.area_id ? { area_id: defaults.area_id } : {}),
+          ...(hasArea
+            ? areaId
+              ? { area_id: areaId }
+              : {}
+            : defaults.area_id
+              ? { area_id: defaults.area_id }
+              : {}),
           ...(defaults.project_id ? { project_id: defaults.project_id } : {}),
           ...(kind === 'CollectionRecord' ? { collection_id: collection.id } : {}),
         };
@@ -299,6 +315,22 @@ export function RecordEditor({
             ))}
           </div>
         )}
+        {hasArea && (
+          <label className="field-label">
+            Area
+            <select value={areaId} onChange={(event) => setAreaId(event.target.value)}>
+              <option value="">No area</option>
+              {areaId && !(catalog?.Area || []).some((area) => area.id === areaId) && (
+                <option value={areaId}>Current area</option>
+              )}
+              {(catalog?.Area || []).map((area) => (
+                <option key={area.id} value={area.id}>
+                  {area.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {kind === 'Collection' && (
           <label className="field-label">
             Field definitions
@@ -332,6 +364,25 @@ export function RecordEditor({
                     }
                     onChange={(event) => setField(key, event.target.value)}
                   />
+                </label>
+              ) : key === 'goal_id' && kind === 'Project' ? (
+                <label key={key} className="field-label">
+                  Goal
+                  <select
+                    value={data.goal_id || ''}
+                    onChange={(event) => setField(key, event.target.value || null)}
+                  >
+                    <option value="">No goal</option>
+                    {data.goal_id &&
+                      !(catalog?.Goal || []).some((goal) => goal.id === data.goal_id) && (
+                        <option value={data.goal_id}>Current goal</option>
+                      )}
+                    {(catalog?.Goal || []).map((goal) => (
+                      <option key={goal.id} value={goal.id}>
+                        {goal.title}
+                      </option>
+                    ))}
+                  </select>
                 </label>
               ) : (
                 <Field

@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { buildNavigationCatalog, recordRoute } from '../../features/workspace-navigation/catalog.mjs';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { mobileNavigation, primaryNavigation, secondaryNavigation } from '../navigation.mjs';
 
-export function MobileNavigation({ active, onNavigate, onAdd }) {
+export function MobileNavigation({ active, catalog, onNavigate, onAdd }) {
+  const { favorites } = buildNavigationCatalog(catalog?.records);
   const [browse, setBrowse] = useState(false);
   const browseButton = useRef(null);
   const browsePanel = useRef(null);
@@ -47,6 +49,12 @@ export function MobileNavigation({ active, onNavigate, onAdd }) {
               </button>
             ),
           )}
+          {favorites.map((record) => (
+            <button key={record.id} onClick={() => navigate(recordRoute(record))}>
+              <Icon name={record.kind.toLowerCase() + 's'} />
+              {record.title}
+            </button>
+          ))}
           <a href="/admin">
             <Icon name="integrations" />
             Telegram settings

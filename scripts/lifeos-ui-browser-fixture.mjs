@@ -15,9 +15,10 @@ if(process.argv.includes('--active-ui')){
  const study=await f.create('Area','Study');
  const subjects=await f.create('Collection','Предметы',{fields:SUBJECT_FIELDS},{area_id:study.id});
  const subject=await f.create('CollectionRecord','Synthetic subject',{points:42,maximum:60,state:'В процессе',deadline:d.today},{collection_id:subjects.id});
- const project=await f.create('Project','Synthetic project',{}, {area_id:study.id});
+ const goal=await f.create('Goal','Synthetic goal',{}, {area_id:study.id});
+ const project=await f.create('Project','Synthetic project',{goal_id:goal.id,favorite:true}, {area_id:study.id});
  const section=await f.create('Section','Synthetic section',{scope_type:'global',position:0});
- await f.create('Task','Synthetic root task',{status:'todo',section_id:section.id,scheduled_at:scheduled});
+ await f.create('Task','Synthetic root task',{status:'todo',section_id:section.id,scheduled_at:scheduled,labels:'synthetic, study'});
  await f.create('Task','Synthetic study task',{status:'todo',subject_id:subject.id,due_date:d.today},{area_id:study.id,project_id:project.id});
  await f.create('JournalEntry','Synthetic study note',{date:d.today,body:'Synthetic study note body',subject_id:subject.id},{area_id:study.id});
  await f.create('Event','Synthetic calendar event',{start:scheduled});

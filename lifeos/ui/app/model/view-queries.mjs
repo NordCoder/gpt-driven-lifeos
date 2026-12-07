@@ -1,9 +1,12 @@
 import { api, LifeOSApiError } from '../../shared/api/client.mjs';
 import { readAll } from '../../shared/api/pagination.mjs';
+import { searchKinds } from '../../features/workspace-search/search-model.mjs';
 import { recordKindByView } from '../../shared/config/record-kinds.mjs';
 
 const kindsByView = {
   home: ['Task'],
+  inbox: ['Capture', 'Task'],
+  search: searchKinds,
   calendar: ['Task', 'Event'],
   collections: ['Collection'],
   areas: ['Area'],
@@ -103,6 +106,13 @@ export async function queryView(
       records: { Task: tasks.items, JournalEntry: notes.items },
       partial: { Task: tasks.partial, JournalEntry: notes.partial },
     };
+  }
+  if (view.startsWith('goal:')) {
+    const [goal, state] = await Promise.all([
+      request('get', { id: view.slice(5) }),
+      queryKinds(['Project'], {}, list),
+    ]);
+    return { goal: goal.record, ...state };
   }
   if (view.startsWith('project:')) {
     const id = view.slice(8);

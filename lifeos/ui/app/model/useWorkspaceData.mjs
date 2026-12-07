@@ -280,6 +280,7 @@ export function useWorkspaceData({ onNotice }) {
     error,
     selectedArea: state.area || null,
     selectedProject: state.project || null,
+    selectedGoal: state.goal || null,
     selectedSubject: state.subject || null,
     selectedCollection: state.collection || null,
     setSelectedCollection,

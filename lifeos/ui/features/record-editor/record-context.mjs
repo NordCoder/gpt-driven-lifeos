@@ -7,6 +7,7 @@ export function resolveEditorContext({
   active,
   selectedArea,
   selectedProject,
+  selectedGoal,
   selectedSubject,
   selectedCollection,
   now = new Date(),
@@ -22,12 +23,16 @@ export function resolveEditorContext({
           : recordKindByView[active] || 'Capture');
 
   const context = { ...defaults };
-  const supportsArea = inferred === 'Task' || inferred === 'JournalEntry';
+  const supportsArea = ['Task', 'JournalEntry', 'Goal', 'Project'].includes(inferred);
   if (supportsArea && active.startsWith('subject:') && selectedCollection?.area_id) {
     context.area_id = selectedCollection.area_id;
   }
   if (supportsArea && active.startsWith('area:') && selectedArea) {
     context.area_id = selectedArea.id;
+  }
+  if (inferred === 'Project' && active.startsWith('goal:') && selectedGoal) {
+    context.data = { ...(context.data || {}), goal_id: selectedGoal.id };
+    if (selectedGoal.area_id) context.area_id = selectedGoal.area_id;
   }
   if (inferred === 'Task' && active.startsWith('project:') && selectedProject) {
     context.project_id = selectedProject.id;

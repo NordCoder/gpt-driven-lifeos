@@ -1,0 +1,34 @@
+export const searchKinds = [
+  'Task',
+  'Project',
+  'Area',
+  'Goal',
+  'JournalEntry',
+  'Capture',
+  'Collection',
+  'CollectionRecord',
+  'Event',
+  'ContextDocument',
+  'ExternalReference',
+];
+
+const normalize = (value) => String(value ?? '').normalize('NFC').toLocaleLowerCase();
+
+export function searchRecords(records, query) {
+  const tokens = normalize(query).trim().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return [];
+  return Object.values(records)
+    .flat()
+    .filter((record) => {
+      if (record.archived_at) return false;
+      const text = normalize(
+        [record.title, record.kind, ...Object.values(record.data || {}).flat()].join(' '),
+      );
+      return tokens.every((token) => text.includes(token));
+    })
+    .sort((a, b) => {
+      const titleMatch = (record) =>
+        tokens.every((token) => normalize(record.title).includes(token)) ? 0 : 1;
+      return titleMatch(a) - titleMatch(b) || a.title.localeCompare(b.title);
+    });
+}

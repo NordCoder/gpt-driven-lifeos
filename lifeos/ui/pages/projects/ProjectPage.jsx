@@ -1,8 +1,9 @@
 import React from 'react';
 import { DataView } from '../../widgets/record-views/DataView.jsx';
-import { statusText, statusClass } from '../../entities/record/presentation.mjs';
 
-export function ProjectPage({ project, records, onOpen, onAdd, onComplete, query }) {
+export function ProjectPage({ project, records, catalog, onEdit, onOpen, onAdd, onComplete, query }) {
+  const area = (catalog?.records.Area || []).find((item) => item.id === project?.area_id);
+  const goal = (catalog?.records.Goal || []).find((item) => item.id === project?.data?.goal_id);
   const tasks = records.Task || [];
   const openTasks = tasks.filter((task) => !['done', 'cancelled'].includes(task.data?.status));
   const done = tasks.length - openTasks.length;
@@ -12,17 +13,20 @@ export function ProjectPage({ project, records, onOpen, onAdd, onComplete, query
     <section className="project-view">
       <div className="project-template">
         <div>
-          <span className="kicker">PROJECT TEMPLATE</span>
+          <span className="kicker">PROJECT</span>
           <h2>{project?.title || 'Project'}</h2>
-          <p>
-            {project?.data?.description ||
-              'A focused container with its own status, timeline and task list.'}
-          </p>
+          {project?.data?.description && <p>{project.data.description}</p>}
         </div>
-        <span className={'pill status-pill status-' + statusClass(project?.data?.status)}>
-          {statusText(project?.data?.status || 'active')}
-        </span>
+        <button className="cancel" onClick={() => onEdit(project)}>
+          Edit project
+        </button>
       </div>
+      {(area || goal) && (
+        <div className="space-breadcrumbs">
+          {area && <button onClick={() => onOpen('Area', area)}>{area.title}</button>}
+          {goal && <button onClick={() => onOpen('Goal', goal)}>{goal.title}</button>}
+        </div>
+      )}
       <div className="project-metrics">
         <div>
           <span className="kicker">PROGRESS</span>
