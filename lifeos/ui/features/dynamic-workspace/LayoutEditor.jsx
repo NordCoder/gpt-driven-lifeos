@@ -1,82 +1,40 @@
 import React, { useState } from 'react';
 import { COMPONENTS } from '../../config.mjs';
 import { PRESETS, presetLayout } from '../../presets.mjs';
+import { names, makeBlock, parseDraft, validateDraft } from './builder-model.mjs';
+import { BuilderCanvas } from './BuilderCanvas.jsx';
+import { BuilderPreview } from './BuilderPreview.jsx';
+import { LayoutHistory } from './LayoutHistory.jsx';
+import { BlockDataSettings } from './BlockDataSettings.jsx';
 
-const names = {
-  table: 'Table',
-  list: 'List',
-  board: 'Board',
-  calendar: 'Calendar',
-  chart: 'Chart',
-  cards: 'Metric',
-  text: 'Text',
-};
-const newKey = (layout) => {
-  let index = 1;
-  while (layout.some((block) => block.key === 'block_' + index)) index++;
-  return 'block_' + index;
-};
+export { makeBlock } from './builder-model.mjs';
 
-export function makeBlock(type, layout) {
-  const block = { key: newKey(layout), type, title: names[type], span: type === 'cards' ? 1 : 2 };
-  if (type === 'text') return { ...block, text: '' };
-  block.source = { kind: 'Task' };
-  if (type === 'board') block.group_by = 'data.status';
-  if (type === 'calendar') block.date_field = 'data.due_date';
-  if (type === 'chart')
-    Object.assign(block, { group_by: 'data.status', aggregation: 'count', chart_type: 'bar' });
-  if (type === 'cards') block.aggregation = 'count';
-  return block;
-}
-
-export function LayoutEditor({ value, onChange, kinds, catalog, disabled }) {
+export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled, recordId }) {
+  const [selectedKey, setSelectedKey] = useState(null);
+  const [preview, setPreview] = useState(false);
   const [type, setType] = useState('list');
   const [template, setTemplate] = useState('projects');
   const [currency, setCurrency] = useState('');
   const [collectionId, setCollectionId] = useState('');
   const [advanced, setAdvanced] = useState(false);
   const [templateError, setTemplateError] = useState('');
-  let layout = null;
-  try {
-    const parsed = JSON.parse(value);
-    if (
-      Array.isArray(parsed) &&
-      parsed.every(
-        (block) =>
-          block &&
-          typeof block === 'object' &&
-          !Array.isArray(block) &&
-          COMPONENTS.includes(block.type) &&
-          [
-            'title',
-            'text',
-            'group_by',
-            'date_field',
-            'value_field',
-            'aggregation',
-            'chart_type',
-          ].every((key) => block[key] === undefined || typeof block[key] === 'string') &&
-          (!block.source ||
-            (typeof block.source === 'object' && typeof block.source.kind === 'string')),
-      )
-    )
-      layout = parsed;
-  } catch {
-    // Invalid drafts remain editable in the JSON panel.
-  }
+  const layout = parseDraft(value);
+  const checked = validateDraft(value, kinds);
+  const selected = layout?.find((block) => block.key === selectedKey) || layout?.[0];
   const setLayout = (next) => onChange(JSON.stringify(next, null, 2));
   const patch = (index, fields) =>
     setLayout(layout.map((block, i) => (i === index ? { ...block, ...fields } : block)));
-  const move = (index, direction) => {
-    const next = [...layout];
-    [next[index], next[index + direction]] = [next[index + direction], next[index]];
-    setLayout(next);
-  };
   const collections = catalog?.Collection || [];
   const sourceKinds = kinds.filter((kind) => kind !== 'WorkspacePage');
   return (
     <fieldset className="layout-editor" disabled={disabled}>
       <legend>Page layout</legend>
+      <div className="builder-toolbar">
+        <span>{layout?.length ?? '—'} / 12 blocks</span>
+        <button type="button" className="ghost-button" aria-pressed={!preview} onClick={() => setPreview(false)}>Design</button>
+        <button type="button" className="ghost-button" aria-pressed={preview} onClick={() => setPreview(true)}>Preview</button>
+      </div>
+      {preview ? <BuilderPreview value={value} kinds={kinds} /> : <>
       <div className="layout-editor-template">
         <label>
           Template
@@ -143,41 +101,22 @@ export function LayoutEditor({ value, onChange, kinds, catalog, disabled }) {
           {templateError}
         </p>
       )}
-      {layout?.map((block, index) => (
-        <div className="layout-editor-block" key={index}>
-          <div className="layout-editor-block-heading">
-            <small>
-              {index + 1} · {names[block.type] || block.type}
-            </small>
-            <div className="toolbar-actions">
-              <button
-                type="button"
-                className="ghost-button"
-                aria-label={'Move block ' + (index + 1) + ' up'}
-                disabled={index === 0}
-                onClick={() => move(index, -1)}
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                className="ghost-button"
-                aria-label={'Move block ' + (index + 1) + ' down'}
-                disabled={index === layout.length - 1}
-                onClick={() => move(index, 1)}
-              >
-                ↓
-              </button>
-              <button
-                type="button"
-                className="ghost-button"
-                aria-label={'Remove block ' + (index + 1)}
-                onClick={() => setLayout(layout.filter((_, i) => i !== index))}
-              >
-                ×
-              </button>
-            </div>
-          </div>
+      {layout && <div className="builder-workspace">
+        <div className="builder-library">
+          <h3>Blocks</h3>
+          {COMPONENTS.map((kind) => (
+            <button key={kind} type="button" className="ghost-button" disabled={layout.length >= 12} onClick={() => {
+              const block = makeBlock(kind, layout);
+              setLayout([...layout, block]);
+              setSelectedKey(block.key);
+            }}>+ {names[kind]}</button>
+          ))}
+        </div>
+        <BuilderCanvas layout={layout} selected={selected?.key} disabled={disabled} onSelect={setSelectedKey} onChange={setLayout} />
+        <div className="builder-inspector">
+          <h3>Block settings</h3>
+      {layout.map((block, index) => block.key === selected?.key && (
+        <div className="layout-editor-block" key={block.key}>
           <label>
             Block title
             <input
@@ -215,9 +154,7 @@ export function LayoutEditor({ value, onChange, kinds, catalog, disabled }) {
                     patch(index, {
                       source: {
                         kind,
-                        ...(kind === 'CollectionRecord' && collections[0]
-                          ? { collection_id: collections[0].id }
-                          : {}),
+
                       },
                     });
                   }}
@@ -313,11 +250,14 @@ export function LayoutEditor({ value, onChange, kinds, catalog, disabled }) {
                   </select>
                 </label>
               )}
-              <small>Advanced JSON retains all filters, formulas, columns and source scopes.</small>
+              <BlockDataSettings block={block} schema={schema} catalog={catalog} onChange={(fields) => patch(index, fields)} />
+              <small>Formulas and other advanced settings are preserved in JSON.</small>
             </>
           )}
         </div>
       ))}
+        </div>
+      </div>}
       <div className="layout-editor-add">
         <select
           aria-label="Block type"
@@ -334,11 +274,18 @@ export function LayoutEditor({ value, onChange, kinds, catalog, disabled }) {
           className="cancel"
           type="button"
           disabled={!layout || layout.length >= 12}
-          onClick={() => setLayout([...layout, makeBlock(type, layout)])}
+          onClick={() => {
+            const block = makeBlock(type, layout);
+            setLayout([...layout, block]);
+            setSelectedKey(block.key);
+          }}
         >
           Add block
         </button>
       </div>
+      </>}
+      {recordId && <LayoutHistory recordId={recordId} kinds={kinds} onApply={setLayout} disabled={disabled} />}
+      {checked.error && <p className="form-error" role="status">{checked.error}</p>}
       <button
         className="ghost-button"
         type="button"

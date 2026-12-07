@@ -386,6 +386,8 @@ export function RecordEditor({
             value={layoutText}
             onChange={setLayoutText}
             kinds={Object.keys(schema?.system || {})}
+            schema={schema}
+            recordId={record?.id}
             catalog={catalog}
             disabled={saving || retry}
           />

@@ -40,7 +40,8 @@ export const styleSources = Object.freeze([
   "app/layout/visual-cohesion.css",
   "features/task-editor/inline-task.css",
   "pages/week/planning-workspace.css",
-  "features/workspace-search/command-palette.css"
+  "features/workspace-search/command-palette.css",
+  "features/dynamic-workspace/builder.css"
 ]);
 
 export async function readLifeOSStyles() {
