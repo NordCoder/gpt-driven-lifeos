@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { FilterPreferences, useFilterPreferences } from '../features/task-filters/useFilterPreferences.mjs';
 import { CommandPalette } from '../features/workspace-search/CommandPalette.jsx';
 import { AppShell } from './layout/AppShell.jsx';
 import { WorkspaceRoutes } from './WorkspaceRoutes.jsx';
@@ -46,6 +47,10 @@ export function App() {
     load,
   } = workspace;
   const catalog = useNavigationCatalog(active);
+  const filterPreferences = useFilterPreferences({
+    onNavigate: () => { navigate('tasks'); setQuery(''); },
+    onNotice: setNotice,
+  });
   useEffect(() => {
     const onKey = (event) => {
       if (
@@ -247,6 +252,7 @@ export function App() {
     <PendingContext.Provider value={pendingTasks}>
       <CompletionContext.Provider value={completionPhases}>
         <SectionsContext.Provider value={{ sections, scope: sectionScope, change: changeSection }}>
+          <FilterPreferences.Provider value={filterPreferences}>
           <InlineTaskContext.Provider value={inline}>
             <AppShell
               active={active}
@@ -312,6 +318,7 @@ export function App() {
               />
             </AppShell>
           </InlineTaskContext.Provider>
+          </FilterPreferences.Provider>
         </SectionsContext.Provider>
       </CompletionContext.Provider>
     </PendingContext.Provider>
