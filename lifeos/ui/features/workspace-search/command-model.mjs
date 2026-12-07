@@ -29,15 +29,17 @@ export function commandResults(query, catalog = {}, index = null) {
   const tokens = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const matches = (entry) =>
     tokens.every((token) => (entry.title + ' ' + entry.detail).toLocaleLowerCase().includes(token));
-  const routes = [...primaryNavigation, ...secondaryNavigation, ['finance', 'Finance']].filter(
-    ([route]) => route !== 'search',
-  ).map(([route, title]) => ({ id: 'route:' + route, title, detail: 'Go to', route }));
+  const routes = [...primaryNavigation, ...secondaryNavigation, ['finance', 'Finance']]
+    .filter(([route]) => route !== 'search')
+    .map(([route, title]) => ({ id: 'route:' + route, title, detail: 'Go to', route }));
   const records = { ...catalog, ...(index?.records || {}) };
-  const hits = searchRecords(records, query).slice(0, 40).map((record) => ({
-    id: 'record:' + record.id,
-    title: record.title,
-    detail: record.kind,
-    record,
-  }));
+  const hits = searchRecords(records, query)
+    .slice(0, 40)
+    .map((record) => ({
+      id: 'record:' + record.id,
+      title: record.title,
+      detail: record.kind,
+      record,
+    }));
   return [...commandActions.filter(matches), ...routes.filter(matches), ...hits];
 }

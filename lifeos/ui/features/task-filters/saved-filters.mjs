@@ -37,14 +37,17 @@ export function sanitizeSavedFilters(value) {
       !entry.name.trim() ||
       !entry.settings ||
       typeof entry.settings !== 'object'
-    ) return [];
+    )
+      return [];
     ids.add(entry.id);
-    return [{
-      id: entry.id,
-      name: entry.name.trim().slice(0, 80),
-      settings: normalizeFilter(entry.settings),
-      favorite: entry.favorite === true,
-    }];
+    return [
+      {
+        id: entry.id,
+        name: entry.name.trim().slice(0, 80),
+        settings: normalizeFilter(entry.settings),
+        favorite: entry.favorite === true,
+      },
+    ];
   });
 }
 

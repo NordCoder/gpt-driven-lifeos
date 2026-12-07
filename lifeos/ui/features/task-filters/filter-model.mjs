@@ -4,7 +4,10 @@ import { isOpenTask } from '../../entities/task/status.mjs';
 
 export const openTask = isOpenTask;
 
-export function filterTasks(tasks, { mode = 'all', label = '', project = '', status = '', priority = '', today }) {
+export function filterTasks(
+  tasks,
+  { mode = 'all', label = '', project = '', status = '', priority = '', today },
+) {
   return tasks.filter((task) => {
     if (!openTask(task)) return false;
     const data = task.data || {};

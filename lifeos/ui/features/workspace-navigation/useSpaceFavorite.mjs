@@ -15,7 +15,7 @@ export function favoriteTarget(workspace, catalog = {}, confirmed = null) {
   const current = (catalog.records?.[record.kind] || []).find((item) => item.id === record.id);
   const latest = [record, current, confirmed?.id === record.id ? confirmed : null]
     .filter(Boolean)
-    .reduce((a, b) => b.revision >= a.revision ? b : a);
+    .reduce((a, b) => (b.revision >= a.revision ? b : a));
   return latest.archived_at ? null : latest;
 }
 
@@ -35,7 +35,10 @@ export function useSpaceFavorite({ workspace, catalog, onSaved, onNotice }) {
       setPhase(null);
       setConfirmed(result.record);
       onSaved(result.record);
-      onNotice(operation.args.data.favorite ? 'Added to Favorites' : 'Removed from Favorites', 2200);
+      onNotice(
+        operation.args.data.favorite ? 'Added to Favorites' : 'Removed from Favorites',
+        2200,
+      );
     } catch (caught) {
       if (isUnknownOutcome(caught)) {
         journal.current = { ...operation, saving: false };

@@ -1,6 +1,11 @@
 import { createContext, useState } from 'react';
 import { mutationKey } from '../../shared/api/client.mjs';
-import { defaultFilter, normalizeFilter, readSavedFilters, writeSavedFilters } from './saved-filters.mjs';
+import {
+  defaultFilter,
+  normalizeFilter,
+  readSavedFilters,
+  writeSavedFilters,
+} from './saved-filters.mjs';
 
 export const FilterPreferences = createContext(null);
 
@@ -23,12 +28,21 @@ export function useFilterPreferences({ onNavigate, onNotice }) {
       if (filters.length >= 40 || !name.trim()) return false;
       store([
         ...filters,
-        { id: mutationKey(), name: name.trim(), settings: normalizeFilter(settings), favorite: false },
+        {
+          id: mutationKey(),
+          name: name.trim(),
+          settings: normalizeFilter(settings),
+          favorite: false,
+        },
       ]);
       return true;
     },
     onToggle: (id) =>
-      store(filters.map((filter) => filter.id === id ? { ...filter, favorite: !filter.favorite } : filter)),
+      store(
+        filters.map((filter) =>
+          filter.id === id ? { ...filter, favorite: !filter.favorite } : filter,
+        ),
+      ),
     onRemove: (id) => store(filters.filter((filter) => filter.id !== id)),
   };
 }

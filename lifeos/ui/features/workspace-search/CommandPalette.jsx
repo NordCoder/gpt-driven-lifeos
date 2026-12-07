@@ -16,12 +16,22 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen, on
   const [locked, setLocked] = useState(false);
   const [error, setError] = useState('');
   const preferences = useContext(FilterPreferences);
-  const saved = (preferences?.filters || []).filter((filter) =>
-    query.trim() &&
-    query.trim().toLocaleLowerCase().split(/\s+/).every((token) =>
-      (filter.name + ' saved filter').toLocaleLowerCase().includes(token),
-    ),
-  ).map((filter) => ({ id: 'filter:' + filter.id, title: filter.name, detail: 'Saved filter', filter }));
+  const saved = (preferences?.filters || [])
+    .filter(
+      (filter) =>
+        query.trim() &&
+        query
+          .trim()
+          .toLocaleLowerCase()
+          .split(/\s+/)
+          .every((token) => (filter.name + ' saved filter').toLocaleLowerCase().includes(token)),
+    )
+    .map((filter) => ({
+      id: 'filter:' + filter.id,
+      title: filter.name,
+      detail: 'Saved filter',
+      filter,
+    }));
   const results = [...saved, ...commandResults(query, catalog, index)];
 
   useEffect(() => {
@@ -37,7 +47,9 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen, on
     void loadCommandIndex().then((result) => {
       if (active) setIndex(result);
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [started]);
 
   async function choose(entry) {
@@ -84,7 +96,13 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen, on
       onClick={(event) => {
         if (event.target === dialog.current && !locked) {
           const bounds = dialog.current.getBoundingClientRect();
-          if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
+          if (
+            event.clientX < bounds.left ||
+            event.clientX > bounds.right ||
+            event.clientY < bounds.top ||
+            event.clientY > bounds.bottom
+          )
+            onClose();
         }
       }}
     >
@@ -126,17 +144,30 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen, on
                 }}
               />
             </label>
-            <button type="button" className="ghost-button" aria-label="Close command palette" disabled={locked} onClick={onClose}>
+            <button
+              type="button"
+              className="ghost-button"
+              aria-label="Close command palette"
+              disabled={locked}
+              onClick={onClose}
+            >
               <X size={18} aria-hidden="true" />
             </button>
           </div>
-          {error && <p className="form-error" role="alert">{error}</p>}
+          {error && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          )}
           <div className="command-results">
             {results.map((entry, position) => (
               <button
                 type="button"
                 key={entry.id}
-                className={'workspace-search-result command-result' + (position === Math.min(selected, results.length - 1) ? ' is-selected' : '')}
+                className={
+                  'workspace-search-result command-result' +
+                  (position === Math.min(selected, results.length - 1) ? ' is-selected' : '')
+                }
                 disabled={locked}
                 onMouseEnter={() => setSelected(position)}
                 onClick={() => void choose(entry)}
@@ -145,11 +176,19 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen, on
                 <small>{entry.detail}</small>
               </button>
             ))}
-            {!results.length && <p className="planning-empty">{started && !index ? 'Searching…' : 'No matches.'}</p>}
+            {!results.length && (
+              <p className="planning-empty">{started && !index ? 'Searching…' : 'No matches.'}</p>
+            )}
           </div>
-          {started && !index && <p className="command-hint" role="status">Loading workspace records…</p>}
+          {started && !index && (
+            <p className="command-hint" role="status">
+              Loading workspace records…
+            </p>
+          )}
           {index && (index.partial.length > 0 || index.failed.length > 0) && (
-            <p className="warning">Search is partial. Some sources exceeded the record limit or could not be loaded.</p>
+            <p className="warning">
+              Search is partial. Some sources exceeded the record limit or could not be loaded.
+            </p>
           )}
           <div className="command-hint">↑ ↓ Navigate · Enter Open · Esc Close</div>
         </>

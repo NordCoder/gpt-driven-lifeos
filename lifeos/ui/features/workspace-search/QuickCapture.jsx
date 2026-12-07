@@ -30,7 +30,11 @@ export function QuickCapture({ onBack, onSaved, onLock }) {
       const uncertain = isUnknownOutcome(caught);
       if (!uncertain) pending.current = null;
       setUnknown(uncertain);
-      setError(uncertain ? 'Result unknown. Retry sends the same capture.' : caught.code || 'Could not save capture');
+      setError(
+        uncertain
+          ? 'Result unknown. Retry sends the same capture.'
+          : caught.code || 'Could not save capture',
+      );
       onLock(uncertain);
     } finally {
       setSaving(false);
@@ -40,7 +44,9 @@ export function QuickCapture({ onBack, onSaved, onLock }) {
   return (
     <form className="command-capture" onSubmit={submit}>
       <h2>Quick capture</h2>
-      <p className="planning-caption">Save a thought, note or link to Inbox without leaving this page.</p>
+      <p className="planning-caption">
+        Save a thought, note or link to Inbox without leaving this page.
+      </p>
       <textarea
         autoFocus
         aria-label="Capture text"
@@ -51,9 +57,15 @@ export function QuickCapture({ onBack, onSaved, onLock }) {
         disabled={saving || unknown}
         onChange={(event) => setBody(event.target.value)}
       />
-      {error && <p className="form-error" role="alert">{error}</p>}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="command-footer">
-        <Button variant="ghost" disabled={saving || unknown} onClick={onBack}>Back</Button>
+        <Button variant="ghost" disabled={saving || unknown} onClick={onBack}>
+          Back
+        </Button>
         <Button type="submit" disabled={saving || !body.trim()}>
           {saving ? 'Saving…' : unknown ? 'Retry capture' : 'Save to Inbox'}
         </Button>

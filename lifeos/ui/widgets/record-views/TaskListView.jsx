@@ -11,7 +11,15 @@ import { TaskTree } from './TaskTree.jsx';
 import { groupTasksBySection, childTaskDefaults } from '../../entities/task/tree.mjs';
 import { SectionsContext } from '../../entities/task/contexts.mjs';
 
-export function TaskListView({ records, onOpen, onAdd, onComplete, query, inbox, hideStatusFilter = false }) {
+export function TaskListView({
+  records,
+  onOpen,
+  onAdd,
+  onComplete,
+  query,
+  inbox,
+  hideStatusFilter = false,
+}) {
   const [filter, setFilter] = useState('all'),
     [collapsed, setCollapsed] = useState({}),
     [folded, setFolded] = useState({}),
