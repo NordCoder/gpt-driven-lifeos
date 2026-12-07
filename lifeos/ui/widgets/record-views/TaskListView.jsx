@@ -1,6 +1,7 @@
 import React, { useContext, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Icon } from '../../shared/ui/Icon.jsx';
+import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import { EmptyState as Empty } from '../../shared/ui/EmptyState.jsx';
 import { statusText } from '../../entities/record/presentation.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
@@ -83,47 +84,8 @@ export function TaskListView({ records, onOpen, onAdd, onComplete, query }) {
               ))}
             </select>
           )}
-          <button
-            className="cancel"
-            onClick={() => {
-              setSectionError('');
-              setForm({ title: '' });
-            }}
-          >
-            Add section
-          </button>
-          <button className="add" onClick={() => onAdd('Task')}>
-            <Icon name="plus" />
-            New task
-          </button>
         </div>
       </div>
-      {form && (
-        <form className="section-form" onSubmit={saveSection}>
-          <label className="sr-only" htmlFor="section-title">
-            Section name
-          </label>
-          <input
-            id="section-title"
-            autoFocus
-            maxLength={100}
-            value={form.title}
-            onChange={(event) => setForm({ ...form, title: event.target.value })}
-            placeholder="Section name"
-          />
-          <button className="add" disabled={saving}>
-            Save
-          </button>
-          <button type="button" className="cancel" onClick={() => setForm(null)}>
-            Cancel
-          </button>
-        </form>
-      )}
-      {sectionError && (
-        <p className="form-error" role="alert">
-          {sectionError}
-        </p>
-      )}
       {[...grouped.values()].length ? (
         <div className="task-sections">
           {[...grouped.values()].map((section) => {
@@ -163,40 +125,35 @@ export function TaskListView({ records, onOpen, onAdd, onComplete, query }) {
                     </div>
                   )}
                   {section.record && (
-                    <div className="section-tools">
-                      <button
-                        aria-label={`Rename ${section.title}`}
-                        onClick={() => setForm({ record: section.record, title: section.title })}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        aria-label={`Move ${section.title} up`}
-                        disabled={sections.indexOf(section.record) === 0}
-                        onClick={() =>
-                          void change('move', {
-                            record: section.record,
-                            direction: -1,
-                            sections,
-                          }).catch(() => {})
-                        }
-                      >
-                        ↑
-                      </button>
-                      <button
-                        aria-label={`Move ${section.title} down`}
-                        disabled={sections.indexOf(section.record) === sections.length - 1}
-                        onClick={() =>
-                          void change('move', {
-                            record: section.record,
-                            direction: 1,
-                            sections,
-                          }).catch(() => {})
-                        }
-                      >
-                        ↓
-                      </button>
-                    </div>
+                    <ActionMenu
+                      label={`Actions for section ${section.title}`}
+                      actions={[
+                        {
+                          label: 'Rename section',
+                          onSelect: () => setForm({ record: section.record, title: section.title }),
+                        },
+                        {
+                          label: 'Move up',
+                          disabled: sections.indexOf(section.record) === 0,
+                          onSelect: () =>
+                            void change('move', {
+                              record: section.record,
+                              direction: -1,
+                              sections,
+                            }).catch(() => {}),
+                        },
+                        {
+                          label: 'Move down',
+                          disabled: sections.indexOf(section.record) === sections.length - 1,
+                          onSelect: () =>
+                            void change('move', {
+                              record: section.record,
+                              direction: 1,
+                              sections,
+                            }).catch(() => {}),
+                        },
+                      ]}
+                    />
                   )}
                 </div>
                 {!isCollapsed && (
@@ -235,6 +192,46 @@ export function TaskListView({ records, onOpen, onAdd, onComplete, query }) {
           detail={query ? 'Try a different search.' : 'Create a task or add a section.'}
           onAdd={() => onAdd('Task')}
         />
+      )}
+      <div className="task-list-additions">
+        <button className="section-add" aria-label="New task" onClick={() => onAdd('Task')}>
+          <Icon name="plus" /> Add task
+        </button>
+        <button
+          className="add-section-inline"
+          onClick={() => {
+            setSectionError('');
+            setForm({ title: '' });
+          }}
+        >
+          <span>Add section</span>
+        </button>
+      </div>
+      {form && (
+        <form className="section-form" onSubmit={saveSection}>
+          <label className="sr-only" htmlFor="section-title">
+            Section name
+          </label>
+          <input
+            id="section-title"
+            autoFocus
+            maxLength={100}
+            value={form.title}
+            onChange={(event) => setForm({ ...form, title: event.target.value })}
+            placeholder="Section name"
+          />
+          <button className="add" disabled={saving}>
+            Save
+          </button>
+          <button type="button" className="cancel" onClick={() => setForm(null)}>
+            Cancel
+          </button>
+        </form>
+      )}
+      {sectionError && (
+        <p className="form-error" role="alert">
+          {sectionError}
+        </p>
       )}
     </section>
   );

@@ -1,0 +1,33 @@
+.week-view-task.is-checking,
+.study-task.is-checking {
+  opacity: 0.72;
+}
+
+.week-view-task.is-checking .week-view-complete,
+.week-view-task.is-leaving .week-view-complete,
+.study-task.is-checking .study-complete,
+.study-task.is-leaving .study-complete {
+  color: var(--color-success-text);
+}
+
+.week-view-task.is-checking .week-view-title,
+.study-task.is-checking .study-item-title {
+  text-decoration: line-through;
+}
+
+.week-view-task.is-leaving,
+.study-task.is-leaving {
+  animation: compact-task-exit var(--motion-normal) var(--motion-ease) both;
+  pointer-events: none;
+}
+
+@keyframes compact-task-exit {
+  from {
+    opacity: 0.72;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(4px);
+  }
+}

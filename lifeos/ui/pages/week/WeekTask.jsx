@@ -1,10 +1,14 @@
-import React from 'react';
+import React, { useContext } from 'react';
+import { CompletionContext } from '../../entities/task/contexts.mjs';
+import { isTaskDone } from '../../entities/task/status.mjs';
 import { useDraggable } from '@dnd-kit/core';
 import { Circle, CircleCheck } from 'lucide-react';
 import { isPending, taskDate, weekday, monthDay } from './week-dates.mjs';
 
 export function WeekTask({ record, onOpen, onComplete, onMoveDate, dates, pending }) {
   const busy = isPending(pending, record);
+  const phase = useContext(CompletionContext).get(record.id);
+  const complete = isTaskDone(record);
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: record.id,
     disabled: busy,
@@ -12,7 +16,11 @@ export function WeekTask({ record, onOpen, onComplete, onMoveDate, dates, pendin
   const scheduledDay = taskDate(record);
 
   return (
-    <article ref={setNodeRef} className={`week-view-task${isDragging ? ' is-dragging' : ''}`}>
+    <article
+      ref={setNodeRef}
+      className={`week-view-task${isDragging ? ' is-dragging' : ''}${phase ? ' is-' + phase : ''}`}
+      data-completion-phase={phase}
+    >
       <div className="week-view-task-main">
         <button
           type="button"
@@ -26,12 +34,12 @@ export function WeekTask({ record, onOpen, onComplete, onMoveDate, dates, pendin
         <button
           type="button"
           className="week-view-complete"
-          aria-label={`${record.data?.status === 'done' ? 'Reopen' : 'Complete'} ${record.title}`}
+          aria-label={`${complete ? 'Reopen' : 'Complete'} ${record.title}`}
           disabled={!onComplete || busy}
           aria-busy={busy || undefined}
           onClick={() => onComplete?.(record)}
         >
-          {record.data?.status === 'done' ? (
+          {complete || phase ? (
             <CircleCheck size={17} aria-hidden="true" />
           ) : (
             <Circle size={17} aria-hidden="true" />

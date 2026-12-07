@@ -42,3 +42,13 @@ The product has two surfaces: stable Todoist-inspired task workflows and a GPT-c
 - Contrast tests check semantic text and label tokens on dark surfaces. Browser tests check three desktop and three mobile widths, seven columns on desktop and route access via Browse.
 
 Scope: this is foundation only. Task rendering, user-defined label metadata, task completion transitions, global search, dynamic dashboards, advanced mobile dialogs, and remaining feature-specific legacy CSS belong to later stages. Existing storage contracts, migrations, MCP tools and Telegram admin are unchanged.
+
+
+## UX 2.0 — task experience
+
+- Canonical TaskRow uses a quiet regular-weight title, a priority-colored completion circle, optional date/label/status/repeat metadata, and a disclosure action menu. Scheduled dates and deadlines are independently visible.
+- Label colors are deterministic presentation derived from existing comma-separated labels; no persistent label-color metadata is added in this phase.
+- Task and section actions use a shared keyboard-focusable disclosure. Task list creation moves into the list; section rename and movement remain available.
+- CompletionContext tracks checking and leaving phases separately from mutation journals. A click gives immediate visual feedback, confirmed mutations receive a short 180ms exit, and an error clears the phase. Reduced motion skips the exit delay. The existing recurrence, CAS and unknown-outcome retry protocol remains authoritative.
+- Week and study retain their existing layouts and gain completion feedback. Task editor retains date parsing, drafts and existing fields; visual controls are restyled.
+- Full optimistic removal and one-click undo of recurrent/tree completion are deliberately deferred: neither can be implemented safely as a local status toggle.

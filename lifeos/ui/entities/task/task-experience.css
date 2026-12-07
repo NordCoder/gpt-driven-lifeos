@@ -1,0 +1,293 @@
+/* Canonical task rows, separate from legacy capture/table rows. */
+.task.task-row {
+  display: grid;
+  grid-template-rows: 1fr;
+  min-height: 0;
+  gap: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: transparent;
+}
+
+.task-row-inner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: 0;
+  min-width: 0;
+  padding: var(--space-2) 0;
+}
+
+.task-row-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-round);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.task-row-circle {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--radius-round);
+  transition:
+    background var(--motion-fast),
+    transform var(--motion-fast),
+    color var(--motion-fast);
+}
+
+.task-row-circle svg {
+  opacity: 0;
+  transition: opacity var(--motion-fast);
+}
+
+.task-row-check.priority-urgent {
+  color: var(--color-danger-text);
+}
+
+.task-row-check.priority-high {
+  color: var(--color-label-orange);
+}
+
+.task-row-check.priority-low {
+  color: var(--color-label-blue);
+}
+
+.task-row-check:not(:disabled):hover .task-row-circle svg,
+.task-row.is-checking .task-row-circle svg,
+.task-row.is-leaving .task-row-circle svg,
+.task-row.is-complete .task-row-circle svg {
+  opacity: 1;
+}
+
+.task-row.is-checking .task-row-circle,
+.task-row.is-leaving .task-row-circle,
+.task-row.is-complete .task-row-circle {
+  background: var(--color-success-text);
+  border-color: var(--color-success-text);
+  color: var(--color-canvas);
+}
+
+.task-row-content {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-1);
+  padding-block: 7px;
+}
+
+.task-row-title {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: var(--type-body);
+  font-weight: var(--font-weight-400);
+  line-height: 1.45;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.task-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--type-caption);
+}
+
+.task-row-meta > * {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.task-row-meta svg {
+  flex: none;
+}
+
+.task-row-date.tone-overdue {
+  color: var(--color-danger-text);
+}
+
+.task-row-date.tone-today {
+  color: var(--color-success-text);
+}
+
+.task-row-date.tone-soon {
+  color: var(--color-label-orange);
+}
+
+.task-row-status {
+  color: var(--color-label-purple);
+}
+
+.label-orange,
+.quick-add-chips button.label-orange {
+  color: var(--color-label-orange);
+}
+
+.label-purple,
+.quick-add-chips button.label-purple {
+  color: var(--color-label-purple);
+}
+
+.label-blue,
+.quick-add-chips button.label-blue {
+  color: var(--color-label-blue);
+}
+
+.label-green,
+.quick-add-chips button.label-green {
+  color: var(--color-label-green);
+}
+
+.label-pink,
+.quick-add-chips button.label-pink {
+  color: var(--color-label-pink);
+}
+
+.label-yellow,
+.quick-add-chips button.label-yellow {
+  color: var(--color-label-yellow);
+}
+
+.label-cyan,
+.quick-add-chips button.label-cyan {
+  color: var(--color-label-cyan);
+}
+
+.task-row.is-complete .task-row-title,
+.task-row.is-checking:not(.is-complete) .task-row-title,
+.task-row.is-leaving:not(.is-complete) .task-row-title {
+  text-decoration: line-through;
+  color: var(--color-text-muted);
+}
+
+.task-row.is-checking {
+  opacity: 0.72;
+}
+
+.task-row.is-leaving {
+  animation: task-row-exit var(--motion-normal) var(--motion-ease) both;
+}
+
+.task-row.is-leaving .task-row-inner {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+@keyframes task-row-exit {
+  from {
+    grid-template-rows: 1fr;
+    opacity: 0.72;
+  }
+
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    border-bottom-color: transparent;
+  }
+}
+
+.action-menu {
+  position: relative;
+  flex: none;
+}
+
+.action-menu-trigger {
+  width: var(--control-height);
+  padding: 0;
+}
+
+.action-menu-panel {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  gap: var(--space-0-5);
+  width: max-content;
+  min-width: 150px;
+  max-width: min(240px, calc(100vw - 32px));
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-8);
+  background: var(--color-surface-panel);
+  box-shadow: var(--shadow-menu);
+}
+
+.action-menu-panel button {
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-5);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-13);
+  text-align: left;
+  cursor: pointer;
+}
+
+.action-menu-panel button:not(:disabled):hover {
+  background: var(--color-surface-hover);
+}
+
+.action-menu-panel button:disabled {
+  opacity: 0.5;
+}
+
+@media (hover: hover) {
+  .task-row .action-menu-trigger,
+  .section-header-row .action-menu-trigger {
+    opacity: 0;
+    transition: opacity var(--motion-fast);
+  }
+
+  .task-row:hover .action-menu-trigger,
+  .task-row:focus-within .action-menu-trigger,
+  .section-header-row:hover .action-menu-trigger,
+  .section-header-row:focus-within .action-menu-trigger,
+  .action-menu-trigger[aria-expanded='true'] {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 760px) {
+  .task-row-check,
+  .action-menu-trigger,
+  .action-menu-panel button {
+    min-height: var(--control-touch);
+  }
+
+  .task-row-check,
+  .action-menu-trigger {
+    width: var(--control-touch);
+  }
+
+  .task-row-inner {
+    gap: var(--space-1);
+  }
+
+  .task-row-content {
+    padding-block: var(--space-3);
+  }
+
+  .task-row-title {
+    min-height: 24px;
+  }
+}

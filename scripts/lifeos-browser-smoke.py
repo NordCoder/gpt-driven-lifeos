@@ -30,6 +30,16 @@ with sync_playwright() as playwright:
 
         visit("tasks", ".task-list-view")
         expect(page.get_by_text("Synthetic root task", exact=True)).to_be_visible()
+        task = page.locator(".task-row").filter(has_text="Synthetic root task")
+        expect(task).not_to_contain_text("NORMAL")
+        expect(task).not_to_contain_text("No due date")
+        task.hover()
+        action = task.get_by_role("button", name="Actions for Synthetic root task")
+        action.click()
+        expect(task.get_by_role("button", name="Add subtask", exact=True)).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(action).to_be_focused()
+        page.screenshot(path=str(output / "tasks-desktop.png"))
         page.get_by_role("button", name="New task", exact=True).click()
         editor = page.get_by_role("dialog", name="Create task")
         expect(editor).to_be_visible()
@@ -37,8 +47,36 @@ with sync_playwright() as playwright:
         editor.get_by_role("button", name="Add task", exact=True).click()
         expect(editor).to_have_count(0)
         expect(page.get_by_text("Browser acceptance task", exact=True)).to_be_visible()
+        # Rejected completion must restore the ordinary row without losing the task.
+        def reject_completion(route):
+            route.fulfill(status=409, json={"status": "error", "error": {"code": "REVISION_CONFLICT"}})
+
+        page.route("**/api/lifeos/v1/complete_tree", reject_completion)
         page.get_by_role("button", name="Complete Browser acceptance task").click()
+        expect(page.get_by_text("REVISION_CONFLICT", exact=True)).to_be_visible()
+        expect(page.get_by_role("button", name="Complete Browser acceptance task")).to_be_enabled()
+        page.unroute("**/api/lifeos/v1/complete_tree", reject_completion)
+
+        # A controlled network pause proves completion feedback precedes the server response.
+        completion_requests = []
+
+        def hold_completion(route):
+            request = route.request
+            if request.method == "POST" and "complete_tree" in request.url:
+                completion_requests.append(route)
+            else:
+                route.continue_()
+
+        page.route("**/api/lifeos/v1/**", hold_completion)
+        with page.expect_request("**/api/lifeos/v1/complete_tree"):
+            page.get_by_role("button", name="Complete Browser acceptance task").click()
+        row = page.locator(".task-row").filter(has_text="Browser acceptance task")
+        expect(row).to_have_attribute("data-completion-phase", "checking")
+        expect(row.get_by_role("button", name="Complete Browser acceptance task")).to_be_disabled()
+        assert len(completion_requests) == 1
+        completion_requests[0].continue_()
         expect(page.get_by_text("Browser acceptance task", exact=True)).to_have_count(0)
+        page.unroute("**/api/lifeos/v1/**", hold_completion)
         visit("completed", ".completed-group")
         expect(page.get_by_text("Browser acceptance task", exact=True)).to_be_visible()
 

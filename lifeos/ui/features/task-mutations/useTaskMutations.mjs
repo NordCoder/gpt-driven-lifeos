@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { api, isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 import { nextRepeatDate } from '../../task-intent.mjs';
+import { completionExitDelay } from './completion-motion.mjs';
 
 const UNKNOWN_NOTICE = 'The result is unknown. Retry the same request to check it.';
 
@@ -88,6 +89,16 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
   const moveJournal = useRef(new Map());
   const [retryCompletion, setRetryCompletion] = useState(null);
   const [pendingTasks, setPendingTasks] = useState(() => new Set());
+  const [completionPhases, setCompletionPhases] = useState(() => new Map());
+
+  function setCompletionPhase(id, phase) {
+    setCompletionPhases((previous) => {
+      const next = new Map(previous);
+      if (phase) next.set(id, phase);
+      else next.delete(id);
+      return next;
+    });
+  }
 
   function begin(id) {
     finishing.current.add(id);
@@ -129,6 +140,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
     }
 
     begin(record.id);
+    setCompletionPhase(record.id, 'checking');
     try {
       if (operation.phase === 'repeat') {
         const created = await api('create', operation.repeatArgs);
@@ -136,6 +148,10 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
         operation.phase = 'complete';
       }
       const result = await api(operation.operation, operation.args);
+      // Animate only a confirmed mutation out of the list. Unknown outcomes stay retryable.
+      setCompletionPhase(record.id, 'leaving');
+      const delay = completionExitDelay();
+      if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
       applyRecords(result.records || [result.record]);
       completionJournal.current.delete(record.id);
       success(operation.operation === 'update' ? 'Task reopened' : 'Task completed', 2200);
@@ -154,6 +170,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
       }
       void refresh({ background: true });
     } finally {
+      setCompletionPhase(record.id, null);
       end(record.id);
     }
   }
@@ -190,5 +207,5 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
     }
   }
 
-  return { complete, moveTaskDate, pendingTasks, retryCompletion };
+  return { complete, moveTaskDate, pendingTasks, completionPhases, retryCompletion };
 }

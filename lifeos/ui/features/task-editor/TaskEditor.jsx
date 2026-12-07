@@ -14,6 +14,7 @@ import {
 import { parseDateIntent, parseRepeatIntent } from '../../task-intent.mjs';
 import { draftCache, getDraftKey } from './model/draft-store.mjs';
 import { statusOptions, priorities } from './model/options.mjs';
+import { labelColor } from '../../entities/task/presentation.mjs';
 import { localDate, parseLocalDate, dateKey } from './model/date-utils.mjs';
 import { OptionButton } from './ui/OptionButton.jsx';
 
@@ -548,7 +549,12 @@ export default function TaskEditor({
             </label>
             <div className="quick-add-chips">
               {knownLabels.map((label) => (
-                <button type="button" key={label} onClick={() => addLabel(label)}>
+                <button
+                  type="button"
+                  key={label}
+                  className={'label-' + labelColor(label)}
+                  onClick={() => addLabel(label)}
+                >
                   {label}
                 </button>
               ))}

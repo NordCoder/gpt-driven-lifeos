@@ -1,13 +1,18 @@
-import React from 'react';
+import React, { useContext } from 'react';
+import { CompletionContext } from '../../entities/task/contexts.mjs';
 import { Check, Circle } from 'lucide-react';
 import { isTaskDone as isDone } from '../../entities/task/status.mjs';
 import { statusTone } from './subject-status.mjs';
 
 export function TaskItem({ task, onOpen, onComplete, pending }) {
   const complete = isDone(task);
+  const phase = useContext(CompletionContext).get(task.id);
   const due = task.data?.due_date || task.data?.scheduled_at?.slice(0, 10);
   return (
-    <div className={'study-item study-task' + (complete ? ' is-complete' : '')}>
+    <div
+      className={'study-item study-task' + (complete ? ' is-complete' : '') + (phase ? ' is-' + phase : '')}
+      data-completion-phase={phase}
+    >
       <button
         type="button"
         className="study-complete"
@@ -16,7 +21,7 @@ export function TaskItem({ task, onOpen, onComplete, pending }) {
         aria-busy={pending || undefined}
         onClick={() => onComplete?.(task)}
       >
-        {complete ? (
+        {complete || phase ? (
           <Check size={15} aria-hidden="true" />
         ) : (
           <Circle size={16} aria-hidden="true" />

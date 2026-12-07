@@ -1,0 +1,122 @@
+.task-list-view .task-sections {
+  display: grid;
+  gap: var(--space-5);
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.task-list-view .task-section {
+  margin: 0;
+  border: 0;
+}
+
+.task-list-view .section-header-row {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.task-list-view .section-head {
+  min-height: var(--control-touch);
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  background: transparent;
+}
+
+.task-list-view .section-title b {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-650);
+  overflow-wrap: anywhere;
+}
+
+.task-list-view .section-count {
+  color: var(--color-text-muted);
+  font-size: var(--type-caption);
+  background: transparent;
+}
+
+.task-list-view .section-rows {
+  padding: 0;
+}
+
+.task-list-view .section-add {
+  min-height: 36px;
+  padding: var(--space-2) 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-14);
+}
+
+.task-list-view .section-add:hover {
+  color: var(--color-text-primary);
+}
+
+.task-list-view .section-add .icon {
+  color: var(--color-accent);
+}
+
+.task-list-additions {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.add-section-inline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: var(--control-touch);
+  padding: var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-13);
+  cursor: pointer;
+}
+
+.add-section-inline::before,
+.add-section-inline::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-border-subtle);
+}
+
+.add-section-inline:hover {
+  color: var(--color-text-primary);
+}
+
+.task-list-view .task-tree-children {
+  padding-left: var(--space-4);
+  border-color: var(--color-border-subtle);
+}
+
+.task-list-view .task-tree-toggle {
+  align-self: flex-start;
+  min-height: 36px;
+  margin-top: var(--space-2);
+}
+
+@media (max-width: 760px) {
+  .task-list-view .section-add {
+    min-height: var(--control-touch);
+  }
+
+  .task-list-view .task-tree-children {
+    padding-left: var(--space-2);
+    margin-left: var(--space-1);
+  }
+
+  .task-list-view .task-tree-toggle {
+    min-height: var(--control-touch);
+  }
+
+  .task-list-view .section-form {
+    flex-wrap: wrap;
+  }
+
+  .task-list-view .section-form input {
+    flex-basis: 100%;
+  }
+}

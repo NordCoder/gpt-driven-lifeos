@@ -7,7 +7,7 @@ import { useTaskMutations } from '../features/task-mutations/useTaskMutations.mj
 import { useEditorProjects } from '../features/record-editor/useEditorProjects.mjs';
 import { resolveEditorContext } from '../features/record-editor/record-context.mjs';
 import { getSectionScope, changeTaskSection } from '../features/task-sections/section-actions.mjs';
-import { PendingContext, SectionsContext } from '../entities/task/contexts.mjs';
+import { CompletionContext, PendingContext, SectionsContext } from '../entities/task/contexts.mjs';
 import { SUBJECT_FIELDS } from '../presets.mjs';
 import { api } from '../shared/api/client.mjs';
 
@@ -34,7 +34,7 @@ export function App() {
   } = workspace;
   const applyRecords = (items) => mergeRecords(items, active);
   const projects = useEditorProjects(editor);
-  const { complete, moveTaskDate, pendingTasks, retryCompletion } = useTaskMutations({
+  const { complete, moveTaskDate, pendingTasks, completionPhases, retryCompletion } = useTaskMutations({
     applyRecords,
     refresh: load,
     onNotice: setNotice,
@@ -140,38 +140,40 @@ export function App() {
 
   return (
     <PendingContext.Provider value={pendingTasks}>
-      <SectionsContext.Provider value={{ sections, scope: sectionScope, change: changeSection }}>
-        <AppShell
-          active={active}
-          onNavigate={select}
-          onAdd={() => setAddMenu(true)}
-          query={query}
-          onQueryChange={setQuery}
-          notice={notice}
-          retryCompletion={retryCompletion}
-          sectionPartial={sectionPartial}
-          overlays={
-            <WorkspaceEditors
-              editor={editor}
-              workspace={workspace}
-              sectionScope={sectionScope}
-              projects={projects}
-              onClose={() => setEditor(null)}
-              onSaved={saved}
-              addMenu={addMenu}
-              onCloseAdd={() => setAddMenu(false)}
-              onAdd={add}
-            />
-          }
-        >
-          <WorkspaceRoutes
-            workspace={workspace}
-            actions={actions}
+      <CompletionContext.Provider value={completionPhases}>
+        <SectionsContext.Provider value={{ sections, scope: sectionScope, change: changeSection }}>
+          <AppShell
+            active={active}
+            onNavigate={select}
+            onAdd={() => setAddMenu(true)}
             query={query}
-            pendingTasks={pendingTasks}
-          />
-        </AppShell>
-      </SectionsContext.Provider>
+            onQueryChange={setQuery}
+            notice={notice}
+            retryCompletion={retryCompletion}
+            sectionPartial={sectionPartial}
+            overlays={
+              <WorkspaceEditors
+                editor={editor}
+                workspace={workspace}
+                sectionScope={sectionScope}
+                projects={projects}
+                onClose={() => setEditor(null)}
+                onSaved={saved}
+                addMenu={addMenu}
+                onCloseAdd={() => setAddMenu(false)}
+                onAdd={add}
+              />
+            }
+          >
+            <WorkspaceRoutes
+              workspace={workspace}
+              actions={actions}
+              query={query}
+              pendingTasks={pendingTasks}
+            />
+          </AppShell>
+        </SectionsContext.Provider>
+      </CompletionContext.Provider>
     </PendingContext.Provider>
   );
 }

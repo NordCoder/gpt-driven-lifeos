@@ -98,7 +98,7 @@ test('mounted task editor creates a task without React runtime errors',async t=>
 
   try{
     window.eval(bundle);
-    const newTaskButton=()=>[...window.document.querySelectorAll('button')].find(button=>button.textContent.trim()==='New task');
+    const newTaskButton=()=>[...window.document.querySelectorAll('button')].find(button=>button.getAttribute('aria-label')==='New task');
     await waitFor(()=>newTaskButton(),'task list failed to load');
     assert.match(window.document.body.textContent,/Existing task/);
     const sectionToggle=window.document.querySelector('.section-head');
