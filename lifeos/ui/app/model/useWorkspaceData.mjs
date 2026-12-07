@@ -112,10 +112,9 @@ export function useWorkspaceData({ onNotice }) {
           setError(caught.code || caught.message || 'Could not load workspace');
         }
       } finally {
-        if (valid()) {
-          setLoading(false);
-          setRefreshing(false);
-        }
+        if (valid()) setLoading(false);
+        // A subject expansion may invalidate the snapshot without starting another refresh.
+        if (request === requestId.current && view === activeRef.current) setRefreshing(false);
       }
     },
     [installView, onNotice],
