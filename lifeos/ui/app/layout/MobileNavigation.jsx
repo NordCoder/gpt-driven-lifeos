@@ -75,7 +75,13 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAddT
                     <h3>Favorites</h3>
                     {favorites.map(recordEntry)}
                     {pinnedFilters.map((filter) => (
-                      <button key={filter.id} onClick={() => { close(); preferences.onApply(filter); }}>
+                      <button
+                        key={filter.id}
+                        onClick={() => {
+                          close();
+                          preferences.onApply(filter);
+                        }}
+                      >
                         <Icon name="tags" />
                         <span>{filter.name}</span>
                       </button>

@@ -63,7 +63,9 @@ export function AppShell({
         />
         {(notice || retryInline || undo || retryCompletion || favorite?.phase === 'unknown') && (
           <div className="notice" role="status">
-            <span>{notice || (retryInline ? 'Task creation not confirmed.' : 'Task completed')}</span>
+            <span>
+              {notice || (retryInline ? 'Task creation not confirmed.' : 'Task completed')}
+            </span>
             {undo && (
               <button
                 type="button"
@@ -78,7 +80,9 @@ export function AppShell({
                     : 'Undo'}
               </button>
             )}
-            {favorite?.phase === 'unknown' && <button onClick={favorite.retry}>Retry favorite change</button>}
+            {favorite?.phase === 'unknown' && (
+              <button onClick={favorite.retry}>Retry favorite change</button>
+            )}
             {retryInline && <button onClick={retryInline}>Retry task creation</button>}
             {retryCompletion && <button onClick={retryCompletion}>Retry</button>}
           </div>

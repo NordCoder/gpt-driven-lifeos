@@ -41,7 +41,9 @@ export function Header({
           <button
             type="button"
             className="ghost-button header-favorite"
-            aria-label={favorite.record.data?.favorite ? 'Remove from Favorites' : 'Pin to Favorites'}
+            aria-label={
+              favorite.record.data?.favorite ? 'Remove from Favorites' : 'Pin to Favorites'
+            }
             title={favorite.record.data?.favorite ? 'Remove from Favorites' : 'Pin to Favorites'}
             aria-pressed={Boolean(favorite.record.data?.favorite)}
             disabled={Boolean(favorite.phase)}

@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { FilterPreferences, useFilterPreferences } from '../features/task-filters/useFilterPreferences.mjs';
+import {
+  FilterPreferences,
+  useFilterPreferences,
+} from '../features/task-filters/useFilterPreferences.mjs';
 import { CommandPalette } from '../features/workspace-search/CommandPalette.jsx';
 import { AppShell } from './layout/AppShell.jsx';
 import { WorkspaceRoutes } from './WorkspaceRoutes.jsx';
@@ -49,7 +52,10 @@ export function App() {
   } = workspace;
   const catalog = useNavigationCatalog(active);
   const filterPreferences = useFilterPreferences({
-    onNavigate: () => { navigate('tasks'); setQuery(''); },
+    onNavigate: () => {
+      navigate('tasks');
+      setQuery('');
+    },
     onNotice: setNotice,
   });
   useEffect(() => {
@@ -264,72 +270,72 @@ export function App() {
       <CompletionContext.Provider value={completionPhases}>
         <SectionsContext.Provider value={{ sections, scope: sectionScope, change: changeSection }}>
           <FilterPreferences.Provider value={filterPreferences}>
-          <InlineTaskContext.Provider value={inline}>
-            <AppShell
-              active={active}
-              heading={workspaceHeading(workspace, catalog)}
-              favorite={favorite}
-              onNavigate={select}
-              onSearch={() => {
-                if (!editor && !addMenu) setPalette(true);
-              }}
-              catalog={catalog}
-              onAddTask={() => void add('Task')}
-              onAdd={() => setAddMenu(true)}
-              query={query}
-              onQueryChange={setQuery}
-              notice={notice}
-              retryCompletion={retryCompletion}
-              undo={undo}
-              onUndo={undoCompletion}
-              retryInline={inline.pending?.phase === 'unknown' ? inline.retry : null}
-              onRefresh={() => {
-                void catalog.refresh();
-                void load({ background: true });
-              }}
-              refreshing={workspace.refreshing || workspace.loading}
-              syncedAt={workspace.syncedAt}
-              sectionPartial={sectionPartial}
-              overlays={
-                <>
-                {palette && (
-                  <CommandPalette
-                    catalog={catalog.records}
-                    onClose={() => setPalette(false)}
-                    onNavigate={select}
-                    onOpen={open}
-                    onAdd={add}
-                    onSaved={(record) => {
-                      applyRecords([record]);
-                      setNotice('Captured to Inbox', 2200);
-                      void load({ background: true });
-                    }}
-                  />
-                )}
-                <WorkspaceEditors
-                  editor={editor}
-                  workspace={workspace}
-                  sectionScope={sectionScope}
-                  projects={projects}
-                  catalog={catalog.records}
-                  onClose={() => setEditor(null)}
-                  onSaved={saved}
-                  addMenu={addMenu}
-                  onCloseAdd={() => setAddMenu(false)}
-                  onAdd={add}
-                />
-                </>
-              }
-            >
-              <WorkspaceRoutes
-                workspace={workspace}
+            <InlineTaskContext.Provider value={inline}>
+              <AppShell
+                active={active}
+                heading={workspaceHeading(workspace, catalog)}
+                favorite={favorite}
+                onNavigate={select}
+                onSearch={() => {
+                  if (!editor && !addMenu) setPalette(true);
+                }}
                 catalog={catalog}
-                actions={actions}
+                onAddTask={() => void add('Task')}
+                onAdd={() => setAddMenu(true)}
                 query={query}
-                pendingTasks={pendingTasks}
-              />
-            </AppShell>
-          </InlineTaskContext.Provider>
+                onQueryChange={setQuery}
+                notice={notice}
+                retryCompletion={retryCompletion}
+                undo={undo}
+                onUndo={undoCompletion}
+                retryInline={inline.pending?.phase === 'unknown' ? inline.retry : null}
+                onRefresh={() => {
+                  void catalog.refresh();
+                  void load({ background: true });
+                }}
+                refreshing={workspace.refreshing || workspace.loading}
+                syncedAt={workspace.syncedAt}
+                sectionPartial={sectionPartial}
+                overlays={
+                  <>
+                    {palette && (
+                      <CommandPalette
+                        catalog={catalog.records}
+                        onClose={() => setPalette(false)}
+                        onNavigate={select}
+                        onOpen={open}
+                        onAdd={add}
+                        onSaved={(record) => {
+                          applyRecords([record]);
+                          setNotice('Captured to Inbox', 2200);
+                          void load({ background: true });
+                        }}
+                      />
+                    )}
+                    <WorkspaceEditors
+                      editor={editor}
+                      workspace={workspace}
+                      sectionScope={sectionScope}
+                      projects={projects}
+                      catalog={catalog.records}
+                      onClose={() => setEditor(null)}
+                      onSaved={saved}
+                      addMenu={addMenu}
+                      onCloseAdd={() => setAddMenu(false)}
+                      onAdd={add}
+                    />
+                  </>
+                }
+              >
+                <WorkspaceRoutes
+                  workspace={workspace}
+                  catalog={catalog}
+                  actions={actions}
+                  query={query}
+                  pendingTasks={pendingTasks}
+                />
+              </AppShell>
+            </InlineTaskContext.Provider>
           </FilterPreferences.Provider>
         </SectionsContext.Provider>
       </CompletionContext.Provider>

@@ -8,12 +8,17 @@ import {
   recordIcon,
 } from '../../features/workspace-navigation/catalog.mjs';
 import { FilterPreferences } from '../../features/task-filters/useFilterPreferences.mjs';
-import { readExpandedAreas, writeExpandedAreas, readSidebarGroup, writeSidebarGroup } from './sidebar-preference.mjs';
+import {
+  readExpandedAreas,
+  writeExpandedAreas,
+  readSidebarGroup,
+  writeSidebarGroup,
+} from './sidebar-preference.mjs';
 import { SidebarDate } from './SidebarDate.jsx';
 
 export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onToggleCollapse }) {
   const [more, setMore] = useState(false);
-  const [group, setGroup] = useState(() => collapsed ? null : readSidebarGroup());
+  const [group, setGroup] = useState(() => (collapsed ? null : readSidebarGroup()));
   const [expanded, setExpanded] = useState(readExpandedAreas);
   useEffect(() => writeExpandedAreas(expanded), [expanded]);
   useEffect(() => writeSidebarGroup(group), [group]);

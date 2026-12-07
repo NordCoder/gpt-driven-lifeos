@@ -23,9 +23,11 @@ const GROUP_KEY = 'lifeos.sidebar.group';
 export function readExpandedAreas() {
   try {
     const value = JSON.parse(localStorage.getItem(EXPANDED_KEY) || '{}');
-    return Object.fromEntries(Object.entries(value || {}).filter(([id, open]) =>
-      /^los_[a-f0-9]{32}$/.test(id) && typeof open === 'boolean',
-    ).slice(0, 250));
+    return Object.fromEntries(
+      Object.entries(value || {})
+        .filter(([id, open]) => /^los_[a-f0-9]{32}$/.test(id) && typeof open === 'boolean')
+        .slice(0, 250),
+    );
   } catch {
     return {};
   }

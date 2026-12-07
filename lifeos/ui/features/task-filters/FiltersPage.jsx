@@ -19,7 +19,11 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
     ...new Set(tasks.filter(openTask).flatMap((task) => taskLabels(task.data?.labels))),
   ].sort();
   const projects = catalog?.records.Project || [];
-  const statuses = [...new Set(tasks.filter(openTask).map((task) => String(task.data?.status || 'todo').toLowerCase()))].sort();
+  const statuses = [
+    ...new Set(
+      tasks.filter(openTask).map((task) => String(task.data?.status || 'todo').toLowerCase()),
+    ),
+  ].sort();
   const filtered = filterTasks(tasks, { ...settings, today: todayKey() });
   return (
     <section className="filters-page">
@@ -77,17 +81,33 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
         </label>
         <label>
           Status
-          <select aria-label="Task status" value={status} onChange={(event) => update('status', event.target.value)}>
+          <select
+            aria-label="Task status"
+            value={status}
+            onChange={(event) => update('status', event.target.value)}
+          >
             <option value="">All statuses</option>
             {status && !statuses.includes(status) && <option value={status}>{status}</option>}
-            {statuses.map((item) => <option key={item} value={item}>{item}</option>)}
+            {statuses.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
           </select>
         </label>
         <label>
           Priority
-          <select aria-label="Task priority" value={priority} onChange={(event) => update('priority', event.target.value)}>
+          <select
+            aria-label="Task priority"
+            value={priority}
+            onChange={(event) => update('priority', event.target.value)}
+          >
             <option value="">All priorities</option>
-            {['urgent', 'high', 'normal', 'low'].map((item) => <option key={item} value={item}>{item}</option>)}
+            {['urgent', 'high', 'normal', 'low'].map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
           </select>
         </label>
       </div>
