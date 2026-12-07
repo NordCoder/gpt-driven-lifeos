@@ -3,7 +3,10 @@ export function greeting(now=new Date()){const h=now.getHours(),period=h>=5&&h<1
 
 export function overviewTasks(tasks,today,toLocalDate){
  const open=tasks.filter(task=>!['done','completed','cancelled'].includes(String(task.data?.status||'').toLowerCase()));
- const overdue=open.filter(task=>task.data?.due_date&&task.data.due_date<today);
- const due=open.filter(task=>!overdue.includes(task)&&(task.data?.due_date===today||toLocalDate(task.data?.scheduled_at)===today));
+ const overdue=[],due=[];
+ for(const task of open){
+  if(task.data?.due_date&&task.data.due_date<today){overdue.push(task);continue}
+  if(task.data?.due_date===today||toLocalDate(task.data?.scheduled_at)===today)due.push(task);
+ }
  return {overdue,due};
 }

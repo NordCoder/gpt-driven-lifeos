@@ -23,35 +23,54 @@ const bundle = buildSync({
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 150));
 
-test('task editor registers window listeners once, keeps Escape/outside behaviour', async () => {
+function setup(beforeEval) {
   const dom = new JSDOM('<!doctype html><div id="root"></div>', {
     url: 'https://lifeos.test/lifeos#tasks',
     pretendToBeVisual: true,
     runScripts: 'outside-only',
   });
   const {window} = dom;
-  const document = window.document;
   globalThis.window = window;
-  globalThis.document = document;
+  globalThis.document = window.document;
   Object.defineProperty(globalThis, 'navigator', {configurable: true, value: window.navigator});
+  beforeEval?.(window);
+  window.eval(bundle);
+  return window;
+}
 
+function mount(window, props = {}) {
+  let closes = 0;
+  const full = {
+    record: null, defaults: {}, taskRecords: [], projects: [], sections: [],
+    onClose: () => { closes += 1; }, onSubmit: () => {}, ...props,
+  };
+  window.__mount(full, window.document.getElementById('root'));
+  return {closes: () => closes};
+}
+
+function type(window, element, value) {
+  const proto = element.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, 'value').set.call(element, value);
+  element.dispatchEvent(new window.Event('input', {bubbles: true}));
+}
+
+test('task editor registers window listeners once, keeps Escape/outside behaviour', async () => {
   let keydownAdds = 0;
   let pointerAdds = 0;
-  const originalWindowAdd = window.addEventListener.bind(window);
-  const originalDocumentAdd = document.addEventListener.bind(document);
-  window.addEventListener = (type, ...rest) => {
-    if (type === 'keydown') keydownAdds += 1;
-    return originalWindowAdd(type, ...rest);
-  };
-  document.addEventListener = (type, ...rest) => {
-    if (type === 'pointerdown') pointerAdds += 1;
-    return originalDocumentAdd(type, ...rest);
-  };
-
-  let closes = 0;
-  const root = document.getElementById('root');
-  window.eval(bundle);
-  window.__mount({record: null, defaults: {}, taskRecords: [], projects: [], sections: [], onClose: () => { closes += 1; }, onSubmit: () => {}}, root);
+  const window = setup(w => {
+    const originalWindowAdd = w.addEventListener.bind(w);
+    const originalDocumentAdd = w.document.addEventListener.bind(w.document);
+    w.addEventListener = (type, ...rest) => {
+      if (type === 'keydown') keydownAdds += 1;
+      return originalWindowAdd(type, ...rest);
+    };
+    w.document.addEventListener = (type, ...rest) => {
+      if (type === 'pointerdown') pointerAdds += 1;
+      return originalDocumentAdd(type, ...rest);
+    };
+  });
+  const document = window.document;
+  const {closes} = mount(window);
   await tick();
 
   assert.equal(keydownAdds, 1, 'keydown listener registered once on mount');
@@ -59,10 +78,8 @@ test('task editor registers window listeners once, keeps Escape/outside behaviou
 
   const textarea = document.querySelector('#task-editor-title');
   assert.ok(textarea, 'title textarea rendered');
-  const setValue = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
   for (const value of ['W', 'Wr', 'Wri', 'Writ', 'Write']) {
-    setValue.call(textarea, value);
-    textarea.dispatchEvent(new window.Event('input', {bubbles: true}));
+    type(window, textarea, value);
     await tick();
   }
 
@@ -77,14 +94,66 @@ test('task editor registers window listeners once, keeps Escape/outside behaviou
 
   window.dispatchEvent(new window.KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
   await tick();
-  assert.equal(closes, 0, 'first Escape closes the popover, not the editor');
+  assert.equal(closes(), 0, 'first Escape closes the popover, not the editor');
   assert.equal(document.querySelector('#quick-add-date-popover'), null, 'popover closed');
 
   window.dispatchEvent(new window.KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
   await tick();
-  assert.equal(closes, 1, 'second Escape closes the editor');
+  assert.equal(closes(), 1, 'second Escape closes the editor');
 
   document.body.dispatchEvent(new window.Event('pointerdown', {bubbles: true}));
   await tick();
-  assert.equal(closes, 2, 'outside pointerdown closes the editor');
+  assert.equal(closes(), 2, 'outside pointerdown closes the editor');
+});
+
+test('choosing a status suggestion clears the typed status draft', async () => {
+  const window = setup();
+  const document = window.document;
+  mount(window);
+  await tick();
+
+  const textarea = document.querySelector('#task-editor-title');
+  type(window, textarea, 'Write report @');
+  await tick();
+  assert.ok(document.querySelector('.quick-add-suggestions'), 'suggestions open for a trailing @');
+
+  const draft = document.querySelector('#quick-add-status');
+  assert.ok(draft, 'status draft input rendered');
+  type(window, draft, 'later');
+  await tick();
+  assert.equal(draft.value, 'later');
+
+  const firstSuggestion = document.querySelector('.quick-add-suggestions button[role="option"]');
+  assert.ok(firstSuggestion, 'status suggestion rendered');
+  firstSuggestion.dispatchEvent(new window.MouseEvent('click', {bubbles: true}));
+  await tick();
+  assert.equal(document.querySelector('.quick-add-suggestions'), null, 'suggestions closed after choosing');
+
+  type(window, textarea, 'Write report @');
+  await tick();
+  const reopened = document.querySelector('#quick-add-status');
+  assert.ok(reopened, 'suggestions reopened');
+  assert.equal(reopened.value, '', 'stale status draft must not survive the previous pick');
+});
+
+test('section list shows global sections plus the selected project only', async () => {
+  const window = setup();
+  const document = window.document;
+  mount(window, {
+    defaults: {project_id: 'p1'},
+    projects: [{id: 'p1', title: 'Project one'}, {id: 'p2', title: 'Project two'}],
+    sections: [
+      {id: 's1', title: 'Global', data: {scope_type: 'global'}},
+      {id: 's2', title: 'Own project', data: {scope_type: 'project', scope_id: 'p1'}},
+      {id: 's3', title: 'Other project', data: {scope_type: 'project', scope_id: 'p2'}},
+      {id: 's4', title: 'Legacy', data: {}},
+    ],
+  });
+  await tick();
+
+  document.querySelector('button[aria-label="Section"]').dispatchEvent(new window.MouseEvent('click', {bubbles: true}));
+  await tick();
+
+  const options = [...document.querySelectorAll('.quick-add-popover-section option')].map(option => option.textContent);
+  assert.deepEqual(options, ['No section', 'Global', 'Own project', 'Legacy']);
 });

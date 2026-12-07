@@ -46,14 +46,13 @@ export default function StudyAccordion({subjects = [], tasks = [], notes = [], o
       const subjectTasks = groups.taskMap.get(subject.id)||[];
       const subjectNotes = groups.noteMap.get(subject.id)||[];
       const state = subject.data?.state || subject.data?.status || 'active';
-      const openTasks = subjectTasks.filter(task => !isDone(task));
       return <section className={`study-subject${open ? ' is-expanded' : ''}`} key={subject.id}>
         <div className="study-subject-heading">
           <button type="button" className="study-subject-toggle" aria-expanded={open} aria-controls={`study-subject-${subject.id}`} onClick={() => {setExpanded(open ? null : subject.id);if(open)onToggle?.(subject,false);else {if(expanded){const previous=subjects.find(item=>item.id===expanded);if(previous)onToggle?.(previous,false)}onToggle?.(subject,true)}}}>
             <ChevronDown size={17} className="study-chevron" aria-hidden="true"/>
             <span className="study-subject-name">{subject.title}</span>
             <span className={`study-subject-state study-state-${statusTone(state)}`}>{state}</span>
-            <span className="study-subject-count">{open?`${openTasks.length} open · ${subjectNotes.length} notes`:''}</span>
+            <span className="study-subject-count">{open?`${subjectTasks.length} open · ${subjectNotes.length} notes`:''}</span>
           </button>
           <button type="button" className="study-subject-edit" aria-label={`Edit subject ${subject.title}`} title="Edit subject" onClick={() => onEditSubject?.(subject)}><Pencil size={15} aria-hidden="true"/></button>
         </div>

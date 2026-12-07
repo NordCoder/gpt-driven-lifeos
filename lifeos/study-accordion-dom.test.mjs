@@ -61,10 +61,12 @@ test('StudyAccordion expands in place, shows state color and wires task and note
     window.eval(bundle);
     const subject={id:'subject-1',title:'Mathematics',data:{state:'В процессе'}};
     const task={id:'task-1',title:'Review integrals',data:{subject_id:subject.id,status:'doing'}};
+    const doneTask={id:'task-2',title:'Finished integral',data:{subject_id:subject.id,status:'done'}};
+    const cancelledTask={id:'task-3',title:'Dropped integral',data:{subject_id:subject.id,status:'cancelled'}};
     const note={id:'note-1',title:'Lecture notes',data:{subject_id:subject.id,date:'2026-12-07'}};
     const actions=[];
     window.mountStudyAccordion({
-      subjects:[subject],tasks:[task],notes:[note],
+      subjects:[subject],tasks:[task,doneTask,cancelledTask],notes:[note],
       onOpen:(...args)=>actions.push(['open',...args]),
       onAdd:(...args)=>actions.push(['add',...args]),
       onEditSubject:()=>{},onComplete:()=>{}
@@ -86,6 +88,8 @@ test('StudyAccordion expands in place, shows state color and wires task and note
     assert.equal(content.hidden,false);
     assert.equal(window.document.querySelector('.study-subject'),subjectNode,'expand stays in the same subject DOM node');
     assert.equal(window.location.hash,'#area:study','expand does not navigate away');
+    assert.equal(window.document.querySelectorAll('.study-task').length,1,'completed and cancelled tasks are not listed');
+    assert.equal(window.document.querySelector('.study-subject-count').textContent,'1 open · 1 notes');
 
     window.document.querySelector('.study-task .study-item-title').click();
     window.document.querySelector('[aria-label="Add task to Mathematics"]').click();

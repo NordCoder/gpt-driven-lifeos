@@ -134,12 +134,14 @@ export default function TaskEditor({record, defaults = {}, taskRecords = [], pro
   function chooseStatus(value) {
     setStatus(value);
     setTitle(current => current.replace(/(?:^|\s)@[\p{L}\d_-]*$/u, '').trimEnd());
+    setStatusDraft('');
     setActiveOption(null);
   }
 
   function chooseLabel(value) {
     addLabel(value);
     setTitle(current => current.replace(/(?:^|\s)@[\p{L}\d_-]*$/u, '').trimEnd());
+    setStatusDraft('');
     setActiveOption(null);
   }
 
@@ -197,7 +199,7 @@ export default function TaskEditor({record, defaults = {}, taskRecords = [], pro
       {atTail && <div className="quick-add-suggestions" role="listbox">
         {matchingStatuses.map(value => <button type="button" role="option" aria-selected="false" key={`status-${value}`} onClick={() => chooseStatus(value)}><CircleDot size={14}/>@{value}</button>)}
         {matchingLabels.map(value => <button type="button" role="option" aria-selected="false" key={`label-${value}`} onClick={() => chooseLabel(value)}><Tags size={14}/>#{value}</button>)}
-        <div className="quick-add-custom-status"><label htmlFor="quick-add-status">New status</label><input id="quick-add-status" value={statusDraft} onChange={event => setStatusDraft(event.target.value)} placeholder="Type a status"/><button type="button" disabled={!statusDraft.trim()} onClick={() => {chooseStatus(statusDraft.trim());setStatusDraft('');}}>Use</button></div>
+        <div className="quick-add-custom-status"><label htmlFor="quick-add-status">New status</label><input id="quick-add-status" value={statusDraft} onChange={event => setStatusDraft(event.target.value)} placeholder="Type a status"/><button type="button" disabled={!statusDraft.trim()} onClick={() => chooseStatus(statusDraft.trim())}>Use</button></div>
       </div>}
       {recognized && <div className="quick-add-intent"><CalendarDays size={14}/><span>{recognized.date}</span><label><input type="checkbox" checked={dateIntent} onChange={event => setDateIntent(event.target.checked)}/>Use date</label></div>}
       {repeatIntent && <div className="quick-add-intent"><Repeat2 size={14}/><span>{repeatIntent}</span></div>}
@@ -215,7 +217,7 @@ export default function TaskEditor({record, defaults = {}, taskRecords = [], pro
           <label className="quick-add-menu-label">Project<select value={selectedProject} onChange={event => {setSelectedProject(event.target.value);setSelectedSection('');}}><option value="">No project</option>{projects.map(project => <option value={project.id} key={project.id}>{project.title}</option>)}</select></label>
         </OptionButton>
         <OptionButton id="section" label="Section" value={sectionName} icon={ListTree} activeOption={activeOption} setActiveOption={setActiveOption}>
-          <div className="task-editor-fields"><label className="quick-add-menu-label">Section<select value={selectedSection} onChange={event => setSelectedSection(event.target.value)}><option value="">No section</option>{sections.filter(section => section.data?.scope_type === 'global' || section.data?.scope_type === 'project' && section.data.scope_id === selectedProject || section.data?.scope_type !== 'project').map(section => <option value={section.id || section.key} key={section.id || section.key}>{section.title}</option>)}</select></label></div>
+          <div className="task-editor-fields"><label className="quick-add-menu-label">Section<select value={selectedSection} onChange={event => setSelectedSection(event.target.value)}><option value="">No section</option>{sections.filter(section => section.data?.scope_type !== 'project' || section.data?.scope_id === selectedProject).map(section => <option value={section.id || section.key} key={section.id || section.key}>{section.title}</option>)}</select></label></div>
         </OptionButton>
         <OptionButton id="status" label="Status" value={statusValue} icon={CircleDot} activeOption={activeOption} setActiveOption={setActiveOption}>
           <label className="quick-add-menu-label">Status<input list="quick-add-status-options" value={status} onChange={event => setStatus(event.target.value)} placeholder="todo"/><datalist id="quick-add-status-options">{knownStatuses.map(value => <option key={value} value={value}/>)}</datalist></label>

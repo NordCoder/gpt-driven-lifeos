@@ -5,7 +5,7 @@ import StudyAccordion from './study-accordion.jsx';
 import WeekView from './week-view.jsx';
 import {greeting,overviewTasks} from './overview.mjs';
 import {SUBJECT_FIELDS} from './presets.mjs';
-import {House, CalendarDays, CircleCheck, CalendarRange, Sun, Columns3, CheckCircle2, History, Inbox, Layers2, FolderKanban, BookOpen, Wallet, Grid2X2, Cable, Sparkles, Search, Ellipsis, Plus, ChevronRight} from 'lucide-react';
+import {House, CalendarDays, CircleCheck, Sun, Columns3, CheckCircle2, History, Inbox, Layers2, FolderKanban, BookOpen, Wallet, Grid2X2, Cable, Sparkles, Search, Ellipsis, Plus, ChevronRight} from 'lucide-react';
 import {DndContext, PointerSensor, useSensor, useSensors, useDraggable, useDroppable} from '@dnd-kit/core';
 import {calendarBounds,localDate as dateKey,moneyFormat,majorToMinor,minorToMajorInput} from './config.mjs';
 
@@ -22,7 +22,6 @@ const moneyKinds=new Set(['Expense','Income']);
 const api=async(op,args={})=>{let response,json;try{response=await fetch('/api/lifeos/v1/'+op,{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-LifeOS-Client':'1'},body:JSON.stringify(args)});json=await response.json()}catch{throw Object.assign(Error('Network unavailable'),{code:'NETWORK_UNKNOWN'})}if(json.status!=='ok')throw Object.assign(Error(json.error?.code||'Request failed'),json.error);return json};
 const mutationKey=()=>`ui_${crypto.randomUUID().replaceAll('-','')}`;
 const localDate=()=>calendarBounds().today;
-const weekDates=()=>{const {weekStart}=calendarBounds();return Array.from({length:7},(_,i)=>{const date=new Date(weekStart+'T12:00:00');date.setDate(date.getDate()+i);return date})};
 const taskDay=(task,days)=>[task.data.scheduled_at,task.data.due_date].map(dateKey).find(key=>days.includes(key));
 const display=(value)=>{if(value==null||value==='')return '—';if(Array.isArray(value))return value.join(', ');if(typeof value==='boolean')return value?'Yes':'No';if(typeof value==='number')return new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(value);return String(value)};
 const statusText=(value)=>String(value??'').replaceAll('_',' ');
@@ -45,20 +44,18 @@ function Sidebar({active,setActive}){const [more,setMore]=useState(false);const 
 function MobileNav({active,setActive,onAdd}){const mobileItems=nav.filter(([id])=>['home','today','tasks','areas'].includes(id));return <nav className="mobile-nav" aria-label="Primary navigation">{mobileItems.map(([id,label,icon])=><button key={id} className={active===id?'active':''} onClick={()=>setActive(id)}><Icon name={icon}/><small>{label}</small></button>)}<button className="mobile-add" aria-label="Add record" onClick={onAdd}><Icon name="plus"/></button></nav>}
 function Header({active,onAdd,query,setQuery}){let title=active==='home'?'Overview':nav.find(item=>item[0]===active)?.[1]||({completed:'Completed',activity:'Activity',collections:'Collections',integrations:'Integrations',automations:'Automations',area:'Area',subject:'Subject',collection:'Collection',project:'Project'}[active.split(':')[0]]||'Workspace');return <header className="header"><div><h1>{title}</h1></div><div className="header-actions"><label className="search"><Icon name="search"/><input aria-label="Search workspace" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Search workspace"/></label><button className="add" aria-label="Add record" onClick={onAdd}><Icon name="plus"/></button></div></header>}
 function AddMenu({onSelect,onClose}){const options=[['Task','Task','A focused item with a date, status, labels and subtasks.'],['Capture','Inbox','A thought to process later.'],['Event','Event','A time-bound item for your calendar.'],['JournalEntry','Journal entry','A note or reflection.'],['Project','Project','A container for related tasks.'],['Expense','Expense','A manual money entry.'],['Area','Area','A lasting part of your life, such as study or finance.'],['Collection','Collection','A custom table for structured information.']];return <div className="modal-backdrop" onClick={onClose}><div className="add-menu" onClick={event=>event.stopPropagation()}><button className="modal-close" aria-label="Close" onClick={onClose}>×</button><span className="kicker">CREATE</span><h2>What would you like to add?</h2><div className="add-options">{options.map(([kind,title,detail])=><button key={kind} onClick={()=>onSelect(kind)}><span className="add-option-icon">+</span><span><b>{title}</b><small>{detail}</small></span><strong>↗</strong></button>)}</div></div></div>}
-function Stat({label,value,detail,accent}){return <div className="stat"><div className="stat-label">{label}</div><div className="stat-value">{value}</div><div className={accent?'stat-detail accent':'stat-detail'}>{detail}</div></div>}
-function Button({children,onClick,kind=''}){return <button className={kind} onClick={onClick}>{children}</button>}
 function Empty({title='Nothing here yet',detail='Create a record to start building this space.',onAdd}){return <div className="empty-view"><h2>{title}</h2><p>{detail}</p>{onAdd&&<button className="add" onClick={onAdd}><span>+</span> Create record</button>}</div>}
 
 
 function Dashboard({records,onAdd,onOpen,onComplete,partial}){const today=localDate(),{overdue,due}=overviewTasks(records.Task||[],today,dateKey);return <div className="overview"><section className="overview-greeting"><h2>{greeting()}</h2></section><section className="overview-tasks"><div className="overview-heading"><div><span className="kicker">YOUR FOCUS</span><h2>Today</h2></div><button className="text-button" onClick={()=>onOpen('tasks')}>All tasks →</button></div>{partial.Task&&<p className="warning">Only the first 250 tasks are shown.</p>}{overdue.length>0&&<><h3 className="overview-overdue">Overdue</h3>{overdue.map(task=><TaskRow key={task.id} record={task} onOpen={onOpen} onComplete={onComplete}/>)}</>}{due.length>0&&<>{overdue.length>0&&<h3>Today</h3>}{due.map(task=><TaskRow key={task.id} record={task} onOpen={onOpen} onComplete={onComplete}/>)}</>}{!overdue.length&&!due.length&&<p className="overview-empty">Nothing scheduled for today.</p>}<button className="section-add" onClick={()=>onAdd('Task',{data:{due_date:today}})}><Icon name="plus"/> Add task</button></section></div>}
 
 const isTaskDone=record=>['done','completed'].includes(String(record?.data?.status||'').toLowerCase());
+const DAY_MS=86400000;
+const noonDate=value=>{if(!value)return null;const date=new Date(value+'T12:00:00');return Number.isNaN(date.getTime())?null:date};
+const daysFromToday=value=>{const date=noonDate(value);if(!date)return null;const today=new Date();today.setHours(12,0,0,0);return Math.round((date-today)/DAY_MS)};
 const dueTone=value=>{
-  if(!value)return 'none';
-  const date=new Date(value+'T12:00:00');
-  if(Number.isNaN(date.getTime()))return 'none';
-  const today=new Date();today.setHours(12,0,0,0);
-  const days=Math.round((date-today)/86400000);
+  const days=daysFromToday(value);
+  if(days===null)return 'none';
   if(days<0)return 'overdue';
   if(days===0)return 'today';
   if(days<=2)return 'soon';
@@ -73,39 +70,9 @@ function TaskRow({record,onOpen,onComplete,onAddSubtask}){const pending=useConte
   {record.data?.labels&&<span className="task-tag">#{String(record.data.labels).split(',')[0].trim()}</span>}
   {onAddSubtask&&<button className="subtask-add" aria-label={`Add subtask to ${record.title}`} onClick={event=>{event.stopPropagation();onAddSubtask(record)}}>+</button>}
 </div>}
-function Agenda({events,tasks,onOpen}){
-  const [day,setDay]=useState(localDate);
-  const dates=weekDates();
-  const shownEvents=events.filter(record=>dateKey(record.data.start)===day);
-  const shownTasks=tasks.filter(record=>record.data.due_date===day);
-  return <section className="panel agenda">
-    <div className="panel-head"><div><span className="kicker">UP NEXT</span><h2>Your week in motion</h2></div>
-      <button className="text-button" onClick={()=>onOpen('calendar')}>Open calendar →</button></div>
-    <div className="week">
-      <div className="week-label">{new Date(day+'T12:00').toLocaleDateString('en-US',{month:'short'})}</div>
-      {dates.map(date=>{const key=dateKey(date.toISOString());return <button key={key} type="button" className={'day'+(key===day?' selected':'')} aria-pressed={key===day} onClick={()=>setDay(key)}>
-        <small>{date.toLocaleDateString('en-US',{weekday:'short'})}</small><b>{date.getDate()}</b>
-      </button>})}
-    </div>
-    {[...shownEvents,...shownTasks].map(record=><button className="event" key={record.id} onClick={()=>onOpen(record.kind,record)}>
-      <span className={'event-dot '+(record.kind==='Event'?'blue':'violet')}/><span><b>{record.title}</b><small>{record.kind==='Event'?new Date(record.data.start).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'Deadline'}</small></span>
-    </button>)}
-    {!shownEvents.length&&!shownTasks.length&&<p className="empty-line">Nothing scheduled for this day.</p>}
-  </section>;
-}
 
-const dueLabel=value=>{if(!value)return 'No due date';const date=new Date(value+'T12:00:00');if(Number.isNaN(date.getTime()))return value;const today=new Date();today.setHours(12,0,0,0);const days=Math.round((date-today)/86400000);if(days<0)return `Overdue · ${Math.abs(days)}d`;if(days===0)return 'Today';if(days===1)return 'Tomorrow';if(days<7)return date.toLocaleDateString('en-US',{weekday:'long'});return date.toLocaleDateString('en-US',{day:'numeric',month:'short'})};
+const dueLabel=value=>{if(!value)return 'No due date';const date=noonDate(value);if(!date)return value;const days=daysFromToday(value);if(days<0)return `Overdue · ${Math.abs(days)}d`;if(days===0)return 'Today';if(days===1)return 'Tomorrow';if(days<7)return date.toLocaleDateString('en-US',{weekday:'long'});return date.toLocaleDateString('en-US',{day:'numeric',month:'short'})};
 const statusClass=value=>String(value||'todo').toLowerCase().replace(/[^a-z0-9]+/g,'-');
-function taskSection(record){
-  const value=record.data?.due_date||dateKey(record.data?.scheduled_at);
-  if(!value)return {key:'no-date',title:'No date',detail:'Tasks without a deadline',date:null};
-  const date=new Date(value+'T12:00:00');const today=new Date();today.setHours(12,0,0,0);const days=Math.round((date-today)/86400000);
-  if(days<0)return {key:'overdue',title:'Overdue',detail:'Needs attention',date:null};
-  if(days===0)return {key:'today',title:'Today',detail:'Focus for now',date:value};
-  if(days===1)return {key:'tomorrow',title:'Tomorrow',detail:'Next up',date:value};
-  if(days<7)return {key:value,title:date.toLocaleDateString('en-US',{weekday:'long'}),detail:date.toLocaleDateString('en-US',{month:'short',day:'numeric'}),date:value};
-  return {key:'upcoming',title:'Upcoming',detail:'Later this week and beyond',date:null};
-}
 function TaskListView({records,onOpen,onAdd,onComplete,query}){
   const [filter,setFilter]=useState('all'),[collapsed,setCollapsed]=useState({}),[folded,setFolded]=useState({}),[form,setForm]=useState(null),[sectionError,setSectionError]=useState(''),[saving,setSaving]=useState(false);
   const {sections:allSections,scope,change}=useContext(SectionsContext);
@@ -133,9 +100,7 @@ function CalendarView({records,onOpen,onAdd,loading=false}){
   const [offset,setOffset]=useState(0),[mode,setMode]=useState('events');
   const now=new Date(),month=new Date(now.getFullYear(),now.getMonth()+offset,1,12);
   const start=new Date(month);start.setDate(1-(month.getDay()+6)%7);
-  const PendingContext=createContext(new Set());
-const SectionsContext=createContext({sections:[],scope:{scope_type:'global'},change:()=>{}});
-const dateLabel=month.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const dateLabel=month.toLocaleDateString('en-US',{month:'long',year:'numeric'});
   const data=mode==='events'?records.Event??[]:records.Task??[];
   const byDay=new Map();
   for(const record of data){
@@ -171,7 +136,6 @@ const dateLabel=month.toLocaleDateString('en-US',{month:'long',year:'numeric'});
 }
 function CollectionView({collections,onOpen,onAdd}){return <section className="collection-view"><div className="view-toolbar"><div><span className="kicker">CUSTOM TABLES</span><h2>{collections.length} collections</h2></div><button className="add" onClick={()=>onAdd('Collection')}><span>+</span> New collection</button></div>{collections.length?<div className="collection-grid">{collections.map(collection=><button className="collection-card" key={collection.id} onClick={()=>onOpen('Collection',collection)}><span className="collection-icon">▦</span><b>{collection.title}</b><small>{collection.data?.fields?.length||0} fields · Open table ↗</small></button>)}</div>:<Empty title="Make a table your own" detail="Create a collection for anything you want to track." onAdd={()=>onAdd('Collection')}/>}</section>}
 function AreasView({areas,onOpen,onAdd}){return <section className="collection-view"><div className="view-toolbar"><div><span className="kicker">AREAS</span><h2>{areas.length} areas</h2></div><button className="add" onClick={()=>onAdd('Area')}><span>+</span> New area</button></div>{areas.length?<div className="collection-grid">{areas.map(area=><button className="collection-card area-card" key={area.id} onClick={()=>onOpen('Area',area)}><span className="collection-icon">◫</span><b>{area.title}</b><small>{statusText(area.data?.status||'active')} · Open area ↗</small></button>)}</div>:<Empty title="Shape your workspace" detail="Areas keep long-running parts of life together." onAdd={()=>onAdd('Area')}/>}</section>}
-function SubjectCards({subjects,onOpen,onAdd}){return <div className="subject-grid">{subjects.length?subjects.map(subject=><button className="subject-card" key={subject.id} onClick={()=>onOpen('CollectionRecord',subject)}><span className="subject-card-mark">◌</span><span className="subject-card-copy"><b>{subject.title}</b><small>{subject.data?.status||'Active'} · Tasks and notes ↗</small></span><span className="subject-card-arrow">→</span></button>):<Empty title="Add your first subject" detail="Each subject becomes a focused list for tasks and notes." onAdd={()=>onAdd('CollectionRecord')}/>}</div>}
 function AreaDetail({area,subjects,records,onOpen,onEditSubject,onAdd,onComplete,partial,pending,onSubjectToggle,subjectLoading}){const study=/^(уч[её]ба|study)$/iu.test(area?.title?.trim()||'');return <section className="area-detail"><div className="view-toolbar"><div><span className="kicker">AREA</span><h2>{area?.title||'Area'}</h2><p className="view-description">{area?.data?.description||'A focused space for related work.'}</p></div><button className="add" onClick={()=>onAdd('Task',{area_id:area.id})}><span>+</span> New task</button></div>{study?<><div className="section-heading"><span className="kicker">SUBJECTS</span><h3>Subjects</h3></div><StudyAccordion subjects={subjects} tasks={records.Task||[]} notes={records.JournalEntry||[]} onOpen={onOpen} onEditSubject={onEditSubject} onAdd={onAdd} onComplete={onComplete} partial={partial} pending={pending} onToggle={onSubjectToggle} loading={subjectLoading}/></>:/^(финансы|finance)$/iu.test(area?.title?.trim()||'')?<MultiKindView title="Finance" kinds={['Expense','Income']} records={records} onOpen={onOpen} onAdd={kind=>onAdd(kind,{area_id:area.id})} query=""/>:<DataView kind="Task" records={records} onOpen={onOpen} onAdd={(kind,defaults={})=>onAdd(kind,{...defaults,area_id:area.id})} onComplete={onComplete} query=""/>}</section>}
 function SubjectView({subject,records,onOpen,onAdd,onComplete,query}){const tasks=(records.Task||[]).filter(record=>record.data?.subject_id===subject?.id);const notes=(records.JournalEntry||[]).filter(record=>record.data?.subject_id===subject?.id);return <section className="subject-view"><div className="view-toolbar"><div><span className="kicker">SUBJECT</span><h2>{subject?.title||'Subject'}</h2><p className="view-description">Tasks, notes and the next useful step in one place.</p></div><button className="add" onClick={()=>onAdd('Task',{data:{subject_id:subject.id}})}><span>+</span> New task</button></div><div className="subject-columns"><div className="subject-column"><div className="section-heading"><span className="kicker">TASKS</span><h3>{tasks.length} tasks</h3></div><DataView kind="Task" records={{Task:tasks}} onOpen={onOpen} onAdd={(kind,defaults={})=>onAdd(kind,{...defaults,data:{...defaults.data,subject_id:subject.id}})} onComplete={onComplete} query={query}/></div><div className="subject-column"><div className="section-heading"><span className="kicker">NOTES</span><h3>{notes.length} notes</h3></div><DataView kind="JournalEntry" records={{JournalEntry:notes}} onOpen={onOpen} onAdd={(kind,defaults={})=>onAdd(kind,{...defaults,data:{...defaults.data,subject_id:subject.id}})} onComplete={onComplete} query={query}/></div></div></section>}
 function ProjectView({project,records,onOpen,onAdd,onComplete,query}){const tasks=records.Task||[];const openTasks=tasks.filter(task=>!['done','cancelled'].includes(task.data?.status));const done=tasks.length-openTasks.length;const progress=project?.data?.progress??(tasks.length?Math.round(done/tasks.length*100):0);return <section className="project-view"><div className="project-template"><div><span className="kicker">PROJECT TEMPLATE</span><h2>{project?.title||'Project'}</h2><p>{project?.data?.description||'A focused container with its own status, timeline and task list.'}</p></div><span className={'pill status-pill status-'+statusClass(project?.data?.status)}>{statusText(project?.data?.status||'active')}</span></div><div className="project-metrics"><div><span className="kicker">PROGRESS</span><b>{progress}%</b><div className="progress-track"><i style={{width:`${Math.min(100,Math.max(0,progress))}%`}}/></div></div><div><span className="kicker">OPEN TASKS</span><b>{openTasks.length}</b><small>{done} completed</small></div><div><span className="kicker">TARGET</span><b>{project?.data?.target_date||'No date'}</b></div></div><DataView kind="Task" records={{Task:tasks}} onOpen={onOpen} onAdd={(kind,defaults={})=>onAdd(kind,{...defaults,project_id:project.id})} onComplete={onComplete} query={query}/></section>}
@@ -402,7 +366,7 @@ function App(){
     active==='areas'?
     <AreasView areas={areas} onOpen={open} onAdd={add}/>:
     active.startsWith('area:')?
-    <AreaDetail area={selectedArea} subjects={records.CollectionRecord||[]} records={records} onOpen={open} onEditSubject={record=>setEditor({kind:'CollectionRecord',record,collection:selectedCollection})} onAdd={add} onComplete={complete} partial={partial} pending={pendingTasks} onSubjectToggle={toggleSubject} subjectLoading={subjectLoading}/>:
+    <AreaDetail key={active} area={selectedArea} subjects={records.CollectionRecord||[]} records={records} onOpen={open} onEditSubject={record=>setEditor({kind:'CollectionRecord',record,collection:selectedCollection})} onAdd={add} onComplete={complete} partial={partial} pending={pendingTasks} onSubjectToggle={toggleSubject} subjectLoading={subjectLoading}/>:
     active.startsWith('subject:')?
     <SubjectView subject={selectedSubject} records={records} onOpen={open} onAdd={add} onComplete={complete} query={query}/>:
     active.startsWith('project:')?
