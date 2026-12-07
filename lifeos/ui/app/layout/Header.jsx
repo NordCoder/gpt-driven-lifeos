@@ -10,16 +10,21 @@ export function Header({ active, onAdd, query, onQueryChange }) {
         <h1>{getRouteTitle(active)}</h1>
       </div>
       <div className="header-actions">
-        <ButtonLink href="/admin" aria-label="Telegram settings" title="Telegram settings">
+        <ButtonLink
+          variant="ghost"
+          href="/admin"
+          aria-label="Telegram settings"
+          title="Telegram settings"
+        >
           <Icon name="integrations" />
         </ButtonLink>
         <label className="search">
           <Icon name="search" />
           <input
-            aria-label="Search workspace"
+            aria-label="Filter this view"
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="Search workspace"
+            placeholder="Filter this view"
           />
         </label>
         <IconButton icon="plus" label="Add record" onClick={onAdd} />

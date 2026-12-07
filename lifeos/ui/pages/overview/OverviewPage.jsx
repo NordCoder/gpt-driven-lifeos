@@ -11,6 +11,13 @@ export function OverviewPage({ records, onAdd, onOpen, onComplete, partial }) {
   return (
     <div className="overview">
       <section className="overview-greeting">
+        <time className="kicker" dateTime={today}>
+          {new Date().toLocaleDateString(undefined, {
+            weekday: 'long',
+            month: 'long',
+            day: 'numeric',
+          })}
+        </time>
         <h2>{greeting()}</h2>
       </section>
       <section className="overview-tasks">

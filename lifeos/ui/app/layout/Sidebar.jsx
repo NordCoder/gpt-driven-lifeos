@@ -15,6 +15,8 @@ export function Sidebar({ active, onNavigate }) {
         {primaryNavigation.map(([id, label, icon]) => (
           <button
             key={id}
+            aria-label={label}
+            title={label}
             className={active === id ? 'nav-item active' : 'nav-item'}
             aria-current={active === id ? 'page' : undefined}
             onClick={() => onNavigate(id)}
@@ -25,6 +27,8 @@ export function Sidebar({ active, onNavigate }) {
         ))}
         <button
           className={'nav-item' + (more ? ' active' : '')}
+          aria-label="More"
+          title="More"
           aria-expanded={more}
           onClick={() => setMore((open) => !open)}
         >
@@ -32,11 +36,10 @@ export function Sidebar({ active, onNavigate }) {
           <span>More</span>
         </button>
         {more && (
-          <div className="sidebar-more" role="menu">
+          <div className="sidebar-more" aria-label="More navigation">
             {secondaryNavigation.map(([id, label, icon]) => (
               <button
                 key={id}
-                role="menuitem"
                 onClick={() => {
                   setMore(false);
                   onNavigate(id);
@@ -46,7 +49,7 @@ export function Sidebar({ active, onNavigate }) {
                 {label}
               </button>
             ))}
-            <a role="menuitem" href="/admin">
+            <a href="/admin">
               <Icon name="integrations" />
               Telegram settings
             </a>

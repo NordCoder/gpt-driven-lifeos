@@ -16,7 +16,7 @@
   max-height: min(88dvh, 620px);
   overflow: visible;
   padding: var(--space-4-5) var(--space-4-5) var(--space-3);
-  border: 1px solid var(--palette-neutral-37383c);
+  border: 1px solid var(--color-editor-border);
   border-radius: var(--radius-9);
   background: var(--color-editor-surface);
   color: var(--color-editor-text);
@@ -615,7 +615,7 @@
 .task-editor input:focus-visible,
 .task-editor select:focus-visible,
 .task-editor textarea:focus-visible {
-  outline: 2px solid var(--palette-red-ed8175);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 

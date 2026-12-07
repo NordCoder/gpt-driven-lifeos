@@ -1,83 +1,5 @@
 /* Final workspace polish: a compact Todoist-like task rhythm and a calm weekly planner. */
 
-.icon {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 20px;
-  height: 20px;
-  line-height: 1;
-}
-
-.icon svg {
-  display: block;
-  width: 18px;
-  height: 18px;
-}
-
-.nav-item .icon {
-  color: var(--palette-neutral-777782);
-  transition:
-    color 0.2s ease,
-    transform 0.2s ease;
-}
-
-.nav-item:hover .icon,
-.nav-item.active .icon {
-  color: var(--palette-red-f4d1cc);
-}
-
-.nav-item:hover .icon {
-  transform: translateY(-1px);
-}
-
-.sidebar {
-  padding-top: var(--space-10);
-}
-
-.brand {
-  justify-content: center;
-  height: 48px;
-  padding: 0 var(--space-3);
-  margin-bottom: var(--space-8);
-}
-
-.brand strong {
-  font-size: var(--font-size-19);
-  letter-spacing: -0.05em;
-}
-
-.brand strong::after {
-  content: '';
-  display: block;
-  width: 5px;
-  height: 5px;
-  margin: var(--space-1-5) auto 0;
-  border-radius: var(--radius-round);
-  background: var(--color-accent);
-  box-shadow: var(--shadow-accent-glow);
-}
-
-.header-actions > .add {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  padding: 0;
-}
-
-.header-actions > .add .icon {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  font-size: inherit;
-}
-
-.header-actions > .add .icon svg {
-  width: 19px;
-  height: 19px;
-  stroke-width: 1.9;
-}
-
 .task-list-view {
   min-width: 0;
 }
@@ -611,14 +533,6 @@
 }
 
 @media (max-width: 900px) {
-  .sidebar {
-    padding-top: var(--space-7);
-  }
-
-  .brand {
-    margin-bottom: var(--space-7);
-  }
-
   .task .status-pill {
     max-width: 82px;
     overflow: hidden;

@@ -32,3 +32,36 @@ test('production UI build includes both local CSS module classes and shared them
   assert.match(css, /text-decoration:none/);
   assert.doesNotMatch(js, /EmptyState\.module\.css/);
 });
+
+test('premium neutral surfaces and label roles maintain readable contrast', async () => {
+  const css = await readLifeOSStyles();
+  const tokens = new Map([...css.matchAll(/(--[\w-]+):\s*([^;{}]+);/g)].map((m) => [m[1], m[2].trim()]));
+  const resolve = (name) => {
+    const value = tokens.get(name);
+    assert.ok(value, name);
+    const alias = value.match(/^var\((--[\w-]+)\)$/);
+    return alias ? resolve(alias[1]) : value;
+  };
+  const luminance = (hex) => {
+    assert.match(hex, /^#[0-9a-f]{6}$/i);
+    const channels = hex.slice(1).match(/../g).map((part) => {
+      const c = parseInt(part, 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+  };
+  const contrast = (a, b) => {
+    const values = [luminance(resolve(a)), luminance(resolve(b))].sort((x, y) => y - x);
+    return (values[0] + 0.05) / (values[1] + 0.05);
+  };
+  assert.equal(resolve('--color-canvas'), '#0d0d0f');
+  assert.equal(resolve('--color-text-primary'), '#f5f5f5');
+  for (const role of ['primary', 'secondary', 'muted']) {
+    assert.ok(contrast('--color-text-' + role, '--color-canvas') >= 4.5, role);
+    assert.ok(contrast('--color-text-' + role, '--color-surface-panel') >= 4.5, role);
+  }
+  for (const role of ['orange', 'purple', 'blue', 'green', 'pink', 'yellow', 'cyan', 'neutral']) {
+    assert.ok(contrast('--color-label-' + role, '--color-surface-panel') >= 4.5, role);
+  }
+  assert.ok(contrast('--color-action-text', '--color-action-bg') >= 4.5);
+});

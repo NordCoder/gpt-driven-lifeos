@@ -75,6 +75,44 @@ with sync_playwright() as playwright:
         expect(page.get_by_text("<img src=x onerror=alert(1)>", exact=True)).to_be_visible()
         expect(page.locator(".records-table img")).to_have_count(0)
 
+        # Layout contracts: the planner uses the entire work area; reading views are bounded.
+        for width in (1366, 1920, 3440):
+            page.set_viewport_size({"width": width, "height": 1000})
+            visit("week", ".week-view")
+            assert page.evaluate("""() => {
+                const grid = document.querySelector('.week-view-grid');
+                const main = document.querySelector('main');
+                return grid.getBoundingClientRect().width >= main.clientWidth - 100
+                    && getComputedStyle(grid).gridTemplateColumns.split(' ').length === 7;
+            }""")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+            if width == 3440:
+                page.screenshot(path=str(output / "week-ultrawide.png"))
+                visit("calendar", ".calendar-view")
+                page.screenshot(path=str(output / "calendar-ultrawide.png"))
+
+        for width in (360, 390, 430):
+            page.set_viewport_size({"width": width, "height": 844})
+            visit("home", ".overview-greeting")
+            expect(page.locator(".mobile-nav")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+            nav = page.locator(".mobile-nav")
+            expect(nav.get_by_role("button", name="Browse")).to_be_visible()
+            nav.get_by_role("button", name="Browse").click()
+            browse = page.locator(".mobile-browse")
+            expect(browse).to_be_visible()
+            browse.get_by_role("button", name="Calendar", exact=True).click()
+            expect(page.locator(".calendar-view")).to_be_visible()
+            expect(browse).to_have_count(0)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+            nav.get_by_role("button", name="Week", exact=True).click()
+            expect(page.locator(".week-view-day")).to_have_count(7)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+            assert page.evaluate("""() => [...document.querySelectorAll('.mobile-nav button')]
+                .every(button => button.getBoundingClientRect().height >= 44)""")
+            if width == 390:
+                page.screenshot(path=str(output / "week-mobile.png"))
+
         page.set_viewport_size({"width": 390, "height": 844})
         visit("home", ".overview-greeting")
         expect(page.locator(".mobile-nav")).to_be_visible()

@@ -1,0 +1,15 @@
+:root {
+  --layout-sidebar: 240px;
+  --layout-rail: 72px;
+  --layout-header: 64px;
+  --layout-gutter: clamp(24px, 3vw, 48px);
+  --layout-list: 1000px;
+  --layout-dashboard: 1440px;
+  --layout-calendar: 1680px;
+  --layout-reading: 860px;
+  --control-height: 36px;
+  --control-touch: 44px;
+  --motion-fast: 120ms;
+  --motion-normal: 180ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+}

@@ -5,6 +5,7 @@ import { iconOnly, link } from './Button.module.css';
 const variantClasses = {
   primary: 'add',
   secondary: 'cancel',
+  ghost: 'ghost-button',
   danger: 'danger-button',
   text: 'text-button',
   section: 'section-add',

@@ -1,24 +1,83 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../shared/ui/Icon.jsx';
-import { mobileNavigation } from '../navigation.mjs';
+import { mobileNavigation, primaryNavigation, secondaryNavigation } from '../navigation.mjs';
 
 export function MobileNavigation({ active, onNavigate, onAdd }) {
+  const [browse, setBrowse] = useState(false);
+  const browseButton = useRef(null);
+
+  useEffect(() => {
+    if (!browse) return;
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        setBrowse(false);
+        browseButton.current?.focus();
+      }
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [browse]);
+
+  const navigate = (id) => {
+    setBrowse(false);
+    onNavigate(id);
+  };
+
   return (
-    <nav className="mobile-nav" aria-label="Primary navigation">
-      {mobileNavigation.map(([id, label, icon]) => (
+    <>
+      {browse && (
+        <div className="mobile-browse" id="mobile-browse" aria-label="Browse workspace">
+          {[...primaryNavigation, ...secondaryNavigation, ['finance', 'Finance', 'finance']].map(
+            ([id, label, icon]) => (
+              <button
+                key={id}
+                aria-current={active === id ? 'page' : undefined}
+                onClick={() => navigate(id)}
+              >
+                <Icon name={icon} />
+                {label}
+              </button>
+            ),
+          )}
+          <a href="/admin">
+            <Icon name="integrations" />
+            Telegram settings
+          </a>
+        </div>
+      )}
+      <nav className="mobile-nav" aria-label="Primary navigation">
+        {mobileNavigation.map(([id, label, icon]) => (
+          <button
+            key={id}
+            className={active === id ? 'active' : ''}
+            aria-current={active === id ? 'page' : undefined}
+            onClick={() => navigate(id)}
+          >
+            <Icon name={icon} />
+            <small>{label}</small>
+          </button>
+        ))}
         <button
-          key={id}
-          className={active === id ? 'active' : ''}
-          aria-current={active === id ? 'page' : undefined}
-          onClick={() => onNavigate(id)}
+          ref={browseButton}
+          className={browse ? 'active' : ''}
+          aria-expanded={browse}
+          aria-controls={browse ? 'mobile-browse' : undefined}
+          onClick={() => setBrowse((open) => !open)}
         >
-          <Icon name={icon} />
-          <small>{label}</small>
+          <Icon name="more" />
+          <small>Browse</small>
         </button>
-      ))}
-      <button className="mobile-add" aria-label="Add record" onClick={onAdd}>
-        <Icon name="plus" />
-      </button>
-    </nav>
+        <button
+          className="mobile-add"
+          aria-label="Add record"
+          onClick={() => {
+            setBrowse(false);
+            onAdd();
+          }}
+        >
+          <Icon name="plus" />
+        </button>
+      </nav>
+    </>
   );
 }

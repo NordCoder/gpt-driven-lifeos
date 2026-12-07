@@ -1,0 +1,87 @@
+.add,
+.cancel,
+.danger-button,
+.ghost-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1-5);
+  min-height: var(--control-height);
+  padding: var(--space-1-5) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-7);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-600);
+  line-height: 1.3;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease);
+}
+
+.add {
+  background: var(--color-action-bg);
+  color: var(--color-action-text);
+}
+
+.add:hover {
+  background: var(--color-action-hover);
+}
+
+.cancel {
+  border-color: var(--color-border);
+  background: var(--color-surface-control);
+  color: var(--color-text-secondary);
+}
+
+.ghost-button {
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.cancel:hover,
+.ghost-button:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
+}
+
+.cancel[aria-pressed='true'] {
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
+  border-color: var(--color-text-muted);
+}
+
+.danger-button {
+  border-color: var(--color-border);
+  background: transparent;
+  color: var(--color-danger-text);
+}
+
+.danger-button:hover {
+  background: var(--color-surface-hover);
+}
+
+.add:disabled,
+.cancel:disabled,
+.danger-button:disabled,
+.ghost-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.add .icon,
+.cancel .icon,
+.ghost-button .icon {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .add,
+  .cancel,
+  .danger-button,
+  .ghost-button {
+    min-height: var(--control-touch);
+  }
+}

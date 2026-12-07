@@ -1,14 +1,20 @@
 @font-face {
   font-family: Life;
   src: url(/lifeos/assets/nunito-sans-latin-wght-normal.woff2);
+  font-weight: 200 900;
+  font-display: swap;
 }
 
 :root {
+  color-scheme: dark;
   font-family: var(--font-family-ui);
+  font-size: 16px;
   color: var(--color-text-primary);
   background: var(--color-canvas);
   --line: var(--color-border);
   --muted: var(--color-text-muted);
+  --accent: var(--color-accent);
+  --accent-hover: var(--color-accent-hover);
 }
 
 * {
@@ -17,21 +23,63 @@
 
 body {
   margin: 0;
-  min-height: 100vh;
-  background: radial-gradient(
-    circle at 70% -20%,
-    var(--palette-blue-202039),
-    var(--color-canvas-raised) 38%,
-    var(--color-canvas) 72%
-  );
+  min-height: 100dvh;
+  background: var(--color-canvas);
+  font-size: var(--type-body);
+  line-height: 1.5;
 }
 
 button,
+input,
+select,
 textarea {
   font: inherit;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  line-height: 1;
+}
+
+.kicker,
+.eyebrow,
+.side-label {
+  color: var(--color-text-muted);
+  font-size: var(--type-caption);
+  font-weight: var(--font-weight-600);
+  letter-spacing: 0.06em;
 }
 
 .skip {
   position: absolute;
   left: -999px;
+}
+
+.skip:focus-visible {
+  left: 16px;
+  top: 16px;
+  z-index: var(--z-task-editor);
+  padding: var(--space-3);
+  background: var(--color-surface-panel);
+  color: var(--color-text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-normal: 0ms;
+  }
 }

@@ -29,3 +29,16 @@ Use adjacent `*.module.css` files for new isolated component styles. Existing fe
 - Migrate remaining global styles and expand primitives as pages are decomposed; do not treat the compatibility cascade as final.
 
 The CSS token extraction statically checked the original rule order and resolved declaration values. No runtime, browser, formatter or lint execution was performed during this phase.
+
+
+## UX 2.0 — premium foundation
+
+The product has two surfaces: stable Todoist-inspired task workflows and a GPT-configurable workspace, implemented in subsequent stages. The visual foundation uses neutral black and white, warm red for selected actions, and orange/purple/blue/green/pink/yellow/cyan label roles. Primary buttons are white with dark text; destructive actions use semantic danger text.
+
+- Shell geometry and responsive navigation belong exclusively to `app/layout/shell-base.css`.
+- Common control classes `add`, `cancel`, `danger-button`, `ghost-button` are owned by `shared/ui/controls.css`; the React Button primitive exposes these variants.
+- `tokens/layout.css` owns page widths, touch targets and motion timings. Lists are bounded at 1000px, dashboard at 1440px, calendar at 1680px, journal at 860px; Week remains unrestricted.
+- Overview has a neutral greeting instead of the legacy gradient. Its data and the task model are unchanged. Mobile navigation exposes Inbox, Today, Week, Browse and Add; Browse retains all existing routes.
+- Contrast tests check semantic text and label tokens on dark surfaces. Browser tests check three desktop and three mobile widths, seven columns on desktop and route access via Browse.
+
+Scope: this is foundation only. Task rendering, user-defined label metadata, task completion transitions, global search, dynamic dashboards, advanced mobile dialogs, and remaining feature-specific legacy CSS belong to later stages. Existing storage contracts, migrations, MCP tools and Telegram admin are unchanged.

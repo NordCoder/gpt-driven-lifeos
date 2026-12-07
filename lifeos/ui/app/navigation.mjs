@@ -18,8 +18,9 @@ export const secondaryNavigation = [
   ['automations', 'Automations', 'automations'],
 ];
 
-const mobileRoutes = new Set(['home', 'today', 'tasks', 'areas']);
-export const mobileNavigation = primaryNavigation.filter(([id]) => mobileRoutes.has(id));
+export const mobileNavigation = ['inbox', 'today', 'week'].map((route) =>
+  primaryNavigation.find(([id]) => id === route),
+);
 
 const routeTitles = new Map(
   [...primaryNavigation, ...secondaryNavigation].map(([id, title]) => [id, title]),

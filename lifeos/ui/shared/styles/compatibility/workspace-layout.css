@@ -1,59 +1,5 @@
 /* Calm workspace: the fixed rail and content share a single visual axis. */
 
-.app-shell {
-  display: block;
-}
-
-.sidebar {
-  padding: 0 var(--space-3-5) var(--space-5);
-  background: var(--color-surface-rail);
-  border-right: 1px solid var(--palette-neutral-25252c);
-}
-
-.brand {
-  height: 104px;
-  margin: 0 0 var(--space-3);
-  padding: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.brand strong {
-  font-size: var(--font-size-20);
-  letter-spacing: -0.045em;
-}
-
-.brand strong::after {
-  display: none;
-}
-
-.sidebar nav {
-  display: grid;
-  gap: 3px;
-}
-
-.nav-item {
-  height: 42px;
-  border-radius: var(--radius-9);
-  color: var(--palette-neutral-9797a2);
-}
-
-.nav-item.active {
-  background: var(--palette-neutral-282532);
-  color: var(--palette-neutral-f5f1ff);
-}
-
-.main-scroll {
-  width: min(1240px, 100%);
-  margin-inline: auto;
-  padding-top: var(--space-12);
-}
-
-.header {
-  padding-inline: max(var(--space-8), calc((100% - 1064px) / 2));
-}
-
 .task-sections {
   border: 0;
   background: transparent;
@@ -190,7 +136,7 @@
 .week-day {
   min-height: 340px;
   padding: var(--space-3);
-  background: var(--palette-neutral-141419);
+  background: var(--color-surface-control);
   border-color: var(--palette-neutral-2d2b34);
 }
 
@@ -320,45 +266,7 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
-@media (max-width: 900px) {
-  .sidebar {
-    width: 76px;
-  }
-
-  .brand {
-    height: 100px;
-  }
-
-  .sidebar .brand strong {
-    font-size: 0;
-  }
-
-  .sidebar .brand strong::first-letter {
-    font-size: var(--font-size-20);
-  }
-
-  .header {
-    padding-inline: var(--space-7);
-  }
-
-  .main-scroll {
-    padding-inline: var(--space-7);
-  }
-}
-
 @media (max-width: 600px) {
-  .sidebar {
-    display: none;
-  }
-
-  .header {
-    padding: var(--space-6) var(--space-4-5);
-  }
-
-  .main-scroll {
-    padding: var(--space-8) var(--space-4-5) 100px;
-  }
-
   .week-planner-head {
     display: block;
   }
@@ -395,49 +303,7 @@ textarea:focus-visible {
   }
 }
 
-@media (min-width: 601px) and (max-width: 900px) {
-  .sidebar .nav-item .icon {
-    display: inline-grid;
-  }
-
-  .sidebar .nav-item .icon svg {
-    display: block;
-  }
-
-  .sidebar .brand strong {
-    font-size: 0;
-  }
-
-  .sidebar .brand strong::first-letter {
-    font-size: var(--font-size-20);
-  }
-}
-
 /* Task workspace navigation and quiet list surfaces. */
-
-@media (min-width: 901px) {
-  .sidebar .brand {
-    justify-content: flex-start;
-    padding-left: 13px;
-  }
-}
-
-.add {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  line-height: 1;
-}
-
-.add .icon {
-  margin: 0;
-  font-size: inherit;
-}
-
-.add .icon svg {
-  display: block;
-}
 
 .section-rows .task,
 .section-rows .task:hover {
@@ -450,42 +316,6 @@ textarea:focus-visible {
   border: 0;
   color: inherit;
   cursor: pointer;
-}
-
-.sidebar nav {
-  position: relative;
-}
-
-.sidebar-more {
-  display: grid;
-  gap: 3px;
-  padding: 7px;
-  border: 1px solid var(--palette-neutral-393642);
-  background: var(--palette-neutral-1c1a21);
-  border-radius: var(--radius-10);
-  box-shadow: var(--shadow-sidebar-menu);
-}
-
-.sidebar-more button,
-.sidebar-more a {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2-5);
-  padding: var(--space-2-5);
-  border: 0;
-  border-radius: var(--radius-7);
-  text-decoration: none;
-  text-align: left;
-  color: var(--palette-neutral-d3ceda);
-  background: transparent;
-  font: inherit;
-  font-size: var(--font-size-13);
-  cursor: pointer;
-}
-
-.sidebar-more button:hover,
-.sidebar-more a:hover {
-  background: var(--palette-neutral-302c37);
 }
 
 .task-tree {

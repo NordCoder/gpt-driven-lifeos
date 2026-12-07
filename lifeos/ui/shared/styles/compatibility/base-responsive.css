@@ -1,32 +1,12 @@
 @media (max-width: 900px) {
-  .app-shell {
-    grid-template-columns: 76px 1fr;
-  }
-
-  .brand > div:last-child,
   .side-label,
-  .nav-item span,
-  .nav-item b,
   .sync span,
   .profile span:not(.avatar) {
     display: none;
   }
 
-  .nav-item {
-    justify-content: center;
-    padding: 0;
-  }
-
   .profile {
     justify-content: center;
-  }
-
-  .main-scroll {
-    padding-top: 42px;
-  }
-
-  .header {
-    padding: 0 var(--space-7);
   }
 
   .content-grid {
@@ -39,36 +19,6 @@
 }
 
 @media (max-width: 600px) {
-  .app-shell {
-    display: block;
-  }
-
-  .sidebar {
-    display: none;
-  }
-
-  .header {
-    height: auto;
-    padding: var(--space-6) var(--space-4-5);
-    align-items: flex-start;
-  }
-
-  .search {
-    width: 38px;
-    padding: 0;
-    justify-content: center;
-  }
-
-  .search span,
-  .search kbd,
-  .round {
-    display: none;
-  }
-
-  .main-scroll {
-    padding: 38px var(--space-4-5) 60px;
-  }
-
   .hero {
     display: block;
   }
@@ -86,77 +36,10 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .panel,
-  .stat,
-  .hero {
-    animation: rise 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  }
-
-  .task {
-    transition: 0.2s;
-  }
-
-  .task:hover {
-    background: var(--palette-neutral-19191d);
-    transform: translateX(3px);
-  }
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.nav-item:focus-visible,
-.add:focus-visible,
-.search:focus-visible,
-.round:focus-visible,
 .text-button:focus-visible,
 .check:focus-visible,
-.mobile-nav button:focus-visible,
 .modal-close:focus-visible,
 .capture-modal textarea:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
-}
-
-.add:hover {
-  background: var(--color-white);
-  transform: translateY(-1px);
-}
-
-.add:active {
-  transform: translateY(0);
-}
-
-.add:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.notice {
-  position: fixed;
-  right: 28px;
-  top: 24px;
-  z-index: var(--z-mobile-nav);
-  border: 1px solid var(--palette-neutral-383844);
-  background: var(--palette-neutral-1a1a20);
-  color: var(--color-text-secondary);
-  padding: var(--space-2-5) var(--space-3-5);
-  border-radius: var(--radius-10);
-  font-size: var(--font-size-12);
-  box-shadow: var(--shadow-panel);
-}
-
-.mobile-nav {
-  display: none;
 }

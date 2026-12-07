@@ -20,4 +20,9 @@
   --font-weight-650: 650;
   --font-weight-700: 700;
   --font-weight-800: 800;
+  --font-size-15: 15px;
+  --font-weight-400: 400;
+  --type-body: var(--font-size-15);
+  --type-caption: var(--font-size-12);
+  --type-title: var(--font-size-24);
 }

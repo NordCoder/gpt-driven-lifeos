@@ -15,6 +15,14 @@ export function AppShell({
   children,
   overlays,
 }) {
+  const layoutClass =
+    {
+      home: ' main-scroll-overview',
+      week: ' main-scroll-week',
+      calendar: ' main-scroll-calendar',
+      journal: ' main-scroll-journal',
+    }[active] || '';
+
   return (
     <div className="app-shell">
       <Sidebar active={active} onNavigate={onNavigate} />
@@ -26,7 +34,7 @@ export function AppShell({
             {retryCompletion && <button onClick={retryCompletion}>Retry</button>}
           </div>
         )}
-        <div className={'main-scroll' + (active === 'week' ? ' main-scroll-week' : '')}>
+        <div className={'main-scroll' + layoutClass}>
           {sectionPartial && <p className="warning">Only the first 250 sections are shown.</p>}
           {children}
         </div>

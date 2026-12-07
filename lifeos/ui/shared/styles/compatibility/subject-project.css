@@ -246,7 +246,7 @@
   margin: var(--space-0-5) 0 var(--space-2);
   border: 1px solid var(--palette-neutral-34343d);
   border-radius: var(--radius-7);
-  background: var(--palette-neutral-141419);
+  background: var(--color-surface-control);
   color: var(--palette-neutral-aaa9b4);
   padding: var(--space-1-5) var(--space-2);
   font-size: var(--font-size-11);

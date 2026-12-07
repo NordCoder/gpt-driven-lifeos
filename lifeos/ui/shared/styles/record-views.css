@@ -1,16 +1,3 @@
-.search input {
-  width: 128px;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-12);
-}
-
-.search input::placeholder {
-  color: var(--palette-neutral-73737d);
-}
-
 .view-toolbar {
   display: flex;
   justify-content: space-between;
@@ -35,8 +22,8 @@
 .field-label select,
 .field-label input,
 .field-label textarea {
-  border: 1px solid var(--palette-neutral-303038);
-  background: var(--palette-neutral-141419);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-control);
   color: var(--color-text-secondary);
   border-radius: var(--radius-9);
   padding: var(--space-2-5) 11px;
@@ -341,21 +328,6 @@
   gap: var(--space-2);
 }
 
-.cancel,
-.danger-button {
-  border: 1px solid var(--palette-neutral-383840);
-  background: var(--palette-neutral-202027);
-  color: var(--palette-neutral-c5c5ce);
-  border-radius: var(--radius-9);
-  padding: 9px var(--space-3);
-  cursor: pointer;
-}
-
-.danger-button {
-  color: var(--palette-red-e99a9a);
-  border-color: var(--palette-red-563539);
-}
-
 .modal-footer {
   gap: var(--space-4);
 }
@@ -420,85 +392,6 @@
   .editor-fields .field-label:has(textarea) {
     grid-column: auto;
   }
-
-  .search input {
-    display: none;
-  }
-
-  .search {
-    width: 38px;
-    justify-content: center;
-    padding: 0;
-  }
-}
-
-@media (max-width: 600px) {
-  .mobile-nav {
-    position: fixed;
-    z-index: var(--z-mobile-nav);
-    display: flex;
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
-    height: 62px;
-    padding: var(--space-1-5);
-    border: 1px solid var(--palette-neutral-2c2c33);
-    border-radius: var(--radius-18);
-    background: var(--palette-alpha-111116ef);
-    backdrop-filter: blur(20px);
-    justify-content: space-around;
-    box-shadow: var(--shadow-overlay);
-  }
-
-  .mobile-nav button {
-    border: 0;
-    background: transparent;
-    color: var(--color-text-subtle);
-    min-width: 50px;
-    border-radius: var(--radius-12);
-    display: grid;
-    place-items: center;
-    gap: 1px;
-    padding: 5px;
-    cursor: pointer;
-  }
-
-  .mobile-nav button.active {
-    color: var(--color-white);
-    background: var(--palette-neutral-25252d);
-  }
-
-  .mobile-nav small {
-    font-size: 9px;
-  }
-
-  .mobile-nav .icon {
-    font-size: 17px;
-  }
-
-  .mobile-nav .mobile-add {
-    background: var(--palette-neutral-f2f2f4);
-    color: var(--palette-neutral-101014);
-    border-radius: var(--radius-14);
-    font-size: 26px;
-    display: block;
-    line-height: 45px;
-  }
-
-  .main-scroll {
-    padding-bottom: 104px;
-  }
-
-  .notice {
-    top: 12px;
-    right: 12px;
-    left: 12px;
-    text-align: center;
-  }
-}
-
-a.nav-item {
-  text-decoration: none;
 }
 
 button.day {
