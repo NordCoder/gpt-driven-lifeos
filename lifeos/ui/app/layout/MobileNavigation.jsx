@@ -95,18 +95,22 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd 
                       <Icon name="areas" />
                       <span>Areas</span>
                     </summary>
-                    {tree.areas.map((area) => area.projects.length + area.goals.length === 0 ? recordEntry(area) : (
-                      <details key={area.id} className="mobile-browse-area">
-                        <summary>
-                          <Icon name="areas" />
-                          <span>{area.title}</span>
-                          <small>{area.projects.length + area.goals.length}</small>
-                        </summary>
-                        {entry([recordRoute(area), 'Open ' + area.title, 'areas'])}
-                        {area.goals.map(recordEntry)}
-                        {area.projects.map(recordEntry)}
-                      </details>
-                    ))}
+                    {tree.areas.map((area) =>
+                      area.projects.length + area.goals.length === 0 ? (
+                        recordEntry(area)
+                      ) : (
+                        <details key={area.id} className="mobile-browse-area">
+                          <summary>
+                            <Icon name="areas" />
+                            <span>{area.title}</span>
+                            <small>{area.projects.length + area.goals.length}</small>
+                          </summary>
+                          {entry([recordRoute(area), 'Open ' + area.title, 'areas'])}
+                          {area.goals.map(recordEntry)}
+                          {area.projects.map(recordEntry)}
+                        </details>
+                      ),
+                    )}
                     {!tree.areas.length && <p className="planning-caption">No areas yet</p>}
                   </details>
                   <details className="mobile-browse-area">

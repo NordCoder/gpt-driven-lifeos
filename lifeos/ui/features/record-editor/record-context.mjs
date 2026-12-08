@@ -24,7 +24,17 @@ export function resolveEditorContext({
           : recordKindByView[active] || 'Task');
 
   const context = { ...defaults };
-  const supportsArea = ['Task', 'JournalEntry', 'Goal', 'Project', 'WorkspacePage', 'Collection', 'Expense', 'Income', 'Event'].includes(inferred);
+  const supportsArea = [
+    'Task',
+    'JournalEntry',
+    'Goal',
+    'Project',
+    'WorkspacePage',
+    'Collection',
+    'Expense',
+    'Income',
+    'Event',
+  ].includes(inferred);
   const supportsProject = ['Task', 'JournalEntry', 'Event', 'Expense', 'Income'].includes(inferred);
   const supportsSubject = ['Task', 'JournalEntry'].includes(inferred);
   // Context fills absent defaults; explicit null is an intentional choice.

@@ -38,8 +38,8 @@ export function ActionMenu({ label, actions, disabled = false }) {
       // Right-align to the trigger where possible; clamp/flip at viewport edges.
       node.style.maxWidth = Math.max(1, bounds.width - 16) + 'px';
       const box = placePopover(
-        {left: anchor.right - node.offsetWidth, top: anchor.top, bottom: anchor.bottom},
-        {width: node.offsetWidth, height: node.scrollHeight + 2},
+        { left: anchor.right - node.offsetWidth, top: anchor.top, bottom: anchor.bottom },
+        { width: node.offsetWidth, height: node.scrollHeight + 2 },
         bounds,
       );
       Object.assign(node.style, {
@@ -69,7 +69,7 @@ export function ActionMenu({ label, actions, disabled = false }) {
   useEffect(() => {
     if (!visible) return;
     const inside = (target) => root.current?.contains(target) || panel.current?.contains(target);
-    panel.current?.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+    panel.current?.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
     const onOutside = (event) => {
       if (!inside(event.target)) setOpen(false);
     };
@@ -77,7 +77,7 @@ export function ActionMenu({ label, actions, disabled = false }) {
       if (event.key === 'Escape') {
         event.preventDefault();
         setOpen(false);
-        trigger.current?.focus({preventScroll:true});
+        trigger.current?.focus({ preventScroll: true });
       }
     };
     window.addEventListener('pointerdown', onOutside);
@@ -105,46 +105,47 @@ export function ActionMenu({ label, actions, disabled = false }) {
       >
         <Ellipsis size={18} aria-hidden="true" />
       </button>
-      {visible && createPortal(
-        <div
-          ref={panel}
-          id={panelId}
-          className="action-menu-panel is-viewport-menu"
-          role="group"
-          aria-label={label}
-          onKeyDown={(event) => {
-            if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
-            const buttons = [...event.currentTarget.querySelectorAll('button:not(:disabled)')];
-            if (!buttons.length) return;
-            event.preventDefault();
-            const index = buttons.indexOf(document.activeElement);
-            const next =
-              event.key === 'Home'
-                ? 0
-                : event.key === 'End'
-                  ? buttons.length - 1
-                  : (index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) %
-                    buttons.length;
-            buttons[next].focus();
-          }}
-        >
-          {actions.map(({ label: title, onSelect, disabled }) => (
-            <button
-              type="button"
-              key={title}
-              disabled={disabled}
-              onClick={() => {
-                setOpen(false);
-                trigger.current?.focus({preventScroll:true});
-                onSelect();
-              }}
-            >
-              {title}
-            </button>
-          ))}
-        </div>,
-        document.body,
-      )}
+      {visible &&
+        createPortal(
+          <div
+            ref={panel}
+            id={panelId}
+            className="action-menu-panel is-viewport-menu"
+            role="group"
+            aria-label={label}
+            onKeyDown={(event) => {
+              if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+              const buttons = [...event.currentTarget.querySelectorAll('button:not(:disabled)')];
+              if (!buttons.length) return;
+              event.preventDefault();
+              const index = buttons.indexOf(document.activeElement);
+              const next =
+                event.key === 'Home'
+                  ? 0
+                  : event.key === 'End'
+                    ? buttons.length - 1
+                    : (index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) %
+                      buttons.length;
+              buttons[next].focus();
+            }}
+          >
+            {actions.map(({ label: title, onSelect, disabled }) => (
+              <button
+                type="button"
+                key={title}
+                disabled={disabled}
+                onClick={() => {
+                  setOpen(false);
+                  trigger.current?.focus({ preventScroll: true });
+                  onSelect();
+                }}
+              >
+                {title}
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
