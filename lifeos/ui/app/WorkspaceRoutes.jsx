@@ -14,6 +14,7 @@ import { ProjectPage } from '../pages/projects/ProjectPage.jsx';
 import { CollectionsPage } from '../pages/collections/CollectionsPage.jsx';
 import { CollectionPage } from '../pages/collections/CollectionPage.jsx';
 import { InboxPage } from '../pages/inbox/InboxPage.jsx';
+import { ArchivePage } from '../pages/archive/ArchivePage.jsx';
 import { CompletedPage } from '../pages/completed/CompletedPage.jsx';
 import { ActivityPage } from '../pages/activity/ActivityPage.jsx';
 import WeekView from '../pages/week/WeekPage.jsx';
@@ -35,6 +36,7 @@ export function WorkspaceRoutes(props) {
       'search',
       'inbox',
       'completed',
+      'archive',
       'pages',
     ].includes(active) ||
     active.startsWith('goal:') ||
@@ -163,6 +165,8 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
           </button>
         </>
       );
+    case 'archive':
+      return <ArchivePage tasks={records.Task || []} partial={partial.Task} query={query} onRestore={actions.archiveTask} />;
     case 'completed':
       return (
         <CompletedPage
@@ -194,6 +198,7 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
           onOpen={open}
           onComplete={complete}
           onMoveDate={moveTaskDate}
+          onArchive={actions.archiveTask}
           moves={actions.moves}
           onRetryMove={actions.retryMove}
           projects={catalog?.records?.Project || []}

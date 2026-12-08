@@ -1,6 +1,6 @@
 import React, { useContext } from 'react';
 import { Check, Repeat2, Tag } from 'lucide-react';
-import { CompletionContext, PendingContext } from './contexts.mjs';
+import { ArchiveContext, CompletionContext, PendingContext } from './contexts.mjs';
 import { isTaskDone } from './status.mjs';
 import { labelColor, taskDates, taskLabels, taskPriority } from './presentation.mjs';
 import { statusText } from '../record/presentation.mjs';
@@ -8,6 +8,7 @@ import { TaskDate } from './TaskDate.jsx';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 
 export function TaskRow({ record, onOpen, onComplete, onAddSubtask }) {
+  const archive = useContext(ArchiveContext);
   const pending = useContext(PendingContext).has(record.id);
   const phase = useContext(CompletionContext).get(record.id);
   const complete = isTaskDone(record);
@@ -22,6 +23,7 @@ export function TaskRow({ record, onOpen, onComplete, onAddSubtask }) {
   const actions = [
     { label: 'Edit task', onSelect: () => onOpen('Task', record) },
     ...(onAddSubtask ? [{ label: 'Add subtask', onSelect: () => onAddSubtask(record) }] : []),
+    ...(archive ? [{ label: 'Archive task', onSelect: () => archive(record) }] : []),
   ];
   return (
     <div

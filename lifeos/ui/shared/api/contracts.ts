@@ -47,6 +47,7 @@ export interface ListSource {
   section_id?: RecordId;
   subject_id?: RecordId;
   include_archived?: boolean;
+  archived_only?: boolean;
   query?: string;
   plan_id?: RecordId;
   plan_date?: string;

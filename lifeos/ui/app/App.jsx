@@ -14,12 +14,14 @@ import { useInlineTaskCreation } from '../features/task-editor/model/useInlineTa
 import { useNotice } from './model/useNotice.mjs';
 import { useWorkspaceData } from './model/useWorkspaceData.mjs';
 import { workspaceHeading } from './model/workspace-heading.mjs';
+import { visibleWorkspace } from '../features/task-mutations/optimistic-exit.mjs';
 import { useTaskMutations } from '../features/task-mutations/useTaskMutations.mjs';
 import { useEditorProjects } from '../features/record-editor/useEditorProjects.mjs';
 import { resolveEditorContext } from '../features/record-editor/record-context.mjs';
 import { getSectionScope, changeTaskSection } from '../features/task-sections/section-actions.mjs';
 import {
   CompletionContext,
+  ArchiveContext,
   InlineTaskContext,
   PendingContext,
   SectionsContext,
@@ -76,7 +78,7 @@ export function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [editor, addMenu, palette]);
-  const applyRecords = (items) => mergeRecords(items, active);
+  const applyRecords = (items) => mergeRecords(items);
   const favorite = useSpaceFavorite({
     workspace,
     catalog,
@@ -95,11 +97,14 @@ export function App() {
     retryMove,
     pendingTasks,
     completionPhases,
-    retryCompletion,
+    retries,
+    exits,
+    archiveTask,
     undo,
     undoCompletion,
   } = useTaskMutations({
     applyRecords,
+    taskRecords: [...new Map([...(workspace.records.Task || []), ...(workspace.dashboard?.blocks || []).flatMap(({result}) => result.items.filter((item) => item.kind === 'Task'))].map((item) => [item.id, item])).values()],
     refresh: load,
     onNotice: setNotice,
   });
@@ -127,7 +132,8 @@ export function App() {
     setQuery('');
   };
   const open = (kind, record = null, collectionOverride = null) => {
-    if (['calendar', 'tasks', 'pages', 'today'].includes(kind)) return select(kind);
+    if (['calendar', 'tasks', 'pages', 'today', 'archive'].includes(kind)) return select(kind);
+    if (kind === 'Task' && (record?.archived_at || pendingTasks.has(record?.id))) return;
     if (kind === 'Collection') return select('collection:' + record.id);
     if (kind === 'Area') return select('area:' + record.id);
     if (kind === 'Project') return select('project:' + record.id);
@@ -271,6 +277,7 @@ export function App() {
     open,
     add,
     complete,
+    archiveTask,
     moveTaskDate,
     moves,
     retryMove,
@@ -289,6 +296,7 @@ export function App() {
   return (
     <PendingContext.Provider value={pendingTasks}>
       <CompletionContext.Provider value={completionPhases}>
+        <ArchiveContext.Provider value={archiveTask}>
         <SectionsContext.Provider value={{ sections, scope: sectionScope, change: changeSection }}>
           <FilterPreferences.Provider value={filterPreferences}>
             <InlineTaskContext.Provider
@@ -319,7 +327,7 @@ export function App() {
                 query={query}
                 onQueryChange={setQuery}
                 notice={notice}
-                retryCompletion={retryCompletion}
+                retries={retries}
                 undo={undo}
                 onUndo={undoCompletion}
                 retryInline={inline.pending?.phase === 'unknown' ? inline.retry : null}
@@ -357,7 +365,7 @@ export function App() {
                 }
               >
                 <WorkspaceRoutes
-                  workspace={workspace}
+                  workspace={visibleWorkspace(workspace, exits)}
                   catalog={catalog}
                   actions={actions}
                   query={query}
@@ -367,6 +375,7 @@ export function App() {
             </InlineTaskContext.Provider>
           </FilterPreferences.Provider>
         </SectionsContext.Provider>
+        </ArchiveContext.Provider>
       </CompletionContext.Provider>
     </PendingContext.Provider>
   );

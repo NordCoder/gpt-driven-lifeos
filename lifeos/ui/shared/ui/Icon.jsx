@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Archive,
   BookOpen,
   Cable,
   CalendarDays,
@@ -32,6 +33,7 @@ const icons = {
   calendar: CalendarDays,
   week: Columns3,
   completed: CheckCircle2,
+  archive: Archive,
   activity: History,
   inbox: Inbox,
   areas: Layers2,

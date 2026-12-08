@@ -9,3 +9,5 @@ export const SectionsContext = createContext({
 });
 
 export const InlineTaskContext = createContext(null);
+
+export const ArchiveContext = createContext(null);

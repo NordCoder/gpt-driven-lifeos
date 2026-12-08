@@ -32,7 +32,7 @@ export function WeekTaskCard({
   const dates = taskDates(record.data).filter(
     (date) => date.key === 'deadline' || showSchedule || date.time,
   );
-  const metadata = projectName || dates.length || record.data?.repeat || labels.length || move;
+  const metadata = projectName || dates.length || record.data?.repeat || labels.length || move?.status === 'unknown';
   return (
     <>
       <div className="week-view-task-main">
@@ -65,7 +65,7 @@ export function WeekTaskCard({
             disabled={!onComplete || busy}
             onClick={() => onComplete(record)}
           >
-            {complete || phase ? (
+            {complete || phase === 'leaving' ? (
               <CircleCheck size={17} aria-hidden="true" />
             ) : (
               <Circle size={17} aria-hidden="true" />
@@ -123,18 +123,10 @@ export function WeekTaskCard({
               ))}
             </div>
           )}
-          {!overlay && move && (
+          {!overlay && move?.status === 'unknown' && (
             <div className="week-move-state" role="status">
-              {move.status === 'unknown' ? (
-                <>
-                  Not confirmed{' '}
-                  <button type="button" onClick={() => onRetry(record.id)}>
-                    Retry
-                  </button>
-                </>
-              ) : (
-                'Saving…'
-              )}
+              Not confirmed{' '}
+              <button type="button" onClick={() => onRetry(record.id)}>Retry</button>
             </div>
           )}
         </div>
@@ -155,7 +147,7 @@ export function WeekTask({ record, pending, move, ...props }) {
       data-completion-phase={phase}
       aria-busy={busy || undefined}
     >
-      <WeekTaskCard record={record} busy={busy} phase={phase} drag={drag} move={move} {...props} />
+      <div className="week-task-body"><WeekTaskCard record={record} busy={busy} phase={phase} drag={drag} move={move} {...props} /></div>
     </article>
   );
 }

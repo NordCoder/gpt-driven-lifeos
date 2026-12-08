@@ -10,6 +10,7 @@ export function mergeConfirmedRecords(current, items, view) {
     const existing = list.find((row) => row.id === item.id);
     // A replayed mutation may return a receipt older than the displayed record.
     if (existing && existing.revision > item.revision) continue;
+    const archivedView = view === 'archive';
     const relevant =
       (!view.startsWith('area:') || item.area_id === view.slice(5)) &&
       (!view.startsWith('project:') || item.project_id === view.slice(8)) &&
@@ -18,10 +19,10 @@ export function mergeConfirmedRecords(current, items, view) {
     if (existing) {
       const moved = !relevant && /^(project|collection|subject):/.test(view);
       next[item.kind] =
-        item.archived_at || moved
+        Boolean(item.archived_at) !== archivedView || moved
           ? list.filter((row) => row.id !== item.id)
           : list.map((row) => (row.id === item.id ? item : row));
-    } else if (relevant && !item.archived_at) {
+    } else if (relevant && Boolean(item.archived_at) === archivedView) {
       next[item.kind] = [item, ...list];
     }
   }

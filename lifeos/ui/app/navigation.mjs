@@ -23,6 +23,7 @@ export const workspaceNavigation = primaryNavigation.filter(([route]) =>
 
 export const secondaryNavigation = [
   ['completed', 'Completed', 'completed'],
+  ['archive', 'Archive', 'archive'],
   ['activity', 'Activity', 'activity'],
   ['collections', 'Collections', 'collections'],
   ['integrations', 'Integrations', 'integrations'],
@@ -62,6 +63,7 @@ const filterableViews = new Set([
   'today',
   'tasks',
   'inbox',
+  'archive',
   'projects',
   'journal',
   'finance',

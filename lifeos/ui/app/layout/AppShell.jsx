@@ -16,7 +16,7 @@ export function AppShell({
   query,
   onQueryChange,
   notice,
-  retryCompletion,
+  retries = new Map(),
   retryInline,
   undo,
   onUndo,
@@ -61,15 +61,15 @@ export function AppShell({
           refreshing={refreshing}
           syncedAt={syncedAt}
         />
-        {(notice || retryInline || undo || retryCompletion || favorite?.phase === 'unknown') && (
+        {(notice || retryInline || undo || retries.size > 0 || favorite?.phase === 'unknown') && (
           <div className="notice" role="status">
             <span>
-              {notice || (retryInline ? 'Task creation not confirmed.' : 'Task completed')}
+              {notice || (retryInline || retries.size ? 'Task changes not confirmed.' : undo?.op === 'restore' ? 'Task archived' : undo ? 'Task completed' : 'Change not confirmed.')}
             </span>
             {undo && (
               <button
                 type="button"
-                title={'Undo completion of ' + undo.title}
+                title={'Undo ' + (undo.op === 'restore' ? 'archive' : 'completion') + ' of ' + undo.title}
                 disabled={undo.phase === 'saving'}
                 onClick={onUndo}
               >
@@ -84,7 +84,7 @@ export function AppShell({
               <button onClick={favorite.retry}>Retry favorite change</button>
             )}
             {retryInline && <button onClick={retryInline}>Retry task creation</button>}
-            {retryCompletion && <button onClick={retryCompletion}>Retry</button>}
+            {[...retries].map(([id, retry]) => <button key={id} title={'Retry ' + retry.title} onClick={retry.run}>{retries.size === 1 ? 'Retry' : 'Retry ' + retry.title}</button>)}
           </div>
         )}
         <div className={'main-scroll' + layoutClass}>

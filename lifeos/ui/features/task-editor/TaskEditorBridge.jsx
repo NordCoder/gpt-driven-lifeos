@@ -1,10 +1,13 @@
-import React, { useRef, useState } from 'react';
+import React, { useContext, useRef, useState } from 'react';
 import TaskEditor, { clearTaskDraft } from './TaskEditor.jsx';
 import { api, mutationKey, isUnknownOutcome } from '../../shared/api/client.mjs';
 import { inlineCreateRequest } from './model/inline-create.mjs';
+import { ArchiveContext, PendingContext } from '../../entities/task/contexts.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 
 export function TaskEditorBridge({ editor, records, sections, projects, onClose, onSaved }) {
+  const archive = useContext(ArchiveContext);
+  const taskPending = useContext(PendingContext).has(editor.record?.id);
   const [saving, setSaving] = useState(false),
     [error, setError] = useState(''),
     [uncertain, setUncertain] = useState(false);
@@ -68,7 +71,13 @@ export function TaskEditorBridge({ editor, records, sections, projects, onClose,
       sections={sections}
       onClose={uncertain ? () => {} : onClose}
       onSubmit={submit}
-      busy={saving}
+      busy={saving || taskPending}
+      onArchive={editor.record && archive && !uncertain ? () => {
+        if (archive(editor.record)) {
+          clearTaskDraft(editor.record, editor.defaults);
+          onClose();
+        }
+      } : undefined}
       error={error}
       onRetry={uncertain ? () => send(pending.current) : undefined}
       retryLabel={uncertain ? 'Retry request' : 'Save task'}
