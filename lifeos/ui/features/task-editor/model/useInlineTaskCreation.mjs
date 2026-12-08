@@ -35,7 +35,12 @@ export function useInlineTaskCreation({ active, resolve, applyRecords, refresh, 
     if (!record || record.archived_at || journal.current) return;
     setDrafts((previous) => {
       if (previous.has(key)) return previous;
-      return new Map(previous).set(key, { record, defaults: {}, view: active, generation: ++generation.current });
+      return new Map(previous).set(key, {
+        record,
+        defaults: {},
+        view: active,
+        generation: ++generation.current,
+      });
     });
   }
 
@@ -52,9 +57,12 @@ export function useInlineTaskCreation({ active, resolve, applyRecords, refresh, 
       journal.current = null;
       setPending(null);
       clearTaskDraft(operation.draft.record, operation.draft.defaults);
-      change(operation.key, operation.keepAdding && !operation.draft.record
-        ? { ...operation.draft, error: '', generation: ++generation.current }
-        : null);
+      change(
+        operation.key,
+        operation.keepAdding && !operation.draft.record
+          ? { ...operation.draft, error: '', generation: ++generation.current }
+          : null,
+      );
       const changed = result.records || [result.record];
       applyRecords(changed, operation.view);
       onNotice(operation.draft.record ? 'Changes saved' : 'Task added', 1800);
@@ -81,7 +89,10 @@ export function useInlineTaskCreation({ active, resolve, applyRecords, refresh, 
     if (journal.current) return;
     const draft = drafts.get(key);
     if (!draft) return;
-    if (['done', 'completed'].includes(String(values.data?.status || '').toLowerCase()) && !isTaskDone(draft.record || {})) {
+    if (
+      ['done', 'completed'].includes(String(values.data?.status || '').toLowerCase()) &&
+      !isTaskDone(draft.record || {})
+    ) {
       change(key, { ...draft, error: 'Complete the task using its circle.' });
       return;
     }
@@ -98,7 +109,14 @@ export function useInlineTaskCreation({ active, resolve, applyRecords, refresh, 
         }
       : inlineCreateRequest(values.title, { ...draft.defaults, ...values });
     if (!args || !values.title.trim()) return;
-    void send({ key, args, op: record ? (values.moveTree ? 'move_tree' : 'update') : 'create', view: draft.view, draft, keepAdding: values.keepAdding === true });
+    void send({
+      key,
+      args,
+      op: record ? (values.moveTree ? 'move_tree' : 'update') : 'create',
+      view: draft.view,
+      draft,
+      keepAdding: values.keepAdding === true,
+    });
   }
 
   function retry() {

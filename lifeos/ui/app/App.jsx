@@ -323,9 +323,26 @@ export function App() {
   };
   useEffect(() => {
     const onKey = (event) => {
-      if (event.defaultPrevented || event.isComposing || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-      if (event.key.toLowerCase() !== 'q' || !window.matchMedia?.('(min-width: 761px)').matches) return;
-      if (editor || addMenu || palette || document.querySelector('[aria-modal="true"]') || event.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.repeat ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.shiftKey
+      )
+        return;
+      if (event.key.toLowerCase() !== 'q' || !window.matchMedia?.('(min-width: 761px)').matches)
+        return;
+      if (
+        editor ||
+        addMenu ||
+        palette ||
+        document.querySelector('[aria-modal="true"]') ||
+        event.target?.closest?.('input, textarea, select, [contenteditable="true"]')
+      )
+        return;
       event.preventDefault();
       void add('Task');
     };

@@ -129,13 +129,14 @@ export function TaskEditorBridge({
     }
   };
 
-  const siblings = (records.Task || []).filter((row) =>
-    !row.archived_at &&
-    (row.data?.parent_id || null) === (detailRecord?.data?.parent_id || null) &&
-    (row.project_id || null) === (detailRecord?.project_id || null) &&
-    (row.area_id || null) === (detailRecord?.area_id || null) &&
-    (row.data?.subject_id || null) === (detailRecord?.data?.subject_id || null) &&
-    (row.data?.section_id || null) === (detailRecord?.data?.section_id || null)
+  const siblings = (records.Task || []).filter(
+    (row) =>
+      !row.archived_at &&
+      (row.data?.parent_id || null) === (detailRecord?.data?.parent_id || null) &&
+      (row.project_id || null) === (detailRecord?.project_id || null) &&
+      (row.area_id || null) === (detailRecord?.area_id || null) &&
+      (row.data?.subject_id || null) === (detailRecord?.data?.subject_id || null) &&
+      (row.data?.section_id || null) === (detailRecord?.data?.section_id || null),
   );
   const siblingIndex = siblings.findIndex((row) => row.id === detailRecord?.id);
   function switchSibling(row) {
@@ -179,8 +180,16 @@ export function TaskEditorBridge({
         editingField={!mobile ? field : null}
         editorContent={!mobile ? editorForm : null}
         onCancelEdit={closeEditor}
-        onPrevious={!mobile && !trail.length && siblingIndex > 0 ? () => switchSibling(siblings[siblingIndex - 1]) : undefined}
-        onNext={!mobile && !trail.length && siblingIndex >= 0 && siblingIndex < siblings.length - 1 ? () => switchSibling(siblings[siblingIndex + 1]) : undefined}
+        onPrevious={
+          !mobile && !trail.length && siblingIndex > 0
+            ? () => switchSibling(siblings[siblingIndex - 1])
+            : undefined
+        }
+        onNext={
+          !mobile && !trail.length && siblingIndex >= 0 && siblingIndex < siblings.length - 1
+            ? () => switchSibling(siblings[siblingIndex + 1])
+            : undefined
+        }
         onRecord={setDetailRecord}
         onEdit={setField}
         onClose={onClose}

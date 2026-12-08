@@ -87,7 +87,9 @@
   display: none;
 }
 
-.desktop-task-composer:not(.unified-composer):not(.embedded-task-editor) .quick-add-title-wrap textarea,
+.desktop-task-composer:not(.unified-composer):not(.embedded-task-editor)
+  .quick-add-title-wrap
+  textarea,
 .desktop-task-composer:not(.unified-composer):not(.embedded-task-editor) .quick-add-highlight {
   font-size: 19px;
 }
@@ -121,15 +123,28 @@
   display: flex;
 }
 
-.desktop-task-composer .quick-add-option[data-task-option='project'] { order: -5; }
-.desktop-task-composer .quick-add-option[data-task-option='schedule'] { order: -4; }
-.desktop-task-composer .quick-add-option[data-task-option='date'] { order: -3; }
-.desktop-task-composer .quick-add-option[data-task-option='priority'] { order: -2; }
+.desktop-task-composer .quick-add-option[data-task-option='project'] {
+  order: -5;
+}
+.desktop-task-composer .quick-add-option[data-task-option='schedule'] {
+  order: -4;
+}
+.desktop-task-composer .quick-add-option[data-task-option='date'] {
+  order: -3;
+}
+.desktop-task-composer .quick-add-option[data-task-option='priority'] {
+  order: -2;
+}
 
-.desktop-task-composer .quick-add-toolbar:not(.mobile-tools-expanded) .quick-add-option:is(
-  [data-task-option='section'], [data-task-option='parent'], [data-task-option='status'],
-  [data-task-option='labels'], [data-task-option='repeat']
-):not(:has(.has-value, .is-open)) {
+.desktop-task-composer
+  .quick-add-toolbar:not(.mobile-tools-expanded)
+  .quick-add-option:is(
+    [data-task-option='section'],
+    [data-task-option='parent'],
+    [data-task-option='status'],
+    [data-task-option='labels'],
+    [data-task-option='repeat']
+  ):not(:has(.has-value, .is-open)) {
   display: none;
 }
 

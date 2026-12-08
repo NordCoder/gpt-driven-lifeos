@@ -50,8 +50,16 @@ function DesktopPropertyPopover({ children }) {
         height: viewport?.height || innerHeight,
       };
       node.style.maxWidth = Math.max(1, bounds.width - 16) + 'px';
-      const box = placePopover(anchor.getBoundingClientRect(), { width: node.offsetWidth, height: node.scrollHeight + 2 }, bounds);
-      Object.assign(node.style, { left: box.left + 'px', top: box.top + 'px', maxHeight: box.maxHeight + 'px' });
+      const box = placePopover(
+        anchor.getBoundingClientRect(),
+        { width: node.offsetWidth, height: node.scrollHeight + 2 },
+        bounds,
+      );
+      Object.assign(node.style, {
+        left: box.left + 'px',
+        top: box.top + 'px',
+        maxHeight: box.maxHeight + 'px',
+      });
     };
     position();
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(position) : null;
@@ -61,7 +69,9 @@ function DesktopPropertyPopover({ children }) {
     window.visualViewport?.addEventListener('resize', position);
     const frame = requestAnimationFrame(() => {
       if (!node.contains(document.activeElement)) {
-        [...node.querySelectorAll('input, textarea, button:not(:disabled)')].find((item) => item.getClientRects().length)?.focus({ preventScroll: true });
+        [...node.querySelectorAll('input, textarea, button:not(:disabled)')]
+          .find((item) => item.getClientRects().length)
+          ?.focus({ preventScroll: true });
       }
     });
     return () => {
@@ -72,10 +82,17 @@ function DesktopPropertyPopover({ children }) {
       window.visualViewport?.removeEventListener('resize', position);
       if (floating && node.matches(':popover-open')) node.hidePopover();
       node.removeAttribute('popover');
-      if (anchor.isConnected) requestAnimationFrame(() => { if (!anchor.disabled) anchor.focus({ preventScroll: true }); });
+      if (anchor.isConnected)
+        requestAnimationFrame(() => {
+          if (!anchor.disabled) anchor.focus({ preventScroll: true });
+        });
     };
   }, []);
-  return <div ref={panel} className="desktop-property-popover">{children}</div>;
+  return (
+    <div ref={panel} className="desktop-property-popover">
+      {children}
+    </div>
+  );
 }
 
 function CompletionButton({ record, onComplete, disabled }) {
@@ -157,7 +174,8 @@ export function MobileTaskView({
   useMobileSheet(panel, {
     desktop: true,
     initialFocus: '.mobile-task-view-close',
-    onEscape: () => (editingField ? onCancelEdit?.() : more ? setMore(false) : onBack ? onBack() : onClose()),
+    onEscape: () =>
+      editingField ? onCancelEdit?.() : more ? setMore(false) : onBack ? onBack() : onClose(),
   });
 
   const data = record.data || {};
@@ -182,7 +200,11 @@ export function MobileTaskView({
   const area = (catalog.Area || []).find((item) => item.id === record.area_id);
   const dates = taskDates(data);
   const parent = rows.get(data.parent_id);
-  const disabled = pending.has(id) || Boolean(record.archived_at) || Boolean(snapshot?.unavailable) || Boolean(editingField);
+  const disabled =
+    pending.has(id) ||
+    Boolean(record.archived_at) ||
+    Boolean(snapshot?.unavailable) ||
+    Boolean(editingField);
   const propertyRows = [
     {
       field: 'schedule',
@@ -259,7 +281,10 @@ export function MobileTaskView({
 
   return (
     <div
-      className={'task-editor-backdrop mobile-task-view-backdrop' + (desktop ? ' desktop-task-view-backdrop' : '')}
+      className={
+        'task-editor-backdrop mobile-task-view-backdrop' +
+        (desktop ? ' desktop-task-view-backdrop' : '')
+      }
       onClick={(event) => {
         if (event.target === event.currentTarget && !editingField) onClose();
       }}
@@ -317,8 +342,24 @@ export function MobileTaskView({
           </button>
           {desktop && (
             <div className="desktop-task-navigation">
-              <button type="button" className="mobile-task-icon" aria-label="Previous task" disabled={!onPrevious || Boolean(editingField)} onClick={onPrevious}><ChevronLeft size={17} /></button>
-              <button type="button" className="mobile-task-icon" aria-label="Next task" disabled={!onNext || Boolean(editingField)} onClick={onNext}><ChevronRight size={17} /></button>
+              <button
+                type="button"
+                className="mobile-task-icon"
+                aria-label="Previous task"
+                disabled={!onPrevious || Boolean(editingField)}
+                onClick={onPrevious}
+              >
+                <ChevronLeft size={17} />
+              </button>
+              <button
+                type="button"
+                className="mobile-task-icon"
+                aria-label="Next task"
+                disabled={!onNext || Boolean(editingField)}
+                onClick={onNext}
+              >
+                <ChevronRight size={17} />
+              </button>
             </div>
           )}
           <button
@@ -374,140 +415,150 @@ export function MobileTaskView({
           </div>
         )}
         <div className="desktop-task-view-body">
-        <div className="mobile-task-view-scroll">
-          {record.archived_at && <p className="planning-caption">This task is archived.</p>}
-          {snapshot?.error && (
-            <div className="mobile-task-warning" role="status">
-              Could not load the complete task snapshot.
-              <button type="button" onClick={() => setAttempt((value) => value + 1)}>
-                Retry
-              </button>
-            </div>
-          )}
-          {retryRows.map((row) => (
-            <div className="mobile-task-warning" key={row.id} role="status">
-              Task change not confirmed.
-              <button type="button" onClick={retries.get(row.id).run}>
-                Retry {row.title}
-              </button>
-            </div>
-          ))}
-          <div className="mobile-task-view-title">
-            <CompletionButton record={record} disabled={disabled} onComplete={onComplete} />
-            {desktop && editingField === 'title' ? editorContent : (
-            <button
-              type="button"
-              className={'mobile-task-name' + (isTaskDone(record) ? ' is-done' : '')}
-              aria-label="Edit task name"
-              disabled={disabled}
-              onClick={() => onEdit('title')}
-            >
-              {record.title}
-            </button>
-            )}
-          </div>
-          {desktop && editingField === 'description' ? editorContent : (
-          <button
-            type="button"
-            className={'mobile-task-description' + (data.description ? ' has-value' : '')}
-            aria-label="Edit description"
-            disabled={disabled}
-            onClick={() => onEdit('description')}
-          >
-            <AlignLeft size={18} aria-hidden="true" />
-            <span>{data.description || 'Description'}</span>
-          </button>
-          )}
-          {!desktop && <>
-          <div className="mobile-task-properties">
-            {propertyRows.filter((item) => item.value).map(propertyButton)}
-          </div>
-          <div className="mobile-task-empty-properties">
-            {propertyRows.filter((item) => !item.value).map(propertyButton)}
-          </div>
-          </>}
-          <div className="mobile-subtasks">
-            <button
-              type="button"
-              className="mobile-subtasks-heading"
-              aria-expanded={expanded}
-              disabled={Boolean(editingField)}
-              onClick={() => setExpanded((value) => !value)}
-            >
-              <ChevronDown size={17} className={expanded ? '' : 'is-folded'} aria-hidden="true" />
-              <strong>Subtasks</strong>
-              <small>
-                {childDone}/{children.length}
-                {snapshot?.partial ? '+' : ''}
-              </small>
-            </button>
-            {expanded && (
-              <>
-                {childDone > 0 && (
-                  <button
-                    type="button"
-                    className="mobile-task-text-button"
-                    disabled={Boolean(editingField)}
-                    onClick={() => setShowDone((value) => !value)}
-                  >
-                    {showDone ? 'Hide completed' : 'Show completed'}
-                  </button>
-                )}
-                {children
-                  .filter((row) => showDone || !isTaskDone(row))
-                  .map((row) => (
-                    <div key={row.id} className="mobile-subtask-row">
-                      <CompletionButton
-                        record={row}
-                        onComplete={onComplete}
-                        disabled={pending.has(row.id) || disabled}
-                      />
-                      <button
-                        type="button"
-                        className={isTaskDone(row) ? 'is-done' : ''}
-                        disabled={pending.has(row.id) || Boolean(editingField)}
-                        onClick={() => onOpenChild(row)}
-                      >
-                        {row.title}
-                      </button>
-                      <ChevronRight size={16} aria-hidden="true" />
-                    </div>
-                  ))}
-                {!snapshot && (
-                  <p className="planning-caption" role="status">
-                    Loading subtasks…
-                  </p>
-                )}
-                {snapshot?.partial && (
-                  <p className="planning-caption">
-                    Task list is partial (up to 250 loaded). More subtasks may exist.
-                  </p>
-                )}
-                {desktop && editingField === 'subtask' ? editorContent : (
-                <button
-                  type="button"
-                  className="mobile-task-add-child"
-                  disabled={disabled || !isOpenTask(record)}
-                  onClick={() => onEdit('subtask')}
-                >
-                  <Plus size={19} aria-hidden="true" /> Add subtask
+          <div className="mobile-task-view-scroll">
+            {record.archived_at && <p className="planning-caption">This task is archived.</p>}
+            {snapshot?.error && (
+              <div className="mobile-task-warning" role="status">
+                Could not load the complete task snapshot.
+                <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+                  Retry
                 </button>
-                )}
-              </>
+              </div>
             )}
-          </div>
-        </div>
-        {desktop && (
-          <aside className="desktop-task-properties" aria-label="Task properties">
-            {propertyRows.map((item) => (
-              <div className="desktop-task-property-slot" key={item.field}>
-                <div className="desktop-task-property-label">{item.label}</div>
-                {propertyButton(item)}
-                {editingField === item.field && <DesktopPropertyPopover>{editorContent}</DesktopPropertyPopover>}
+            {retryRows.map((row) => (
+              <div className="mobile-task-warning" key={row.id} role="status">
+                Task change not confirmed.
+                <button type="button" onClick={retries.get(row.id).run}>
+                  Retry {row.title}
+                </button>
               </div>
             ))}
-          </aside>
-        )}
+            <div className="mobile-task-view-title">
+              <CompletionButton record={record} disabled={disabled} onComplete={onComplete} />
+              {desktop && editingField === 'title' ? (
+                editorContent
+              ) : (
+                <button
+                  type="button"
+                  className={'mobile-task-name' + (isTaskDone(record) ? ' is-done' : '')}
+                  aria-label="Edit task name"
+                  disabled={disabled}
+                  onClick={() => onEdit('title')}
+                >
+                  {record.title}
+                </button>
+              )}
+            </div>
+            {desktop && editingField === 'description' ? (
+              editorContent
+            ) : (
+              <button
+                type="button"
+                className={'mobile-task-description' + (data.description ? ' has-value' : '')}
+                aria-label="Edit description"
+                disabled={disabled}
+                onClick={() => onEdit('description')}
+              >
+                <AlignLeft size={18} aria-hidden="true" />
+                <span>{data.description || 'Description'}</span>
+              </button>
+            )}
+            {!desktop && (
+              <>
+                <div className="mobile-task-properties">
+                  {propertyRows.filter((item) => item.value).map(propertyButton)}
+                </div>
+                <div className="mobile-task-empty-properties">
+                  {propertyRows.filter((item) => !item.value).map(propertyButton)}
+                </div>
+              </>
+            )}
+            <div className="mobile-subtasks">
+              <button
+                type="button"
+                className="mobile-subtasks-heading"
+                aria-expanded={expanded}
+                disabled={Boolean(editingField)}
+                onClick={() => setExpanded((value) => !value)}
+              >
+                <ChevronDown size={17} className={expanded ? '' : 'is-folded'} aria-hidden="true" />
+                <strong>Subtasks</strong>
+                <small>
+                  {childDone}/{children.length}
+                  {snapshot?.partial ? '+' : ''}
+                </small>
+              </button>
+              {expanded && (
+                <>
+                  {childDone > 0 && (
+                    <button
+                      type="button"
+                      className="mobile-task-text-button"
+                      disabled={Boolean(editingField)}
+                      onClick={() => setShowDone((value) => !value)}
+                    >
+                      {showDone ? 'Hide completed' : 'Show completed'}
+                    </button>
+                  )}
+                  {children
+                    .filter((row) => showDone || !isTaskDone(row))
+                    .map((row) => (
+                      <div key={row.id} className="mobile-subtask-row">
+                        <CompletionButton
+                          record={row}
+                          onComplete={onComplete}
+                          disabled={pending.has(row.id) || disabled}
+                        />
+                        <button
+                          type="button"
+                          className={isTaskDone(row) ? 'is-done' : ''}
+                          disabled={pending.has(row.id) || Boolean(editingField)}
+                          onClick={() => onOpenChild(row)}
+                        >
+                          {row.title}
+                        </button>
+                        <ChevronRight size={16} aria-hidden="true" />
+                      </div>
+                    ))}
+                  {!snapshot && (
+                    <p className="planning-caption" role="status">
+                      Loading subtasks…
+                    </p>
+                  )}
+                  {snapshot?.partial && (
+                    <p className="planning-caption">
+                      Task list is partial (up to 250 loaded). More subtasks may exist.
+                    </p>
+                  )}
+                  {desktop && editingField === 'subtask' ? (
+                    editorContent
+                  ) : (
+                    <button
+                      type="button"
+                      className="mobile-task-add-child"
+                      disabled={disabled || !isOpenTask(record)}
+                      onClick={() => onEdit('subtask')}
+                    >
+                      <Plus size={19} aria-hidden="true" /> Add subtask
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+          {desktop && (
+            <aside className="desktop-task-properties" aria-label="Task properties">
+              {propertyRows.map((item) => (
+                <div className="desktop-task-property-slot" key={item.field}>
+                  <div className="desktop-task-property-label">{item.label}</div>
+                  {propertyButton(item)}
+                  {editingField === item.field && (
+                    <DesktopPropertyPopover>{editorContent}</DesktopPropertyPopover>
+                  )}
+                </div>
+              ))}
+            </aside>
+          )}
         </div>
       </section>
     </div>

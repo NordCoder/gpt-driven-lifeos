@@ -448,7 +448,11 @@ export default function TaskEditor({
     if (!embedded || !desktopField || mobileField === 'title') return;
     const frame = requestAnimationFrame(() => {
       const node = editorRef.current;
-      const fields = [...(node?.querySelectorAll('.mobile-option-host textarea, .mobile-option-host input:not([type="checkbox"]), .mobile-option-host button:not(:disabled)') || [])];
+      const fields = [
+        ...(node?.querySelectorAll(
+          '.mobile-option-host textarea, .mobile-option-host input:not([type="checkbox"]), .mobile-option-host button:not(:disabled)',
+        ) || []),
+      ];
       fields.find((element) => element.getClientRects().length)?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
@@ -487,7 +491,19 @@ export default function TaskEditor({
       onSubmit={submit}
       role={inline || embedded ? undefined : 'dialog'}
       aria-modal={inline || embedded ? undefined : compact || mobile || desktopMode}
-      aria-label={embedded ? (record ? 'Edit ' + fieldLabel : 'Add subtask') : inline ? (record ? 'Edit task inline' : 'Quick add task') : record ? 'Edit task' : 'Create task'}
+      aria-label={
+        embedded
+          ? record
+            ? 'Edit ' + fieldLabel
+            : 'Add subtask'
+          : inline
+            ? record
+              ? 'Edit task inline'
+              : 'Quick add task'
+            : record
+              ? 'Edit task'
+              : 'Create task'
+      }
     >
       {compact && (
         <div
@@ -539,7 +555,9 @@ export default function TaskEditor({
       <fieldset className="composer-fields" disabled={busy || Boolean(onRetry)}>
         <MobileTaskOptions.Provider
           value={
-            compact || desktopField ? { host: optionHost, onDone: propertyEditor ? confirmOption : null } : null
+            compact || desktopField
+              ? { host: optionHost, onDone: propertyEditor ? confirmOption : null }
+              : null
           }
         >
           <div className="quick-add-title-wrap">
@@ -570,7 +588,12 @@ export default function TaskEditor({
                   else chooseLabel(matchingLabels[0]);
                   return;
                 }
-                if (desktopComposer && event.key === 'ArrowDown' && !event.ctrlKey && !event.metaKey) {
+                if (
+                  desktopComposer &&
+                  event.key === 'ArrowDown' &&
+                  !event.ctrlKey &&
+                  !event.metaKey
+                ) {
                   if (event.shiftKey) {
                     event.preventDefault();
                     setAllTools(true);
@@ -579,13 +602,16 @@ export default function TaskEditor({
                   if (!descriptionOpen) {
                     event.preventDefault();
                     setDescriptionOpen(true);
-                    requestAnimationFrame(() => editorRef.current?.querySelector('[aria-label="Description"]')?.focus());
+                    requestAnimationFrame(() =>
+                      editorRef.current?.querySelector('[aria-label="Description"]')?.focus(),
+                    );
                     return;
                   }
                 }
                 if (event.key === 'Enter' && !event.shiftKey) {
                   event.preventDefault();
-                  keepAdding.current = desktopComposer && inline && !record && !event.ctrlKey && !event.metaKey;
+                  keepAdding.current =
+                    desktopComposer && inline && !record && !event.ctrlKey && !event.metaKey;
                   event.currentTarget.form.requestSubmit();
                 }
               }}
@@ -682,7 +708,12 @@ export default function TaskEditor({
                   className="mobile-description-toggle"
                   onClick={() => {
                     setDescriptionOpen(true);
-                    if (desktopComposer) requestAnimationFrame(() => editorRef.current?.querySelector('textarea[aria-label="Description"]')?.focus());
+                    if (desktopComposer)
+                      requestAnimationFrame(() =>
+                        editorRef.current
+                          ?.querySelector('textarea[aria-label="Description"]')
+                          ?.focus(),
+                      );
                   }}
                 >
                   <AlignLeft size={16} aria-hidden="true" /> Description
@@ -693,7 +724,9 @@ export default function TaskEditor({
           <div
             className={
               'quick-add-toolbar' +
-              ((compactCreate || desktopComposer) && (title.trim() || allTools || Boolean(record)) ? ' mobile-tools-visible' : '') +
+              ((compactCreate || desktopComposer) && (title.trim() || allTools || Boolean(record))
+                ? ' mobile-tools-visible'
+                : '') +
               (allTools ? ' mobile-tools-expanded' : '')
             }
           >
@@ -866,7 +899,9 @@ export default function TaskEditor({
             <OptionButton
               id="project"
               label="Project"
-              value={projectName || (desktopComposer ? (selectedProject ? 'Project' : 'Inbox') : '')}
+              value={
+                projectName || (desktopComposer ? (selectedProject ? 'Project' : 'Inbox') : '')
+              }
               icon={FolderKanban}
               prefix={prefix}
               activeOption={activeOption}
@@ -1270,7 +1305,13 @@ export default function TaskEditor({
   return inline || embedded ? (
     form
   ) : (
-    <div className={'task-editor-backdrop' + (record ? ' task-inspector-backdrop' : '') + (desktopMode ? ' desktop-task-create-backdrop' : '')}>
+    <div
+      className={
+        'task-editor-backdrop' +
+        (record ? ' task-inspector-backdrop' : '') +
+        (desktopMode ? ' desktop-task-create-backdrop' : '')
+      }
+    >
       {form}
     </div>
   );
