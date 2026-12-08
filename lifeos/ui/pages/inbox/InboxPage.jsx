@@ -17,6 +17,7 @@ export function InboxPage({ records, onOpen, onAdd, onComplete, query, partial }
         onAdd={(kind, defaults) => onAdd(kind, { ...defaults, project_id: null })}
         onComplete={onComplete}
         inbox={inbox}
+        query={query}
       />
     </section>
   );

@@ -3,12 +3,12 @@ import { CalendarDays, ExternalLink } from 'lucide-react';
 import { dueLabel, dueTone } from '../../entities/task/dates.mjs';
 import { subjectSummary } from './subject-summary.mjs';
 
-export function SubjectSummary({ subject, details = false }) {
+export function SubjectSummary({ subject, details = false, detailsOnly = false }) {
   const { scores, deadline, teacher, resource } = subjectSummary(subject);
-  if (details ? !teacher && !resource : !scores && !deadline) return null;
+  if (detailsOnly ? !teacher && !resource : !scores && !deadline && !(details && (teacher || resource))) return null;
   return (
     <span className={'subject-summary' + (details ? ' is-detail' : '')}>
-      {!details && scores && (
+      {!detailsOnly && scores && (
         <span className="subject-score">
           <progress
             aria-label={'Recorded score for ' + subject.title}
@@ -20,7 +20,7 @@ export function SubjectSummary({ subject, details = false }) {
           </span>
         </span>
       )}
-      {!details && deadline && (
+      {!detailsOnly && deadline && (
         <time
           className={'subject-deadline due-' + dueTone(deadline)}
           dateTime={deadline}

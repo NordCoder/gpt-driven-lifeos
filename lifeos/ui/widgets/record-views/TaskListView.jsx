@@ -1,4 +1,8 @@
 import React, { useContext, useState } from 'react';
+import { DndContext, DragOverlay, PointerSensor, KeyboardSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
+import { OrderRoot, SectionDrop, orderCollision } from '../../features/task-sections/TaskOrderControls.jsx';
+import { canOrderRoot, planTaskOrder, projectTaskOrder, sectionRoots } from '../../features/task-sections/order-model.mjs';
 import { ChevronRight } from 'lucide-react';
 import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
@@ -7,7 +11,7 @@ import { matchesRecord } from '../../entities/task/query.mjs';
 import { isOpenTask } from '../../entities/task/status.mjs';
 import { TaskTree } from './TaskTree.jsx';
 import { groupTasksBySection, childTaskDefaults } from '../../entities/task/tree.mjs';
-import { SectionsContext } from '../../entities/task/contexts.mjs';
+import { PendingContext, SectionsContext } from '../../entities/task/contexts.mjs';
 
 export function TaskListView({
   records,
@@ -17,6 +21,7 @@ export function TaskListView({
   query,
   inbox,
   hideStatusFilter = false,
+  disableOrder = false,
 }) {
   const [filter, setFilter] = useState('all'),
     [collapsed, setCollapsed] = useState({}),
@@ -24,7 +29,10 @@ export function TaskListView({
     [form, setForm] = useState(null),
     [sectionError, setSectionError] = useState(''),
     [saving, setSaving] = useState(false);
-  const { sections: allSections, scope, change } = useContext(SectionsContext);
+  const { sections: allSections, scope, change, reorder, partial, ordering, orderProjection } = useContext(SectionsContext);
+  const pending = useContext(PendingContext);
+  const [dragging, setDragging] = useState(null);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor));
   const sections = allSections
     .filter(
       (section) =>
@@ -34,13 +42,29 @@ export function TaskListView({
     .sort(
       (a, b) => (a.data.position || 0) - (b.data.position || 0) || a.title.localeCompare(b.title),
     );
-  const all = (records.Task || []).filter(isOpenTask);
+  const all = projectTaskOrder(records.Task || [], orderProjection || new Map()).filter(isOpenTask);
   const statuses = [...new Set(all.map((record) => record.data?.status).filter(Boolean))];
   const filtered = all.filter(
     (record) =>
       matchesRecord(record, query) && (inbox || filter === 'all' || record.data?.status === filter),
   );
   const grouped = groupTasksBySection(filtered, sections);
+  const orderEnabled = Boolean(reorder && !partial && !ordering && !disableOrder && !query && filter === 'all' && !inbox?.incomplete && !all.some((record) => pending.has(record.id)));
+  const move = (id, destination, before = null) => {
+    if (!orderEnabled) return;
+    const plan = planTaskOrder(grouped, id, destination, before);
+    if (plan?.length) reorder(plan);
+  };
+  const actionsFor = (row, section) => {
+    if (!orderEnabled || !canOrderRoot(row, section)) return [];
+    const roots = sectionRoots(section);
+    const index = roots.findIndex((item) => item.id === row.id);
+    return [
+      ...(index > 0 ? [{label: 'Move task up', onSelect: () => move(row.id, section.key, roots[index - 1].id)}] : []),
+      ...(index < roots.length - 1 ? [{label: 'Move task down', onSelect: () => move(row.id, section.key, roots[index + 2]?.id || null)}] : []),
+      ...[...grouped.values()].filter((target) => target.key !== section.key && planTaskOrder(grouped, row.id, target.key)?.length).map((target) => ({label: 'Move to ' + (target.key === 'unsectioned' ? 'Unsectioned' : target.title), onSelect: () => move(row.id, target.key)})),
+    ];
+  };
   const saveSection = async (event) => {
     event.preventDefault();
     if (!form?.title.trim() || saving) return;
@@ -81,12 +105,19 @@ export function TaskListView({
           </div>
         </div>
       )}
+      <DndContext sensors={sensors} collisionDetection={orderCollision}
+        onDragStart={({active}) => setDragging(filtered.find((row) => row.id === active.id))}
+        onDragCancel={() => setDragging(null)}
+        onDragEnd={({active,over}) => {
+          setDragging(null);
+          if (over?.data.current) move(active.id, over.data.current.section, over.data.current.before);
+        }}>
       <div className={'task-sections' + (inbox ? ' inbox-list' : '')}>
         {[...grouped.values()].map((section) => {
           const unsectioned = section.key === 'unsectioned';
           const isCollapsed = !unsectioned && Boolean(collapsed[section.key]);
           return (
-            <section className="task-section" key={section.key} data-section-key={section.key}>
+            <SectionDrop section={section} key={section.key} enabled={orderEnabled && !section.key.startsWith('legacy:')}>
               {!unsectioned && (
                 <div className="section-header-row">
                   <button
@@ -152,7 +183,7 @@ export function TaskListView({
                   )}
                 </div>
               )}
-              {!isCollapsed && (
+              <AnimatedDisclosure open={!isCollapsed}>
                 <div className="section-rows">
                   <TaskTree
                     rows={section.rows}
@@ -161,9 +192,10 @@ export function TaskListView({
                     onOpen={onOpen}
                     onComplete={onComplete}
                     onAddSubtask={addChild}
+                    rootActions={(row) => actionsFor(row, section)}
+                    wrapRoot={(row, node) => orderEnabled && canOrderRoot(row, section) ? <OrderRoot key={row.id} record={row} section={section} disabled={isCollapsed}>{node}</OrderRoot> : node}
                   />
                 </div>
-              )}
               {unsectioned && inbox?.empty && (
                 <p className="planning-empty inbox-empty" role="status">
                   {inbox.empty === 'partial'
@@ -190,10 +222,13 @@ export function TaskListView({
                   onAdd={onAdd}
                 />
               )}
-            </section>
+              </AnimatedDisclosure>
+            </SectionDrop>
           );
         })}
       </div>
+      <DragOverlay dropAnimation={null}>{dragging && <div className="task-order-overlay">{dragging.title}</div>}</DragOverlay>
+      </DndContext>
       <div className="task-list-additions">
         <button
           className="add-section-inline"

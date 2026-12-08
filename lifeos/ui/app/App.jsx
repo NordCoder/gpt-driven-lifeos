@@ -53,6 +53,7 @@ export function App() {
     invalidateViews,
     load,
   } = workspace;
+  useEffect(() => setQuery(''), [active]);
   const catalog = useNavigationCatalog(active);
   const filterPreferences = useFilterPreferences({
     onNavigate: () => {
@@ -110,6 +111,9 @@ export function App() {
     retries,
     exits,
     archiveTask,
+    reorderTasks,
+    ordering,
+    orderProjection,
     undo,
     undoCompletion,
   } = useTaskMutations({
@@ -308,7 +312,7 @@ export function App() {
       <CompletionContext.Provider value={visiblePhases(taskRecords, exits, completionPhases)}>
         <ArchiveContext.Provider value={archiveTask}>
           <SectionsContext.Provider
-            value={{ sections, scope: sectionScope, change: changeSection }}
+            value={{ sections, scope: sectionScope, change: changeSection, reorder: reorderTasks, ordering, partial: sectionPartial || partial.Task, orderProjection }}
           >
             <FilterPreferences.Provider value={filterPreferences}>
               <InlineTaskContext.Provider

@@ -99,7 +99,7 @@ export default function StudyAccordion({
                   Loading…
                 </p>
               )}
-              <SubjectSummary subject={subject} details />
+              <SubjectSummary subject={subject} details detailsOnly />
               <div className="study-content-heading">
                 <h3>Tasks</h3>
               </div>
