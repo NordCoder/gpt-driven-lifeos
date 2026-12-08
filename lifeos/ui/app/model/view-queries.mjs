@@ -42,10 +42,15 @@ async function queryKinds(kinds, filters, list) {
   };
 }
 
+function requireRouteRecord(record, id, kind, code) {
+  if (!record || record.id !== id || record.kind !== kind || record.archived_at)
+    throw new LifeOSApiError(code);
+  return record;
+}
+
 async function queryArea(areaId, expandedSubjects, request, list) {
   const { record: area } = await request('get', { id: areaId });
-  if (!area || area.archived_at || area.kind !== 'Area')
-    throw new LifeOSApiError('AREA_UNAVAILABLE');
+  requireRouteRecord(area, areaId, 'Area', 'AREA_UNAVAILABLE');
   const scope = { area_id: areaId };
   const [tables, tasks] = await Promise.all([
     list({ kind: 'Collection', ...scope }),
@@ -141,19 +146,24 @@ export async function queryView(
   }
   if (view.startsWith('page:')) {
     const { record } = await request('get', { id: view.slice(5) });
+    requireRouteRecord(record, view.slice(5), 'WorkspacePage', 'PAGE_UNAVAILABLE');
     const dashboard = await queryDashboard(record, { list });
     return { dashboard, records: {}, partial: {} };
   }
   if (view.startsWith('subject:')) {
     const id = view.slice(8);
-    const [result, { tasks, notes }] = await Promise.all([
-      request('get', { id }),
+    const { record } = await request('get', { id });
+    const subject = requireRouteRecord(record, id, 'CollectionRecord', 'SUBJECT_UNAVAILABLE');
+    const [{ record: parent }, { tasks, notes }] = await Promise.all([
+      request('get', { id: subject.collection_id }),
       querySubject(id, list),
     ]);
-    const subject = result.record;
-    const collection = subject?.collection_id
-      ? (await request('get', { id: subject.collection_id })).record
-      : null;
+    const collection = requireRouteRecord(
+      parent,
+      subject.collection_id,
+      'Collection',
+      'SUBJECT_UNAVAILABLE',
+    );
     return {
       subject,
       collection,
@@ -166,7 +176,10 @@ export async function queryView(
       request('get', { id: view.slice(5) }),
       queryKinds(['Project'], {}, list),
     ]);
-    return { goal: goal.record, ...state };
+    return {
+      goal: requireRouteRecord(goal.record, view.slice(5), 'Goal', 'GOAL_UNAVAILABLE'),
+      ...state,
+    };
   }
   if (view.startsWith('project:')) {
     const id = view.slice(8);
@@ -174,7 +187,10 @@ export async function queryView(
       request('get', { id }),
       queryKinds(['Task'], { project_id: id }, list),
     ]);
-    return { project: project.record, ...state };
+    return {
+      project: requireRouteRecord(project.record, id, 'Project', 'PROJECT_UNAVAILABLE'),
+      ...state,
+    };
   }
   if (view.startsWith('area:')) {
     return queryArea(view.slice(5), expandedSubjects, request, list);
@@ -185,7 +201,10 @@ export async function queryView(
       request('get', { id }),
       queryKinds(['CollectionRecord'], { collection_id: id }, list),
     ]);
-    return { collection: collection.record, ...state };
+    return {
+      collection: requireRouteRecord(collection.record, id, 'Collection', 'COLLECTION_UNAVAILABLE'),
+      ...state,
+    };
   }
 
   // Share identical sources only within this load, never across refresh generations.

@@ -82,3 +82,12 @@ test('creation inherits a compatible active scope without overriding explicit ch
   assert.deepEqual(resolveEditorContext({...subject,kind:'Task',defaults:{preserveScope:true,area_id:'other'}}).defaults,{preserveScope:true,area_id:'other'});
   assert.equal(resolveEditorContext({kind:'Project',active:'goal:g',selectedGoal:{id:'g',area_id:'area'},defaults:{data:{goal_id:null}}}).defaults.data.goal_id,null);
 });
+
+test('creation never inherits a previously selected detail record from another route', () => {
+  for (const [kind, active, selected] of [
+    ['Task', 'project:new', {selectedProject:{id:'old',area_id:'old-area'}}],
+    ['Task', 'area:new', {selectedArea:{id:'old'}}],
+    ['Project', 'goal:new', {selectedGoal:{id:'old',area_id:'old-area'}}],
+    ['Task', 'subject:new', {selectedSubject:{id:'old'},selectedCollection:{area_id:'old-area'}}],
+  ]) assert.deepEqual(resolveEditorContext({kind,active,...selected}).defaults,{});
+});

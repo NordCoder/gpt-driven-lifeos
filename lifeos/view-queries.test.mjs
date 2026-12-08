@@ -129,3 +129,39 @@ test('custom Overview reuses its initial task list, including partial coverage',
   await queryView('home', { list });
   assert.equal(calls.filter((args) => args.kind === 'Task').length, 2);
 });
+
+test('detail routes reject missing, wrong-kind, wrong-id and archived records', async () => {
+  for (const [route, kind, code] of [
+    ['area', 'Area', 'AREA_UNAVAILABLE'],
+    ['goal', 'Goal', 'GOAL_UNAVAILABLE'],
+    ['project', 'Project', 'PROJECT_UNAVAILABLE'],
+    ['collection', 'Collection', 'COLLECTION_UNAVAILABLE'],
+    ['subject', 'CollectionRecord', 'SUBJECT_UNAVAILABLE'],
+    ['page', 'WorkspacePage', 'PAGE_UNAVAILABLE'],
+  ]) {
+    for (const record of [
+      null,
+      { id: 'target', kind: 'Task' },
+      { id: 'other', kind },
+      { id: 'target', kind, archived_at: 'date' },
+    ]) {
+      await assert.rejects(queryView(route + ':target', {
+        request: async () => ({ record }),
+        list: async () => result([]),
+      }), { code });
+    }
+  }
+});
+
+test('subject direct route rejects archived or incompatible parent collection', async () => {
+  const subject = { id: 'target', kind: 'CollectionRecord', collection_id: 'parent' };
+  for (const parent of [
+    { id: 'parent', kind: 'Collection', archived_at: 'date' },
+    { id: 'parent', kind: 'Task' },
+  ]) {
+    await assert.rejects(queryView('subject:target', {
+      request: async (_, {id}) => ({ record: id === 'target' ? subject : parent }),
+      list: async () => result([]),
+    }), { code: 'SUBJECT_UNAVAILABLE' });
+  }
+});

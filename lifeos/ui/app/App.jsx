@@ -182,7 +182,14 @@ export function App() {
     setEditor({ kind, record, collection: selectedCollection });
   };
 
+  const canCreateHere = () => {
+    if (!active.includes(':') || (workspace.loadedView === active && !workspace.error)) return true;
+    setNotice('Open an available workspace before adding a record.');
+    return false;
+  };
+
   const add = async (kind, defaults = {}) => {
+    if (!canCreateHere()) return;
     const { kind: inferred, defaults: context } = resolveEditorContext({
       kind,
       defaults,
@@ -346,7 +353,9 @@ export function App() {
                     if (!editor && !addMenu) setPalette(true);
                   }}
                   catalog={catalog}
-                  onAdd={() => setAddMenu(true)}
+                  onAdd={() => {
+                    if (canCreateHere()) setAddMenu(true);
+                  }}
                   query={query}
                   onQueryChange={setQuery}
                   notice={notice}

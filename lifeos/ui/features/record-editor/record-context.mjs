@@ -42,19 +42,19 @@ export function resolveEditorContext({
     if (supportsArea && areaId && !Object.hasOwn(context, 'area_id')) context.area_id = areaId;
   };
   if (!defaults.preserveScope) {
-    if (active.startsWith('area:') && selectedArea) inheritArea(selectedArea.id);
-    if (active.startsWith('subject:')) {
+    if (selectedArea && active === 'area:' + selectedArea.id) inheritArea(selectedArea.id);
+    if (selectedSubject && active === 'subject:' + selectedSubject.id) {
       inheritArea(selectedCollection?.area_id);
-      if (supportsSubject && selectedSubject && !Object.hasOwn(context.data || {}, 'subject_id'))
+      if (supportsSubject && !Object.hasOwn(context.data || {}, 'subject_id'))
         context.data = { ...(context.data || {}), subject_id: selectedSubject.id };
     }
-    if (inferred === 'Project' && active.startsWith('goal:') && selectedGoal) {
+    if (inferred === 'Project' && selectedGoal && active === 'goal:' + selectedGoal.id) {
       if (!Object.hasOwn(context.data || {}, 'goal_id')) {
         context.data = { ...(context.data || {}), goal_id: selectedGoal.id };
       }
       if (context.data.goal_id === selectedGoal.id) inheritArea(selectedGoal.area_id);
     }
-    if (supportsProject && active.startsWith('project:') && selectedProject) {
+    if (supportsProject && selectedProject && active === 'project:' + selectedProject.id) {
       if (!Object.hasOwn(context, 'project_id')) context.project_id = selectedProject.id;
       if (context.project_id === selectedProject.id) inheritArea(selectedProject.area_id);
     }

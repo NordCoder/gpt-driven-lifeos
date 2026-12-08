@@ -948,6 +948,21 @@ with sync_playwright() as playwright:
             def activate(locator):
                 locator.tap() if touch else locator.click()
             visit("inbox", ".inbox-unified")
+            primary = page.locator(".mobile-nav" if touch else ".sidebar")
+            activate(primary.get_by_role("button", name="Today", exact=True))
+            expect(page.locator(".today-page")).to_be_visible()
+            activate(primary.get_by_role("button", name="Week", exact=True))
+            expect(page.locator(".week-view")).to_be_visible()
+            page.go_back()
+            expect(page.locator(".today-page")).to_be_visible()
+            page.go_back()
+            expect(page.locator(".inbox-unified")).to_be_visible()
+            page.go_forward()
+            expect(page.locator(".today-page")).to_be_visible()
+            page.go_forward()
+            expect(page.locator(".week-view")).to_be_visible()
+            visit("inbox", ".inbox-unified")
+            print("PASS UX24 NAV-001 primary navigation and history " + device)
             global_add = page.locator(".mobile-nav" if touch else ".header").get_by_role("button", name="Add record", exact=True)
             create_menu = page.get_by_role("dialog", name="Add record", exact=True)
             original_route = page.url
@@ -1022,7 +1037,16 @@ with sync_playwright() as playwright:
             assert core_call("get", {"id": goal_record["id"]})["record"] == goal_record
             assert core_call("archive", {"id": goal_record["id"], "expected_revision": goal_record["revision"],
                 "mutation_key": "ux24_cleanup_" + goal_record["id"]})["status"] == "ok"
+            # A confirmed archived record must invalidate the visible cached detail.
+            activate(page.get_by_role("button", name="Refresh workspace", exact=True))
+            expect(page.get_by_role("heading", name="Workspace unavailable", exact=True)).to_be_visible()
+            expect(page.locator(".goal-page")).to_have_count(0)
+            activate(global_add)
+            expect(create_menu).to_have_count(0)
+            page.reload()
+            expect(page.get_by_role("heading", name="Workspace unavailable", exact=True)).to_be_visible()
             visit("inbox", ".inbox-unified")
+            print("PASS UX24 NAV-009 archived goal recovery " + device)
             print("PASS UX24 NAV-017 independent goal creation, discovery and reload " + device)
 
             # Create an actual project through the global plus; discover it
@@ -1077,6 +1101,16 @@ with sync_playwright() as playwright:
             expect(composer).to_have_count(0)
             task = next(row for row in core_call("list", {"kind":"Task","project_id":project_record["id"],"full":True,"limit":50})["items"] if row["title"] == task_title)
             assert task["project_id"] == project_record["id"] and task["data"]["section_id"] == section_record["id"]
+            page.goto(url + "/lifeos#project:" + task["id"])
+            expect(page.get_by_role("heading", name="Workspace unavailable", exact=True)).to_be_visible()
+            expect(page.locator(".project-view")).to_have_count(0)
+            page.goto(url + "/lifeos#project:los_" + "0" * 32)
+            expect(page.get_by_role("heading", name="Workspace unavailable", exact=True)).to_be_visible()
+            visit("unknown-route", ".overview-greeting")
+            expect(page.locator(".header h1")).to_have_text("Overview")
+            visit("project:" + project_record["id"], ".project-view")
+            expect(lane.get_by_text(task_title, exact=True)).to_be_visible()
+            print("PASS UX24 NAV-009 invalid, missing and wrong-kind route recovery " + device)
             trigger = lane.get_by_role("button", name="Actions for section " + section_title, exact=True)
             trigger.scroll_into_view_if_needed()
             # Test portal fallback on touch as well as native top-layer placement.

@@ -104,9 +104,25 @@ export function useWorkspaceData({ onNotice }) {
         installView(view, confirmed);
       } catch (caught) {
         if (!valid()) return;
-        if (retainSnapshot) {
+        const unavailable =
+          view.includes(':') &&
+          [
+            'NOT_FOUND',
+            'INVALID_REFERENCE',
+            'AREA_UNAVAILABLE',
+            'PAGE_UNAVAILABLE',
+            'PROJECT_UNAVAILABLE',
+            'GOAL_UNAVAILABLE',
+            'SUBJECT_UNAVAILABLE',
+            'COLLECTION_UNAVAILABLE',
+          ].includes(caught.code);
+        if (retainSnapshot && !unavailable) {
           onNotice('Could not refresh. Your last confirmed changes are shown.');
         } else {
+          if (unavailable) {
+            cache.current.delete(view);
+            setState(EMPTY_VIEW);
+          }
           loadedViewRef.current = view;
           setLoadedView(view);
           setError(caught.code || caught.message || 'Could not load workspace');
@@ -279,6 +295,8 @@ export function useWorkspaceData({ onNotice }) {
     }
   }, [state.activity, onNotice]);
 
+  const confirmedView = loadedView === active && !error;
+
   return {
     active,
     navigate,
@@ -296,14 +314,14 @@ export function useWorkspaceData({ onNotice }) {
     refreshing,
     syncedAt: loadedView === active ? state.syncedAt : null,
     error,
-    selectedArea: state.area || null,
+    selectedArea: confirmedView ? state.area || null : null,
     areaMode: state.areaMode || null,
     areaIssue: state.areaIssue || '',
     areaDashboardError: state.areaDashboardError || '',
-    selectedProject: state.project || null,
-    selectedGoal: state.goal || null,
-    selectedSubject: state.subject || null,
-    selectedCollection: state.collection || null,
+    selectedProject: confirmedView ? state.project || null : null,
+    selectedGoal: confirmedView ? state.goal || null : null,
+    selectedSubject: confirmedView ? state.subject || null : null,
+    selectedCollection: confirmedView ? state.collection || null : null,
     setSelectedCollection,
     subjectLoading,
     toggleSubject,

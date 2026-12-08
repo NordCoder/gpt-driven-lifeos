@@ -16,6 +16,8 @@ Tested code: [e54e0ac](https://github.com/NordCoder/gpt-driven-lifeos/commit/e54
 
 Scope limits: desktop/mobile tested through Chromium; native iOS Safari, OS software keyboard, tablet orientation and remaining individual rows have not been accepted. Section create/rename retry is held in the mounted list, not durable across reload/navigation. Stage I implementation and focused regression acceptance pass, but the registry is not globally complete. No production deployment.
 
+Independent Goal navigation: [be49b78](https://github.com/NordCoder/gpt-driven-lifeos/commit/be49b78447c0698254d670908a1326b5ae8604ae), [CI 48062538767](https://github.com/NordCoder/gpt-driven-lifeos/actions/runs/48062538767), 252/252 tests, NAV-017 desktop and touch passed.
+
 ## Evidence and gate
 
 Every case has an ID, stage, priority, expected result and independent desktop/touch/Core/persistence status. **Pass** means the stated scope was verified in the linked run. **Partial** means only the named part was verified. **Added** means a new automated scenario exists but is not yet accepted. **Pending** means not yet accepted. U = unit/model test added; D = desktop browser; T = touch-emulated Chromium; C = actual fixture Core read/receipt; P = reload/persistence. Existing UX 2.3 smoke is a regression baseline, not evidence for untested UX 2.4 cases. P0 = core accessibility/data integrity; P1 = normal functional workflow; P2 = optional or design decision. A passing run records commit, run id, scenario evidence and remaining limitations. Actual iOS keyboard/Safari acceptance is separate from emulation. Read-only provider operations must not become arbitrary editable records. Every visible mutation requires confirmed persistence or explicit uncertainty, not merely a click or screenshot.
@@ -70,7 +72,7 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| NAV-001 | P1 | Primary navigation Inbox/Today/Week and back/forward | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-001 | P1 | Primary navigation Inbox/Today/Week and back/forward | Added | Added | N/A | N/A | browser smoke UX24 NAV-001 |
 | NAV-002 | P1 | Reach Calendar, Overview, Filters via sidebar/Browse | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-003 | P1 | Reach Archive, Completed, Activity, Journal, Finance, Collections, Pages, Integrations, Automations | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-004 | P1 | Discover newly created project via sidebar/Browse without direct URL | Pass | Pass | Pass | Pending | D,T,C |
@@ -78,7 +80,7 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | NAV-006 | P1 | Open area with and without children; no fake expansion | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-007 | P1 | Pin/unpin favorite and open it from both navigation surfaces | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-008 | P1 | Search records and commands; close and restore focus | Pending | Pending | Pending | Pending | Not yet assigned |
-| NAV-009 | P1 | Reload direct valid link; invalid route fallback; missing/archived record recovery | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-009 | P1 | Reload direct valid link; invalid route fallback; missing/archived record recovery | Added | Added | Added | Added | view-queries.test.mjs, browser smoke UX24 NAV-009 |
 | NAV-010 | P1 | Calendar view filter actually available and changes results | Pass | Pass | N/A | N/A | D,T,U |
 | NAV-011 | P1 | Navigate while local filter set; no filter leaks to next view | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-012 | P1 | Compact rail expands and persists preference | Pending | Pending | Pending | Pending | Not yet assigned |
@@ -86,7 +88,7 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | NAV-014 | P1 | Back/forward while editor or dialog open; no inaccessible background | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-015 | P1 | Catalog partial/error retains usable navigation and retry | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-016 | P1 | Tablet portrait/landscape exposes every navigation item | Pending | Pending | Pending | Pending | Not yet assigned |
-| NAV-017 | P1 | Create independent Goal; discover it in ordinary navigation; reopen after reload | Added | Added | Added | Added | `workspace-navigation.test.mjs`, browser smoke UX24 NAV-017 |
+| NAV-017 | P1 | Create independent Goal; discover it in ordinary navigation; reopen after reload | Pass | Pass | Pass | Pass | `workspace-navigation.test.mjs`, browser smoke UX24 NAV-017 |
 
 ## Stage I · SHEET
 
