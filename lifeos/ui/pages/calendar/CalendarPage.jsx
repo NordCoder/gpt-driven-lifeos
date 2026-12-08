@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { localDate } from '../../config.mjs';
+import { matchesRecord } from '../../entities/task/query.mjs';
 import { DateNavigation } from '../../shared/ui/DateNavigation.jsx';
 import {
   dayLabel,
@@ -16,7 +17,7 @@ import { calendarEntries, calendarLayers, calendarWeek, navigateCalendar, calend
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const modes = ['month', 'week', 'day'];
 
-export function CalendarPage({ records, onOpen, onAdd, loading = false, partial = {} }) {
+export function CalendarPage({ records, onOpen, onAdd, loading = false, partial = {}, query = '' }) {
   const today = localDate(new Date().toISOString());
   const [mode, setMode] = useState('month');
   const [layers, setLayers] = useState({ events: true, deadlines: false, scheduled: false });
@@ -26,7 +27,7 @@ export function CalendarPage({ records, onOpen, onAdd, loading = false, partial 
   const days = monthDays(month);
   const week = calendarWeek(activeDay);
   const visibleDays = mode === 'week' ? week : [activeDay];
-  const byDay = calendarEntries(records, layers);
+  const byDay = calendarEntries({ Task: (records.Task || []).filter((row) => matchesRecord(row, query)), Event: (records.Event || []).filter((row) => matchesRecord(row, query)) }, layers);
   const entries = byDay.get(activeDay) || [];
   const title = mode === 'month' ? monthLabel(month) : mode === 'week'
     ? weekRangeLabel(new Date(localNoon(week[0])), new Date(localNoon(week[6]))) : dayLabel(activeDay) + ' ' + month.getFullYear();

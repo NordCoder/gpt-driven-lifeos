@@ -7,17 +7,13 @@ import { CalendarEntry } from './CalendarEntry.jsx';
 export function CalendarTimeline({ days, byDay, today, activeDay, onSelect, onOpen, onCreate }) {
   const schedules = days.map((day) => calendarDaySchedule(byDay.get(day) || []));
   const scroller = useRef(null);
+  const firstDay = days[0];
+  const dayCount = days.length;
   useEffect(() => {
-    // Start near the earliest planned item or the beginning of a normal workday.
-    const first = schedules.reduce((hour, schedule) => {
-      const index = schedule.hours.findIndex((entries) => entries.length);
-      return index < 0 ? hour : Math.min(hour, index);
-    }, 8);
-    const node = scroller.current;
-    const target = node?.querySelector('[data-hour="' + first + '"]');
-    if (target) node.scrollTop = Math.max(0, target.offsetTop - node.offsetTop - 84);
-    // Scroll only on a change of displayed date range, not on server refresh.
-  }, [days[0], days.length]);
+    // All-day entries remain at the start; all 24 hours are reachable.
+    // Do not jump the user's scroll position on a server refresh.
+    if (scroller.current) scroller.current.scrollTop = 0;
+  }, [firstDay, dayCount]);
   return (
     <div className="calendar-timeline-scroll" ref={scroller} tabIndex={0} aria-label="Hourly schedule">
       <div className={'calendar-timeline' + (days.length === 1 ? ' is-day' : '')}

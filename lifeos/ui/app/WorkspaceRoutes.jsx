@@ -214,7 +214,7 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
         />
       );
     case 'calendar':
-      return <CalendarPage records={records} partial={partial} onOpen={open} onAdd={add} />;
+      return <CalendarPage records={records} partial={partial} onOpen={open} onAdd={add} query={query} />;
     case 'inbox':
       return <InboxPage {...common} partial={partial} />;
     case 'collections':
