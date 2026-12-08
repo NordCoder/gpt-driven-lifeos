@@ -58,9 +58,15 @@ export function RecordEditor({
   const [saving, setSaving] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(
     Boolean(record) ||
-      ['Event', 'WorkspacePage', 'Area', 'JournalEntry', 'Expense', 'Income', 'CollectionRecord'].includes(
-        kind,
-      ),
+      [
+        'Event',
+        'WorkspacePage',
+        'Area',
+        'JournalEntry',
+        'Expense',
+        'Income',
+        'CollectionRecord',
+      ].includes(kind),
   );
   const [error, setError] = useState('');
   const [intentOpen, setIntentOpen] = useState(false);
