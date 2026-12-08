@@ -344,7 +344,9 @@ export function RecordEditor({
       setError(
         request.created
           ? 'Task created; capture archive ' +
-              (unknown ? 'not confirmed. Retry the original archive request.' : 'failed (' + (caught.code || 'error') + '). Review both records.')
+              (unknown
+                ? 'not confirmed. Retry the original archive request.'
+                : 'failed (' + (caught.code || 'error') + '). Review both records.')
           : unknown
             ? 'Task creation not confirmed. Retry the original request.'
             : caught.code || 'Could not transfer capture',
@@ -375,7 +377,10 @@ export function RecordEditor({
     });
   };
   return (
-    <div className="modal-backdrop" onClick={() => !inFlight.current && !pending.current && onClose()}>
+    <div
+      className="modal-backdrop"
+      onClick={() => !inFlight.current && !pending.current && onClose()}
+    >
       <div
         ref={modal}
         className={'editor-modal' + (kind === 'WorkspacePage' ? ' page-editor-modal' : '')}

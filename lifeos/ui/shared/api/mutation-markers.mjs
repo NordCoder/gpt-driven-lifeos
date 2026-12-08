@@ -26,8 +26,7 @@ function validMarker(value) {
     'at' in value &&
     typeof value.at === 'number' &&
     Number.isFinite(value.at) &&
-    (!('id' in value) ||
-      (typeof value.id === 'string' && /^los_[a-f0-9]{32}$/.test(value.id)))
+    (!('id' in value) || (typeof value.id === 'string' && /^los_[a-f0-9]{32}$/.test(value.id)))
   );
 }
 

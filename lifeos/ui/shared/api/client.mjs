@@ -56,8 +56,7 @@ export async function api(operation, args) {
 
   if (response.ok && payload?.status === 'ok') {
     if (['create', 'update', 'archive', 'restore'].includes(operation)) {
-      if (typeof payload.record?.id !== 'string')
-        throw new LifeOSApiError('NETWORK_UNKNOWN');
+      if (typeof payload.record?.id !== 'string') throw new LifeOSApiError('NETWORK_UNKNOWN');
     } else if (['complete_tree', 'restore_tree', 'move_tree'].includes(operation)) {
       if (!Array.isArray(payload.records) || !payload.records.length)
         throw new LifeOSApiError('NETWORK_UNKNOWN');
@@ -71,8 +70,14 @@ export async function api(operation, args) {
     // A rejection before receipt lookup cannot resolve an earlier lost response.
     if (
       marker?.prior &&
-      ['AUTH_REQUIRED', 'ACCESS_DENIED', 'NOT_CONFIGURED', 'AUDIT_UNAVAILABLE',
-        'DATABASE_UNAVAILABLE', 'IDEMPOTENCY_CONFLICT'].includes(code)
+      [
+        'AUTH_REQUIRED',
+        'ACCESS_DENIED',
+        'NOT_CONFIGURED',
+        'AUDIT_UNAVAILABLE',
+        'DATABASE_UNAVAILABLE',
+        'IDEMPOTENCY_CONFLICT',
+      ].includes(code)
     )
       throw new LifeOSApiError('OUTCOME_UNKNOWN', { requestId: payload.request_id });
     if (marker && code !== 'OUTCOME_UNKNOWN' && code !== 'NETWORK_UNKNOWN')

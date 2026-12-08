@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import { interruptedMutations, acknowledgeInterruptedMutation } from '../../shared/api/mutation-markers.mjs';
+import {
+  interruptedMutations,
+  acknowledgeInterruptedMutation,
+} from '../../shared/api/mutation-markers.mjs';
 
 export function RecoveryNotice({ onActivity }) {
   const [interrupted, setInterrupted] = useState(interruptedMutations);
