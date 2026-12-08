@@ -1,0 +1,554 @@
+/* Shared scroll region keeps the mobile detail behavior. */
+.desktop-task-view-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.task-editor-backdrop.desktop-task-create-backdrop {
+  place-items: start center;
+  padding: clamp(16px, 17vh, 156px) 16px 16px;
+  pointer-events: auto;
+  background: var(--palette-alpha-000000bb);
+}
+
+.task-editor.quick-add.desktop-task-composer {
+  display: grid;
+  width: min(100%, 560px);
+  min-width: 0;
+  max-height: min(85dvh, 620px);
+  overflow: visible;
+  padding: 14px 16px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface-panel);
+  box-shadow: var(--shadow-editor);
+}
+
+.task-editor.quick-add.desktop-task-composer.unified-composer,
+.task-editor.quick-add.desktop-task-composer.embedded-task-editor {
+  width: 100%;
+  max-width: 100%;
+  max-height: none;
+  padding: 9px 10px 6px;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.desktop-task-composer .quick-add-title-wrap,
+.desktop-task-field[data-desktop-field='title'] .quick-add-title-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 30px;
+  padding: 0;
+  outline: none;
+}
+
+.desktop-task-composer .quick-add-title-wrap textarea,
+.desktop-task-composer .quick-add-highlight,
+.desktop-task-field[data-desktop-field='title'] .quick-add-title-wrap textarea,
+.desktop-task-field[data-desktop-field='title'] .quick-add-highlight {
+  grid-area: 1 / 1;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.desktop-task-composer .quick-add-title-wrap textarea,
+.desktop-task-field[data-desktop-field='title'] .quick-add-title-wrap textarea {
+  position: relative;
+  inset: auto;
+  align-self: stretch;
+  resize: none;
+  overflow: hidden;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--color-text-primary);
+}
+
+.desktop-task-composer .quick-add-title-wrap textarea::placeholder {
+  color: var(--color-text-muted);
+  -webkit-text-fill-color: var(--color-text-muted);
+}
+
+.desktop-task-composer .quick-add-close,
+.desktop-task-field .quick-add-close {
+  display: none;
+}
+
+.desktop-task-composer:not(.unified-composer):not(.embedded-task-editor) .quick-add-title-wrap textarea,
+.desktop-task-composer:not(.unified-composer):not(.embedded-task-editor) .quick-add-highlight {
+  font-size: 19px;
+}
+
+.desktop-task-composer .mobile-inline-description {
+  margin: 2px 0 6px;
+}
+
+.desktop-task-composer .mobile-inline-description textarea {
+  min-height: 42px;
+  max-height: 180px;
+  padding: 3px 0;
+  font-size: 14px;
+}
+
+.desktop-task-composer .mobile-description-toggle {
+  min-height: 28px;
+  font-size: 13px;
+}
+
+.desktop-task-composer .quick-add-toolbar {
+  display: none;
+  gap: 5px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 4px 0;
+  border: 0;
+}
+
+.desktop-task-composer .quick-add-toolbar.mobile-tools-visible {
+  display: flex;
+}
+
+.desktop-task-composer .quick-add-option[data-task-option='project'] { order: -5; }
+.desktop-task-composer .quick-add-option[data-task-option='schedule'] { order: -4; }
+.desktop-task-composer .quick-add-option[data-task-option='date'] { order: -3; }
+.desktop-task-composer .quick-add-option[data-task-option='priority'] { order: -2; }
+
+.desktop-task-composer .quick-add-toolbar:not(.mobile-tools-expanded) .quick-add-option:is(
+  [data-task-option='section'], [data-task-option='parent'], [data-task-option='status'],
+  [data-task-option='labels'], [data-task-option='repeat']
+):not(:has(.has-value, .is-open)) {
+  display: none;
+}
+
+.desktop-task-composer .quick-add-tool {
+  display: inline-flex;
+  width: auto;
+  max-width: 210px;
+  min-height: 29px;
+  flex-wrap: nowrap;
+  gap: 5px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.desktop-task-composer .quick-add-tool:hover,
+.desktop-task-composer .quick-add-tool.is-open {
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
+}
+
+.desktop-task-composer .mobile-option-label {
+  display: inline;
+}
+
+.desktop-task-composer .quick-add-tool.has-value .mobile-option-label {
+  display: none;
+}
+
+.desktop-task-composer .quick-add-tool-value {
+  flex-basis: auto;
+  max-width: 156px;
+  padding: 0;
+  color: var(--color-text-primary);
+}
+
+.desktop-task-composer .quick-add-footer,
+.desktop-task-field .quick-add-footer {
+  display: flex;
+  position: static;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+  padding: 9px 0 0;
+  border-top: 1px solid var(--color-border-subtle);
+  background: transparent;
+}
+
+.desktop-task-composer .quick-add-footer > span {
+  display: block;
+  margin-right: auto;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.desktop-task-composer .quick-add-footer button,
+.desktop-task-field .quick-add-footer button {
+  width: auto;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--color-accent);
+  color: var(--color-white);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.desktop-task-composer .quick-add-footer button[type='submit']:not(:disabled):hover,
+.desktop-task-field .quick-add-footer button[type='submit']:not(:disabled):hover {
+  background: var(--color-accent-hover);
+}
+
+.desktop-task-composer .quick-add-footer .composer-cancel,
+.desktop-task-field .quick-add-footer .composer-cancel,
+.desktop-task-composer .quick-add-footer .mobile-more-tools {
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
+}
+
+.desktop-task-composer .quick-add-footer .mobile-more-tools {
+  min-width: 32px;
+  padding: 0;
+  font-size: 21px;
+}
+
+.desktop-task-composer .quick-add-priority-list .priority-urgent svg,
+.desktop-task-field .quick-add-priority-list .priority-urgent svg {
+  color: var(--color-danger-text);
+}
+.desktop-task-composer .quick-add-priority-list .priority-high svg,
+.desktop-task-field .quick-add-priority-list .priority-high svg {
+  color: var(--color-priority-high);
+}
+.desktop-task-composer .quick-add-priority-list .priority-normal svg,
+.desktop-task-field .quick-add-priority-list .priority-normal svg {
+  color: var(--color-priority-normal);
+}
+.desktop-task-composer .quick-add-priority-list .priority-low svg,
+.desktop-task-field .quick-add-priority-list .priority-low svg {
+  color: var(--color-priority-low);
+}
+
+.desktop-task-composer .mobile-task-choice-list,
+.desktop-task-field .mobile-task-choice-list {
+  max-height: 180px;
+}
+
+.desktop-task-composer .mobile-task-choice-list button,
+.desktop-task-field .mobile-task-choice-list button {
+  min-height: 32px;
+  padding: 5px 6px;
+  font-size: 13px;
+}
+
+.desktop-task-composer .mobile-task-choice-search input,
+.desktop-task-field .mobile-task-choice-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  font-size: 13px;
+}
+
+/* Task View: independent scroll columns and a persistent header. */
+.task-editor-backdrop.desktop-task-view-backdrop {
+  place-items: center;
+  padding: 18px;
+}
+
+.desktop-task-view {
+  width: min(100%, 920px);
+  height: min(78dvh, 690px);
+  min-height: min(390px, 85dvh);
+  max-height: calc(100dvh - 36px);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  animation: none;
+}
+
+.desktop-task-view > .mobile-task-grabber-area {
+  display: none;
+}
+
+.desktop-task-view .mobile-task-view-header {
+  flex: none;
+  gap: 4px;
+  padding: 7px 12px;
+  min-height: 44px;
+}
+
+.desktop-task-view .mobile-task-icon {
+  width: 32px;
+  min-height: 32px;
+}
+
+.desktop-task-view .mobile-task-breadcrumb {
+  min-height: 32px;
+  font-size: 13px;
+}
+
+.desktop-task-navigation {
+  display: flex;
+  gap: 2px;
+}
+
+.desktop-task-view .mobile-task-icon:not(:disabled):hover,
+.desktop-task-view .mobile-task-breadcrumb:not(:disabled):hover {
+  background: var(--color-surface-hover);
+}
+
+.desktop-task-view .desktop-task-view-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 285px);
+  overflow: hidden;
+}
+
+.desktop-task-view .mobile-task-view-scroll {
+  padding: 23px 24px;
+  overflow: auto;
+}
+
+.desktop-task-view .mobile-task-view-title {
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.desktop-task-view .mobile-task-check {
+  width: 29px;
+  height: 34px;
+}
+
+.desktop-task-view .mobile-task-check span {
+  width: 19px;
+  height: 19px;
+}
+
+.desktop-task-view .mobile-task-name {
+  min-height: 34px;
+  padding: 4px 2px;
+  font-size: 20px;
+}
+
+.desktop-task-view .mobile-task-name:not(:disabled):hover,
+.desktop-task-view .mobile-task-description:not(:disabled):hover,
+.desktop-task-view .mobile-subtask-row > button:not(:disabled):hover {
+  background: var(--color-surface-hover);
+  border-radius: 5px;
+}
+
+.desktop-task-view .mobile-task-description {
+  margin: 3px 0 24px;
+  min-height: 30px;
+  padding: 6px 5px 6px 36px;
+  font-size: 14px;
+}
+
+.desktop-task-view .mobile-subtasks-heading,
+.desktop-task-view .mobile-task-add-child,
+.desktop-task-view .mobile-task-text-button {
+  min-height: 34px;
+  font-size: 13px;
+}
+
+.desktop-task-view .mobile-subtask-row {
+  min-height: 36px;
+}
+
+.desktop-task-view .mobile-subtask-row > button:not(.mobile-task-check) {
+  min-height: 32px;
+  font-size: 13px;
+}
+
+.desktop-task-view .mobile-task-more {
+  display: flex;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.desktop-task-view .mobile-task-more button {
+  min-height: 32px;
+  font-size: 13px;
+}
+
+.desktop-task-properties {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 15px 20px;
+  border-left: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-rail);
+}
+
+.desktop-task-property-slot {
+  padding: 9px 0 8px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.desktop-task-property-label {
+  margin: 0 0 2px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.desktop-task-properties .mobile-task-property {
+  min-height: 33px;
+  padding: 6px;
+  gap: 8px;
+  border: 0;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.desktop-task-properties .mobile-task-property:not(.has-value) {
+  color: var(--color-text-muted);
+}
+
+.desktop-task-properties .mobile-task-property:not(:disabled):hover {
+  background: var(--color-surface-hover);
+}
+
+.desktop-task-properties .mobile-task-property small {
+  display: none;
+}
+
+.desktop-property-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: var(--z-task-editor);
+  box-sizing: border-box;
+  width: min(320px, calc(100vw - 16px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 9px;
+  background: var(--color-surface-panel);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-editor-popover);
+}
+
+.task-editor.quick-add.desktop-task-field {
+  width: 100%;
+  max-width: 100%;
+  max-height: none;
+  min-width: 0;
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.desktop-task-field .quick-add-toolbar,
+.desktop-task-field .mobile-option-heading,
+.desktop-task-field .quick-add-footer > span,
+.desktop-task-field .quick-add-suggestions,
+.desktop-task-field .composer-fields > .quick-add-intent,
+.desktop-task-field .quick-add-title-wrap {
+  display: none;
+}
+
+.desktop-task-field[data-desktop-field='title'] .quick-add-title-wrap {
+  display: grid;
+}
+
+.desktop-task-field .mobile-option-host .quick-add-popover {
+  position: static;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.desktop-task-view-title .desktop-task-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.desktop-task-view-scroll > .desktop-task-field,
+.desktop-task-view-title > .desktop-task-field {
+  padding: 8px 10px !important;
+  border: 1px solid var(--color-border-strong) !important;
+  border-radius: 7px !important;
+  margin-bottom: 12px;
+}
+
+.desktop-task-view-scroll > .desktop-task-field .quick-add-menu-label textarea {
+  min-height: 90px;
+  resize: vertical;
+  font-size: 14px;
+}
+
+.task-row-inline-editor {
+  min-width: 0;
+  width: 100%;
+  padding: 4px 0;
+}
+
+.task-row-desktop-actions {
+  display: flex;
+  flex: none;
+  gap: 1px;
+  opacity: 0;
+}
+
+.task-row-desktop-actions .ghost-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  min-height: 30px;
+  padding: 0;
+}
+
+.task-row:hover .task-row-desktop-actions,
+.task-row:focus-within .task-row-desktop-actions {
+  opacity: 1;
+}
+
+@media (max-width: 760px) {
+  .task-row-desktop-actions {
+    display: none;
+  }
+
+  .desktop-task-view .desktop-task-view-body {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: auto;
+  }
+
+  .desktop-task-view .mobile-task-view-scroll,
+  .desktop-task-properties {
+    overflow: visible;
+    min-height: min-content;
+  }
+
+  .desktop-task-properties {
+    border-left: 0;
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .task-editor-backdrop.desktop-task-create-backdrop {
+    place-items: end center;
+    padding: 0;
+  }
+}
