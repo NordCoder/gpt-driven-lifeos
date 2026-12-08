@@ -427,12 +427,22 @@ export function useTaskMutations({
     } catch (caught) {
       if (isUnknownOutcome(caught)) {
         setRetry(operation.ids[0], { title: 'task order', run: () => runOrder(operation) });
-        onNotice('Task order not confirmed. Retry the original request.');
+        onNotice(
+          'Task order not confirmed (' +
+            operation.index +
+            '/' +
+            operation.steps.length +
+            ' writes confirmed). Retry the original request.',
+        );
       } else {
         orderJournal.current = null;
         onNotice(
           operation.index
-            ? 'Task order partially saved. Refreshed confirmed order.'
+            ? 'Task order partially saved (' +
+              operation.index +
+              '/' +
+              operation.steps.length +
+              ' writes confirmed). Refreshed confirmed order.'
             : 'Could not move task (' + (caught.code || 'error') + ').',
         );
       }
@@ -445,26 +455,31 @@ export function useTaskMutations({
   }
 
   function reorderTasks(plan) {
-    const ids = plan.map(({ record }) => record.id);
+    const steps = plan.map(({ record, data }) => ({
+      record,
+      op:
+        Object.hasOwn(data, 'section_id') &&
+        (data.section_id || null) !== (record.data?.section_id || null)
+          ? 'move_tree'
+          : 'update',
+      args: {
+        id: record.id,
+        expected_revision: record.revision,
+        mutation_key: mutationKey(),
+        data,
+      },
+    }));
+    const ids = [
+      ...new Set(
+        steps.flatMap(({ record, op }) =>
+          op === 'move_tree'
+            ? completionTargets(record, taskRecords).map((target) => target.id)
+            : [record.id],
+        ),
+      ),
+    ];
     if (!ids.length || orderJournal.current || conflicts(ids)) return;
-    const operation = {
-      ids,
-      index: 0,
-      steps: plan.map(({ record, data }) => ({
-        record,
-        op:
-          Object.hasOwn(data, 'section_id') &&
-          (data.section_id || null) !== (record.data?.section_id || null)
-            ? 'move_tree'
-            : 'update',
-        args: {
-          id: record.id,
-          expected_revision: record.revision,
-          mutation_key: mutationKey(),
-          data,
-        },
-      })),
-    };
+    const operation = { ids, index: 0, steps };
     orderJournal.current = operation;
     void runOrder(operation);
   }

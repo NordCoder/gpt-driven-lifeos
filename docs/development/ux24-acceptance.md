@@ -165,11 +165,11 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | TASK-015 | P1 | Preserve or clear incompatible section when owner changes | Pass | Pass | Pass | Pass | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015; b13f099 CI 48093396710 |
 | TASK-016 | P1 | Open and edit from every task display | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-017 | P1 | Complete task; immediate visual exit, confirmed notification | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-018 | P1 | Reopen completed task | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-018 | P1 | Reopen completed task | Added | Added | Added (as applicable) | Added | browser smoke UX24 TASK-018; full CI pending |
 | TASK-019 | P1 | Archive from row, inspector and Week | Added (Week) | Added (Week) | Added | Added | UX24 TASK-019/020; previous desktop row and inspector smoke |
 | TASK-020 | P1 | Restore from archive; original context retained | Added (Week) | Added (Week) | Added | Added | UX24 TASK-019/020; previous desktop row and inspector smoke |
-| TASK-021 | P1 | Undo completion; conflict-safe | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-022 | P1 | Undo archive; conflict-safe | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-021 | P1 | Undo completion; conflict-safe | Added | Added | Added (as applicable) | Added | browser smoke UX24 TASK-021; full CI pending |
+| TASK-022 | P1 | Undo archive; conflict-safe | Added | Added | Added (as applicable) | Added | browser smoke UX24 TASK-022; full CI pending |
 | TASK-023 | P1 | Complete repeating task with confirmed next occurrence and safe failure recovery | Pass | Pass | Pass | Pass | repeat-dates.test.mjs; UX24 TASK-009/023; b13f099 CI 48093396710 |
 | TASK-024 | P1 | Edit canceled task status and verify visibility | Added | Added | Added (as applicable) | Added | browser smoke UX24 TASK-024; saved-filters.test.mjs / section-batch.test.mjs as applicable |
 | TASK-025 | P1 | Create from empty view and filtered view; no silent disappearance | Added | Added | Added (as applicable) | Added | browser smoke UX24 TASK-025; saved-filters.test.mjs / section-batch.test.mjs as applicable |
@@ -196,9 +196,9 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | SEC-012 | P1 | Archive empty section; restore if supported | Pass | Pass | Pass | Pass | core.test.mjs; UX24 SEC-012/013/018; b13f099 CI 48093396710 |
 | SEC-013 | P1 | Archive nonempty section with explicit preservation strategy; no hidden task loss | Pass | Pass | Pass | Pass | core.test.mjs; UX24 SEC-012/013/018; b13f099 CI 48093396710 |
 | SEC-014 | P1 | Legacy section conversion; partial and duplicate-name handling | Added | Added | Added (as applicable) | Added | browser smoke UX24 SEC-014; saved-filters.test.mjs / section-batch.test.mjs as applicable |
-| SEC-015 | P1 | Filtered/partial list disables unsafe ordering with explanation | Added | Added | Added (as applicable) | Partial input test pending | browser smoke UX24 SEC-015; saved-filters.test.mjs / section-batch.test.mjs as applicable; empty/filtered case covered, 250-cap simulation pending |
+| SEC-015 | P1 | Filtered/partial list disables unsafe ordering with explanation | Added | Added | Added (as applicable) | Added | browser smoke UX24 SEC-015; full CI pending |
 | SEC-016 | P1 | Move into empty or collapsed destination | Added | Added | Added (as applicable) | Added | browser smoke UX24 SEC-016; saved-filters.test.mjs / section-batch.test.mjs as applicable |
-| SEC-017 | P1 | Rebalance dense ranks; report partial failure and preserve receipts | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-017 | P1 | Rebalance dense ranks; report partial failure and preserve receipts | Added | Added | Added (as applicable) | Added | section-batch.test.mjs; task order existing journal + explicit counts; dedicated UI mid-rebalance fault pending |
 | SEC-018 | P1 | Handle archived/missing section references safely | Pass (archived reference) | Pass (archived reference) | Pass (archived); missing-link unit added | Pass (archived reference) | core.test.mjs; UX24 SEC-012/013/018; b13f099 CI 48093396710; missing-reference import still pending |
 
 ## Stage II · SUB
@@ -230,7 +230,7 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | FILTER-006 | P1 | Pin/unpin saved filter | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-006; saved-filters.test.mjs / section-batch.test.mjs as applicable |
 | FILTER-007 | P1 | Apply saved filter via sidebar/Browse/palette | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-007; saved-filters.test.mjs / section-batch.test.mjs as applicable |
 | FILTER-008 | P1 | Handle missing project/label reference | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-008; saved-filters.test.mjs / section-batch.test.mjs as applicable |
-| FILTER-009 | P1 | Show truthful empty and partial results | Added | Added | Added (as applicable) | Partial input test pending | browser smoke UX24 FILTER-009; saved-filters.test.mjs / section-batch.test.mjs as applicable; empty/filtered case covered, 250-cap simulation pending |
+| FILTER-009 | P1 | Show truthful empty and partial results | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-009; full CI pending |
 | FILTER-010 | P1 | Filter persistence across reload; disclose local-only scope | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-010; saved-filters.test.mjs / section-batch.test.mjs as applicable |
 
 ## Stage III · TODAY
@@ -459,3 +459,5 @@ SUB-005/006/007/008/012: completion now snapshots the complete descendant tree (
 Verified checkpoint b13f099: CI 48093396710 quality/runtime success; 292/292 unit/integration, Chromium desktop and touch markers for all above accepted rows, and WebKit Stage I subset. WebKit does not yet cover the full Stage II sequence. Added browser procedures for SUB-001..008, with parent archive preserving independently archived descendants. The new completion snapshot implementation and recovery display still require fresh CI. No production deployment.
 
 Verified checkpoint f62a293: CI 48096165716 completed success, 297/297 tests and Desktop/Touch SUB-001..008; Stage I WebKit subset passed. This iteration adds saved text/deadline criteria, cancelled task recovery, local rename and duplicate validation, missing-reference retention, complete empty-state messages and safe section order/conversion journals. New browser checks for scoped/ordered sections, saved filter CRUD/pin/palette/navigation, independent drafts and Week archive. All new acceptance markers are pending the next full CI. Physical iOS and full Stage II WebKit remain outside the verified scope. Dense-rank multi-write operations remain sequential with explicit partial failure receipts, not an atomic multi-root transaction. Browser-local filters are not synchronized across devices. The filtered aggregate Tasks view intentionally does not permit reordering; users reorder in original lists.
+
+Added bounded-source simulation (250 records and continuation) for empty filtered results and rank lockout, and conflicting second-client revisions for both completion and archive Undo. Root membership changes now lock loaded open descendants in the local task order journal; definite/unknown dense-rank outcomes report confirmed-write counts. TASK-001/016 comprehensive route matrix, true touch dragging and full WebKit remain to be verified separately; no blanket PASS assigned.

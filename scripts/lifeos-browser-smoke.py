@@ -2767,6 +2767,78 @@ with sync_playwright() as playwright:
             expect(page.locator('.week-view-task[data-task-id="'+week_task["id"]+'"]')).to_be_visible()
             print("PASS UX24 TASK-019/020 planner archive and scoped restore "+device)
 
+            # Conflict-safe Undo must not overwrite edits from a second client.
+            undo_root=fixture_task("undo root",{"status":"doing"})
+            undo_child=fixture_task("undo child",{"parent_id":undo_root["id"]})
+            visit("project:"+order_project["id"],".project-view")
+            activate(task_row(undo_root).get_by_role("button",name="Complete "+undo_root["title"],exact=True))
+            expect(page.get_by_text("Task completed",exact=True)).to_be_visible()
+            completed_root=core_call("get",{"id":undo_root["id"]})["record"]
+            completed_child=core_call("get",{"id":undo_child["id"]})["record"]
+            assert completed_root["data"]["status"]=="done" and completed_child["data"]["status"]=="done"
+            edited_child=core_call("update",{"id":completed_child["id"],"expected_revision":completed_child["revision"],
+                "mutation_key":"ux24_undo_conflict_"+device,"title":completed_child["title"]+" changed"})["record"]
+            error_count=len(errors)
+            activate(page.get_by_role("button",name="Undo",exact=True))
+            expect(page.get_by_text("Could not undo completion (REVISION_CONFLICT).",exact=True)).to_be_visible()
+            assert core_call("get",{"id":undo_root["id"]})["record"]==completed_root
+            assert core_call("get",{"id":undo_child["id"]})["record"]==edited_child
+            expected_errors=errors[error_count:]
+            assert all("409" in error for error in expected_errors),expected_errors
+            del errors[error_count:]
+            visit("completed",".completed-group")
+            activate(task_row(undo_root).get_by_role("button",name="Reopen "+undo_root["title"],exact=True))
+            expect(page.get_by_text("Task reopened",exact=True)).to_be_visible()
+            visit("project:"+order_project["id"],".project-view")
+            expect(task_row(undo_root)).to_be_visible()
+            assert core_call("get",{"id":undo_root["id"]})["record"]["data"]["status"]=="todo"
+            assert core_call("get",{"id":undo_child["id"]})["record"]==edited_child
+            row_action(undo_root,"Archive task")
+            expect(page.get_by_text("Task archived",exact=True)).to_be_visible()
+            archived_root=core_call("get",{"id":undo_root["id"]})["record"]
+            remote_restored=core_call("restore",{"id":undo_root["id"],"expected_revision":archived_root["revision"],
+                "mutation_key":"ux24_remote_restore_"+device})["record"]
+            remote_archived=core_call("archive",{"id":undo_root["id"],"expected_revision":remote_restored["revision"],
+                "mutation_key":"ux24_remote_archive_"+device})["record"]
+            error_count=len(errors)
+            activate(page.get_by_role("button",name="Undo",exact=True))
+            expect(page.get_by_text("Could not undo completion (REVISION_CONFLICT).",exact=True)).to_be_visible()
+            assert core_call("get",{"id":undo_root["id"]})["record"]==remote_archived
+            expected_errors=errors[error_count:]
+            assert all("409" in error for error in expected_errors),expected_errors
+            del errors[error_count:]
+            print("PASS UX24 TASK-018/021/022 independent reopen and conflict-safe undo "+device)
+
+            # Simulate the real bounded read, not a cosmetic warning: all five
+            # 50-record pages have a continuation cursor.
+            def partial_tasks(route):
+                args=route.request.post_data_json
+                if args.get("kind")!="Task" or not args.get("full"):
+                    route.continue_()
+                    return
+                offset=int(args["cursor"].split("_")[-1]) if args.get("cursor") else 0
+                rows=[]
+                for index in range(offset,offset+50):
+                    record=dict(filter_due)
+                    record.update({"id":"los_"+format(50000+index,"032x"),"title":"Partial fixture "+str(index),
+                        "project_id":order_project["id"],"area_id":None,"data":{"status":"todo"}})
+                    rows.append(record)
+                route.fulfill(status=200,json={"status":"ok","items":rows,"next_cursor":"partial_"+str(offset+50)})
+            page.route("**/api/lifeos/v1/list",partial_tasks)
+            visit("tasks",".filters-page")
+            activate(clear_criteria)
+            text_field.fill("Not present in the loaded partial records")
+            expect(panel.get_by_text("No matching tasks in the loaded records. More may exist.",exact=True)).to_be_visible()
+            expect(panel.get_by_text("Only the first 250 tasks are loaded. Results may be incomplete.",exact=True)).to_be_visible()
+            visit("project:"+order_project["id"],".project-view")
+            expect(page.get_by_text("Ordering is unavailable with partial data.",exact=True)).to_be_visible()
+            expect(page.locator(".project-view .task-order-handle")).to_have_count(0)
+            page.unroute("**/api/lifeos/v1/list",partial_tasks)
+            page.reload()
+            expect(section_lane(rank_a)).to_be_visible()
+            print("PASS UX24 FILTER-009/SEC-015 partial source does not imply empty or allow ranking "+device)
+
+
 
             for record in reversed(linked_records):
                 current = core_call("get", {"id":record["id"]})["record"]
