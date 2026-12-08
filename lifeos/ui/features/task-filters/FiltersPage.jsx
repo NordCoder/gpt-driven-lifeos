@@ -1,11 +1,12 @@
 import React, { useContext, useState } from 'react';
 import { FilterPreferences } from './useFilterPreferences.mjs';
 import { SavedFilters } from './SavedFilters.jsx';
-import { defaultFilter } from './saved-filters.mjs';
+import { defaultFilter, filterIsActive } from './saved-filters.mjs';
 import { TaskListView } from '../../widgets/record-views/TaskListView.jsx';
 import { taskLabels } from '../../entities/task/presentation.mjs';
 import { todayKey } from '../../shared/lib/dates.mjs';
 import { filterTasks, openTask } from './filter-model.mjs';
+import { isTaskCancelled } from '../../entities/task/status.mjs';
 
 export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
   const [localSettings, setLocalSettings] = useState(defaultFilter);
@@ -13,21 +14,35 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
   const settings = preferences?.settings || localSettings;
   const setSettings = preferences?.onSettings || setLocalSettings;
   const update = (key, value) => setSettings({ ...settings, [key]: value });
-  const { mode, label, project, status, priority } = settings;
+  const { mode, label, project, status, priority, query: textQuery = '' } = settings;
+  const active = filterIsActive(settings) || Boolean(props.query);
   const tasks = records.Task || [];
   const labels = [
     ...new Set(tasks.filter(openTask).flatMap((task) => taskLabels(task.data?.labels))),
   ].sort();
-  const projects = catalog?.records.Project || [];
+  const projects = (catalog?.records.Project || []).filter((item) => !item.archived_at);
   const statuses = [
     ...new Set(
-      tasks.filter(openTask).map((task) => String(task.data?.status || 'todo').toLowerCase()),
+      tasks
+        .filter((task) => openTask(task) || (!task.archived_at && isTaskCancelled(task)))
+        .map((task) => String(task.data?.status || 'todo').toLowerCase()),
     ),
   ].sort();
   const filtered = filterTasks(tasks, { ...settings, today: todayKey() });
+  const missingProject = project && project !== 'inbox' && !projects.some((item) => item.id === project);
+  const missingLabel = label && !labels.includes(label);
   return (
     <section className="filters-page">
       <div className="workspace-filters">
+        <label>
+          Text
+          <input
+            aria-label="Filter task text"
+            maxLength={300}
+            value={textQuery}
+            onChange={(event) => update('query', event.target.value)}
+          />
+        </label>
         <label>
           Filter
           <select
@@ -39,6 +54,7 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
             <option value="overdue">Overdue deadlines</option>
             <option value="today">Due or scheduled today</option>
             <option value="scheduled">Scheduled</option>
+            <option value="deadline">Has deadline</option>
             <option value="undated">No date</option>
             <option value="waiting">Waiting</option>
             <option value="quick">Quick tasks (15 min)</option>
@@ -52,7 +68,7 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
             onChange={(event) => update('label', event.target.value)}
           >
             <option value="">All labels</option>
-            {label && !labels.includes(label) && <option value={label}>{label}</option>}
+            {missingLabel && <option value={label}>{label} (not in loaded tasks)</option>}
             {labels.map((item) => (
               <option key={item} value={item}>
                 {item}
@@ -69,7 +85,7 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
           >
             <option value="">All projects</option>
             <option value="inbox">Inbox</option>
-            {project && project !== 'inbox' && !projects.some((item) => item.id === project) && (
+            {missingProject && (
               <option value={project}>Unavailable project</option>
             )}
             {projects.map((item) => (
@@ -87,7 +103,10 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
             onChange={(event) => update('status', event.target.value)}
           >
             <option value="">All statuses</option>
-            {status && !statuses.includes(status) && <option value={status}>{status}</option>}
+            {status && !statuses.includes(status) && status !== 'cancelled' && (
+              <option value={status}>{status}</option>
+            )}
+            {!statuses.includes('cancelled') && <option value="cancelled">cancelled</option>}
             {statuses.map((item) => (
               <option key={item} value={item}>
                 {item}
@@ -111,12 +130,34 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
           </select>
         </label>
       </div>
+      <div className="toolbar-actions">
+        <button className="ghost-button" type="button" onClick={() => setSettings(defaultFilter)}>
+          Clear saved-filter criteria
+        </button>
+      </div>
+      {(missingLabel || missingProject) && (
+        <p className="warning" role="status">
+          A selected label or project is not in the loaded catalog. Its exact filter is retained.
+        </p>
+      )}
       <SavedFilters />
-      {partial?.Task && <p className="warning">Only the first 250 tasks are shown.</p>}
+      {partial?.Task && (
+        <p className="warning" role="status">
+          Only the first 250 tasks are loaded. Results may be incomplete.
+        </p>
+      )}
+      {active && (
+        <p className="planning-caption">
+          New tasks use normal creation defaults and may not match these filters. Clear the criteria
+          and the header search to find them.
+        </p>
+      )}
       <TaskListView
         {...props}
         hideStatusFilter
-        disableOrder={mode !== 'all' || Boolean(label || project || status || priority)}
+        includeCancelled={status === 'cancelled'}
+        disableOrder
+        filteredView={active}
         records={{ Task: filtered }}
         onAdd={onAdd}
       />

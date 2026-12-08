@@ -5,8 +5,9 @@ import { FilterPreferences } from './useFilterPreferences.mjs';
 export function SavedFilters() {
   const preferences = useContext(FilterPreferences);
   const [name, setName] = useState('');
+  const [rename, setRename] = useState(null);
   if (!preferences) return null;
-  const { filters, onSave, onApply, onToggle, onRemove } = preferences;
+  const { filters, onSave, onApply, onToggle, onRemove, onRename } = preferences;
   return (
     <section className="saved-filters" aria-label="Saved filters">
       <form
@@ -31,9 +32,49 @@ export function SavedFilters() {
         <div className="saved-filter-list">
           {filters.map((filter) => (
             <div className="saved-filter-entry" key={filter.id}>
-              <Button variant="ghost" onClick={() => onApply(filter)}>
-                {filter.name}
-              </Button>
+              {rename?.id === filter.id ? (
+                <form
+                  className="saved-filter-form"
+                  aria-label={'Rename filter ' + filter.name}
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    if (onRename(filter.id, rename.name)) setRename(null);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape' && !event.nativeEvent?.isComposing) {
+                      event.stopPropagation();
+                      setRename(null);
+                    }
+                  }}
+                >
+                  <input
+                    autoFocus
+                    aria-label="New filter name"
+                    maxLength={80}
+                    value={rename.name}
+                    onChange={(event) => setRename({ ...rename, name: event.target.value })}
+                  />
+                  <Button type="submit" variant="secondary" disabled={!rename.name.trim()}>
+                    Save name
+                  </Button>
+                  <Button variant="ghost" onClick={() => setRename(null)}>
+                    Cancel
+                  </Button>
+                </form>
+              ) : (
+                <>
+                  <Button variant="ghost" onClick={() => onApply(filter)}>
+                    {filter.name}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    aria-label={'Rename filter ' + filter.name}
+                    onClick={() => setRename({ id: filter.id, name: filter.name })}
+                  >
+                    Rename
+                  </Button>
+                </>
+              )}
               <Button
                 variant="ghost"
                 aria-pressed={filter.favorite}
@@ -45,7 +86,9 @@ export function SavedFilters() {
               <Button
                 variant="ghost"
                 aria-label={'Remove filter ' + filter.name}
-                onClick={() => onRemove(filter.id)}
+                onClick={() => {
+                  if (onRemove(filter.id) && rename?.id === filter.id) setRename(null);
+                }}
               >
                 Remove
               </Button>

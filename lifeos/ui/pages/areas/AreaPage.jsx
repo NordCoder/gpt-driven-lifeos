@@ -23,6 +23,7 @@ export function AreaPage({
   onEditSubject,
   onAdd,
   onComplete,
+  query,
   partial,
   pending,
   onSubjectToggle,
@@ -151,7 +152,7 @@ export function AreaPage({
             onAdd(kind, defaults.preserveScope ? defaults : { area_id: area.id, ...defaults })
           }
           onComplete={onComplete}
-          query=""
+          query={query}
         />
       </div>
     </section>

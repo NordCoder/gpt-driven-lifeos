@@ -5,11 +5,13 @@ export const defaultFilter = Object.freeze({
   project: '',
   status: '',
   priority: '',
+  query: '',
 });
-const modes = new Set(['all', 'overdue', 'undated', 'waiting', 'quick', 'today', 'scheduled']);
+const modes = new Set(['all', 'overdue', 'undated', 'waiting', 'quick', 'today', 'scheduled', 'deadline']);
 const priorities = new Set(['', 'urgent', 'high', 'normal', 'low']);
 
 export function normalizeFilter(value = {}) {
+  value = value && typeof value === 'object' ? value : {};
   const text = (input, max) => (typeof input === 'string' ? input.slice(0, max) : '');
   return {
     mode: modes.has(value.mode) ? value.mode : 'all',
@@ -20,6 +22,7 @@ export function normalizeFilter(value = {}) {
         : '',
     status: text(value.status, 80).toLowerCase(),
     priority: priorities.has(value.priority) ? value.priority : '',
+    query: text(value.query, 300).trim(),
   };
 }
 
@@ -66,4 +69,23 @@ export function writeSavedFilters(filters) {
   } catch {
     return false;
   }
+}
+
+export function filterIsActive(settings) {
+  const value = normalizeFilter(settings);
+  return Object.keys(defaultFilter).some((key) => value[key] !== defaultFilter[key]);
+}
+
+export function filterNameError(filters, name, exceptId) {
+  const clean = typeof name === 'string' ? name.trim() : '';
+  if (!clean || clean.length > 80) return 'Enter a filter name (1–80 characters).';
+  if (
+    filters.some(
+      (filter) =>
+        filter.id !== exceptId &&
+        filter.name.trim().toLocaleLowerCase() === clean.toLocaleLowerCase(),
+    )
+  )
+    return 'A saved filter already uses this name.';
+  return '';
 }

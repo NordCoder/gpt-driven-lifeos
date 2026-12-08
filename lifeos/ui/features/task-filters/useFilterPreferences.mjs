@@ -2,6 +2,7 @@ import { createContext, useState } from 'react';
 import { mutationKey } from '../../shared/api/client.mjs';
 import {
   defaultFilter,
+  filterNameError,
   normalizeFilter,
   readSavedFilters,
   writeSavedFilters,
@@ -13,8 +14,17 @@ export function useFilterPreferences({ onNavigate, onNotice }) {
   const [filters, setFilters] = useState(readSavedFilters);
   const [settings, onSettings] = useState(defaultFilter);
   const store = (next) => {
+    if (!writeSavedFilters(next)) {
+      onNotice('Filters could not be saved to browser storage. Nothing was changed.');
+      return false;
+    }
     setFilters(next);
-    if (!writeSavedFilters(next)) onNotice('Filters could not be saved to browser storage.');
+    return true;
+  };
+  const validName = (name, id) => {
+    const error = filterNameError(filters, name, id);
+    if (error) onNotice(error);
+    return !error;
   };
   return {
     filters,
@@ -25,8 +35,8 @@ export function useFilterPreferences({ onNavigate, onNotice }) {
       onNavigate();
     },
     onSave: (name) => {
-      if (filters.length >= 40 || !name.trim()) return false;
-      store([
+      if (filters.length >= 40 || !validName(name)) return false;
+      return store([
         ...filters,
         {
           id: mutationKey(),
@@ -35,7 +45,12 @@ export function useFilterPreferences({ onNavigate, onNotice }) {
           favorite: false,
         },
       ]);
-      return true;
+    },
+    onRename: (id, name) => {
+      if (!validName(name, id)) return false;
+      return store(
+        filters.map((filter) => (filter.id === id ? { ...filter, name: name.trim() } : filter)),
+      );
     },
     onToggle: (id) =>
       store(

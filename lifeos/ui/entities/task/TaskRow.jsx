@@ -1,7 +1,7 @@
 import React, { useContext } from 'react';
 import { Check, Repeat2, Tag } from 'lucide-react';
 import { ArchiveContext, CompletionContext, PendingContext } from './contexts.mjs';
-import { isTaskDone } from './status.mjs';
+import { isTaskDone, isTaskCancelled } from './status.mjs';
 import { labelColor, taskDates, taskLabels, taskPriority } from './presentation.mjs';
 import { statusText } from '../record/presentation.mjs';
 import { TaskDate } from './TaskDate.jsx';
@@ -12,6 +12,7 @@ export function TaskRow({ record, onOpen, onComplete, onAddSubtask, extraActions
   const pending = useContext(PendingContext).has(record.id);
   const phase = useContext(CompletionContext).get(record.id);
   const complete = isTaskDone(record);
+  const cancelled = isTaskCancelled(record);
   const data = record.data || {};
   const priority = taskPriority(data.priority);
   const dates = taskDates(data);
@@ -36,8 +37,14 @@ export function TaskRow({ record, onOpen, onComplete, onAddSubtask, extraActions
           type="button"
           className={'task-row-check priority-' + priority}
           aria-label={complete ? `Reopen ${record.title}` : `Complete ${record.title}`}
-          title={priority === 'normal' ? undefined : priority + ' priority'}
-          disabled={!onComplete || pending}
+          title={
+            cancelled
+              ? 'Edit status to reactivate'
+              : priority === 'normal'
+                ? undefined
+                : priority + ' priority'
+          }
+          disabled={!onComplete || pending || cancelled}
           aria-busy={pending || undefined}
           onClick={() => onComplete?.(record)}
         >
