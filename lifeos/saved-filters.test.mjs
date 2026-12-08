@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeFilter, sanitizeSavedFilters, filterNameError, filterIsActive } from './ui/features/task-filters/saved-filters.mjs';
+import { normalizeFilter, sanitizeSavedFilters, filterNameError, filterIsActive, filterSettingsEqual, updateSavedFilterCriteria } from './ui/features/task-filters/saved-filters.mjs';
 import { filterTasks } from './ui/features/task-filters/filter-model.mjs';
 
 test('saved filters validate preferences and combine status, date, label and priority', () => {
@@ -54,4 +54,21 @@ test('saved filter names reject blanks and case-insensitive duplicates but permi
  assert.ok(filterNameError(filters,' '));
  assert.ok(filterNameError(filters,'x'.repeat(81)));
  assert.equal(filterNameError(filters,'New','two'),'');
+});
+
+test('updating saved criteria retains identity, name, pin and unrelated entries', () => {
+  const original = { id: 'one', name: 'Study', favorite: true, settings: normalizeFilter({ query: 'old' }) };
+  const unrelated = { id: 'two', name: 'Work', favorite: false, settings: normalizeFilter({}) };
+  const filters = [original, unrelated];
+  const next = updateSavedFilterCriteria(filters, 'one', { query: ' new ', sort: 'deadline' });
+  assert.equal(next[0].id, original.id);
+  assert.equal(next[0].name, original.name);
+  assert.equal(next[0].favorite, true);
+  assert.equal(next[1], unrelated);
+  assert.equal(original.settings.query, 'old');
+  assert.equal(filterSettingsEqual(next[0].settings, { query: 'new', sort: 'deadline' }), true);
+  assert.equal(filterSettingsEqual(next[0].settings, { query: 'new' }), false);
+  assert.equal(filterIsActive({ sort: 'deadline' }), false);
+  assert.equal(normalizeFilter({ sort: 'unsupported' }).sort, 'manual');
+  assert.equal(sanitizeSavedFilters(next)[0].settings.sort, 'deadline');
 });

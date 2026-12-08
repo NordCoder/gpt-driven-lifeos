@@ -165,6 +165,8 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
         includeCancelled={status === 'cancelled'}
         disableOrder
         filteredView={active}
+        sortMode={settings.sort}
+        onSortChange={(value) => update('sort', value)}
         records={{ Task: filtered }}
         onAdd={onAdd}
       />

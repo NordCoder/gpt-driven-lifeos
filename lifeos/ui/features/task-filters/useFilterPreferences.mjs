@@ -6,6 +6,7 @@ import {
   normalizeFilter,
   readSavedFilters,
   writeSavedFilters,
+  updateSavedFilterCriteria,
 } from './saved-filters.mjs';
 
 export const FilterPreferences = createContext(null);
@@ -13,6 +14,7 @@ export const FilterPreferences = createContext(null);
 export function useFilterPreferences({ onNavigate, onNotice }) {
   const [filters, setFilters] = useState(readSavedFilters);
   const [settings, onSettings] = useState(defaultFilter);
+  const [activeFilterId, setActiveFilterId] = useState(null);
   const store = (next) => {
     if (!writeSavedFilters(next)) {
       onNotice('Filters could not be saved to browser storage. Nothing was changed.');
@@ -29,23 +31,30 @@ export function useFilterPreferences({ onNavigate, onNotice }) {
   return {
     filters,
     settings,
+    activeFilterId,
     onSettings,
     onApply: (filter) => {
       onSettings(normalizeFilter(filter.settings));
+      setActiveFilterId(filter.id);
       onNavigate();
     },
     onSave: (name) => {
       if (filters.length >= 40 || !validName(name)) return false;
-      return store([
+      const id = mutationKey();
+      const saved = store([
         ...filters,
         {
-          id: mutationKey(),
+          id,
           name: name.trim(),
           settings: normalizeFilter(settings),
           favorite: false,
         },
       ]);
+      if (saved) setActiveFilterId(id);
+      return saved;
     },
+    onUpdate: (id) =>
+      id === activeFilterId && store(updateSavedFilterCriteria(filters, id, settings)),
     onRename: (id, name) => {
       if (!validName(name, id)) return false;
       return store(
@@ -58,6 +67,10 @@ export function useFilterPreferences({ onNavigate, onNotice }) {
           filter.id === id ? { ...filter, favorite: !filter.favorite } : filter,
         ),
       ),
-    onRemove: (id) => store(filters.filter((filter) => filter.id !== id)),
+    onRemove: (id) => {
+      const removed = store(filters.filter((filter) => filter.id !== id));
+      if (removed && activeFilterId === id) setActiveFilterId(null);
+      return removed;
+    },
   };
 }

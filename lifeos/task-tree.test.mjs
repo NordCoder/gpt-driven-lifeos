@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { groupTasksBySection, buildTaskTree, childTaskDefaults } from './ui/entities/task/tree.mjs';
+import { groupTasksBySection, buildTaskTree, childTaskDefaults, taskSortComparator } from './ui/entities/task/tree.mjs';
 import { groupSubjectRecords } from './ui/pages/study/subject-groups.mjs';
 
 const task = (id, data = {}, extra = {}) => ({ id, kind: 'Task', data, ...extra });
@@ -70,4 +70,19 @@ test('archive or filter of a parent leaves children accessible and restoring reg
  const restored=groupTasksBySection([parent,child,nested],sections);
  assert.deepEqual(restored.get('one').rows,[parent,child,nested]);
  assert.deepEqual(buildTaskTree(restored.get('one').rows).roots,[parent]);
+});
+
+test('visual sorting preserves sibling groups, manual order and stored records', () => {
+  const root = task('root', { position: 100, priority: 'low' }, { title: 'Zulu' });
+  const other = task('other', { position: 200, priority: 'high', due_date: '2027-01-02', scheduled_at: '2027-01-02T12:00:00Z' }, { title: 'Alpha' });
+  const child = task('child', { parent_id: 'root', position: 1 }, { title: 'A child' });
+  const rows = [root, child, other];
+  const before = JSON.stringify(rows);
+  for (const mode of ['title', 'priority', 'deadline', 'scheduled']) {
+    const tree = buildTaskTree(rows, taskSortComparator(mode));
+    assert.deepEqual(tree.roots, [other, root]);
+    assert.deepEqual(tree.byParent.get('root'), [child]);
+  }
+  assert.deepEqual(buildTaskTree(rows).roots, [root, other]);
+  assert.equal(JSON.stringify(rows), before);
 });

@@ -6,6 +6,7 @@ export const defaultFilter = Object.freeze({
   status: '',
   priority: '',
   query: '',
+  sort: 'manual',
 });
 const modes = new Set([
   'all',
@@ -18,6 +19,7 @@ const modes = new Set([
   'deadline',
 ]);
 const priorities = new Set(['', 'urgent', 'high', 'normal', 'low']);
+const sorts = new Set(['manual', 'title', 'priority', 'deadline', 'scheduled']);
 
 export function normalizeFilter(value = {}) {
   value = value && typeof value === 'object' ? value : {};
@@ -32,6 +34,7 @@ export function normalizeFilter(value = {}) {
     status: text(value.status, 80).toLowerCase(),
     priority: priorities.has(value.priority) ? value.priority : '',
     query: text(value.query, 300).trim(),
+    sort: sorts.has(value.sort) ? value.sort : 'manual',
   };
 }
 
@@ -82,7 +85,21 @@ export function writeSavedFilters(filters) {
 
 export function filterIsActive(settings) {
   const value = normalizeFilter(settings);
-  return Object.keys(defaultFilter).some((key) => value[key] !== defaultFilter[key]);
+  return Object.keys(defaultFilter).some(
+    (key) => key !== 'sort' && value[key] !== defaultFilter[key],
+  );
+}
+
+export function filterSettingsEqual(first, second) {
+  const a = normalizeFilter(first);
+  const b = normalizeFilter(second);
+  return Object.keys(defaultFilter).every((key) => a[key] === b[key]);
+}
+
+export function updateSavedFilterCriteria(filters, id, settings) {
+  return filters.map((filter) =>
+    filter.id === id ? { ...filter, settings: normalizeFilter(settings) } : filter,
+  );
 }
 
 export function filterNameError(filters, name, exceptId) {

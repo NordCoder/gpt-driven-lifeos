@@ -1,13 +1,24 @@
 import React, { useContext, useState } from 'react';
 import { Button } from '../../shared/ui/Button.jsx';
 import { FilterPreferences } from './useFilterPreferences.mjs';
+import { filterSettingsEqual } from './saved-filters.mjs';
 
 export function SavedFilters() {
   const preferences = useContext(FilterPreferences);
   const [name, setName] = useState('');
   const [rename, setRename] = useState(null);
   if (!preferences) return null;
-  const { filters, onSave, onApply, onToggle, onRemove, onRename } = preferences;
+  const {
+    filters,
+    settings,
+    activeFilterId,
+    onSave,
+    onApply,
+    onToggle,
+    onRemove,
+    onRename,
+    onUpdate,
+  } = preferences;
   return (
     <section className="saved-filters" aria-label="Saved filters">
       <form
@@ -74,6 +85,15 @@ export function SavedFilters() {
                     Rename
                   </Button>
                 </>
+              )}
+              {activeFilterId === filter.id && !filterSettingsEqual(filter.settings, settings) && (
+                <Button
+                  variant="ghost"
+                  aria-label={'Update criteria for ' + filter.name}
+                  onClick={() => onUpdate(filter.id)}
+                >
+                  Update criteria
+                </Button>
               )}
               <Button
                 variant="ghost"

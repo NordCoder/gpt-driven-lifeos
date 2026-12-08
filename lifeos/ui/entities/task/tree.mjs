@@ -57,8 +57,35 @@ export function compareTaskOrder(a, b) {
   return (a.data?.position ?? 1000001) - (b.data?.position ?? 1000001) || a.id.localeCompare(b.id);
 }
 
+const priorities = new Map([
+  ['urgent', 0],
+  ['high', 1],
+  ['normal', 2],
+  ['low', 3],
+]);
+
+function dateRank(value) {
+  const time = Date.parse(value);
+  return Number.isFinite(time) ? time : Infinity;
+}
+
+// A display comparator never changes persistent positions or the parent tree.
+export function taskSortComparator(mode) {
+  if (mode === 'manual') return compareTaskOrder;
+  return (a, b) => {
+    let order = 0;
+    if (mode === 'title') order = a.title.localeCompare(b.title);
+    if (mode === 'priority')
+      order = (priorities.get(a.data?.priority) ?? 2) - (priorities.get(b.data?.priority) ?? 2);
+    if (mode === 'deadline') order = dateRank(a.data?.due_date) - dateRank(b.data?.due_date);
+    if (mode === 'scheduled')
+      order = dateRank(a.data?.scheduled_at) - dateRank(b.data?.scheduled_at);
+    return order || compareTaskOrder(a, b);
+  };
+}
+
 /** Preserve visible orphan/cyclic tasks instead of silently dropping them. */
-export function buildTaskTree(rows) {
+export function buildTaskTree(rows, compare = compareTaskOrder) {
   const byParent = new Map();
   const ids = new Set(rows.map((row) => row.id));
   for (const row of rows) {
@@ -72,7 +99,7 @@ export function buildTaskTree(rows) {
     reachable.add(id);
     for (const child of byParent.get(id) || []) walk(child.id);
   }
-  for (const siblings of byParent.values()) siblings.sort(compareTaskOrder);
+  for (const siblings of byParent.values()) siblings.sort(compare);
   const roots = byParent.get(null) || [];
   for (const row of roots) walk(row.id);
   return { byParent, roots, unrooted: rows.filter((row) => !reachable.has(row.id)) };

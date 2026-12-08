@@ -2,7 +2,7 @@ import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
 import { TaskRow } from '../../entities/task/TaskRow.jsx';
-import { buildTaskTree } from '../../entities/task/tree.mjs';
+import { buildTaskTree, taskSortComparator } from '../../entities/task/tree.mjs';
 
 export function TaskTree({
   rows,
@@ -13,8 +13,9 @@ export function TaskTree({
   onAddSubtask,
   wrapRoot,
   rootActions,
+  sort = 'manual',
 }) {
-  const { byParent, roots, unrooted } = buildTaskTree(rows);
+  const { byParent, roots, unrooted } = buildTaskTree(rows, taskSortComparator(sort));
   const rowProps = { onOpen, onComplete, onAddSubtask };
   const visibleIds = new Set(rows.map((row) => row.id));
 

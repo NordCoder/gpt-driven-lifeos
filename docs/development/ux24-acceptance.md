@@ -148,7 +148,7 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TASK-001 | P1 | Create from Inbox, Today, Week, Calendar, project, area, subject and dashboard; validate intended context | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-001 | P1 | Create from Inbox, Today, Week, Calendar, project, area, subject and dashboard; validate intended context | Added | Added | Added | Added | New browser candidate: creation matrix across eight sources; not yet executed |
 | TASK-002 | P1 | Edit title | Pass | Pass | Pass | Pass | browser smoke UX24 TASK-002/003/004/005/006/010; b13f099 CI 48093396710 |
 | TASK-003 | P1 | Edit multiline description | Pass | Pass | Pass | Pass | browser smoke UX24 TASK-002/003/004/005/006/010; b13f099 CI 48093396710 |
 | TASK-004 | P1 | Set custom status | Pass | Pass | Pass | Pass | browser smoke UX24 TASK-002/003/004/005/006/010; b13f099 CI 48093396710 |
@@ -163,8 +163,8 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | TASK-013 | P1 | Move task between areas | Pass | Pass | Pass | Pass | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015; b13f099 CI 48093396710 |
 | TASK-014 | P1 | Move task between subjects | Pass | Pass | Pass | Pass | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015; b13f099 CI 48093396710 |
 | TASK-015 | P1 | Preserve or clear incompatible section when owner changes | Pass | Pass | Pass | Pass | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015; b13f099 CI 48093396710 |
-| TASK-016 | P1 | Open and edit from every task display | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-017 | P1 | Complete task; immediate visual exit, confirmed notification | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-016 | P1 | Open and edit from every task display | Added | Added | Added | Added | New browser candidate: same task edited from seven displays; not yet executed |
+| TASK-017 | P1 | Complete task; immediate visual exit, confirmed notification | Added | Added | Added | Added | New browser candidate: delayed completion receipt and immediate exit; not yet executed |
 | TASK-018 | P1 | Reopen completed task | Added | Added | Added (as applicable) | Added | browser smoke UX24 TASK-018; full CI pending |
 | TASK-019 | P1 | Archive from row, inspector and Week | Added (Week) | Added (Week) | Added | Added | UX24 TASK-019/020; previous desktop row and inspector smoke |
 | TASK-020 | P1 | Restore from archive; original context retained | Added (Week) | Added (Week) | Added | Added | UX24 TASK-019/020; previous desktop row and inspector smoke |
@@ -182,24 +182,24 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| SEC-001 | P1 | Create section within project or global scope; persisted scope_id | Pass (project) | Pass (project) | Pass (project) | Pending | D,T,C |
+| SEC-001 | P1 | Create section within project or global scope; persisted scope_id | Pass (project) | Pass (project) | Pass (project) | Pending | D,T,C; global scope candidate added |
 | SEC-002 | P0 | Rename section adjacent to header; preserve task membership and id after reload | Pass | Pass | Pass | Pass | D,T,C,P |
 | SEC-003 | P1 | Cancel rename; unchanged section and task records | Pass | Pass | Pass (title unchanged) | Pending | D,T,C |
-| SEC-004 | P1 | Rename collapsed section without expanding it | Added | Added | Added (as applicable) | Added | browser smoke UX24 SEC-004; saved-filters.test.mjs / section-batch.test.mjs as applicable |
-| SEC-005 | P1 | Create and rename area/subject section where supported | Added | Added | Added (as applicable) | Added | browser smoke UX24 SEC-005; saved-filters.test.mjs / section-batch.test.mjs as applicable |
-| SEC-006 | P1 | Reorder sections with equal or missing positions | Added | Added | Added (as applicable) | Added | browser smoke UX24 SEC-006; saved-filters.test.mjs / section-batch.test.mjs as applicable |
-| SEC-007 | P1 | Move root task before/after another within section | Added | Added | Added (as applicable) | Added | browser smoke UX24 SEC-007; saved-filters.test.mjs / section-batch.test.mjs as applicable |
-| SEC-008 | P1 | Move root between named sections | Added | Added | Added (as applicable) | Added | browser smoke UX24 SEC-008; saved-filters.test.mjs / section-batch.test.mjs as applicable |
-| SEC-009 | P1 | Move root into/out of unsectioned group | Added | Added | Added (as applicable) | Added | browser smoke UX24 SEC-009; saved-filters.test.mjs / section-batch.test.mjs as applicable |
-| SEC-010 | P1 | Move with touch drag and accessible menu alternative | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-004 | P1 | Rename collapsed section without expanding it | Pass | Added | Added (as applicable) | Added | browser smoke UX24 SEC-004; saved-filters.test.mjs / section-batch.test.mjs as applicable; desktop marker in CI 48118368032 (overall run failed) |
+| SEC-005 | P1 | Create and rename area/subject section where supported | Pass | Added | Added (as applicable) | Added | browser smoke UX24 SEC-005; saved-filters.test.mjs / section-batch.test.mjs as applicable; desktop marker in CI 48118368032 (overall run failed) |
+| SEC-006 | P1 | Reorder sections with equal or missing positions | Pass | Added | Added (as applicable) | Added | browser smoke UX24 SEC-006; saved-filters.test.mjs / section-batch.test.mjs as applicable; desktop marker in CI 48118368032 (overall run failed) |
+| SEC-007 | P1 | Move root task before/after another within section | Pass (menu move) | Added | Added (as applicable) | Added | browser smoke UX24 SEC-007; saved-filters.test.mjs / section-batch.test.mjs as applicable; desktop marker in CI 48118368032 (overall run failed) |
+| SEC-008 | P1 | Move root between named sections | Pass | Added | Added (as applicable) | Added | browser smoke UX24 SEC-008; saved-filters.test.mjs / section-batch.test.mjs as applicable; desktop marker in CI 48118368032 (overall run failed) |
+| SEC-009 | P1 | Move root into/out of unsectioned group | Pass | Added | Added (as applicable) | Added | browser smoke UX24 SEC-009; saved-filters.test.mjs / section-batch.test.mjs as applicable; desktop marker in CI 48118368032 (overall run failed) |
+| SEC-010 | P1 | Move with touch drag and accessible menu alternative | Added | Added | Added | Added | New browser candidate: touch CDP and mouse drag plus menu movement; not yet executed |
 | SEC-011 | P1 | Move parent with children; preserve links | Pass (tree move) | Pass (tree move) | Pass | Pass | move-task-tree.mjs; core.test.mjs; b13f099 CI 48093396710; desktop drag, editor touch |
 | SEC-012 | P1 | Archive empty section; restore if supported | Pass | Pass | Pass | Pass | core.test.mjs; UX24 SEC-012/013/018; b13f099 CI 48093396710 |
 | SEC-013 | P1 | Archive nonempty section with explicit preservation strategy; no hidden task loss | Pass | Pass | Pass | Pass | core.test.mjs; UX24 SEC-012/013/018; b13f099 CI 48093396710 |
-| SEC-014 | P1 | Legacy section conversion; partial and duplicate-name handling | Added | Added | Added (as applicable) | Added | browser smoke UX24 SEC-014; saved-filters.test.mjs / section-batch.test.mjs as applicable |
-| SEC-015 | P1 | Filtered/partial list disables unsafe ordering with explanation | Added | Added | Added (as applicable) | Added | browser smoke UX24 SEC-015; full CI pending |
-| SEC-016 | P1 | Move into empty or collapsed destination | Added | Added | Added (as applicable) | Added | browser smoke UX24 SEC-016; saved-filters.test.mjs / section-batch.test.mjs as applicable |
-| SEC-017 | P1 | Rebalance dense ranks; report partial failure and preserve receipts | Added | Added | Added (as applicable) | Added | section-batch.test.mjs; task order existing journal + explicit counts; dedicated UI mid-rebalance fault pending |
-| SEC-018 | P1 | Handle archived/missing section references safely | Pass (archived reference) | Pass (archived reference) | Pass (archived); missing-link unit added | Pass (archived reference) | core.test.mjs; UX24 SEC-012/013/018; b13f099 CI 48093396710; missing-reference import still pending |
+| SEC-014 | P1 | Legacy section conversion; partial and duplicate-name handling | Pass (conversion/retry) | Added | Added (as applicable) | Added | browser smoke UX24 SEC-014; saved-filters.test.mjs / section-batch.test.mjs as applicable; desktop marker in CI 48118368032 (overall run failed) |
+| SEC-015 | P1 | Filtered/partial list disables unsafe ordering with explanation | Pass (filter guard) | Added | Added (as applicable) | Added | browser smoke UX24 SEC-015; full CI pending; desktop marker in CI 48118368032 (overall run failed); alternate visual sort locks rank writes; candidate added |
+| SEC-016 | P1 | Move into empty or collapsed destination | Pass | Added | Added (as applicable) | Added | browser smoke UX24 SEC-016; saved-filters.test.mjs / section-batch.test.mjs as applicable; desktop marker in CI 48118368032 (overall run failed) |
+| SEC-017 | P1 | Rebalance dense ranks; report partial failure and preserve receipts | Added | Added | Added (as applicable) | Added | section-batch.test.mjs; task order existing journal + explicit counts; dedicated UI mid-rebalance fault pending; new second-write lost-receipt/retry browser candidate |
+| SEC-018 | P1 | Handle archived/missing section references safely | Pass (archived reference) | Pass (archived reference) | Pass (archived); missing-link unit added | Pass (archived reference) | core.test.mjs; UX24 SEC-012/013/018; b13f099 CI 48093396710; missing-reference import still pending; new simulated imported-cycle/missing-link read browser candidate, not a D1 migration test |
 
 ## Stage II · SUB
 
@@ -216,7 +216,7 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | SUB-009 | P1 | Move child to other parent; reject cycles | Pass | Pass | Pass | Pass | task-parent.test.mjs; task-parent-options.test.mjs; UX24 SUB-009/010; b13f099 CI 48093396710 |
 | SUB-010 | P1 | Promote child to root; correct scope and rank | Pass | Pass | Pass | Pass | task-parent.test.mjs; task-parent-options.test.mjs; UX24 SUB-009/010; b13f099 CI 48093396710 |
 | SUB-011 | P1 | Move parent between projects/sections with descendants; explicit scope semantics | Pass | Pass | Pass | Pass | move-task-tree.mjs; core.test.mjs; b13f099 CI 48093396710 |
-| SUB-012 | P1 | Handle orphan/cyclic imported records without silently dropping tasks | Added (fallback) | Added (fallback) | Core imported-link test added | Pending | task-tree.test.mjs; browser missing-parent case; imported cycle UI pending |
+| SUB-012 | P1 | Handle orphan/cyclic imported records without silently dropping tasks | Added (fallback) | Added (fallback) | Core imported-link test added | Pending | task-tree.test.mjs; browser missing-parent case; imported cycle UI pending; new simulated imported-cycle/missing-link read browser candidate, not a D1 migration test |
 
 ## Stage II · FILTER
 
@@ -226,7 +226,7 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | FILTER-002 | P1 | Filter exact label, project, status and priority | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-002; saved-filters.test.mjs / section-batch.test.mjs as applicable |
 | FILTER-003 | P1 | Combine filters and dates; clear independently | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-003; saved-filters.test.mjs / section-batch.test.mjs as applicable |
 | FILTER-004 | P1 | Filter overdue vs scheduled vs deadline | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-004; saved-filters.test.mjs / section-batch.test.mjs as applicable |
-| FILTER-005 | P1 | Save/rename/remove filter | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-005; saved-filters.test.mjs / section-batch.test.mjs as applicable |
+| FILTER-005 | P1 | Save/rename/update criteria/remove filter | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-005; saved-filters.test.mjs / section-batch.test.mjs as applicable; in-place update with same identity and reload test added |
 | FILTER-006 | P1 | Pin/unpin saved filter | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-006; saved-filters.test.mjs / section-batch.test.mjs as applicable |
 | FILTER-007 | P1 | Apply saved filter via sidebar/Browse/palette | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-007; saved-filters.test.mjs / section-batch.test.mjs as applicable |
 | FILTER-008 | P1 | Handle missing project/label reference | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-008; saved-filters.test.mjs / section-batch.test.mjs as applicable |
@@ -461,3 +461,6 @@ Verified checkpoint b13f099: CI 48093396710 quality/runtime success; 292/292 uni
 Verified checkpoint f62a293: CI 48096165716 completed success, 297/297 tests and Desktop/Touch SUB-001..008; Stage I WebKit subset passed. This iteration adds saved text/deadline criteria, cancelled task recovery, local rename and duplicate validation, missing-reference retention, complete empty-state messages and safe section order/conversion journals. New browser checks for scoped/ordered sections, saved filter CRUD/pin/palette/navigation, independent drafts and Week archive. All new acceptance markers are pending the next full CI. Physical iOS and full Stage II WebKit remain outside the verified scope. Dense-rank multi-write operations remain sequential with explicit partial failure receipts, not an atomic multi-root transaction. Browser-local filters are not synchronized across devices. The filtered aggregate Tasks view intentionally does not permit reordering; users reorder in original lists.
 
 Added bounded-source simulation (250 records and continuation) for empty filtered results and rank lockout, and conflicting second-client revisions for both completion and archive Undo. Root membership changes now lock loaded open descendants in the local task order journal; definite/unknown dense-rank outcomes report confirmed-write counts. TASK-001/016 comprehensive route matrix, true touch dragging and full WebKit remain to be verified separately; no blanket PASS assigned.
+
+
+Checkpoint 1a860c2: [CI 48118368032](https://github.com/NordCoder/gpt-driven-lifeos/actions/runs/48118368032) failed overall. Unit/integration 307/307, production bundle, Worker/D1, ESLint, API typecheck and Stage I WebKit smoke passed. Desktop reached the scoped section, rank, collapsed rename and legacy conversion cases; subsequent acceptance stopped at a stale locator for a nonexistent Use button. Touch Stage II did not finish. Formatter-only commit c4241e3 applies the exact six canonical diagnostics. The next candidate corrects the status locator, adds presentation-only sibling sorting (no persistent rank writes), in-place saved-filter criteria updates preserving identity/pin, route creation/edit coverage, actual emulated touch drag, dense-rank receipt recovery and simulated imported-link fallback. New assertions remain Added, not Pass, until execution. Physical iOS, full Stage II WebKit and genuine malformed-import D1 coverage remain unverified. No deployment.

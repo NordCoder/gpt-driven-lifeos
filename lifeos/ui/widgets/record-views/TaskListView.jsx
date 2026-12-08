@@ -43,6 +43,8 @@ export function TaskListView({
   disableOrder = false,
   filteredView = false,
   includeCancelled = false,
+  sortMode,
+  onSortChange,
 }) {
   const [filter, setFilter] = useState('all'),
     [collapsed, setCollapsed] = useState({}),
@@ -51,6 +53,9 @@ export function TaskListView({
     [sectionError, setSectionError] = useState(''),
     [saving, setSaving] = useState(false),
     [uncertain, setUncertain] = useState(false);
+  const [localSort, setLocalSort] = useState('manual');
+  const sort = sortMode ?? localSort;
+  const setSort = onSortChange || setLocalSort;
   const sectionRequest = useRef(null);
   const sectionInvoker = useRef(null);
   const sectionTitleId = useId();
@@ -89,7 +94,13 @@ export function TaskListView({
   );
   const grouped = groupTasksBySection(filtered, sections);
   const orderAvailable = Boolean(
-    reorder && !partial && !disableOrder && !query && filter === 'all' && !inbox?.incomplete,
+    reorder &&
+      !partial &&
+      !disableOrder &&
+      !query &&
+      filter === 'all' &&
+      sort === 'manual' &&
+      !inbox?.incomplete,
   );
   const orderEnabled =
     orderAvailable &&
@@ -244,26 +255,44 @@ export function TaskListView({
     </form>
   );
   const addChild = (parent) => onAdd('Task', childTaskDefaults(parent));
+  const showStatus = !inbox && !hideStatusFilter && (statuses.length > 0 || filter !== 'all');
+  const showSort = sortMode !== undefined || all.length > 1 || sort !== 'manual';
   return (
     <section className={'data-view task-list-view' + (inbox ? ' inbox-unified' : '')}>
-      {!inbox && !hideStatusFilter && (statuses.length > 0 || filter !== 'all') && (
+      {(showStatus || showSort) && (
         <div className="view-toolbar task-list-filter">
           <div className="toolbar-actions">
-            <select
-              value={filter}
-              onChange={(event) => setFilter(event.target.value)}
-              aria-label="Filter by status"
-            >
-              <option value="all">All statuses</option>
-              {filter !== 'all' && !statuses.includes(filter) && (
-                <option value={filter}>{statusText(filter)} (no loaded tasks)</option>
-              )}
-              {statuses.map((status) => (
-                <option key={status} value={status}>
-                  {statusText(status)}
-                </option>
-              ))}
-            </select>
+            {showStatus && (
+              <select
+                value={filter}
+                onChange={(event) => setFilter(event.target.value)}
+                aria-label="Filter by status"
+              >
+                <option value="all">All statuses</option>
+                {filter !== 'all' && !statuses.includes(filter) && (
+                  <option value={filter}>{statusText(filter)} (no loaded tasks)</option>
+                )}
+                {statuses.map((status) => (
+                  <option key={status} value={status}>
+                    {statusText(status)}
+                  </option>
+                ))}
+              </select>
+            )}
+            {showSort && (
+              <select
+                value={sort}
+                onChange={(event) => setSort(event.target.value)}
+                aria-label="Sort tasks"
+                disabled={ordering || batchPending}
+              >
+                <option value="manual">Manual order</option>
+                <option value="title">Title</option>
+                <option value="priority">Priority</option>
+                <option value="deadline">Deadline</option>
+                <option value="scheduled">Scheduled</option>
+              </select>
+            )}
           </div>
         </div>
       )}
@@ -278,7 +307,9 @@ export function TaskListView({
             ? 'Ordering is unavailable with partial data.'
             : disableOrder
               ? 'Change order in the original task list, not this combined view.'
-              : 'Clear filters to change task or section order.'}
+              : sort !== 'manual'
+                ? 'Return to manual order to reorder tasks and sections.'
+                : 'Clear filters to change task or section order.'}
         </p>
       )}
       <DndContext
@@ -388,6 +419,7 @@ export function TaskListView({
                   <div className="section-rows">
                     <TaskTree
                       rows={section.rows}
+                      sort={sort}
                       folded={folded}
                       onToggle={(id) => setFolded((value) => ({ ...value, [id]: !value[id] }))}
                       onOpen={onOpen}
