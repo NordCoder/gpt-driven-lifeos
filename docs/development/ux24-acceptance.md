@@ -107,7 +107,7 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | SHEET-009 | P1 | IME composition and Enter do not submit prematurely | Added (generic editor) | Added (generic editor) | Pending | N/A | browser smoke UX24 SHEET-009 |
 | SHEET-010 | P1 | Close/cancel unsaved editor; predictable draft policy | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-011 | P1 | Modal-to-modal handoff; no leftover inert background or scroll lock | Pass (inert) | Pass (inert/scroll lock) | N/A | N/A | D,T |
-| SHEET-012 | P1 | Rotate screen while editor open; no loss of typed values | N/A | Partial (generic editor, emulated resize) | N/A | N/A | browser smoke UX24 SHEET-012 |
+| SHEET-012 | P1 | Rotate screen while editor open; no loss of typed values | N/A | Added (task editor; generic prior partial) | N/A | N/A | browser smoke UX24 SHEET-012 |
 
 ## Stage II · TASK
 

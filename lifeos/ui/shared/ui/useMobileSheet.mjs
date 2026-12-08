@@ -113,6 +113,14 @@ export function useMobileSheet(
         element.inert = prior[index];
       });
       document.documentElement.classList.remove('mobile-sheet-open');
+      // When a task editor merely becomes nonmodal at the desktop breakpoint,
+      // it still owns the draft and should retain focus.
+      if (
+        node.isConnected &&
+        node.getClientRects().length &&
+        node.contains(document.activeElement)
+      )
+        return;
       if (
         previous?.isConnected &&
         !node.contains(previous) &&

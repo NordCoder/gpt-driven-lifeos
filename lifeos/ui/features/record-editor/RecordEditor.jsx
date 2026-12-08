@@ -380,7 +380,11 @@ export function RecordEditor({
           {hasArea && (
             <label className="field-label">
               Area
-              <select value={areaId} onChange={(event) => setAreaId(event.target.value)}>
+              <select
+                aria-label="Area"
+                value={areaId}
+                onChange={(event) => setAreaId(event.target.value)}
+              >
                 <option value="">No area</option>
                 {areaId && !(catalog?.Area || []).some((area) => area.id === areaId) && (
                   <option value={areaId}>Current area</option>

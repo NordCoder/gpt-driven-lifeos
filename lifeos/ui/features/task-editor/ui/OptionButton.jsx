@@ -20,12 +20,37 @@ export function OptionButton({
     if (!open || !panel.current) return;
     const node = panel.current;
     const button = anchor.current;
-    const mobile = window.matchMedia?.('(max-width: 760px)').matches;
-    if (mobile || typeof node.showPopover !== 'function') return;
-    node.setAttribute('popover', 'manual');
-    node.classList.add('is-floating');
-    node.showPopover();
+    const media = window.matchMedia?.('(max-width: 760px)');
+    let floating = false;
+    const stopFloating = () => {
+      if (!floating) return;
+      const focused = document.activeElement;
+      if (node.matches(':popover-open')) node.hidePopover();
+      node.removeAttribute('popover');
+      node.classList.remove('is-floating');
+      node.removeAttribute('style');
+      floating = false;
+      if (node.contains(focused)) focused.focus({ preventScroll: true });
+    };
     const update = () => {
+      if (media?.matches || typeof node.showPopover !== 'function') {
+        stopFloating();
+        return;
+      }
+      if (!floating) {
+        const focused = document.activeElement;
+        node.setAttribute('popover', 'manual');
+        node.classList.add('is-floating');
+        try {
+          node.showPopover();
+          floating = true;
+        } catch {
+          node.removeAttribute('popover');
+          node.classList.remove('is-floating');
+          return;
+        }
+        if (node.contains(focused)) focused.focus({ preventScroll: true });
+      }
       const viewport = window.visualViewport;
       const bounds = {
         left: viewport?.offsetLeft || 0,
@@ -51,20 +76,19 @@ export function OptionButton({
     update();
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
     observer?.observe(node);
+    media?.addEventListener?.('change', update);
     window.addEventListener('resize', update);
     window.addEventListener('scroll', update, true);
     window.visualViewport?.addEventListener('resize', update);
     window.visualViewport?.addEventListener('scroll', update);
     return () => {
       observer?.disconnect();
+      media?.removeEventListener?.('change', update);
       window.removeEventListener('resize', update);
       window.removeEventListener('scroll', update, true);
       window.visualViewport?.removeEventListener('resize', update);
       window.visualViewport?.removeEventListener('scroll', update);
-      if (node.matches(':popover-open')) node.hidePopover();
-      node.removeAttribute('popover');
-      node.classList.remove('is-floating');
-      node.removeAttribute('style');
+      stopFloating();
     };
   }, [open]);
 
