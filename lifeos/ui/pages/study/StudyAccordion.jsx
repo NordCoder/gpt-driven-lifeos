@@ -3,6 +3,7 @@ import { BookOpen, ChevronRight, Pencil, Plus } from 'lucide-react';
 import { childTaskDefaults } from '../../entities/task/tree.mjs';
 import { statusTone } from './subject-status.mjs';
 import { groupSubjectRecords } from './subject-groups.mjs';
+import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
 import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { TaskItem } from './StudyTaskItem.jsx';
 import { SubjectSummary } from './SubjectSummary.jsx';
@@ -21,7 +22,7 @@ export default function StudyAccordion({
   onToggle,
   loading = new Set(),
 }) {
-  const [expanded, setExpanded] = useState(null);
+  const [expanded, setExpanded] = useState(() => new Set());
   const groups = useMemo(() => groupSubjectRecords(tasks, notes), [tasks, notes]);
   const taskPartial = partial === true || Boolean(partial?.Task);
   const notePartial = partial === true || Boolean(partial?.JournalEntry);
@@ -42,10 +43,25 @@ export default function StudyAccordion({
       </div>
     );
 
+  const allOpen = subjects.every((subject) => expanded.has(subject.id));
+  const toggle = (subject, open) => {
+    setExpanded((previous) => {
+      const next = new Set(previous);
+      if (open) next.add(subject.id);
+      else next.delete(subject.id);
+      return next;
+    });
+    onToggle?.(subject, open);
+  };
   return (
     <div className="study-accordion">
+      <div className="study-disclosure-tools">
+        <button type="button" className="ghost-button" onClick={() => {
+          for (const subject of subjects) if (expanded.has(subject.id) === allOpen) toggle(subject, !allOpen);
+        }}>{allOpen ? 'Collapse all' : 'Expand all'}</button>
+      </div>
       {subjects.map((subject) => {
-        const open = expanded === subject.id;
+        const open = expanded.has(subject.id);
         const subjectTasks = groups.taskMap.get(subject.id) || [];
         const subjectNotes = groups.noteMap.get(subject.id) || [];
         const state = subject.data?.state || subject.data?.status || 'active';
@@ -57,17 +73,7 @@ export default function StudyAccordion({
                 className="study-subject-toggle"
                 aria-expanded={open}
                 aria-controls={`study-subject-${subject.id}`}
-                onClick={() => {
-                  setExpanded(open ? null : subject.id);
-                  if (open) onToggle?.(subject, false);
-                  else {
-                    if (expanded) {
-                      const previous = subjects.find((item) => item.id === expanded);
-                      if (previous) onToggle?.(previous, false);
-                    }
-                    onToggle?.(subject, true);
-                  }
-                }}
+                onClick={() => toggle(subject, !open)}
               >
                 <ChevronRight size={17} className="study-chevron" aria-hidden="true" />
                 <span className="study-subject-name">{subject.title}</span>
@@ -86,26 +92,14 @@ export default function StudyAccordion({
                 <Pencil size={15} aria-hidden="true" />
               </button>
             </div>
-            <div
-              className="study-subject-content"
-              id={`study-subject-${subject.id}`}
-              hidden={!open}
-            >
+            <AnimatedDisclosure open={open} id={`study-subject-${subject.id}`}>
+              <div className="study-subject-content">
               {loading.has(subject.id) && (
                 <p className="study-partial" role="status">
                   Loading…
                 </p>
               )}
-              <div className="subject-detail-actions">
-                <SubjectSummary subject={subject} details />
-                <button
-                  type="button"
-                  className="ghost-button"
-                  onClick={() => onOpen?.('CollectionRecord', subject)}
-                >
-                  Open subject <ChevronRight size={14} aria-hidden="true" />
-                </button>
-              </div>
+              <SubjectSummary subject={subject} details />
               <div className="study-content-heading">
                 <h3>Tasks</h3>
               </div>
@@ -155,7 +149,8 @@ export default function StudyAccordion({
                 </p>
               ) : null}
               {notePartial && <p className="study-partial">Some notes may not be shown.</p>}
-            </div>
+              </div>
+            </AnimatedDisclosure>
           </section>
         );
       })}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronRight } from 'lucide-react';
+import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
 import { TaskRow } from '../../entities/task/TaskRow.jsx';
 import { buildTaskTree } from '../../entities/task/tree.mjs';
 
@@ -33,10 +34,10 @@ export function TaskTree({ rows, folded, onToggle, onOpen, onComplete, onAddSubt
               </button>
               <TaskRow record={row} {...rowProps} />
             </div>
-            {children.length > 0 && !isFolded && (
-              <div className="task-tree-children">
+            {children.length > 0 && (
+              <AnimatedDisclosure open={!isFolded} className="task-tree-children">
                 {render(children, new Set([...ancestors, row.id]))}
-              </div>
+              </AnimatedDisclosure>
             )}
           </div>
         );

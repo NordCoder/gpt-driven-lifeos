@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { ChevronRight, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { quickNavigation, workspaceNavigation, secondaryNavigation } from '../navigation.mjs';
 import {
@@ -14,6 +14,7 @@ import {
   readSidebarGroup,
   writeSidebarGroup,
 } from './sidebar-preference.mjs';
+import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
 import { SidebarDate } from './SidebarDate.jsx';
 
 export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onToggleCollapse }) {
@@ -63,7 +64,7 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
       >
         <Icon name={icon} />
         <span>{label}</span>
-        {group === id ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+        <ChevronRight size={14} className={group === id ? 'is-expanded' : ''} />
       </button>
       {group === id && (
         <div className="sidebar-disclosure-content" id={'sidebar-group-' + id}>
@@ -131,10 +132,11 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
                   [area, ...area.goals, ...area.projects].some(
                     (record) => active === recordRoute(record),
                   );
+                const hasChildren = area.goals.length + area.projects.length > 0;
                 return (
                   <div className="sidebar-tree" key={area.id}>
                     <div className="sidebar-tree-heading">
-                      <button
+                      {hasChildren ? <button
                         className="sidebar-tree-toggle"
                         aria-label={`${open ? 'Collapse' : 'Expand'} ${area.title}`}
                         aria-expanded={open}
@@ -142,15 +144,15 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
                           setExpanded((previous) => ({ ...previous, [area.id]: !open }))
                         }
                       >
-                        {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                      </button>
+                        <ChevronRight size={14} className={open ? 'is-expanded' : ''} />
+                      </button> : <span className="sidebar-tree-spacer" aria-hidden="true" />}
                       {recordEntry(area)}
                     </div>
-                    {open && (
-                      <div className="sidebar-tree-children">
+                    {hasChildren && (
+                      <AnimatedDisclosure open={open} className="sidebar-tree-children">
                         {area.goals.map(recordEntry)}
                         {area.projects.map(recordEntry)}
-                      </div>
+                      </AnimatedDisclosure>
                     )}
                   </div>
                 );

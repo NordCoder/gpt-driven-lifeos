@@ -254,3 +254,63 @@
 .space-link > .icon:last-child {
   opacity: 0.6;
 }
+
+.animated-disclosure {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows var(--motion-normal) var(--motion-ease), opacity var(--motion-fast), visibility 0s linear var(--motion-normal);
+}
+
+.animated-disclosure.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.animated-disclosure-inner {
+  min-height: 0;
+  min-width: 0;
+  overflow: clip;
+}
+
+.animated-disclosure.is-open.is-settled > .animated-disclosure-inner {
+  overflow: visible;
+}
+
+.sidebar-tree-toggle svg,
+.sidebar-disclosure-trigger > svg {
+  transition: transform var(--motion-normal) var(--motion-ease);
+}
+
+.sidebar-tree-toggle svg.is-expanded,
+.sidebar-disclosure-trigger > svg.is-expanded {
+  transform: rotate(90deg);
+}
+
+.sidebar-tree-spacer {
+  flex: none;
+  width: 24px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar-disclosure-content,
+  .sidebar-more {
+    animation: disclosure-enter var(--motion-normal) var(--motion-ease) both;
+  }
+}
+
+@keyframes disclosure-enter {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animated-disclosure,
+  .sidebar-tree-toggle svg,
+  .sidebar-disclosure-trigger > svg {
+    transition: none;
+  }
+}
