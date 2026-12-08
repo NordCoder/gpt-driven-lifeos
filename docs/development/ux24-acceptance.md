@@ -4,11 +4,23 @@ Baseline: UX 2.3 commit `9dd33aa24af15429ba2ebf96aad1c2d30fb4ce5b`. This is a li
 
 **Inventory: 277 scenarios across five stages.**
 
+## Stage I — verified evidence
+
+Tested code: [e54e0ac](https://github.com/NordCoder/gpt-driven-lifeos/commit/e54e0ac71171fcb24e50da7897b146928d8d4a9a). [CI 48059763599](https://github.com/NordCoder/gpt-driven-lifeos/actions/runs/48059763599): quality + runtime success, 251/251 unit/integration tests, Worker/D1 acceptance, 23 tools unchanged, production bundle, Telegram UI, desktop and touch-emulated LifeOS Chromium. [Browser diagnostics](https://github.com/NordCoder/gpt-driven-lifeos/actions/runs/48059763599/artifacts/16166547540) include real menu/rename screenshots on both devices.
+
+- CREATE-001..012: all ten editor options reachable, cancel sends no create and preserves route; required Event/Journal/Expense/Income/Collection fields visible. Tested project creation and navigation discovery separately (CREATE-004, NAV-004). Other entity writes remain assigned to stages II–IV.
+- SEC-001..003: project-scoped section creation through UI, create linked task, rename adjacent to heading, exact same task record after rename, reload, cancel leaves title unchanged. Global/area/subject section lifecycle and ordering still have their own acceptance cases.
+- MENU-001/003/004/005/008/010: geometry within viewport, desktop native popover and touch portal fallback, touch without hover, action-to-editor, outside dismissal and Escape. Full edge/rotation/keyboard navigation matrix remains pending.
+- SAVE-002: touch fixture update actually committed to Core, response replaced with invalid envelope, second request used identical arguments and mutation key; revision advanced only once. This does not cover reload while a write is uncertain.
+- NAV-010: calendar filter hides nonmatching event on desktop and touch. Unit tests cover compatible context defaults and explicit scope precedence.
+
+Scope limits: desktop/mobile tested through Chromium; native iOS Safari, OS software keyboard, tablet orientation and remaining individual rows have not been accepted. Section create/rename retry is held in the mounted list, not durable across reload/navigation. Stage I implementation and focused regression acceptance pass, but the registry is not globally complete. No production deployment.
+
 ## Evidence and gate
 
-Every case has an ID, stage, priority, expected result and independent desktop/touch/Core/persistence status. **Added** means a new automated scenario exists in this revision; it does not mean the test has run or passed. U = unit/model test added; D = desktop browser; T = touch-emulated Chromium; C = actual fixture Core read/receipt; P = reload/persistence. Existing UX 2.3 smoke is a regression baseline, not evidence for untested UX 2.4 cases. P0 = core accessibility/data integrity; P1 = normal functional workflow; P2 = optional or design decision. A passing run records commit, run id, scenario evidence and remaining limitations. Actual iOS keyboard/Safari acceptance is separate from emulation. Read-only provider operations must not become arbitrary editable records. Every visible mutation requires confirmed persistence or explicit uncertainty, not merely a click or screenshot.
+Every case has an ID, stage, priority, expected result and independent desktop/touch/Core/persistence status. **Pass** means the stated scope was verified in the linked run. **Partial** means only the named part was verified. **Added** means a new automated scenario exists but is not yet accepted. **Pending** means not yet accepted. U = unit/model test added; D = desktop browser; T = touch-emulated Chromium; C = actual fixture Core read/receipt; P = reload/persistence. Existing UX 2.3 smoke is a regression baseline, not evidence for untested UX 2.4 cases. P0 = core accessibility/data integrity; P1 = normal functional workflow; P2 = optional or design decision. A passing run records commit, run id, scenario evidence and remaining limitations. Actual iOS keyboard/Safari acceptance is separate from emulation. Read-only provider operations must not become arbitrary editable records. Every visible mutation requires confirmed persistence or explicit uncertainty, not merely a click or screenshot.
 
-Stage I new evidence: `scripts/lifeos-browser-smoke.py` (UX24 markers; touch context uses `has_touch=True, is_mobile=True`, taps, and same-origin Core verification), `lifeos/ui-intent.test.mjs`, `lifeos/navigation.test.mjs`. For the global menu cases, selecting and canceling an editor is **reachability only** except Project, which is created and reread. End-to-end save coverage for other types belongs to stages II–IV. Native iOS keyboard and WebKit have not yet been executed.
+Stage I new evidence: `scripts/lifeos-browser-smoke.py` (UX24 markers; touch context uses `has_touch=True, is_mobile=True`, taps, and same-origin Core verification), `lifeos/ui-intent.test.mjs`, `lifeos/navigation.test.mjs`. For the global menu cases, selecting and canceling an editor is **reachability only** except Project, which is created and reread. End-to-end save coverage for other types belongs to stages II–IV. Native iOS keyboard and WebKit have not yet been executed. Unit/model coverage U passed in the linked run; it does not establish UI acceptance.
 
 Known baseline findings: bottom + was wired directly to Task, section rename form was at end of list, ActionMenu was positioned absolutely inside scroll containers, Income missing from AddMenu, Calendar consumes query but lacked filter entry, collection edit action and section archive action absent. Collection/schema lifecycle and archive/ordering semantics are deferred to their respective stages.
 
@@ -16,21 +28,21 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| CREATE-001 | P0 | Open global + from any route; one universal menu | Added | Added | Pending | Pending | D,T |
-| CREATE-002 | P1 | Choose Task; same compact composer, no second dialog | Added | Added | Pending | Pending | D,T |
-| CREATE-003 | P1 | Choose Event; accessible editor and required fields | Added | Added | Pending | Pending | D,T |
-| CREATE-004 | P0 | Create independent Project; discover it in navigation and reload | Added | Added | Added | Added | D,T,C,P |
-| CREATE-005 | P1 | Choose Goal; accessible editor | Added | Added | Pending | Pending | D,T |
-| CREATE-006 | P1 | Choose Area; accessible editor | Added | Added | Pending | Pending | D,T |
-| CREATE-007 | P1 | Choose Journal entry; body and date accessible | Added | Added | Pending | Pending | D,T |
-| CREATE-008 | P1 | Choose Expense; amount, currency and date accessible | Added | Added | Pending | Pending | D,T |
-| CREATE-009 | P1 | Choose Income; amount, currency and date accessible | Added | Added | Pending | Pending | D,T |
-| CREATE-010 | P1 | Choose Collection; field definitions accessible | Added | Added | Pending | Pending | D,T |
-| CREATE-011 | P1 | Choose Page; builder accessible | Added | Added | Pending | Pending | D,T |
-| CREATE-012 | P1 | Cancel each editor; no write, original route restored | Added | Added | Pending | Pending | D,T |
+| CREATE-001 | P0 | Open global + from any route; one universal menu | Pass (Inbox/Today) | Pass (Inbox/Today) | Pending | Pending | D,T |
+| CREATE-002 | P1 | Choose Task; same compact composer, no second dialog | Pass (open/cancel) | Pass (open/cancel) | Pending | Pending | D,T |
+| CREATE-003 | P1 | Choose Event; accessible editor and required fields | Pass (editor) | Pass (editor) | Pending | Pending | D,T |
+| CREATE-004 | P0 | Create independent Project; discover it in navigation and reload | Pass | Pass | Pass | Pass | D,T,C,P |
+| CREATE-005 | P1 | Choose Goal; accessible editor | Pass (editor) | Pass (editor) | Pending | Pending | D,T |
+| CREATE-006 | P1 | Choose Area; accessible editor | Pass (editor) | Pass (editor) | Pending | Pending | D,T |
+| CREATE-007 | P1 | Choose Journal entry; body and date accessible | Pass (fields) | Pass (fields) | Pending | Pending | D,T |
+| CREATE-008 | P1 | Choose Expense; amount, currency and date accessible | Pass (fields) | Pass (fields) | Pending | Pending | D,T |
+| CREATE-009 | P1 | Choose Income; amount, currency and date accessible | Pass (fields) | Pass (fields) | Pending | Pending | D,T |
+| CREATE-010 | P1 | Choose Collection; field definitions accessible | Pass (fields) | Pass (fields) | Pending | Pending | D,T |
+| CREATE-011 | P1 | Choose Page; builder accessible | Pass (editor) | Pass (editor) | Pending | Pending | D,T |
+| CREATE-012 | P1 | Cancel each editor; no write, original route restored | Pass | Pass | Pass (no create requests) | Pending | D,T |
 | CREATE-013 | P1 | Local Add task bypasses universal menu and retains scope | Pending | Pending | Pending | Pending | Not yet assigned |
 | CREATE-014 | P1 | Create from Area; compatible area_id inherited | Pending | Pending | Pending | Pending | U |
-| CREATE-015 | P1 | Create task from Project; project_id and area context inherited | Added | Added | Added | Pending | U,D,T,C |
+| CREATE-015 | P1 | Create task from Project; project_id and area context inherited | Pass (project) | Pass (project) | Pass (project) | Pending | U,D,T,C |
 | CREATE-016 | P1 | Create project from Goal; valid goal_id and area_id | Pending | Pending | Pending | Pending | U |
 | CREATE-017 | P1 | Create task/note from Subject; valid subject_id only on supported kinds | Pending | Pending | Pending | Pending | U |
 | CREATE-018 | P1 | Explicit null or foreign dashboard source scope not overwritten | Pending | Pending | Pending | Pending | U |
@@ -41,16 +53,16 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| MENU-001 | P0 | Open section/task menu at lower viewport edge; all actions reachable | Added | Added | Pending | Pending | D,T |
+| MENU-001 | P0 | Open section/task menu at lower viewport edge; all actions reachable | Pass | Pass | N/A | N/A | D,T |
 | MENU-002 | P1 | Open menu at top/left/right edges and resize; clamp without horizontal overflow | Pending | Pending | Pending | Pending | Not yet assigned |
-| MENU-003 | P1 | Use menu inside scroller with native top layer and portal fallback | Added | Added | Pending | Pending | D,T |
-| MENU-004 | P1 | Tap outside menu; close without action | Added | Added | Pending | Pending | D,T |
-| MENU-005 | P1 | Escape closes menu; focus returns to trigger | Added | Added | Pending | Pending | D,T |
+| MENU-003 | P1 | Use menu inside scroller with native top layer and portal fallback | Pass (native) | Pass (fallback) | N/A | N/A | D,T |
+| MENU-004 | P1 | Tap outside menu; close without action | Pass | Pass | N/A | N/A | D,T |
+| MENU-005 | P1 | Escape closes menu; focus returns to trigger | Pass | Pass (close; focus not asserted) | N/A | N/A | D,T |
 | MENU-006 | P1 | Keyboard ArrowUp/Down/Home/End and Tab; disabled actions skipped | Pending | Pending | Pending | Pending | Not yet assigned |
 | MENU-007 | P1 | Long menu scrolls; final action reachable | Pending | Pending | Pending | Pending | Not yet assigned |
-| MENU-008 | P0 | Touch without hover; persistent discoverable trigger | Pending | Added | Pending | Pending | T |
+| MENU-008 | P0 | Touch without hover; persistent discoverable trigger | Pending | Pass (no hover) | N/A | N/A | T |
 | MENU-009 | P1 | Menu in expanded/collapsed disclosure; no clipping or ghost target | Pending | Pending | Pending | Pending | Not yet assigned |
-| MENU-010 | P1 | Choose menu action and open correct editor without accidental dismissal | Added | Added | Pending | Pending | D,T |
+| MENU-010 | P1 | Choose menu action and open correct editor without accidental dismissal | Pass | Pass | N/A | N/A | D,T |
 | MENU-011 | P1 | Cancel editor from menu; focus returns sensibly | Pending | Pending | Pending | Pending | Not yet assigned |
 | MENU-012 | P1 | Rotate tablet/phone with menu open; no stranded overlay | Pending | Pending | Pending | Pending | Not yet assigned |
 
@@ -61,13 +73,13 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | NAV-001 | P1 | Primary navigation Inbox/Today/Week and back/forward | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-002 | P1 | Reach Calendar, Overview, Filters via sidebar/Browse | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-003 | P1 | Reach Archive, Completed, Activity, Journal, Finance, Collections, Pages, Integrations, Automations | Pending | Pending | Pending | Pending | Not yet assigned |
-| NAV-004 | P1 | Discover newly created project via sidebar/Browse without direct URL | Added | Added | Added | Pending | D,T,C |
+| NAV-004 | P1 | Discover newly created project via sidebar/Browse without direct URL | Pass | Pass | Pass | Pending | D,T,C |
 | NAV-005 | P1 | Open independent and area/goal-linked projects | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-006 | P1 | Open area with and without children; no fake expansion | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-007 | P1 | Pin/unpin favorite and open it from both navigation surfaces | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-008 | P1 | Search records and commands; close and restore focus | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-009 | P1 | Reload direct valid link; invalid route fallback; missing/archived record recovery | Pending | Pending | Pending | Pending | Not yet assigned |
-| NAV-010 | P1 | Calendar view filter actually available and changes results | Added | Added | Pending | Pending | D,T,U |
+| NAV-010 | P1 | Calendar view filter actually available and changes results | Pass | Pass | N/A | N/A | D,T,U |
 | NAV-011 | P1 | Navigate while local filter set; no filter leaks to next view | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-012 | P1 | Compact rail expands and persists preference | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-013 | P1 | Mobile Browse open/close via backdrop, button and Escape | Pending | Pending | Pending | Pending | Not yet assigned |
@@ -81,15 +93,15 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | SHEET-001 | P1 | Open and dismiss generic editor with focus trap | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-002 | P1 | Open and dismiss task editor; keyboard and pointer | Pending | Pending | Pending | Pending | Not yet assigned |
-| SHEET-003 | P1 | Open and dismiss global creation menu; focus trap and return | Added | Added | Pending | Pending | D,T |
+| SHEET-003 | P1 | Open and dismiss global creation menu; focus trap and return | Partial (open/cancel) | Partial (open/cancel) | N/A | N/A | D,T |
 | SHEET-004 | P1 | Mobile sheet fits short 360×640 viewport | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-005 | P1 | Resize visual viewport while text input focused; footer remains reachable | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-006 | P0 | Actual iOS software keyboard, safe areas and browser chrome | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-007 | P1 | Scroll long form to required fields and Save/Cancel | Pending | Pending | Pending | Pending | Not yet assigned |
-| SHEET-008 | P1 | Required details visible for Event, Journal and money forms | Added | Added | Pending | Pending | D,T |
+| SHEET-008 | P1 | Required details visible for Event, Journal and money forms | Pass | Pass | N/A | N/A | D,T |
 | SHEET-009 | P1 | IME composition and Enter do not submit prematurely | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-010 | P1 | Close/cancel unsaved editor; predictable draft policy | Pending | Pending | Pending | Pending | Not yet assigned |
-| SHEET-011 | P1 | Modal-to-modal handoff; no leftover inert background or scroll lock | Added | Added | Pending | Pending | D,T |
+| SHEET-011 | P1 | Modal-to-modal handoff; no leftover inert background or scroll lock | Pass (inert) | Pass (inert/scroll lock) | N/A | N/A | D,T |
 | SHEET-012 | P1 | Rotate screen while editor open; no loss of typed values | Pending | Pending | Pending | Pending | Not yet assigned |
 
 ## Stage II · TASK
@@ -130,9 +142,9 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| SEC-001 | P1 | Create section within project or global scope; persisted scope_id | Added | Added | Added | Pending | D,T,C |
-| SEC-002 | P0 | Rename section adjacent to header; preserve task membership and id after reload | Added | Added | Added | Added | D,T,C,P |
-| SEC-003 | P1 | Cancel rename; unchanged section and task records | Added | Added | Added | Pending | D,T,C |
+| SEC-001 | P1 | Create section within project or global scope; persisted scope_id | Pass (project) | Pass (project) | Pass (project) | Pending | D,T,C |
+| SEC-002 | P0 | Rename section adjacent to header; preserve task membership and id after reload | Pass | Pass | Pass | Pass | D,T,C,P |
+| SEC-003 | P1 | Cancel rename; unchanged section and task records | Pass | Pass | Pass (title unchanged) | Pending | D,T,C |
 | SEC-004 | P1 | Rename collapsed section without expanding it | Pending | Pending | Pending | Pending | Not yet assigned |
 | SEC-005 | P1 | Create and rename area/subject section where supported | Pending | Pending | Pending | Pending | Not yet assigned |
 | SEC-006 | P1 | Reorder sections with equal or missing positions | Pending | Pending | Pending | Pending | Not yet assigned |
@@ -341,7 +353,7 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | SAVE-001 | P0 | Delayed response; one logical operation and responsive UI | Pending | Pending | Pending | Pending | Not yet assigned |
-| SAVE-002 | P0 | Server committed but receipt lost; retry identical args/key | Pending | Added | Added | Pending | T,C |
+| SAVE-002 | P0 | Server committed but receipt lost; retry identical args/key | Pending | Pass (rename) | Pass (same key/revision) | Pending | T,C |
 | SAVE-003 | P0 | Definite rejection; retain last confirmed data and draft | Pending | Pending | Pending | Pending | Not yet assigned |
 | SAVE-004 | P0 | Concurrent revision conflict between two clients | Pending | Pending | Pending | Pending | Not yet assigned |
 | SAVE-005 | P0 | Double click/tap; no duplicate create | Pending | Pending | Pending | Pending | Not yet assigned |
