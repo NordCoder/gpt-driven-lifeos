@@ -249,12 +249,12 @@ CI 48143480260 on ca51b5c: all desktop scenarios reached the final marker, 309/3
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TODAY-001 | P1 | Due today only | Pending | Pending | Pending | Pending | Added: date model and Stage III browser |
-| TODAY-002 | P1 | Scheduled today only | Pending | Pending | Pending | Pending | Added: date model and Stage III browser |
-| TODAY-003 | P1 | Both due and scheduled today without duplicate task | Pending | Pending | Pending | Pending | Added: date model and Stage III browser |
-| TODAY-004 | P1 | Overdue deadline | Pending | Pending | Pending | Pending | Added: date model and Stage III browser |
-| TODAY-005 | P1 | Past scheduled day with no deadline | Pending | Pending | Pending | Pending | Added: date model and Stage III browser |
-| TODAY-006 | P1 | Today's events and empty day | Pending | Pending | Pending | Pending | Added: event segment and Stage III browser |
+| TODAY-001 | P1 | Due today only | Pass | Pass | Pending | Pending | Added: date model and Stage III browser; CI 48147357878 Stage III desktop/touch markers. |
+| TODAY-002 | P1 | Scheduled today only | Pass | Pass | Pending | Pending | Added: date model and Stage III browser; CI 48147357878 Stage III desktop/touch markers. |
+| TODAY-003 | P1 | Both due and scheduled today without duplicate task | Pass | Pass | Pending | Pending | Added: date model and Stage III browser; CI 48147357878 Stage III desktop/touch markers. |
+| TODAY-004 | P1 | Overdue deadline | Pass | Pass | Pending | Pending | Added: date model and Stage III browser; CI 48147357878 Stage III desktop/touch markers. |
+| TODAY-005 | P1 | Past scheduled day with no deadline | Pass | Pass | Pending | Pending | Added: date model and Stage III browser; CI 48147357878 Stage III desktop/touch markers. |
+| TODAY-006 | P1 | Today's events and empty day | Pass | Pass | Pending | Pending | Added: event segment and Stage III browser; CI 48147357878 Stage III desktop/touch markers. |
 | TODAY-007 | P1 | Create Today task with selected default date | Pending | Pending | Pending | Pending | Existing CI 105 desktop TASK-001 creation evidence |
 | TODAY-008 | P1 | Reschedule out of Today; correct disappearance | Pending | Pending | Pending | Pending | Added: calendar schedule move preserving due date; Today membership model |
 | TODAY-009 | P1 | Complete/archive/reopen/undo and refresh | Pending | Pending | Pending | Pending | Existing CI 105 desktop TASK-016/017/019/020/021/022 |
@@ -265,15 +265,15 @@ CI 48143480260 on ca51b5c: all desktop scenarios reached the final marker, 309/3
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | WEEK-001 | P1 | Previous/current/next week and year boundary | Pending | Pending | Pending | Pending | Added: local week/year/DST date model |
-| WEEK-002 | P1 | Create task in each of seven days | Pending | Pending | Pending | Pending | Added: Stage III browser all seven dates |
+| WEEK-002 | P1 | Create task in each of seven days | Pass | Pass | Pending | Pending | Added: Stage III browser all seven dates; CI 48147357878 Stage III desktop/touch markers. |
 | WEEK-003 | P1 | Move between days via pointer and touch | Pending | Pending | Pending | Pending | Mouse and touch sensors; native touch drag requires manual verification |
-| WEEK-004 | P1 | Move to Unscheduled and back | Pending | Pending | Pending | Pending | Added: Stage III browser unschedule and return |
-| WEEK-005 | P1 | Preserve explicit time, deadline, project and labels | Pending | Pending | Pending | Pending | Added: Stage III browser and checked local-time model |
-| WEEK-006 | P1 | Group/search unscheduled by project | Pending | Pending | Pending | Pending | Added: Stage III browser pool project/search; existing model tests |
+| WEEK-004 | P1 | Move to Unscheduled and back | Pass | Pass | Pending | Pending | Added: Stage III browser unschedule and return; CI 48147357878 Stage III desktop/touch markers. |
+| WEEK-005 | P1 | Preserve explicit time, deadline, project and labels | Pass | Pass | Pending | Pending | Added: Stage III browser and checked local-time model; CI 48147357878 Stage III desktop/touch markers. |
+| WEEK-006 | P1 | Group/search unscheduled by project | Pass | Pass | Pending | Pending | Added: Stage III browser pool project/search; existing model tests; CI 48147357878 Stage III desktop/touch markers. |
 | WEEK-007 | P1 | Other dates visible and movable | Pending | Pending | Pending | Pending | Not yet assigned |
 | WEEK-008 | P1 | Multi-select and batch schedule; mixed failures reported | Pending | Pending | Pending | Pending | Not yet assigned |
-| WEEK-009 | P1 | Day/Week toggle on phone and seven-day desktop layout | Pending | Pending | Pending | Pending | Added: Stage III browser Week/Day and seven lanes |
-| WEEK-010 | P1 | Scroll to last day and access Add task | Pending | Pending | Pending | Pending | Added: Stage III browser last-day create / contained scroll |
+| WEEK-009 | P1 | Day/Week toggle on phone and seven-day desktop layout | Pass | Pass | Pending | Pending | Added: Stage III browser Week/Day and seven lanes; CI 48147357878 Stage III desktop/touch markers. |
+| WEEK-010 | P1 | Scroll to last day and access Add task | Pass | Pass | Pending | Pending | Added: Stage III browser last-day create / contained scroll; CI 48147357878 Stage III desktop/touch markers. |
 | WEEK-011 | P1 | Move during slow response; optimistic projection without Saving label | Pending | Pending | Pending | Pending | Not yet assigned |
 | WEEK-012 | P1 | Revision conflict restores last confirmed date | Pending | Pending | Pending | Pending | Not yet assigned |
 | WEEK-013 | P1 | Unknown response retries same request | Pending | Pending | Pending | Pending | Not yet assigned |
@@ -284,25 +284,38 @@ CI 48143480260 on ca51b5c: all desktop scenarios reached the final marker, 309/3
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| CAL-001 | P1 | Month/Week/Day retain selected date | Pending | Pending | Pending | Pending | Added: Stage III browser mode anchor |
+| CAL-001 | P1 | Month/Week/Day retain selected date | Pass | Pass | Pending | Pending | Added: Stage III browser mode anchor; CI 48147357878 Stage III desktop/touch markers. |
 | CAL-002 | P1 | Navigate across month/year boundaries | Pending | Pending | Pending | Pending | Added: month/week/year model |
-| CAL-003 | P1 | Toggle independent Event/Deadline/Scheduled layers | Pending | Pending | Pending | Pending | Added: Stage III browser separate layers |
+| CAL-003 | P1 | Toggle independent Event/Deadline/Scheduled layers | Pass | Pass | Pending | Pending | Added: Stage III browser separate layers; CI 48147357878 Stage III desktop/touch markers. |
 | CAL-004 | P1 | Create all-day task from selected day | Pending | Pending | Pending | Pending | Existing CI 105 desktop TASK-001; date model |
 | CAL-005 | P1 | Create timed task from hour slot | Pending | Pending | Pending | Pending | Existing calendar slot; date model |
 | CAL-006 | P1 | Create deadline-only task; no scheduled_at | Pending | Pending | Pending | Pending | Added: independent deadline defaults test |
 | CAL-007 | P1 | Edit or clear deadline | Pending | Pending | Pending | Pending | Not yet assigned |
-| CAL-008 | P1 | Edit planned time; no implicit deadline change | Pending | Pending | Pending | Pending | Added: Stage III browser date move and exact deadline/time retention |
+| CAL-008 | P1 | Edit planned time; no implicit deadline change | Pass | Pass | Pending | Pending | Added: Stage III browser date move and exact deadline/time retention; CI 48147357878 Stage III desktop/touch markers. |
 | CAL-009 | P1 | Create event with start/end | Pending | Pending | Pending | Pending | Added: Event start/end and wall-time validation |
 | CAL-010 | P1 | Edit, move and archive event | Pending | Pending | Pending | Pending | Existing inspector; new wall-time/end validation |
-| CAL-011 | P1 | Multi-day event display and midnight boundary | Pending | Pending | Pending | Pending | Added: bounded multi-day segments and Stage III browser |
+| CAL-011 | P1 | Multi-day event display and midnight boundary | Pass | Pass | Pending | Pending | Added: bounded multi-day segments and Stage III browser; CI 48147357878 Stage III desktop/touch markers. |
 | CAL-012 | P1 | Several overlapping events/tasks remain readable | Pending | Pending | Pending | Pending | Not yet assigned |
 | CAL-013 | P1 | Complete/archive task from calendar entry or inspector | Pending | Pending | Pending | Pending | Not yet assigned |
-| CAL-014 | P1 | Move task/day via calendar with accessible alternative | Pending | Pending | Pending | Pending | Added: accessible date form and native date-cell/header drag; touch drag manual |
+| CAL-014 | P1 | Move task/day via calendar with accessible alternative | Pass (date form) | Pass (date form) | Pending | Pending | Added: accessible date form and native date-cell/header drag; touch drag manual; native drag not verified; CI 107. |
 | CAL-015 | P1 | Time-zone/DST transitions and unavailable wall times | Pending | Pending | Pending | Pending | Added: Helsinki DST subprocess tests; explicit earlier repeated hour |
 | CAL-016 | P1 | All-day remains visible when hourly grid scrolls | Pending | Pending | Pending | Pending | Not yet assigned |
 | CAL-017 | P1 | Month overflow/agenda and mobile horizontal scroll contained | Pending | Pending | Pending | Pending | Existing mobile agenda; Stage III scroll checks |
 | CAL-018 | P1 | Filter applied to all three modes | Pending | Pending | Pending | Pending | Not yet assigned |
 | CAL-019 | P1 | Change date through MCP then refresh calendar | Pending | Pending | Pending | Pending | Existing cache test; remaining external-edit acceptance pending |
+
+## Stage III — CI 107 evidence
+
+On 2f056e5, CI 48147357878 passed quality, 315/315 unit/integration, production build, Worker verification, baseline WebKit and the independent Stage III browser suite on desktop and touch. The overall run remained red at the earlier Stage II native touch drag overlay. The owner previously accepted manual completion of remaining Stage II checks; no test was disabled. Stage III native drag and unexecuted boundary cases are not promoted to PASS.
+
+## Stage IV — implementation decisions
+
+- Archive and restore are noncascading; related records retain IDs and original links. Restore an archived collection before restoring its rows. Generic archived records open a restore-only inspector with the same revision and receipt contract. Provider and automation records are read-only in UI, not arbitrary CRUD.
+- Existing collection fields are additive-only, as required by Core. Labels and additional options/fields can change; stable keys, types, targets and existing options cannot be removed or changed. No destructive schema migration is introduced. Search/sort operate on loaded rows only; missing values sort last. Extra credit is allowed; negative study scores are rejected on new UI edits.
+- Cross-area links are explicit, not automatically rewritten. Subject panel failures are isolated, with Retry; failed row sources do not masquerade as an empty study area.
+- Page builder exposes formulas via controls and retains advanced JSON. Referenced formulas cannot be deleted until usage is removed. Archived/missing source scopes are reported per block. Partial source totals are labeled as loaded-record results.
+- More exposes Routines, Metrics, Daily plans, Weekly plans, Reviews and Decisions. Their creation/editing uses existing Core contracts; actual routine occurrence generation, orchestration and approval policies remain existing GPT/Core workflows. No new integrations or schema migrations.
+- New Stage IV tests are candidates until the canonical CI reports success. Physical devices, native gestures and all unexecuted cases remain manual/pending.
 
 ## Stage IV · SPACE
 
@@ -313,13 +326,13 @@ CI 48143480260 on ca51b5c: all desktop scenarios reached the final marker, 309/3
 | SPACE-003 | P1 | Create, rename, describe and archive Project | Pending | Pending | Pending | Pending | Not yet assigned |
 | SPACE-004 | P1 | Create, rename, edit progress and archive Goal | Pending | Pending | Pending | Pending | Not yet assigned |
 | SPACE-005 | P1 | Create standalone project and attach/detach goal | Pending | Pending | Pending | Pending | Not yet assigned |
-| SPACE-006 | P1 | Move project/goal between areas and verify tree | Pending | Pending | Pending | Pending | Not yet assigned |
+| SPACE-006 | P1 | Move project/goal between areas and verify tree | Pending | Pending | Pending | Pending | Added: Independent area/goal links preserved; cross-area warning in editor. |
 | SPACE-007 | P1 | Set/clear progress and target date | Pending | Pending | Pending | Pending | Not yet assigned |
 | SPACE-008 | P1 | Pin/unpin area/project/goal/page | Pending | Pending | Pending | Pending | Not yet assigned |
-| SPACE-009 | P1 | Archive area with child records; clear non-cascading behavior | Pending | Pending | Pending | Pending | Not yet assigned |
-| SPACE-010 | P1 | Archive project with unfinished tasks; preserve/reassign by explicit choice | Pending | Pending | Pending | Pending | Not yet assigned |
-| SPACE-011 | P1 | Restore non-task archived record via UI | Pending | Pending | Pending | Pending | Not yet assigned |
-| SPACE-012 | P1 | Cross-area reference validation and stale linked records | Pending | Pending | Pending | Pending | Not yet assigned |
+| SPACE-009 | P1 | Archive area with child records; clear non-cascading behavior | Pending | Pending | Pending | Pending | Added: Noncascading archive and explicit restore; core fixture added. |
+| SPACE-010 | P1 | Archive project with unfinished tasks; preserve/reassign by explicit choice | Pending | Pending | Pending | Pending | Added: Archive preserves unfinished tasks; original relations remain; global tasks searchable. |
+| SPACE-011 | P1 | Restore non-task archived record via UI | Pending | Pending | Pending | Pending | Added: Generic restore from Archive added, revision/receipt uses existing editor. |
+| SPACE-012 | P1 | Cross-area reference validation and stale linked records | Pending | Pending | Pending | Pending | Added: Cross-area goal relationship warning; unavailable dashboard source isolated. |
 | SPACE-013 | P1 | Empty area/project/goal clear actions | Pending | Pending | Pending | Pending | Not yet assigned |
 | SPACE-014 | P1 | Create from context and show new entity without manual refresh | Pending | Pending | Pending | Pending | Not yet assigned |
 
@@ -330,35 +343,35 @@ CI 48143480260 on ca51b5c: all desktop scenarios reached the final marker, 309/3
 | STUDY-001 | P1 | Create study area and select/create subject collection | Pending | Pending | Pending | Pending | Not yet assigned |
 | STUDY-002 | P1 | Create and rename subject | Pending | Pending | Pending | Pending | Not yet assigned |
 | STUDY-003 | P1 | Edit points, maximum, status, deadline, teacher and material URL | Pending | Pending | Pending | Pending | Not yet assigned |
-| STUDY-004 | P1 | Reject invalid numeric input and unsafe links | Pending | Pending | Pending | Pending | Not yet assigned |
-| STUDY-005 | P1 | Archive and restore subject with associated tasks/notes | Pending | Pending | Pending | Pending | Not yet assigned |
+| STUDY-004 | P1 | Reject invalid numeric input and unsafe links | Pending | Pending | Pending | Pending | Added: Negative scores rejected by UI; extra credit allowed, percent capped visually. |
+| STUDY-005 | P1 | Archive and restore subject with associated tasks/notes | Pending | Pending | Pending | Pending | Added: Generic archive/restore rows, noncascading. |
 | STUDY-006 | P1 | Create task/note within subject | Pending | Pending | Pending | Pending | Not yet assigned |
 | STUDY-007 | P1 | Edit and complete subject task | Pending | Pending | Pending | Pending | Not yet assigned |
 | STUDY-008 | P1 | Move task between subjects; preserve project/area semantics | Pending | Pending | Pending | Pending | Not yet assigned |
 | STUDY-009 | P1 | Expand multiple subjects, expand/collapse all | Pending | Pending | Pending | Pending | Not yet assigned |
-| STUDY-010 | P1 | Lazy loading race and error retry for independent subject panels | Pending | Pending | Pending | Pending | Not yet assigned |
+| STUDY-010 | P1 | Lazy loading race and error retry for independent subject panels | Pending | Pending | Pending | Pending | Added: Per-subject error and retry, independent refresh; unit fixture added. |
 | STUDY-011 | P1 | Rename area and collection; study mode preserved | Pending | Pending | Pending | Pending | Not yet assigned |
-| STUDY-012 | P1 | Open study row from search without forced subject page | Pending | Pending | Pending | Pending | Not yet assigned |
-| STUDY-013 | P1 | Partial subjects, missing collection or archived linked page | Pending | Pending | Pending | Pending | Not yet assigned |
+| STUDY-012 | P1 | Open study row from search without forced subject page | Pending | Pending | Pending | Pending | Added: Search and collection row open the correct editor; subject page has Edit subject. |
+| STUDY-013 | P1 | Partial subjects, missing collection or archived linked page | Pending | Pending | Pending | Pending | Added: Row-source failure isolated; retry and partial label. |
 | STUDY-014 | P1 | MCP writes grades and notes; UI refresh | Pending | Pending | Pending | Pending | Not yet assigned |
 
 ## Stage IV · COL
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| COL-001 | P1 | Create collection with supported field types | Pending | Pending | Pending | Pending | Not yet assigned |
-| COL-002 | P1 | Rename and edit description from collection page | Pending | Pending | Pending | Pending | Not yet assigned |
-| COL-003 | P1 | Add field and preserve existing row values | Pending | Pending | Pending | Pending | Not yet assigned |
-| COL-004 | P1 | Rename field label without changing stable key | Pending | Pending | Pending | Pending | Not yet assigned |
-| COL-005 | P1 | Remove field with explicit impact warning | Pending | Pending | Pending | Pending | Not yet assigned |
-| COL-006 | P1 | Change field type; validate existing values | Pending | Pending | Pending | Pending | Not yet assigned |
+| COL-001 | P1 | Create collection with supported field types | Pending | Pending | Pending | Pending | Added: Structured field editor + JSON fallback; Core validation. |
+| COL-002 | P1 | Rename and edit description from collection page | Pending | Pending | Pending | Pending | Added: Edit collection on collection page. |
+| COL-003 | P1 | Add field and preserve existing row values | Pending | Pending | Pending | Pending | Added: Additive schema editor and unit fixture. |
+| COL-004 | P1 | Rename field label without changing stable key | Pending | Pending | Pending | Pending | Added: Stable keys, editable labels; unit fixture. |
+| COL-005 | P1 | Remove field with explicit impact warning | Pending | Pending | Pending | Pending | Added: Existing field removal blocked; no destructive migration. |
+| COL-006 | P1 | Change field type; validate existing values | Pending | Pending | Pending | Pending | Added: Existing field type/target changes blocked; no silent coercion. |
 | COL-007 | P1 | Create row with required fields | Pending | Pending | Pending | Pending | Not yet assigned |
-| COL-008 | P1 | Edit text/number/date/status/checkbox and other supported types | Pending | Pending | Pending | Pending | Not yet assigned |
-| COL-009 | P1 | Search and sort rows | Pending | Pending | Pending | Pending | Not yet assigned |
-| COL-010 | P1 | Archive/restore row | Pending | Pending | Pending | Pending | Not yet assigned |
-| COL-011 | P1 | Archive/restore collection with rows | Pending | Pending | Pending | Pending | Not yet assigned |
+| COL-008 | P1 | Edit text/number/date/status/checkbox and other supported types | Pending | Pending | Pending | Pending | Added: Typed multi-select, URL, rating and relation controls. |
+| COL-009 | P1 | Search and sort rows | Pending | Pending | Pending | Pending | Added: Display-only sorting and view search; stable missing values last. |
+| COL-010 | P1 | Archive/restore row | Pending | Pending | Pending | Pending | Added: Row archive and restore; parent collection first if archived. |
+| COL-011 | P1 | Archive/restore collection with rows | Pending | Pending | Pending | Pending | Added: Collection archive/restore preserves members; core fixture. |
 | COL-012 | P1 | Open large/wide collection on phone | Pending | Pending | Pending | Pending | Not yet assigned |
-| COL-013 | P1 | Invalid schema and duplicate field keys; preserve previous data | Pending | Pending | Pending | Pending | Not yet assigned |
+| COL-013 | P1 | Invalid schema and duplicate field keys; preserve previous data | Pending | Pending | Pending | Pending | Added: Schema validator; raw draft retained on rejection. |
 | COL-014 | P1 | MCP-created collection appears in UI | Pending | Pending | Pending | Pending | Not yet assigned |
 
 ## Stage IV · BUILD
@@ -368,12 +381,12 @@ CI 48143480260 on ca51b5c: all desktop scenarios reached the final marker, 309/3
 | BUILD-001 | P1 | Create page from empty layout and template | Pending | Pending | Pending | Pending | Not yet assigned |
 | BUILD-002 | P1 | Add each Table/List/Board/Calendar/Chart/Metric/Text block | Pending | Pending | Pending | Pending | Not yet assigned |
 | BUILD-003 | P1 | Select/edit/remove block | Pending | Pending | Pending | Pending | Not yet assigned |
-| BUILD-004 | P1 | Reorder via drag and keyboard/menu | Pending | Pending | Pending | Pending | Not yet assigned |
+| BUILD-004 | P1 | Reorder via drag and keyboard/menu | Pending | Pending | Pending | Pending | Added: Separate mouse/touch sensors and existing accessible up/down buttons. |
 | BUILD-005 | P1 | Change width one/two columns | Pending | Pending | Pending | Pending | Not yet assigned |
 | BUILD-006 | P1 | Configure source, project/area/collection/plan scope | Pending | Pending | Pending | Pending | Not yet assigned |
-| BUILD-007 | P1 | Configure applicable filter, sort, group, column, formula and aggregation | Pending | Pending | Pending | Pending | Not yet assigned |
+| BUILD-007 | P1 | Configure applicable filter, sort, group, column, formula and aggregation | Pending | Pending | Pending | Pending | Added: Visual formulas, stable keys and referenced-removal guard. |
 | BUILD-008 | P1 | Preview read-only; no mutation side effects | Pending | Pending | Pending | Pending | Not yet assigned |
-| BUILD-009 | P1 | Preview invalid/partial/error sources honestly | Pending | Pending | Pending | Pending | Not yet assigned |
+| BUILD-009 | P1 | Preview invalid/partial/error sources honestly | Pending | Pending | Pending | Pending | Added: Unavailable scoped sources isolated and deduplicated; partial totals labeled. |
 | BUILD-010 | P1 | Save and reload unchanged layout | Pending | Pending | Pending | Pending | Not yet assigned |
 | BUILD-011 | P1 | Cancel edits and template replacement | Pending | Pending | Pending | Pending | Not yet assigned |
 | BUILD-012 | P1 | History load and restore draft with current CAS revision | Pending | Pending | Pending | Pending | Not yet assigned |
@@ -390,15 +403,15 @@ CI 48143480260 on ca51b5c: all desktop scenarios reached the final marker, 309/3
 | OTHER-001 | P1 | Journal create/edit/date/filter/archive/restore | Pending | Pending | Pending | Pending | Not yet assigned |
 | OTHER-002 | P1 | Income and expense create/edit/currency/amount validation | Pending | Pending | Pending | Pending | Not yet assigned |
 | OTHER-003 | P1 | Multiple currencies displayed without implicit conversion | Pending | Pending | Pending | Pending | Not yet assigned |
-| OTHER-004 | P1 | Metric create/edit/visualize | Pending | Pending | Pending | Pending | Not yet assigned |
-| OTHER-005 | P1 | Routine create/edit/next occurrence and linked task | Pending | Pending | Pending | Pending | Not yet assigned |
-| OTHER-006 | P1 | DailyPlan create/edit/approve/close | Pending | Pending | Pending | Pending | Not yet assigned |
-| OTHER-007 | P1 | WeeklyPlan create/edit/approve/close | Pending | Pending | Pending | Pending | Not yet assigned |
-| OTHER-008 | P1 | Review and Decision create/edit/read | Pending | Pending | Pending | Pending | Not yet assigned |
+| OTHER-004 | P1 | Metric create/edit/visualize | Pending | Pending | Pending | Pending | Added: Metrics reachable in More; chart via page builder. |
+| OTHER-005 | P1 | Routine create/edit/next occurrence and linked task | Pending | Pending | Pending | Pending | Added: Routine list/editor; actual occurrence generation remains GPT/Core workflow. |
+| OTHER-006 | P1 | DailyPlan create/edit/approve/close | Pending | Pending | Pending | Pending | Added: Daily plans list/editor + date defaults and linked-record chooser. |
+| OTHER-007 | P1 | WeeklyPlan create/edit/approve/close | Pending | Pending | Pending | Pending | Added: Weekly plans list/editor + Monday default and linked-record chooser. |
+| OTHER-008 | P1 | Review and Decision create/edit/read | Pending | Pending | Pending | Pending | Added: Reviews and Decisions reachable in More; date defaults. |
 | OTHER-009 | P1 | Activity pagination and open existing/archived records | Pending | Pending | Pending | Pending | Not yet assigned |
-| OTHER-010 | P1 | Integration state and operation status display; no unauthorized external action | Pending | Pending | Pending | Pending | Not yet assigned |
-| OTHER-011 | P1 | AutomationRun history and failure status; no fabricated execution | Pending | Pending | Pending | Pending | Not yet assigned |
-| OTHER-012 | P1 | Inventory remaining schema kinds and decide manual UI vs GPT-only | Pending | Pending | Pending | Pending | Not yet assigned |
+| OTHER-010 | P1 | Integration state and operation status display; no unauthorized external action | Pending | Pending | Pending | Pending | Added: Provider history read-only in UI. |
+| OTHER-011 | P1 | AutomationRun history and failure status; no fabricated execution | Pending | Pending | Pending | Pending | Added: Automation history read-only in UI. |
+| OTHER-012 | P1 | Inventory remaining schema kinds and decide manual UI vs GPT-only | Pending | Pending | Pending | Pending | Added: User record kinds and archive mapped; provider records read-only. |
 
 ## Stage V · SAVE
 
