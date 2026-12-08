@@ -360,18 +360,18 @@ On 2f056e5, CI 48147357878 passed quality, 315/315 unit/integration, production 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | COL-001 | P1 | Create collection with supported field types | Pending | Pending | Pending | Pending | Added: Structured field editor + JSON fallback; Core validation. |
-| COL-002 | P1 | Rename and edit description from collection page | Pending | Pending | Pending | Pending | Added: Edit collection on collection page. |
-| COL-003 | P1 | Add field and preserve existing row values | Pending | Pending | Pending | Pending | Added: Additive schema editor and unit fixture. |
-| COL-004 | P1 | Rename field label without changing stable key | Pending | Pending | Pending | Pending | Added: Stable keys, editable labels; unit fixture. |
-| COL-005 | P1 | Remove field with explicit impact warning | Pending | Pending | Pending | Pending | Added: Existing field removal blocked; no destructive migration. |
-| COL-006 | P1 | Change field type; validate existing values | Pending | Pending | Pending | Pending | Added: Existing field type/target changes blocked; no silent coercion. |
+| COL-002 | P1 | Rename and edit description from collection page | Pass | Pending | Pending | Pending | Added: Edit collection on collection page.; CI 48152067004 desktop schema editor marker. |
+| COL-003 | P1 | Add field and preserve existing row values | Pass | Pending | Pending | Pending | Added: Additive schema editor and unit fixture.; CI 48152067004 desktop schema editor marker. |
+| COL-004 | P1 | Rename field label without changing stable key | Pass | Pending | Pending | Pending | Added: Stable keys, editable labels; unit fixture.; CI 48152067004 desktop schema editor marker. |
+| COL-005 | P1 | Remove field with explicit impact warning | Pass | Pending | Pending | Pending | Added: Existing field removal blocked; no destructive migration.; CI 48152067004 desktop schema editor marker. |
+| COL-006 | P1 | Change field type; validate existing values | Pass | Pending | Pending | Pending | Added: Existing field type/target changes blocked; no silent coercion.; CI 48152067004 desktop schema editor marker. |
 | COL-007 | P1 | Create row with required fields | Pending | Pending | Pending | Pending | Not yet assigned |
 | COL-008 | P1 | Edit text/number/date/status/checkbox and other supported types | Pending | Pending | Pending | Pending | Added: Typed multi-select, URL, rating and relation controls. |
 | COL-009 | P1 | Search and sort rows | Pending | Pending | Pending | Pending | Added: Display-only sorting and view search; stable missing values last. |
 | COL-010 | P1 | Archive/restore row | Pending | Pending | Pending | Pending | Added: Row archive and restore; parent collection first if archived. |
 | COL-011 | P1 | Archive/restore collection with rows | Pending | Pending | Pending | Pending | Added: Collection archive/restore preserves members; core fixture. |
 | COL-012 | P1 | Open large/wide collection on phone | Pending | Pending | Pending | Pending | Not yet assigned |
-| COL-013 | P1 | Invalid schema and duplicate field keys; preserve previous data | Pending | Pending | Pending | Pending | Added: Schema validator; raw draft retained on rejection. |
+| COL-013 | P1 | Invalid schema and duplicate field keys; preserve previous data | Pass | Pending | Pending | Pending | Added: Schema validator; raw draft retained on rejection.; CI 48152067004 desktop schema editor marker. |
 | COL-014 | P1 | MCP-created collection appears in UI | Pending | Pending | Pending | Pending | Not yet assigned |
 
 ## Stage IV · BUILD
@@ -417,49 +417,49 @@ On 2f056e5, CI 48147357878 passed quality, 315/315 unit/integration, production 
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| SAVE-001 | P0 | Delayed response; one logical operation and responsive UI | Pending | Pending | Pending | Pending | Not yet assigned |
-| SAVE-002 | P0 | Server committed but receipt lost; retry identical args/key | Pending | Pass (rename) | Pass (same key/revision) | Pending | T,C |
-| SAVE-003 | P0 | Definite rejection; retain last confirmed data and draft | Pending | Pending | Pending | Pending | Not yet assigned |
-| SAVE-004 | P0 | Concurrent revision conflict between two clients | Pending | Pending | Pending | Pending | Not yet assigned |
-| SAVE-005 | P0 | Double click/tap; no duplicate create | Pending | Pending | Pending | Pending | Not yet assigned |
-| SAVE-006 | P0 | Navigate during mutation; confirmed update reaches active view | Pending | Pending | Pending | Pending | Not yet assigned |
-| SAVE-007 | P0 | Reload during uncertain outcome; reconciliation strategy explicit | Pending | Pending | Pending | Pending | Not yet assigned |
-| SAVE-008 | P0 | Out-of-order list responses never overwrite newer revision | Pending | Pending | Pending | Pending | Not yet assigned |
-| SAVE-009 | P0 | Authorization expired; no misleading success | Pending | Pending | Pending | Pending | Not yet assigned |
-| SAVE-010 | P0 | Background refresh error retains confirmed snapshot | Pending | Pending | Pending | Pending | Not yet assigned |
-| SAVE-011 | P0 | Simultaneous unknown operations retain independent recovery | Pending | Pending | Pending | Pending | Not yet assigned |
-| SAVE-012 | P0 | Partial multi-step operation reports exactly what committed | Pending | Pending | Pending | Pending | Not yet assigned |
+| SAVE-001 | P0 | Delayed response; one logical operation and responsive UI | Pending | Pending | Pending | Pending | Added: Synchronous ref lock in modal/task editors; browser holds response and dispatches duplicate clicks. |
+| SAVE-002 | P0 | Server committed but receipt lost; retry identical args/key | Pending | Pass (rename) | Pass (same key/revision) | Pending | Added: Immutable retry request survives unknown receipt and subsequent authorization rejection; browser + API test. |
+| SAVE-003 | P0 | Definite rejection; retain last confirmed data and draft | Pending | Pending | Pending | Pending | Added: Definite errors retain draft in open editor; conflict case exercises losing draft. |
+| SAVE-004 | P0 | Concurrent revision conflict between two clients | Pending | Pending | Pending | Pending | Added: Core CAS and two independently loaded browser contexts; refresh after conflict. |
+| SAVE-005 | P0 | Double click/tap; no duplicate create | Pending | Pending | Pending | Pending | Added: Two click events dispatched before React can rerender; exact one creation assertion. |
+| SAVE-006 | P0 | Navigate during mutation; confirmed update reaches active view | Pending | Pending | Pending | Pending | Added: Origin route guard on confirmed page creation/archive; delayed receipt test. |
+| SAVE-007 | P0 | Reload during uncertain outcome; reconciliation strategy explicit | Pending | Pending | Pending | Pending | Added: Tab-session metadata only; beforeunload warning and manual Activity reconciliation. No stored payload or automatic retry after reload. |
+| SAVE-008 | P0 | Out-of-order list responses never overwrite newer revision | Pending | Pending | Pending | Pending | Added: Existing generation guards, revision-aware merges and delayed calendar read DOM tests. Exact out-of-order browser scenario still pending. |
+| SAVE-009 | P0 | Authorization expired; no misleading success | Pending | Pending | Pending | Pending | Added: HTTP 401/403 typed definite error on first attempt; previous unknown stays unknown until same-key replay. API + browser tests. |
+| SAVE-010 | P0 | Background refresh error retains confirmed snapshot | Pending | Pending | Pending | Pending | Added: Background read failure retains confirmed snapshot; browser retry test. |
+| SAVE-011 | P0 | Simultaneous unknown operations retain independent recovery | Pending | Pending | Pending | Pending | Added: Independent marker identities tested with two interrupted keys; simultaneous live mutations still need browser acceptance. |
+| SAVE-012 | P0 | Partial multi-step operation reports exactly what committed | Pending | Pending | Pending | Pending | Added: Capture transfer keeps confirmed create receipt and retries only archive; definite partial completion reported; existing section journals retained. |
 
 ## Stage V · SYNC
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| SYNC-001 | P0 | Desktop create, mobile refresh and edit | Pending | Pending | Pending | Pending | Not yet assigned |
-| SYNC-002 | P0 | Mobile create, desktop refresh and archive | Pending | Pending | Pending | Pending | Not yet assigned |
-| SYNC-003 | P0 | MCP create, UI edit, MCP read confirmed revision | Pending | Pending | Pending | Pending | Not yet assigned |
-| SYNC-004 | P0 | MCP archive/restore and UI refresh | Pending | Pending | Pending | Pending | Not yet assigned |
-| SYNC-005 | P0 | Concurrent edit in separate browser contexts with CAS | Pending | Pending | Pending | Pending | Not yet assigned |
-| SYNC-006 | P0 | Cross-device favorite/navigation tree refresh | Pending | Pending | Pending | Pending | Not yet assigned |
-| SYNC-007 | P0 | Dashboard and collection writes propagate to both clients | Pending | Pending | Pending | Pending | Not yet assigned |
-| SYNC-008 | P0 | Preserve Telegram read-only and owner-only guards, 13 Telegram / 10 LifeOS tools | Pending | Pending | Pending | Pending | Not yet assigned |
+| SYNC-001 | P0 | Desktop create, mobile refresh and edit | Pending | Pending | Pending | Pending | Added: Two browser contexts: desktop creates, touch refreshes/edits, desktop rereads. |
+| SYNC-002 | P0 | Mobile create, desktop refresh and archive | Pending | Pending | Pending | Pending | Added: Touch creates, desktop archives, touch Archive sees same ID. |
+| SYNC-003 | P0 | MCP create, UI edit, MCP read confirmed revision | Pending | Pending | Pending | Pending | Added: Actual MCP create/web HTTP update/MCP get fixture; browser mutation separately tested. |
+| SYNC-004 | P0 | MCP archive/restore and UI refresh | Pending | Pending | Pending | Pending | Added: Actual MCP archive/restore and web HTTP read fixture; UI refresh round trip pending. |
+| SYNC-005 | P0 | Concurrent edit in separate browser contexts with CAS | Pending | Pending | Pending | Pending | Added: Competing project editors in separate contexts; loser draft retained, revision monotonic. |
+| SYNC-006 | P0 | Cross-device favorite/navigation tree refresh | Pending | Pending | Pending | Pending | Added: Existing server-backed favorites and refresh; cross-device acceptance pending. |
+| SYNC-007 | P0 | Dashboard and collection writes propagate to both clients | Pending | Pending | Pending | Pending | Added: Existing collection/page receipt handling; cross-device acceptance pending. |
+| SYNC-008 | P0 | Preserve Telegram read-only and owner-only guards, 13 Telegram / 10 LifeOS tools | Pending | Pending | Pending | Pending | Added: Existing canonical MCP catalog/security suite; exact candidate CI required. |
 
 ## Stage V · EDGE
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| EDGE-001 | P1 | Empty DB and first record setup | Pending | Pending | Pending | Pending | Not yet assigned |
-| EDGE-002 | P1 | One record, 50, 250 and more than 250 records | Pending | Pending | Pending | Pending | Not yet assigned |
-| EDGE-003 | P1 | Dozens of sections and deep task tree | Pending | Pending | Pending | Pending | Not yet assigned |
-| EDGE-004 | P1 | Long names, Unicode, duplicated titles and unsafe HTML input | Pending | Pending | Pending | Pending | Not yet assigned |
-| EDGE-005 | P1 | Missing/archived references, malformed IDs and unknown route | Pending | Pending | Pending | Pending | Not yet assigned |
-| EDGE-006 | P1 | Long collection and maximum supported block count | Pending | Pending | Pending | Pending | Not yet assigned |
-| EDGE-007 | P1 | Desktop 1280/1440/1920/3440 and keyboard-only | Pending | Pending | Pending | Pending | Not yet assigned |
-| EDGE-008 | P1 | Tablet portrait/landscape with touch and no hover | Pending | Pending | Pending | Pending | Not yet assigned |
-| EDGE-009 | P1 | Mobile 360×640/390×844/430×932 with touch | Pending | Pending | Pending | Pending | Not yet assigned |
-| EDGE-010 | P1 | Native iOS Safari/WebKit and software keyboard; record limitations if unavailable | Pending | Pending | Pending | Pending | Not yet assigned |
-| EDGE-011 | P1 | Reduced motion, focus order, screen-reader labels, contrast and minimum touch targets | Pending | Pending | Pending | Pending | Not yet assigned |
-| EDGE-012 | P1 | Performance measured on cold and cached views with realistic data | Pending | Pending | Pending | Pending | Not yet assigned |
-| EDGE-013 | P1 | Final consolidated Node24, browser, Worker, artifact and deployment gate | Pending | Pending | Pending | Pending | Not yet assigned |
+| EDGE-001 | P1 | Empty DB and first record setup | Pending | Pending | Pending | Pending | Added: Existing Core empty database fixture; full empty UI workflow pending. |
+| EDGE-002 | P1 | One record, 50, 250 and more than 250 records | Pending | Pending | Pending | Pending | Added: Existing pagination tests and bounded-source simulation; full seeded browser matrix pending. |
+| EDGE-003 | P1 | Dozens of sections and deep task tree | Pending | Pending | Pending | Pending | Added: Existing deep-tree, dense-rank Core fixtures and Stage II desktop evidence; native touch drag unresolved. |
+| EDGE-004 | P1 | Long names, Unicode, duplicated titles and unsafe HTML input | Pending | Pending | Pending | Pending | Added: Earlier literal Unicode/markup and identity browser evidence; full multi-device boundary matrix pending. |
+| EDGE-005 | P1 | Missing/archived references, malformed IDs and unknown route | Pending | Pending | Pending | Pending | Added: Earlier wrong-kind and unavailable routes, malformed route/unit tests; fresh run required. |
+| EDGE-006 | P1 | Long collection and maximum supported block count | Pending | Pending | Pending | Pending | Added: Existing maximum layout/collection schema validators; maximum-row mobile interaction pending. |
+| EDGE-007 | P1 | Desktop 1280/1440/1920/3440 and keyboard-only | Pending | Pending | Pending | Pending | Added: Viewport smoke at 1280/1440/1920/3440; editor Escape; complete keyboard workflows pending. |
+| EDGE-008 | P1 | Tablet portrait/landscape with touch and no hover | Pending | Pending | Pending | Pending | Added: Touch context resized to 768/1024 portrait/landscape; editor smoke, physical tablet pending. |
+| EDGE-009 | P1 | Mobile 360×640/390×844/430×932 with touch | Pending | Pending | Pending | Pending | Added: Touch context resized to 360/390/430 and editor overflow/cancel checks. |
+| EDGE-010 | P1 | Native iOS Safari/WebKit and software keyboard; record limitations if unavailable | Pending | Pending | Pending | Pending | Added: Existing Stage I WebKit smoke, not full physical iOS; hardware/keyboard manual. |
+| EDGE-011 | P1 | Reduced motion, focus order, screen-reader labels, contrast and minimum touch targets | Pending | Pending | Pending | Pending | Added: Existing accessibility controls and reduced-motion behavior; screen reader/contrast/manual acceptance pending. |
+| EDGE-012 | P1 | Performance measured on cold and cached views with realistic data | Pending | Pending | Pending | Pending | Added: Existing performance browser suite; exact latest run timings required. |
+| EDGE-013 | P1 | Final consolidated Node24, browser, Worker, artifact and deployment gate | Pending | Pending | Pending | Pending | Added: Canonical Node24/CI artifact gate; no merge or publication; release blocked until accepted or explicitly waived. |
 
 Stage II section archive policy: archive the Section record, never its tasks. Existing memberships remain historical references, render in the unsectioned fallback while the section is inactive, and regroup on restore. Existing task updates/archive/restore are permitted with unchanged section references; new memberships are rejected against archived sections and checked at write commit. This preserves task revisions and avoids multi-record partial writes. UI/browser acceptance and missing-reference/order/repeat edge cases remain pending.
 
@@ -492,3 +492,14 @@ Checkpoint 1a860c2: [CI 48118368032](https://github.com/NordCoder/gpt-driven-lif
 
 
 CI 48138845920 on fb6138b (run 104): quality, 309/309 unit/integration, production build, Worker/D1 and baseline WebKit succeeded. Desktop additionally verified visual sorting without changing ranks, real pointer drag/menu order, mid-rebalance lost-receipt retry, scoped section creation, isolated task drafts, and literal Unicode/markup round trip. Chromium stopped before TASK-024: a synthetic task was inserted via Core while the browser remained on the same project hash, so navigation did not refresh the existing snapshot. Test fixture setup now explicitly refreshes after out-of-band insertions; no acceptance assertion is removed. Later desktop and full touch scenarios remain pending. No new product functionality or deployment in this corrective iteration.
+
+
+## Stage V — release candidate notes
+
+CI 48152067004 on f4dc5a2: 324/324 unit/integration, production build, Worker validation, API typecheck, ESLint, Stage III independent Chromium and baseline WebKit passed. Stage IV desktop schema editor scenarios COL-002/003/004/005/006/013 passed; the next locator for Related project failed because the native select lacked an explicit accessible name. This candidate adds the label and applies the exact canonical Prettier output for the subject loading hook. The pre-existing Stage II native touch drag overlay failure remains unresolved; its manual/menu alternatives are not evidence of native drag success.
+
+Stage V changes are deliberately limited to persistence and synchronization: synchronous per-editor write locks, preserve immutable retry identity and distinguish an authorization failure before an original receipt can be looked up, reject malformed successful write receipts, guard receipt-triggered navigation by the current route, refresh after CAS conflict without replacing the unsaved draft, isolate cached task drafts by revision, and account for each Capture transfer step. No changes to server schema, migrations, MCP tools, Telegram read-only policy, or production hosting.
+
+Reload recovery: sessionStorage holds only operation/key/time and an optional record ID, not task/record titles, form text, data payload, file/message contents, or credentials. A live unresolved request warns on page unload where supported. The original payload stays in memory; reload, tab close, or browser crash can lose it. A reloaded tab displays the persisted identities and Activity link for explicit manual reconciliation, not automatic replay. Storage-denied environments and tab closure may also lose the marker. No claim of durable cross-device request replay. Other multi-write operations retain their existing in-memory journals.
+
+Stage V browser suite uses two isolated Chromium contexts backed by the same synthetic Core. MCP tests use actual LifeOS MCP and HTTP Core with synthetic records; they do not prove a deployed private Site. New cases are Added pending canonical CI. No blanket PASS, physical-device claim, or release authorization. Release requires owner decision on outstanding manual cases, all unexpected failures, and explicit deployment approval.
