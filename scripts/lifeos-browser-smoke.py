@@ -1752,6 +1752,86 @@ with sync_playwright() as playwright:
             expect(page.locator(".subject-view").get_by_text(subject_task_title, exact=True)).to_be_visible()
             print("PASS UX24 CREATE-017 subject task and note persistence " + device)
 
+            # Move one real task through independent project/area/subject relations.
+            # The fixture sections isolate scope validation from section creation UI.
+            second_subject = core_call("create", {"kind":"CollectionRecord",
+                "title":prefix+" destination subject","collection_id":subject_table["id"],
+                "mutation_key":"ux24_move_subject_"+device,"data":subject["data"]})["record"]
+            area_section = core_call("create", {"kind":"Section","title":prefix+" area lane",
+                "mutation_key":"ux24_move_area_section_"+device,
+                "data":{"scope_type":"area","scope_id":linked_area["id"],"position":0}})["record"]
+            subject_section = core_call("create", {"kind":"Section","title":prefix+" subject lane",
+                "mutation_key":"ux24_move_subject_section_"+device,
+                "data":{"scope_type":"subject","scope_id":subject["id"],"position":0}})["record"]
+            linked_records.extend([second_subject, area_section, subject_section])
+            page.reload()
+            def open_moving_task():
+                activate(page.get_by_role("button",name=subject_task_title,exact=True))
+                expect(edit_form).to_be_visible()
+            def select_scope(label, value):
+                panel = option("Project")
+                field = panel.get_by_label(label,exact=True)
+                expect(field).to_be_visible()
+                expect(field.locator("option[value='"+value+"']")).to_have_count(1)
+                field.select_option(value)
+            def scope_field(panel,label,value):
+                field=panel.get_by_label(label,exact=True)
+                expect(field.locator("option[value='"+value+"']")).to_have_count(1)
+                field.select_option(value)
+            def save_move():
+                activate(edit_form.get_by_role("button",name="Save",exact=True))
+                expect(edit_form).to_have_count(0)
+                return core_call("get",{"id":subject_task["id"]})["record"]
+
+            open_moving_task()
+            select_scope("Project",project_record["id"])
+            scope_field(option("Section"),"Section",saved_section["id"])
+            moved=save_move()
+            assert moved["project_id"]==project_record["id"] and moved["area_id"]==subject_table["area_id"]
+            assert moved["data"]["subject_id"]==subject["id"] and moved["data"]["section_id"]==saved_section["id"]
+            visit("project:"+project_record["id"],".project-view")
+            open_moving_task()
+            panel=option("Project")
+            scope_field(panel,"Project",linked_project["id"])
+            scope_field(panel,"Area",linked_area["id"])
+            section_panel=option("Section")
+            expect(section_panel.get_by_label("Section",exact=True)).to_have_value("")
+            expect(section_panel.locator("option[value='"+saved_section["id"]+"']")).to_have_count(0)
+            scope_field(section_panel,"Section",area_section["id"])
+            moved=save_move()
+            assert moved["project_id"]==linked_project["id"] and moved["area_id"]==linked_area["id"]
+            assert moved["data"]["subject_id"]==subject["id"] and moved["data"]["section_id"]==area_section["id"]
+            visit("project:"+linked_project["id"],".project-view")
+            open_moving_task()
+            select_scope("Project","")
+            expect(option("Section").get_by_label("Section",exact=True)).to_have_value(area_section["id"])
+            moved=save_move()
+            assert not moved.get("project_id") and moved["area_id"]==linked_area["id"]
+            assert moved["data"]["subject_id"]==subject["id"] and moved["data"]["section_id"]==area_section["id"]
+            visit("inbox",".inbox-unified")
+            open_moving_task()
+            select_scope("Area",subject_table["area_id"])
+            section_panel=option("Section")
+            expect(section_panel.get_by_label("Section",exact=True)).to_have_value("")
+            scope_field(section_panel,"Section",subject_section["id"])
+            moved=save_move()
+            assert moved["area_id"]==subject_table["area_id"] and moved["data"]["section_id"]==subject_section["id"]
+            open_moving_task()
+            panel=option("Project")
+            scope_field(panel,"Subject collection",subject_table["id"])
+            scope_field(panel,"Subject",second_subject["id"])
+            expect(option("Section").get_by_label("Section",exact=True)).to_have_value("")
+            moved=save_move()
+            assert moved["data"]["subject_id"]==second_subject["id"] and not moved["data"].get("section_id")
+            assert moved["area_id"]==subject_table["area_id"] and not moved.get("project_id")
+            visit("subject:"+second_subject["id"],".subject-view")
+            expect(page.get_by_role("button",name=subject_task_title,exact=True)).to_be_visible()
+            page.reload()
+            expect(page.get_by_role("button",name=subject_task_title,exact=True)).to_be_visible()
+            assert core_call("get",{"id":subject_task["id"]})["record"]==moved
+            print("PASS UX24 TASK-011/012/013/014/015 task scope and compatible section persistence "+device)
+
+
             # An empty collection's contextual action must target that exact table.
             table = core_call("create", {"kind":"Collection","title":prefix + " table","area_id":linked_area["id"],
                 "mutation_key":"ux24_scope_table_" + device,"data":{"fields":[{"key":"custom_label","label":"Display name","type":"text"}] +

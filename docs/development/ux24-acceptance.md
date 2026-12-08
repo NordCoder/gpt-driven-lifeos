@@ -156,11 +156,11 @@ Task scope fields follow the existing independent Core relations: selecting anot
 | TASK-008 | P1 | Set/clear scheduled day and explicit clock time | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-009 | P1 | Set supported recurrence; next occurrence exactly once | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-010 | P1 | Reject unsupported recurrence with actionable message | Added | Added | Added | Added | browser smoke UX24 TASK-002/003/004/005/006/010 |
-| TASK-011 | P1 | Move between projects | Added (scope UI) | Added (scope UI) | Unit/DOM added | Pending | task-scope.test.mjs; task-editor-dom.test.mjs |
-| TASK-012 | P1 | Move project task to Inbox | Added (scope UI) | Added (scope UI) | Unit/DOM added | Pending | task-scope.test.mjs; task-editor-dom.test.mjs |
-| TASK-013 | P1 | Move task between areas | Added (scope UI) | Added (scope UI) | Unit/DOM added | Pending | task-scope.test.mjs; task-editor-dom.test.mjs |
-| TASK-014 | P1 | Move task between subjects | Added (scope UI) | Added (scope UI) | Unit/DOM added | Pending | task-scope.test.mjs; task-editor-dom.test.mjs |
-| TASK-015 | P1 | Preserve or clear incompatible section when owner changes | Added (scope UI) | Added (scope UI) | Unit/DOM added | Pending | task-scope.test.mjs; task-editor-dom.test.mjs |
+| TASK-011 | P1 | Move between projects | Added | Added | Unit/DOM + Core added | Added | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015 |
+| TASK-012 | P1 | Move project task to Inbox | Added | Added | Unit/DOM + Core added | Added | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015 |
+| TASK-013 | P1 | Move task between areas | Added | Added | Unit/DOM + Core added | Added | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015 |
+| TASK-014 | P1 | Move task between subjects | Added | Added | Unit/DOM + Core added | Added | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015 |
+| TASK-015 | P1 | Preserve or clear incompatible section when owner changes | Added | Added | Unit/DOM + Core added | Added | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015 |
 | TASK-016 | P1 | Open and edit from every task display | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-017 | P1 | Complete task; immediate visual exit, confirmed notification | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-018 | P1 | Reopen completed task | Pending | Pending | Pending | Pending | Not yet assigned |
