@@ -6,7 +6,12 @@ import { overviewTasks } from '../../overview.mjs';
 import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { TaskRow } from '../../entities/task/TaskRow.jsx';
 import { childTaskDefaults } from '../../entities/task/tree.mjs';
-import { clockLabel, dayLabel, eventDaySegment, localNoon } from '../../shared/lib/planning-dates.mjs';
+import {
+  clockLabel,
+  dayLabel,
+  eventDaySegment,
+  localNoon,
+} from '../../shared/lib/planning-dates.mjs';
 
 export function TodayPage({ records, partial, onOpen, onComplete, onAdd, query }) {
   const today = localDate(new Date().toISOString());

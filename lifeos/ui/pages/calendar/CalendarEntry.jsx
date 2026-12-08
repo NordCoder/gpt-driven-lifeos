@@ -11,7 +11,8 @@ function entryTime(entry) {
   if (entry.type === 'events') {
     if (entry.continuesFromPrevious) {
       return entry.end
-        ? 'Continues until ' + (localDate(entry.end) !== entry.day ? '24:00' : clockLabel(entry.end))
+        ? 'Continues until ' +
+            (localDate(entry.end) !== entry.day ? '24:00' : clockLabel(entry.end))
         : 'Continues all day';
     }
     const start = clockLabel(entry.time);
