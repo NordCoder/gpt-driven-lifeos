@@ -18,6 +18,7 @@ import { visiblePhases, visibleWorkspace } from '../features/task-mutations/opti
 import { useTaskMutations } from '../features/task-mutations/useTaskMutations.mjs';
 import { useEditorProjects } from '../features/record-editor/useEditorProjects.mjs';
 import { resolveEditorContext } from '../features/record-editor/record-context.mjs';
+import { inheritedActiveSection } from '../features/task-editor/model/task-scope.mjs';
 import { getSectionScope, changeTaskSection } from '../features/task-sections/section-actions.mjs';
 import {
   CompletionContext,
@@ -125,6 +126,8 @@ export function App() {
   } = useTaskMutations({
     applyRecords,
     taskRecords,
+    sections,
+    sectionLookupComplete: !sectionPartial && workspace.loadedView === active,
     refresh: load,
     onNotice: setNotice,
   });
@@ -207,6 +210,16 @@ export function App() {
       selectedSubject,
       selectedCollection,
     });
+    if (inferred === 'Task' && context.data?.parent_id) {
+      context.data = {
+        ...context.data,
+        ...inheritedActiveSection(
+          context.data,
+          sections,
+          !sectionPartial && workspace.loadedView === active,
+        ),
+      };
+    }
     let collection =
       active.startsWith('collection:') || defaults.subjectCreation ? selectedCollection : null;
     if (

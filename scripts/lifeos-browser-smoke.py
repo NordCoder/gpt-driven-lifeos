@@ -2042,6 +2042,106 @@ with sync_playwright() as playwright:
 
 
 
+
+            # Section archive is a reversible change to the Section only.
+            visit("project:"+project_record["id"],".project-view")
+            lane=page.locator('.task-section[data-section-key="'+saved_section["id"]+'"]')
+            expect(lane.get_by_role("button",name=task_title,exact=True)).to_be_visible()
+            empty_section=core_call("create",{"kind":"Section","title":prefix+" empty archive section",
+                "mutation_key":"ux24_empty_archive_"+device,
+                "data":{"scope_type":"project","scope_id":project_record["id"],"position":1000}})["record"]
+            linked_records.append(empty_section)
+            page.reload()
+
+            def archive_section(record):
+                label="Actions for section "+record["title"]
+                section_lane=page.locator('.task-section[data-section-key="'+record["id"]+'"]')
+                activate(section_lane.get_by_role("button",name=label,exact=True))
+                activate(page.get_by_role("group",name=label,exact=True).get_by_role("button",name="Archive section",exact=True))
+                confirmation=page.get_by_role("form",name="Archive section",exact=True)
+                expect(confirmation).to_be_visible()
+                activate(confirmation.get_by_role("button",name="Cancel",exact=True))
+                expect(confirmation).to_have_count(0)
+                assert core_call("get",{"id":record["id"]})["record"]==record
+                activate(section_lane.get_by_role("button",name=label,exact=True))
+                activate(page.get_by_role("group",name=label,exact=True).get_by_role("button",name="Archive section",exact=True))
+                activate(confirmation.get_by_role("button",name="Archive section",exact=True))
+                expect(section_lane).to_have_count(0)
+                archived=core_call("get",{"id":record["id"]})["record"]
+                assert archived["archived_at"] and archived["revision"]==record["revision"]+1
+
+            member_before=core_call("get",{"id":task["id"]})["record"]
+            saved_section=core_call("get",{"id":saved_section["id"]})["record"]
+            archive_section(empty_section)
+            archive_section(saved_section)
+            expect(page.locator(".project-view").get_by_role("button",name=task_title,exact=True)).to_be_visible()
+            assert core_call("get",{"id":task["id"]})["record"]==member_before
+            page.reload()
+            expect(lane).to_have_count(0)
+            activate(page.locator(".project-view").get_by_role("button",name=task_title,exact=True))
+            expect(edit_form).to_be_visible()
+            option("Description").get_by_placeholder("Add details").fill("Edited while section archived")
+            activate(edit_form.get_by_role("button",name="Close Description options",exact=True))
+            activate(edit_form.get_by_role("button",name="Save",exact=True))
+            expect(edit_form).to_have_count(0)
+            member_edited=core_call("get",{"id":task["id"]})["record"]
+            assert member_edited["data"]["section_id"]==saved_section["id"]
+            assert member_edited["data"]["description"]=="Edited while section archived"
+            visit("archive",".archive-page")
+            for archived_section in [empty_section,saved_section]:
+                restore_button=page.get_by_role("button",name="Restore section "+archived_section["title"],exact=True)
+                expect(restore_button).to_be_visible()
+                activate(restore_button)
+                expect(restore_button).to_have_count(0)
+                assert not core_call("get",{"id":archived_section["id"]})["record"]["archived_at"]
+            visit("project:"+project_record["id"],".project-view")
+            expect(lane.get_by_role("button",name=task_title,exact=True)).to_be_visible()
+            page.reload()
+            expect(lane.get_by_role("button",name=task_title,exact=True)).to_be_visible()
+            assert core_call("get",{"id":task["id"]})["record"]==member_edited
+            print("PASS UX24 SEC-012/013/018 archive empty and nonempty section, restore grouping "+device)
+
+            # A committed successor with a lost receipt must be replayed, not recreated.
+            repeat_title=prefix+" repeat receipt"
+            repeat_fixture=core_call("create",{"kind":"Task","title":repeat_title,
+                "project_id":project_record["id"],"mutation_key":"ux24_repeat_fixture_"+device,
+                "data":{"status":"todo","repeat":"weekly","due_date":"2027-01-31",
+                        "scheduled_at":"2027-01-29T12:00:00.000Z","scheduled_has_time":False}})["record"]
+            linked_records.append(repeat_fixture)
+            page.reload()
+            repeated_requests=[]
+            def lose_repeat_receipt(route):
+                args=route.request.post_data_json
+                if args.get("title")!=repeat_title:
+                    route.continue_()
+                    return
+                repeated_requests.append(args)
+                if len(repeated_requests)==1:
+                    committed=route.fetch().json()
+                    assert committed["status"]=="ok",committed
+                    route.fulfill(status=200,json={"unexpected":True})
+                else:
+                    route.continue_()
+            page.route("**/api/lifeos/v1/create",lose_repeat_receipt)
+            activate(page.get_by_role("button",name="Complete "+repeat_title,exact=True))
+            retry=page.locator(".notice").get_by_role("button",name="Retry",exact=True)
+            expect(retry).to_be_visible()
+            assert core_call("get",{"id":repeat_fixture["id"]})["record"]["data"]["status"]=="todo"
+            activate(retry)
+            expect(page.get_by_text("Task completed",exact=True)).to_be_visible()
+            page.unroute("**/api/lifeos/v1/create",lose_repeat_receipt)
+            assert len(repeated_requests)==2 and repeated_requests[0]==repeated_requests[1]
+            repeated=core_call("list",{"kind":"Task","project_id":project_record["id"],"query":repeat_title,"full":True,"limit":50})["items"]
+            assert len(repeated)==2,repeated
+            next_occurrence=next(item for item in repeated if item["id"]!=repeat_fixture["id"])
+            linked_records.append(next_occurrence)
+            assert next_occurrence["data"]["status"]=="todo" and next_occurrence["data"]["due_date"]=="2027-02-07"
+            assert next_occurrence["data"]["scheduled_at"]=="2027-02-05T12:00:00.000Z"
+            assert core_call("get",{"id":repeat_fixture["id"]})["record"]["data"]["status"]=="done"
+            page.reload()
+            expect(page.get_by_role("button",name="Complete "+repeat_title,exact=True)).to_have_count(1)
+            print("PASS UX24 TASK-009/023 next recurrence exactly once after lost receipt "+device)
+
             for record in reversed(linked_records):
                 current = core_call("get", {"id":record["id"]})["record"]
                 assert core_call("archive", {"id":current["id"],"expected_revision":current["revision"],"mutation_key":"ux24_cleanup_" + current["id"]})["status"] == "ok"

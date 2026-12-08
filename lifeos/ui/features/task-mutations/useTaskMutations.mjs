@@ -6,11 +6,12 @@ import { isTaskDone } from '../../entities/task/status.mjs';
 import { nextRepeatDate } from '../../task-intent.mjs';
 import { scheduleAtDay } from '../../shared/lib/planning-dates.mjs';
 import { repeatDates } from './model/repeat-dates.mjs';
+import { inheritedActiveSection } from '../task-editor/model/task-scope.mjs';
 import { completionExitDelay } from './completion-motion.mjs';
 
 const UNKNOWN_NOTICE = 'The result is unknown. Retry the same request to check it.';
 
-function completionRequest(record) {
+function completionRequest(record, sections, sectionLookupComplete) {
   if (isTaskDone(record)) {
     return {
       phase: 'complete',
@@ -42,6 +43,7 @@ function completionRequest(record) {
           ...data,
           status: 'todo',
           ...repeatDates(record.data, next),
+          ...inheritedActiveSection(data, sections, sectionLookupComplete),
         },
         ...(record.area_id && { area_id: record.area_id }),
         ...(record.project_id && { project_id: record.project_id }),
@@ -81,7 +83,14 @@ function moveRequest(record, day) {
  * Own the in-memory mutation journals independently of pages and navigation.
  * A retry reuses the saved request, not the current editor state or revision.
  */
-export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords = [] }) {
+export function useTaskMutations({
+  applyRecords,
+  refresh,
+  onNotice,
+  taskRecords = [],
+  sections = [],
+  sectionLookupComplete = false,
+}) {
   const finishing = useRef(new Set());
   const completionJournal = useRef(new Map());
   const moveJournal = useRef(new Map());
@@ -300,7 +309,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
       return;
     }
     if (existing) return;
-    const operation = completionRequest(record);
+    const operation = completionRequest(record, sections, sectionLookupComplete);
     if (!operation) {
       onNotice('Repeat not recognized. Use daily, weekly, or a weekday.');
       return;

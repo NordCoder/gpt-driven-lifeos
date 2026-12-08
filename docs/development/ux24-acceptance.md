@@ -156,7 +156,7 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | TASK-006 | P1 | Add/remove/deduplicate labels | Added | Added | Added | Added | browser smoke UX24 TASK-002/003/004/005/006/010 |
 | TASK-007 | P1 | Set/clear deadline independently of planned date | Added | Added | Added | Added | browser smoke UX24 TASK-007/008 |
 | TASK-008 | P1 | Set/clear scheduled day and explicit clock time | Added | Added | Added | Added | browser smoke UX24 TASK-007/008 |
-| TASK-009 | P1 | Set supported recurrence; next occurrence exactly once | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-009 | P1 | Set supported recurrence; next occurrence exactly once | Added | Added | Unit/Core added | Added | repeat-dates.test.mjs; UX24 TASK-009/023 |
 | TASK-010 | P1 | Reject unsupported recurrence with actionable message | Added | Added | Added | Added | browser smoke UX24 TASK-002/003/004/005/006/010 |
 | TASK-011 | P1 | Move between projects | Added | Added | Unit/DOM + Core added | Added | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015 |
 | TASK-012 | P1 | Move project task to Inbox | Added | Added | Unit/DOM + Core added | Added | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015 |
@@ -170,7 +170,7 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | TASK-020 | P1 | Restore from archive; original context retained | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-021 | P1 | Undo completion; conflict-safe | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-022 | P1 | Undo archive; conflict-safe | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-023 | P1 | Complete repeating task with confirmed next occurrence and safe failure recovery | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-023 | P1 | Complete repeating task with confirmed next occurrence and safe failure recovery | Added | Added | Unit/Core added | Added | repeat-dates.test.mjs; UX24 TASK-009/023 |
 | TASK-024 | P1 | Edit canceled task status and verify visibility | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-025 | P1 | Create from empty view and filtered view; no silent disappearance | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-026 | P1 | Handle duplicate task names by id | Pending | Pending | Pending | Pending | Not yet assigned |
@@ -193,13 +193,13 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | SEC-009 | P1 | Move root into/out of unsectioned group | Pending | Pending | Pending | Pending | Not yet assigned |
 | SEC-010 | P1 | Move with touch drag and accessible menu alternative | Pending | Pending | Pending | Pending | Not yet assigned |
 | SEC-011 | P1 | Move parent with children; preserve links | Pending | Pending | Pending | Pending | Not yet assigned |
-| SEC-012 | P1 | Archive empty section; restore if supported | Added (archive/restore UI) | Added (archive/restore UI) | Unit added (archived references/CAS) | Pending | core.test.mjs; retained section membership |
-| SEC-013 | P1 | Archive nonempty section with explicit preservation strategy; no hidden task loss | Added (archive/restore UI) | Added (archive/restore UI) | Unit added (archived references/CAS) | Pending | core.test.mjs; retained section membership |
+| SEC-012 | P1 | Archive empty section; restore if supported | Added | Added | Unit/Core added | Added | core.test.mjs; UX24 SEC-012/013/018 |
+| SEC-013 | P1 | Archive nonempty section with explicit preservation strategy; no hidden task loss | Added | Added | Unit/Core added | Added | core.test.mjs; UX24 SEC-012/013/018 |
 | SEC-014 | P1 | Legacy section conversion; partial and duplicate-name handling | Pending | Pending | Pending | Pending | Not yet assigned |
 | SEC-015 | P1 | Filtered/partial list disables unsafe ordering with explanation | Pending | Pending | Pending | Pending | Not yet assigned |
 | SEC-016 | P1 | Move into empty or collapsed destination | Pending | Pending | Pending | Pending | Not yet assigned |
 | SEC-017 | P1 | Rebalance dense ranks; report partial failure and preserve receipts | Pending | Pending | Pending | Pending | Not yet assigned |
-| SEC-018 | P1 | Handle archived/missing section references safely | Added (archive/restore UI) | Added (archive/restore UI) | Unit added (archived references/CAS) | Pending | core.test.mjs; retained section membership |
+| SEC-018 | P1 | Handle archived/missing section references safely | Added | Added | Unit/Core added | Added | core.test.mjs; UX24 SEC-012/013/018 |
 
 ## Stage II · SUB
 
@@ -437,3 +437,5 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | EDGE-013 | P1 | Final consolidated Node24, browser, Worker, artifact and deployment gate | Pending | Pending | Pending | Pending | Not yet assigned |
 
 Stage II section archive policy: archive the Section record, never its tasks. Existing memberships remain historical references, render in the unsectioned fallback while the section is inactive, and regroup on restore. Existing task updates/archive/restore are permitted with unchanged section references; new memberships are rejected against archived sections and checked at write commit. This preserves task revisions and avoids multi-record partial writes. UI/browser acceptance and missing-reference/order/repeat edge cases remain pending.
+
+New children and repeated occurrences skip an archived historical section when the active section catalog is confirmed complete; with partial coverage the Core remains the validator. Existing task membership is not rewritten. Browser tests cover cancel/archive/restore, retained task data, editing in fallback, and successor creation with a lost receipt and exact replay; completion-receipt-loss and conflicting/reload recovery require further checks.

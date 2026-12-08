@@ -27,3 +27,16 @@ export function taskSubjectCollections(catalog = {}) {
     isSubjectCollection(collection, areas.get(collection.area_id)),
   );
 }
+
+// A new child or recurrence cannot inherit an inactive historical membership.
+// Do not guess on a partial catalog; Core will validate a proposed reference.
+export function inheritedActiveSection(data, sections, complete) {
+  if (
+    complete &&
+    data?.section_id &&
+    !sections.some((section) => section.id === data.section_id && !section.archived_at)
+  ) {
+    return { section_id: null, section: null };
+  }
+  return {};
+}
