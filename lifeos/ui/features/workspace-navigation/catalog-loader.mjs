@@ -33,9 +33,7 @@ export function createCatalogLoader({
     const current = ++generation;
     syncedAt = null;
     pending = Promise.resolve()
-      .then(() =>
-        Promise.allSettled(CATALOG_KINDS.map(async (kind) => read({ kind }))),
-      )
+      .then(() => Promise.allSettled(CATALOG_KINDS.map(async (kind) => read({ kind }))))
       .then((results) => {
         if (generation !== current) return;
         const failed = [];
