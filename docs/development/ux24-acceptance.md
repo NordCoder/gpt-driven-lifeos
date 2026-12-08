@@ -143,15 +143,15 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | TASK-001 | P1 | Create from Inbox, Today, Week, Calendar, project, area, subject and dashboard; validate intended context | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-002 | P1 | Edit title | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-003 | P1 | Edit multiline description | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-004 | P1 | Set custom status | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-005 | P1 | Set and clear priority | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-006 | P1 | Add/remove/deduplicate labels | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-002 | P1 | Edit title | Added | Added | Added | Added | browser smoke UX24 TASK-002/003/004/005/006/010 |
+| TASK-003 | P1 | Edit multiline description | Added | Added | Added | Added | browser smoke UX24 TASK-002/003/004/005/006/010 |
+| TASK-004 | P1 | Set custom status | Added | Added | Added | Added | browser smoke UX24 TASK-002/003/004/005/006/010 |
+| TASK-005 | P1 | Set and clear priority | Added | Added | Added | Added | browser smoke UX24 TASK-002/003/004/005/006/010 |
+| TASK-006 | P1 | Add/remove/deduplicate labels | Added | Added | Added | Added | browser smoke UX24 TASK-002/003/004/005/006/010 |
 | TASK-007 | P1 | Set/clear deadline independently of planned date | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-008 | P1 | Set/clear scheduled day and explicit clock time | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-009 | P1 | Set supported recurrence; next occurrence exactly once | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-010 | P1 | Reject unsupported recurrence with actionable message | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-010 | P1 | Reject unsupported recurrence with actionable message | Added | Added | Added | Added | browser smoke UX24 TASK-002/003/004/005/006/010 |
 | TASK-011 | P1 | Move between projects | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-012 | P1 | Move project task to Inbox | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-013 | P1 | Move task between areas | Pending | Pending | Pending | Pending | Not yet assigned |

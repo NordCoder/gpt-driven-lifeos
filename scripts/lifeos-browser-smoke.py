@@ -1634,6 +1634,59 @@ with sync_playwright() as playwright:
             expect(page.locator(".area-goal").filter(has_text=linked_goal["title"]).get_by_role("button", name=linked_project["title"], exact=True)).to_be_visible()
             print("PASS UX24 CREATE-013/014/015/016, NAV-005/006 linked creation " + device)
 
+            # Stage II: round-trip the ordinary task inspector, not a Core-only edit.
+            edit_fixture = core_call("create", {"kind":"Task","title":prefix+" literal завтра #метка каждый день",
+                "project_id":linked_project["id"],"area_id":linked_area["id"],
+                "mutation_key":"ux24_task_edit_"+device,
+                "data":{"status":"todo","due_date":"2027-01-10","labels":"original","repeat":"weekly"}})["record"]
+            linked_records.append(edit_fixture)
+            visit("project:" + linked_project["id"], ".project-view")
+            edit_title = edit_fixture["title"]
+            new_edit_title = prefix + " renamed завтра #буквально"
+            activate(page.locator(".project-view").get_by_role("button", name=edit_title, exact=True))
+            edit_form = page.get_by_role("dialog", name="Edit task", exact=True)
+            edit_form.get_by_role("textbox",name="Task name",exact=True).fill(new_edit_title)
+            def option(label):
+                activate(edit_form.get_by_role("button",name=label,exact=True))
+                return edit_form.get_by_role("group",name=label,exact=True)
+            description_panel = option("Description")
+            description_panel.get_by_placeholder("Add details").fill("First paragraph\n\n<literal>Second paragraph</literal>")
+            option("Status").get_by_label("Status",exact=True).fill("reviewing")
+            option("Priority").get_by_role("button",name="High",exact=True).click()
+            labels_panel = option("Labels")
+            labels_panel.get_by_placeholder("work, personal").fill("alpha, beta, alpha")
+            labels_panel.get_by_placeholder("Add label").fill("beta")
+            labels_panel.get_by_role("button",name="Add",exact=True).click()
+            repeat_panel = option("Repeat")
+            repeat_panel.get_by_placeholder("Daily, weekly, каждый день").fill("every 3 days")
+            expect(edit_form.get_by_text("Unsupported recurrence.",exact=False)).to_be_visible()
+            expect(edit_form.get_by_role("button",name="Save",exact=True)).to_be_disabled()
+            assert core_call("get",{"id":edit_fixture["id"]})["record"] == edit_fixture
+            repeat_panel.get_by_placeholder("Daily, weekly, каждый день").fill("daily")
+            activate(edit_form.get_by_role("button",name="Save",exact=True))
+            expect(edit_form).to_have_count(0)
+            edited = core_call("get",{"id":edit_fixture["id"]})["record"]
+            assert edited["id"] == edit_fixture["id"] and edited["revision"] == edit_fixture["revision"]+1
+            assert edited["title"] == new_edit_title
+            assert edited["data"]["description"] == "First paragraph\n\n<literal>Second paragraph</literal>"
+            assert edited["data"]["status"] == "reviewing" and edited["data"]["priority"] == "high"
+            assert edited["data"]["labels"] == "alpha, beta" and edited["data"]["repeat"] == "daily"
+            assert edited["data"]["due_date"] == "2027-01-10"
+            page.reload()
+            activate(page.locator(".project-view").get_by_role("button",name=new_edit_title,exact=True))
+            expect(edit_form.get_by_role("textbox",name="Task name",exact=True)).to_have_value(new_edit_title)
+            option("Description").get_by_placeholder("Add details").fill("Final description")
+            option("Priority").get_by_role("button",name="Normal",exact=True).click()
+            option("Labels").get_by_placeholder("work, personal").fill("beta")
+            activate(edit_form.get_by_role("button",name="Save",exact=True))
+            expect(edit_form).to_have_count(0)
+            edited = core_call("get",{"id":edit_fixture["id"]})["record"]
+            assert edited["title"] == new_edit_title and edited["data"]["priority"] == "normal" and edited["data"]["labels"] == "beta"
+            assert edited["data"]["due_date"] == "2027-01-10" and edited["data"]["repeat"] == "daily"
+            print("PASS UX24 TASK-002/003/004/005/006/010 literal edit, fields and recurrence validation "+device)
+            visit("area:" + linked_area["id"], ".area-detail")
+
+
             # An embedded dashboard block has its own source scope, not the
             # surrounding area's scope. Test explicit foreign and unscoped sources.
             scoped_page = core_call("create", {"kind":"WorkspacePage",

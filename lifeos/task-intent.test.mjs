@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseDateIntent, parseRepeatIntent} from './ui/task-intent.mjs';
+import {parseDateIntent, parseRepeatIntent, isSupportedRepeat} from './ui/task-intent.mjs';
 
 const today = new Date(2026, 11, 7, 12);
 
@@ -21,4 +21,11 @@ test('an impossible ISO-looking date is not silently reinterpreted', () => {
 test('relative dates and repeat intents are unaffected', () => {
   assert.deepEqual(parseDateIntent('Позвонить завтра', today), {phrase: 'завтра', date: '2026-12-08'});
   assert.equal(parseRepeatIntent('Платить каждый день'), 'каждый день');
+});
+
+test('new recurrence rules are explicit, not substring matches', () => {
+  for (const value of ['', 'daily', ' Weekly ', 'every day', 'every week', 'ежедневно', 'каждую пятницу', 'каждый понедельник'])
+    assert.equal(isSupportedRepeat(value), true, value);
+  for (const value of ['monthly', 'every 3 days', 'не каждый понедельник', 'каждую пятницу и субботу', 'понедельник'])
+    assert.equal(isSupportedRepeat(value), false, value);
 });

@@ -12,7 +12,7 @@ import {
   Tags,
   X,
 } from 'lucide-react';
-import { parseDateIntent, parseRepeatIntent } from '../../task-intent.mjs';
+import { parseDateIntent, parseRepeatIntent, isSupportedRepeat } from '../../task-intent.mjs';
 import { draftCache, getDraftKey } from './model/draft-store.mjs';
 import { statusOptions, priorities } from './model/options.mjs';
 import { labelColor } from '../../entities/task/presentation.mjs';
@@ -58,7 +58,7 @@ export default function TaskEditor({
   const [scheduledAt, setScheduledAt] = useState(cached?.scheduledAt ?? initial.scheduled_at ?? '');
   const [hasTime, setHasTime] = useState(cached?.hasTime ?? initial.scheduled_has_time === true);
   const [timeError, setTimeError] = useState('');
-  const [dateIntent, setDateIntent] = useState(cached?.dateIntent ?? !inline);
+  const [dateIntent, setDateIntent] = useState(cached?.dateIntent ?? (!inline && !record));
   const [priority, setPriority] = useState(cached?.priority ?? initial.priority ?? 'normal');
   const [labels, setLabels] = useState(cached?.labels ?? String(initial.labels || ''));
   const [status, setStatus] = useState(cached?.status ?? initial.status ?? 'todo');
@@ -74,7 +74,10 @@ export default function TaskEditor({
   const [labelDraft, setLabelDraft] = useState('');
   const editorRef = useRef(null);
 
-  const repeatIntent = useMemo(() => (inline ? '' : parseRepeatIntent(title)), [title, inline]);
+  const repeatIntent = useMemo(
+    () => (inline || record ? '' : parseRepeatIntent(title)),
+    [title, inline, record],
+  );
   const recognized = useMemo(
     () => parseDateIntent(repeatIntent ? title.replace(repeatIntent, ' ') : title),
     [title, repeatIntent],
@@ -86,6 +89,10 @@ export default function TaskEditor({
         ? recognized.date
         : initial.due_date || '';
   const repeat = manualRepeat !== null ? manualRepeat : repeatIntent || initial.repeat || '';
+  const repeatError =
+    repeat.trim() !== String(initial.repeat || '').trim() && !isSupportedRepeat(repeat)
+      ? 'Unsupported recurrence. Use daily, weekly, or a supported Russian weekday phrase.'
+      : '';
   const highlightedTitle = useMemo(() => {
     if (!dateIntent || !recognized) return title;
     const index = title.toLocaleLowerCase().indexOf(recognized.phrase.toLocaleLowerCase());
@@ -120,7 +127,7 @@ export default function TaskEditor({
     ],
     [taskRecords],
   );
-  const atTail = inline ? null : /(?:^|\s)@([\p{L}\d_-]*)$/u.exec(title);
+  const atTail = inline || record ? null : /(?:^|\s)@([\p{L}\d_-]*)$/u.exec(title);
   const query = atTail?.[1] || '';
   const matchingStatuses = knownStatuses.filter(
     (value) => !query || value.toLocaleLowerCase().startsWith(query.toLocaleLowerCase()),
@@ -246,7 +253,7 @@ export default function TaskEditor({
 
   function submit(event) {
     event.preventDefault();
-    if (busy || submitDisabled || timeError) return;
+    if (busy || submitDisabled || timeError || repeatError) return;
     if (error && onRetry) {
       onRetry();
       return;
@@ -254,7 +261,7 @@ export default function TaskEditor({
     if (!title.trim()) return;
 
     let cleanTitle = title.trim();
-    const titleLabels = inline
+    const titleLabels = inline || record
       ? []
       : [...cleanTitle.matchAll(/#([\p{L}\d_-]+)/gu)].map((match) => match[1]);
     if (titleLabels.length)
@@ -291,8 +298,8 @@ export default function TaskEditor({
         : {}),
       priority,
       labels: allLabels || null,
-      status,
-      repeat: repeat || null,
+      status: status.trim() || 'todo',
+      repeat: repeat.trim() || null,
       section_id: selectedSection || null,
       ...(selectedSection || selectedProject !== (record?.project_id || defaults.project_id || '')
         ? { section: null }
@@ -743,9 +750,9 @@ export default function TaskEditor({
                 onChange={(event) => setLabelDraft(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.nativeEvent?.isComposing) return;
-                  if (event.key === 'Enter' && labelDraft.trim()) {
+                  if (event.key === 'Enter') {
                     event.preventDefault();
-                    addLabel(labelDraft);
+                    if (labelDraft.trim()) addLabel(labelDraft);
                   }
                 }}
                 placeholder="Add label"
@@ -810,9 +817,9 @@ export default function TaskEditor({
           </OptionButton>
         </div>
       </fieldset>
-      {timeError && (
+      {(timeError || repeatError) && (
         <p className="task-editor-error" role="alert">
-          {timeError}
+          {timeError || repeatError}
         </p>
       )}
       {error && (
@@ -844,7 +851,9 @@ export default function TaskEditor({
         )}
         <button
           type="submit"
-          disabled={busy || submitDisabled || Boolean(timeError) || (!title.trim() && !onRetry)}
+          disabled={
+            busy || submitDisabled || Boolean(timeError || repeatError) || (!title.trim() && !onRetry)
+          }
         >
           {busy ? 'Saving…' : error ? retryLabel : record ? 'Save' : 'Add task'}
         </button>

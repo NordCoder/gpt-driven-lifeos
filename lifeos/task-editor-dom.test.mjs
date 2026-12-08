@@ -212,3 +212,47 @@ test('inline editor creates a timed task with explicit metadata without opening 
   assert.equal(submitted[0].data.subject_id,'subject');
   assert.equal(submitted[0].data.section_id,'section');
 });
+
+test('existing literal task titles do not acquire implicit dates, labels or recurrence on edit', async () => {
+  const window = setup();
+  const document = window.document;
+  const submitted = [];
+  const title = 'Отчёт завтра #проект каждый день';
+  mount(window, {record:{id:'literal-title',title,data:{due_date:'2027-01-10',labels:'original',repeat:'weekly'}},
+    onSubmit:value=>submitted.push(value)});
+  await tick();
+  document.querySelector('button[type="submit"]').click();
+  assert.equal(submitted[0].title,title);
+  assert.equal(submitted[0].data.due_date,'2027-01-10');
+  assert.equal(submitted[0].data.labels,'original');
+  assert.equal(submitted[0].data.repeat,'weekly');
+  type(window,document.querySelector('#task-editor-title'),'Новый текст завтра #буквально');
+  await tick();
+  document.querySelector('button[type="submit"]').click();
+  assert.equal(submitted[1].title,'Новый текст завтра #буквально');
+  assert.equal(submitted[1].data.due_date,'2027-01-10');
+});
+
+test('unsupported new recurrence blocks save but existing legacy recurrence remains editable', async () => {
+  const window=setup();
+  const document=window.document;
+  const submitted=[];
+  mount(window,{record:{id:'legacy-repeat',title:'Legacy task',data:{repeat:'monthly'}},onSubmit:value=>submitted.push(value)});
+  await tick();
+  const save=document.querySelector('button[type="submit"]');
+  assert.equal(save.disabled,false);
+  save.click();
+  assert.equal(submitted[0].data.repeat,'monthly');
+  document.querySelector('button[aria-label="Repeat"]').click();
+  await tick();
+  const repeat=document.querySelector('#quick-add-repeat-popover input');
+  type(window,repeat,'every 3 days');
+  await tick();
+  assert.equal(save.disabled,true);
+  assert.match(document.querySelector('[role="alert"]').textContent,/Unsupported recurrence/);
+  type(window,repeat,'weekly');
+  await tick();
+  assert.equal(save.disabled,false);
+  save.click();
+  assert.equal(submitted[1].data.repeat,'weekly');
+});

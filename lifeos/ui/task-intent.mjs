@@ -107,6 +107,18 @@ export function parseTaskIntent(value, today = new Date()) {
   return result;
 }
 
+// Validate newly entered UI rules without rewriting historical stored rules.
+export function isSupportedRepeat(value) {
+  const repeat = String(value || '')
+    .trim()
+    .toLowerCase();
+  if (!repeat) return true;
+  if (/^(daily|every day|weekly|every week|ежедневно|каждый день|еженедельно|каждую неделю)$/.test(repeat))
+    return true;
+  const phrase = parseRepeatIntent(repeat);
+  return Boolean(phrase && phrase === repeat);
+}
+
 export function nextRepeatDate(record, now = new Date()) {
   const repeat = String(record.data?.repeat || '')
     .trim()
