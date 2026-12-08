@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { Plus } from 'lucide-react';
 import { dayLabel } from '../../shared/lib/planning-dates.mjs';
 import { calendarDaySchedule } from './calendar-model.mjs';
@@ -9,10 +9,13 @@ export function CalendarTimeline({ days, byDay, today, activeDay, onSelect, onOp
   const scroller = useRef(null);
   const firstDay = days[0];
   const dayCount = days.length;
-  useEffect(() => {
-    // All-day entries remain at the start; all 24 hours are reachable.
-    // Do not jump the user's scroll position on a server refresh.
-    if (scroller.current) scroller.current.scrollTop = 0;
+  useLayoutEffect(() => {
+    // Keep the all-day lane pinned; start at 08:00, with earlier hours
+    // reachable by scrolling. Server refreshes do not reset scrolling.
+    const node = scroller.current;
+    const morning = node?.querySelector('[data-hour="8"]');
+    const header = node?.querySelector('.timeline-sticky');
+    if (morning && header) node.scrollTop = Math.max(0, morning.offsetTop - header.offsetHeight);
   }, [firstDay, dayCount]);
   return (
     <div
@@ -25,37 +28,39 @@ export function CalendarTimeline({ days, byDay, today, activeDay, onSelect, onOp
         className={'calendar-timeline' + (days.length === 1 ? ' is-day' : '')}
         style={{ '--calendar-days': days.length }}
       >
-        <div className="timeline-row timeline-head">
-          <span className="timeline-hour-label" />
-          {days.map((day) => (
-            <button
-              type="button"
-              className={'timeline-day-heading' + (day === today ? ' is-current' : '')}
-              key={day}
-              aria-pressed={day === activeDay}
-              onClick={() => onSelect(day)}
-            >
-              {dayLabel(day)}
-            </button>
-          ))}
-        </div>
-        <div className="timeline-row timeline-all-day">
-          <span className="timeline-hour-label">All day</span>
-          {days.map((day, index) => (
-            <div className="timeline-cell" key={day} data-day={day}>
-              {schedules[index].allDay.map((entry) => (
-                <CalendarEntry key={entry.key} entry={entry} onOpen={onOpen} timeline />
-              ))}
+        <div className="timeline-sticky">
+          <div className="timeline-row timeline-head">
+            <span className="timeline-hour-label" />
+            {days.map((day) => (
               <button
                 type="button"
-                className="timeline-add"
-                aria-label={'Add all-day task on ' + day}
-                onClick={() => onCreate('scheduled', day)}
+                className={'timeline-day-heading' + (day === today ? ' is-current' : '')}
+                key={day}
+                aria-pressed={day === activeDay}
+                onClick={() => onSelect(day)}
               >
-                <Plus size={14} aria-hidden="true" />
+                {dayLabel(day)}
               </button>
-            </div>
-          ))}
+            ))}
+          </div>
+          <div className="timeline-row timeline-all-day">
+            <span className="timeline-hour-label">All day</span>
+            {days.map((day, index) => (
+              <div className="timeline-cell" key={day} data-day={day}>
+                {schedules[index].allDay.map((entry) => (
+                  <CalendarEntry key={entry.key} entry={entry} onOpen={onOpen} timeline />
+                ))}
+                <button
+                  type="button"
+                  className="timeline-add"
+                  aria-label={'Add all-day task on ' + day}
+                  onClick={() => onCreate('scheduled', day)}
+                >
+                  <Plus size={14} aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
         {Array.from({ length: 24 }, (_, hour) => {
           const time = String(hour).padStart(2, '0') + ':00';

@@ -376,7 +376,7 @@
 }
 
 .calendar-timeline {
-  min-width: 0;
+  min-width: calc(var(--calendar-hour-width) + var(--calendar-days) * var(--calendar-day-width));
   --calendar-days: 7;
   --calendar-hour-width: 56px;
   --calendar-day-width: 124px;
@@ -392,15 +392,23 @@
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
+.calendar-timeline.is-day {
+  min-width: 0;
+}
+
 .calendar-timeline.is-day .timeline-row {
   grid-template-columns: var(--calendar-hour-width) minmax(0, 1fr);
   min-width: 0;
 }
 
-.timeline-head {
+.timeline-sticky {
   position: sticky;
   top: 0;
   z-index: 3;
+  background: var(--color-surface-panel);
+}
+
+.timeline-head {
   min-height: 38px;
   background: var(--color-surface-panel);
 }
@@ -445,6 +453,12 @@
 
 .timeline-all-day {
   background: var(--color-surface-control);
+}
+
+.timeline-all-day .timeline-cell {
+  max-height: min(24dvh, 180px);
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .timeline-cell {

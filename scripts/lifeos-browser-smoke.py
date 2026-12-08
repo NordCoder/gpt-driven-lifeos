@@ -644,6 +644,12 @@ with sync_playwright() as playwright:
         timeline = calendar.locator(".calendar-timeline")
         expect(timeline.locator(".timeline-head .timeline-day-heading")).to_have_count(7)
         expect(timeline.locator("[data-hour]")).to_have_count(24)
+        assert calendar.locator(".calendar-timeline-scroll").evaluate("el => el.scrollTop > 0")
+        assert calendar.locator(".calendar-timeline-scroll").evaluate("""el => {
+            const header = el.querySelector('.timeline-sticky').getBoundingClientRect();
+            const bounds = el.getBoundingClientRect();
+            return Math.abs(header.top - bounds.top) <= 3;
+        }""")
         expect(timeline.locator(".timeline-all-day").get_by_text("Synthetic study task", exact=True)).to_be_visible()
         page.screenshot(path=str(output / "calendar-week-desktop.png"))
         periods.get_by_role("button", name="Day", exact=True).click()
