@@ -303,7 +303,8 @@ with sync_playwright() as playwright:
         task.hover()
         action = task.get_by_role("button", name="Actions for Synthetic root task")
         action.click()
-        expect(task.get_by_role("button", name="Add subtask", exact=True)).to_be_visible()
+        menu = page.get_by_role("group", name="Actions for Synthetic root task", exact=True)
+        expect(menu.get_by_role("button", name="Add subtask", exact=True)).to_be_visible()
         page.keyboard.press("Escape")
         expect(action).to_be_focused()
         page.screenshot(path=str(output / "tasks-desktop.png"))
@@ -949,6 +950,12 @@ with sync_playwright() as playwright:
             visit("inbox", ".inbox-unified")
             global_add = page.locator(".mobile-nav" if touch else ".header").get_by_role("button", name="Add record", exact=True)
             create_menu = page.get_by_role("dialog", name="Add record", exact=True)
+            original_route = page.url
+            create_requests = []
+            def record_create_request(request):
+                if request.url.endswith("/api/lifeos/v1/create"):
+                    create_requests.append(request)
+            page.on("request", record_create_request)
             for option, dialog_name in (
                 ("Task", "Create task"), ("Event", "Create events"),
                 ("Journal entry", "Create journal"), ("Project", "Create projects"),
@@ -963,10 +970,22 @@ with sync_playwright() as playwright:
                 editor = page.get_by_role("dialog", name=dialog_name, exact=True)
                 expect(editor).to_be_visible()
                 expect(create_menu).to_have_count(0)
+                required = {
+                    "Event": ("Start",),
+                    "Journal entry": ("Body", "Date"),
+                    "Expense": ("Amount", "Currency", "Date"),
+                    "Income": ("Amount", "Currency", "Date"),
+                    "Collection": ("Field definitions",),
+                }.get(option, ())
+                for field in required:
+                    expect(editor.get_by_label(field, exact=False).first).to_be_visible()
                 activate(editor.get_by_role("button", name="Close quick add" if option == "Task" else "Cancel", exact=True))
                 expect(editor).to_have_count(0)
+                assert page.url == original_route
                 assert page.evaluate("!document.querySelector('.app-shell > main').inert")
-            print("PASS UX24 CREATE-001..011 menu reachability " + device)
+            assert not create_requests, "Canceling editors unexpectedly sent creates"
+            page.remove_listener("request", record_create_request)
+            print("PASS UX24 CREATE-001..012 menu reachability/cancel " + device)
 
             # Create an actual project through the global plus; discover it
             # through the ordinary navigation, not by opening its URL directly.
