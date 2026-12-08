@@ -20,7 +20,8 @@ export function TaskChoiceSelect({ mobile, value, onValueChange, children, 'aria
       <div className="mobile-task-choice-search">
         <Search size={16} aria-hidden="true" />
         <input aria-label={'Search ' + label.toLowerCase()} placeholder={'Search ' + label.toLowerCase()}
-          value={query} onChange={(event) => setQuery(event.target.value)} />
+          value={query} onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault(); }} />
       </div>
       <div role="listbox" aria-label={label} className="mobile-task-choice-list">
         {visible.map((item) => (

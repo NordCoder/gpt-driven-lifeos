@@ -775,3 +775,11 @@
   from { opacity: 0; transform: translateY(18px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+.mobile-task-composer .mobile-task-grabber-area {
+  padding: 2px 0 0;
+}
+.mobile-task-composer .quick-add-priority-list .priority-urgent svg { color: var(--color-danger-text); }
+.mobile-task-composer .quick-add-priority-list .priority-high svg { color: var(--color-priority-high); }
+.mobile-task-composer .quick-add-priority-list .priority-normal svg { color: var(--color-priority-normal); }
+.mobile-task-composer .quick-add-priority-list .priority-low svg { color: var(--color-priority-low); }

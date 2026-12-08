@@ -1202,7 +1202,8 @@ with sync_playwright() as playwright:
                 assert option.evaluate("el => !el.hasAttribute('popover')")
                 page.set_viewport_size({"width": 844, "height": 390})
                 expect(option).to_be_visible()
-                expect(option).to_have_attribute("popover", "manual")
+                # The open compact editor retains its presentation and draft during rotation.
+                expect(option).not_to_have_attribute("popover", "manual")
                 expect(task_name).to_have_value("Unsaved rotating task")
                 page.set_viewport_size({"width": 390, "height": 844})
                 expect(option).to_be_visible()

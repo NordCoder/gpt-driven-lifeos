@@ -1,0 +1,28 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mobileTaskPatch,mobileSubtaskDefaults} from './ui/features/task-editor/model/mobile-task-patch.mjs';
+
+const record={id:'parent',title:'Original',project_id:'p',area_id:'a',data:{description:'Keep',priority:'high',due_date:'2027-01-03',scheduled_at:'2027-01-02T09:00:00Z',scheduled_has_time:true,section_id:'s',subject_id:'subject',parent_id:'root',position:12,labels:'one,two',status:'doing',repeat:'weekly',notes:'Untouched'}};
+const values={title:'Changed',project_id:'other',area_id:'a',data:{...record.data,description:'New',priority:'urgent',due_date:'2027-01-04',scheduled_at:null,scheduled_has_time:false,section_id:null,section:null,subject_id:null,parent_id:null,position:null,labels:'two',status:'todo',repeat:null}};
+test('mobile property writes cannot rewrite unrelated fields',()=>{
+ assert.deepEqual(mobileTaskPatch(record,'title',values),{title:'Changed'});
+ assert.deepEqual(mobileTaskPatch(record,'description',values),{data:{description:'New'}});
+ assert.deepEqual(mobileTaskPatch(record,'priority',values),{data:{priority:'urgent'}});
+ assert.deepEqual(mobileTaskPatch(record,'date',values),{data:{due_date:'2027-01-04'}});
+ assert.deepEqual(mobileTaskPatch(record,'schedule',values),{data:{scheduled_at:null,scheduled_has_time:false}});
+ assert.deepEqual(mobileTaskPatch(record,'labels',values),{data:{labels:'two'}});
+ assert.deepEqual(mobileTaskPatch(record,'status',values),{data:{status:'todo'}});
+ assert.deepEqual(mobileTaskPatch(record,'repeat',values),{data:{repeat:null}});
+ assert.deepEqual(mobileTaskPatch(record,'parent',values),{data:{parent_id:null,position:null}});
+ assert.deepEqual(mobileTaskPatch(record,'project',values),{project_id:'other',data:{subject_id:null,section_id:null}});
+ assert.deepEqual(mobileTaskPatch(record,'section',values),{data:{section_id:null}});
+});
+test('unchanged field and unknown field do not write',()=>{
+ assert.deepEqual(mobileTaskPatch(record,'project',record),{});
+ assert.deepEqual(mobileTaskPatch(record,'title',record),{});
+ assert.deepEqual(mobileTaskPatch(record,'missing',values),{});
+});
+test('new mobile subtask inherits parent scope, not the parent dates, labels or priority',()=>{
+ assert.deepEqual(mobileSubtaskDefaults(record,[{id:'s'}]),{project_id:'p',area_id:'a',preserveScope:true,data:{parent_id:'parent',subject_id:'subject',section_id:'s'}});
+ assert.deepEqual(mobileSubtaskDefaults(record,[{id:'s',archived_at:'yesterday'}]).data,{parent_id:'parent',subject_id:'subject'});
+});

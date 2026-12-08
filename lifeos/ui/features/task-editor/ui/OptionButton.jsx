@@ -16,13 +16,19 @@ export function OptionButton({
 }) {
   const mobile = useContext(MobileTaskOptions);
   const mobileEnabled = Boolean(mobile);
+  const host = mobile?.host;
   const open = activeOption === id;
   const anchor = useRef(null);
   const panel = useRef(null);
   const panelId = prefix + '-' + id + '-popover';
 
   useLayoutEffect(() => {
-    if (!open || !panel.current || mobileEnabled) return;
+    if (!open || !panel.current) return;
+    if (mobileEnabled) {
+      const done = panel.current.querySelector('.mobile-option-heading button');
+      if (done?.getClientRects().length) done.focus({ preventScroll: true });
+      return;
+    }
     const node = panel.current;
     const button = anchor.current;
     const media = window.matchMedia?.('(max-width: 760px)');
@@ -95,7 +101,7 @@ export function OptionButton({
       window.visualViewport?.removeEventListener('scroll', update);
       stopFloating();
     };
-  }, [open, mobileEnabled]);
+  }, [open, mobileEnabled, host]);
 
   const content = open && (
     <div
@@ -142,7 +148,7 @@ export function OptionButton({
         <span className="mobile-option-label">{label}</span>
         {value && <span className="quick-add-tool-value">{value}</span>}
       </button>
-      {mobileEnabled ? (mobile.host && content ? createPortal(content, mobile.host) : null) : content}
+      {mobileEnabled ? (host && content ? createPortal(content, host) : null) : content}
     </div>
   );
 }

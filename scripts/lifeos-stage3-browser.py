@@ -157,7 +157,7 @@ with sync_playwright() as pw:
                 if touch:
                     activate(week.get_by_role("button",name="Jump to "+key,exact=True))
                 activate(lane.get_by_role("button",name="Add task on "+key,exact=True))
-                quick=lane.get_by_role("form",name="Quick add task",exact=True)
+                quick=page.get_by_role("dialog",name="Create task",exact=True) if touch else lane.get_by_role("form",name="Quick add task",exact=True)
                 name=prefix+" day "+str(index)
                 quick.get_by_role("textbox",name="Task name",exact=True).fill(name)
                 with page.expect_response(lambda r:r.url.endswith("/api/lifeos/v1/create") and r.request.post_data_json.get("title")==name) as response:

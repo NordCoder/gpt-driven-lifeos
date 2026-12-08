@@ -118,6 +118,7 @@ export default function TaskEditor({
   const [statusDraft, setStatusDraft] = useState('');
   const [labelDraft, setLabelDraft] = useState('');
   const editorRef = useRef(null);
+  const sheetGesture = useRef(null);
   const scope = {
     project_id: selectedProject,
     area_id: selectedArea,
@@ -435,10 +436,26 @@ export default function TaskEditor({
       data-mobile-field={propertyEditor ? mobileField : undefined}
       onSubmit={submit}
       role={inline ? undefined : 'dialog'}
-      aria-modal={inline ? undefined : mobile}
+      aria-modal={inline ? undefined : compact || mobile}
       aria-label={inline ? 'Quick add task' : record ? 'Edit task' : 'Create task'}
     >
-      {compact && <div className="mobile-task-grabber" aria-hidden="true" />}
+      {compact && (
+        <div className="mobile-task-grabber-area" aria-hidden="true"
+          onPointerDown={(event) => {
+            sheetGesture.current = { x: event.clientX, y: event.clientY };
+            event.currentTarget.setPointerCapture?.(event.pointerId);
+          }}
+          onPointerCancel={() => { sheetGesture.current = null; }}
+          onPointerUp={(event) => {
+            const start = sheetGesture.current;
+            sheetGesture.current = null;
+            if (!start || busy || onRetry || event.clientY - start.y <= 55 || Math.abs(event.clientX - start.x) >= 70) return;
+            if (activeOption && !mobileField) setSelectedOption(null);
+            else close();
+          }}>
+          <div className="mobile-task-grabber" />
+        </div>
+      )}
       {propertyEditor && (
         <div className="mobile-field-header">
           <button type="button" className="mobile-field-cancel" disabled={busy || Boolean(onRetry)} onClick={close}>Cancel</button>
@@ -734,7 +751,7 @@ export default function TaskEditor({
                     setActiveOption(null);
                   }}
                 >
-                  <i />
+                  {compact ? <Flag size={19} aria-hidden="true" /> : <i />}
                   <span>{item.label}</span>
                   {priority === item.value && <b>✓</b>}
                 </button>
