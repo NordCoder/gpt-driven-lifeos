@@ -90,9 +90,7 @@ export function ParentPicker({ record, scope, knownRows, value, onChange }) {
       {current?.partial && (
         <p role="status">Only the first 250 matching tasks are loaded. Refine the title search.</p>
       )}
-      {current?.error && (
-        <p role="alert">Could not load parents. Choose Find tasks to retry.</p>
-      )}
+      {current?.error && <p role="alert">Could not load parents. Choose Find tasks to retry.</p>}
       {current && !current.error && !choices.length && <p role="status">No eligible parents.</p>}
       <p className="planning-caption">
         Choose an open task with the same project, area and subject. Your own section is retained

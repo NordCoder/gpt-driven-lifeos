@@ -21,7 +21,9 @@ export function parentOptions(rows, taskId, scope, knownRows = []) {
     while (cursor) {
       if (seen.has(cursor.id)) return false;
       seen.add(cursor.id);
-      cursor = byId.get(cursor.data?.parent_id);
+      const parentId = cursor.data?.parent_id;
+      if (seen.has(parentId)) return false;
+      cursor = byId.get(parentId);
     }
     // A missing ancestor may simply be outside the bounded read. Core verifies it.
     return true;
