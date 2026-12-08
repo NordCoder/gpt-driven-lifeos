@@ -18,6 +18,8 @@ Scope limits: desktop/mobile tested through Chromium; native iOS Safari, OS soft
 
 Independent Goal navigation: [be49b78](https://github.com/NordCoder/gpt-driven-lifeos/commit/be49b78447c0698254d670908a1326b5ae8604ae), [CI 48062538767](https://github.com/NordCoder/gpt-driven-lifeos/actions/runs/48062538767), 252/252 tests, NAV-017 desktop and touch passed.
 
+Navigation and mobile dialog acceptance: [4a1f2e3](https://github.com/NordCoder/gpt-driven-lifeos/commit/4a1f2e3be70b485aae1afcf783f734a984f6dc49), [CI 48064224447](https://github.com/NordCoder/gpt-driven-lifeos/actions/runs/48064224447): 255/255 tests, quality/runtime/build and both Chromium suites passed. NAV-001/002/003/007/009/017, SHEET-003 verified on desktop and touch. NAV-013 verified touch including breakpoint resize; SHEET-012 generic editor retained draft and focus through emulated rotation. Direct detail routes now reject unavailable records and stale creation scope; confirmed unavailability clears cached detail. The prior CI 48063662851 exercised the route tests successfully but failed the final console assertion on two intentionally triggered HTTP 404 responses; the corrected test explicitly verifies the expected 404 and removes only its diagnostic. Native iOS/WebKit, actual keyboard and remaining editor types/orientation scenarios are not accepted.
+
 ## Evidence and gate
 
 Every case has an ID, stage, priority, expected result and independent desktop/touch/Core/persistence status. **Pass** means the stated scope was verified in the linked run. **Partial** means only the named part was verified. **Added** means a new automated scenario exists but is not yet accepted. **Pending** means not yet accepted. U = unit/model test added; D = desktop browser; T = touch-emulated Chromium; C = actual fixture Core read/receipt; P = reload/persistence. Existing UX 2.3 smoke is a regression baseline, not evidence for untested UX 2.4 cases. P0 = core accessibility/data integrity; P1 = normal functional workflow; P2 = optional or design decision. A passing run records commit, run id, scenario evidence and remaining limitations. Actual iOS keyboard/Safari acceptance is separate from emulation. Read-only provider operations must not become arbitrary editable records. Every visible mutation requires confirmed persistence or explicit uncertainty, not merely a click or screenshot.
@@ -72,19 +74,19 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| NAV-001 | P1 | Primary navigation Inbox/Today/Week and back/forward | Added | Added | N/A | N/A | browser smoke UX24 NAV-001 |
-| NAV-002 | P1 | Reach Calendar, Overview, Filters via sidebar/Browse | Added | Added | N/A | N/A | browser smoke UX24 NAV-002 |
-| NAV-003 | P1 | Reach Archive, Completed, Activity, Journal, Finance, Collections, Pages, Integrations, Automations | Added | Added | N/A | N/A | browser smoke UX24 NAV-003 |
+| NAV-001 | P1 | Primary navigation Inbox/Today/Week and back/forward | Pass | Pass | N/A | N/A | browser smoke UX24 NAV-001 |
+| NAV-002 | P1 | Reach Calendar, Overview, Filters via sidebar/Browse | Pass | Pass | N/A | N/A | browser smoke UX24 NAV-002 |
+| NAV-003 | P1 | Reach Archive, Completed, Activity, Journal, Finance, Collections, Pages, Integrations, Automations | Pass | Pass | N/A | N/A | browser smoke UX24 NAV-003 |
 | NAV-004 | P1 | Discover newly created project via sidebar/Browse without direct URL | Pass | Pass | Pass | Pending | D,T,C |
 | NAV-005 | P1 | Open independent and area/goal-linked projects | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-006 | P1 | Open area with and without children; no fake expansion | Pending | Pending | Pending | Pending | Not yet assigned |
-| NAV-007 | P1 | Pin/unpin favorite and open it from both navigation surfaces | Added | Added | Added | Pending | browser smoke UX24 NAV-007 |
+| NAV-007 | P1 | Pin/unpin favorite and open it from both navigation surfaces | Pass (Goal) | Pass (Goal) | Pass (Goal) | Pending | browser smoke UX24 NAV-007 |
 | NAV-008 | P1 | Search records and commands; close and restore focus | Pending | Pending | Pending | Pending | Not yet assigned |
-| NAV-009 | P1 | Reload direct valid link; invalid route fallback; missing/archived record recovery | Added | Added | Added | Added | view-queries.test.mjs, browser smoke UX24 NAV-009 |
+| NAV-009 | P1 | Reload direct valid link; invalid route fallback; missing/archived record recovery | Pass (tested routes) | Pass (tested routes) | Pass (archived Goal, missing/wrong kind) | Pass (Goal reload) | view-queries.test.mjs, browser smoke UX24 NAV-009 |
 | NAV-010 | P1 | Calendar view filter actually available and changes results | Pass | Pass | N/A | N/A | D,T,U |
 | NAV-011 | P1 | Navigate while local filter set; no filter leaks to next view | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-012 | P1 | Compact rail expands and persists preference | Pending | Pending | Pending | Pending | Not yet assigned |
-| NAV-013 | P1 | Mobile Browse open/close via backdrop, button and Escape | N/A | Added | N/A | N/A | browser smoke UX24 NAV-013 |
+| NAV-013 | P1 | Mobile Browse open/close via backdrop, button and Escape | N/A | Pass | N/A | N/A | browser smoke UX24 NAV-013 |
 | NAV-014 | P1 | Back/forward while editor or dialog open; no inaccessible background | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-015 | P1 | Catalog partial/error retains usable navigation and retry | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-016 | P1 | Tablet portrait/landscape exposes every navigation item | Pending | Pending | Pending | Pending | Not yet assigned |
@@ -96,7 +98,7 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | SHEET-001 | P1 | Open and dismiss generic editor with focus trap | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-002 | P1 | Open and dismiss task editor; keyboard and pointer | Pending | Pending | Pending | Pending | Not yet assigned |
-| SHEET-003 | P1 | Open and dismiss global creation menu; focus trap and return | Added (prior partial) | Added (prior partial) | N/A | N/A | browser smoke UX24 SHEET-003 |
+| SHEET-003 | P1 | Open and dismiss global creation menu; focus trap and return | Pass | Pass | N/A | N/A | browser smoke UX24 SHEET-003 |
 | SHEET-004 | P1 | Mobile sheet fits short 360×640 viewport | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-005 | P1 | Resize visual viewport while text input focused; footer remains reachable | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-006 | P0 | Actual iOS software keyboard, safe areas and browser chrome | Pending | Pending | Pending | Pending | Not yet assigned |
@@ -105,7 +107,7 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | SHEET-009 | P1 | IME composition and Enter do not submit prematurely | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-010 | P1 | Close/cancel unsaved editor; predictable draft policy | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-011 | P1 | Modal-to-modal handoff; no leftover inert background or scroll lock | Pass (inert) | Pass (inert/scroll lock) | N/A | N/A | D,T |
-| SHEET-012 | P1 | Rotate screen while editor open; no loss of typed values | N/A | Added (generic editor) | N/A | N/A | browser smoke UX24 SHEET-012 |
+| SHEET-012 | P1 | Rotate screen while editor open; no loss of typed values | N/A | Partial (generic editor, emulated resize) | N/A | N/A | browser smoke UX24 SHEET-012 |
 
 ## Stage II · TASK
 
