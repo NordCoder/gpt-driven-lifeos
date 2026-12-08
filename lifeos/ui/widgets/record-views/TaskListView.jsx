@@ -268,6 +268,11 @@ export function TaskListView({
           </div>
         </div>
       )}
+      {!filteredView && (query || filter !== 'all') && (
+        <p className="planning-caption">
+          A new task may not match the current view. Clear filters to find it.
+        </p>
+      )}
       {reorder && !orderAvailable && (
         <p className="planning-caption" role="status">
           {partial || inbox?.incomplete

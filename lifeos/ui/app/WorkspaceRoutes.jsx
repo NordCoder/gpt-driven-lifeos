@@ -180,6 +180,7 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
         <CompletedPage
           tasks={records.Task || []}
           partial={partial.Task}
+          query={query}
           onOpen={open}
           onComplete={complete}
         />

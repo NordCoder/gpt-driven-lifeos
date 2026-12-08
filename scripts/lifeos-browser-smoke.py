@@ -2380,6 +2380,394 @@ with sync_playwright() as playwright:
             expect(page.get_by_role("button",name="Complete "+repeat_title,exact=True)).to_have_count(1)
             print("PASS UX24 TASK-009/023 next recurrence exactly once after lost receipt "+device)
 
+            # Stage II remaining coverage: use an isolated project so ranks and
+            # identical names cannot interfere with other acceptance fixtures.
+            order_project=core_call("create",{"kind":"Project","title":prefix+" order project",
+                "mutation_key":"ux24_order_project_"+device})["record"]
+            linked_records.append(order_project)
+            def order_section(suffix, position=500000):
+                data={"scope_type":"project","scope_id":order_project["id"]}
+                if position is not None:
+                    data["position"]=position
+                record=core_call("create",{"kind":"Section","title":prefix+" "+suffix,
+                    "mutation_key":"ux24_order_section_"+suffix.replace(" ","_")+"_"+device,"data":data})["record"]
+                linked_records.append(record)
+                return record
+            def fixture_task(suffix,data=None,project_id=order_project["id"],title=None):
+                args={"kind":"Task","title":title or prefix+" "+suffix,
+                    "mutation_key":"ux24_rest_"+suffix.replace(" ","_")+"_"+device,"data":data or {}}
+                if project_id:
+                    args["project_id"]=project_id
+                record=core_call("create",args)["record"]
+                linked_records.append(record)
+                return record
+            def task_row(record,within=None):
+                container=within or page
+                return container.locator('.task-row[data-task-id="'+record["id"]+'"]')
+            def section_lane(record):
+                return page.locator('.task-section[data-section-key="'+record["id"]+'"]')
+            def section_action(record,action):
+                label="Actions for section "+record["title"]
+                activate(section_lane(record).get_by_role("button",name=label,exact=True))
+                activate(page.get_by_role("group",name=label,exact=True).get_by_role("button",name=action,exact=True))
+            def row_action(record,action):
+                label="Actions for "+record["title"]
+                activate(task_row(record).get_by_role("button",name=label,exact=True))
+                activate(page.get_by_role("group",name=label,exact=True).get_by_role("button",name=action,exact=True))
+
+            rank_a=order_section("A rank")
+            rank_b=order_section("B rank")
+            rank_c=order_section("C rank",None)
+            root_order=fixture_task("rank root",{"section_id":rank_a["id"],"position":10})
+            child_order=fixture_task("rank child",{"parent_id":root_order["id"]})
+            first_order=fixture_task("rank first",{"section_id":rank_b["id"],"position":10})
+            second_order=fixture_task("rank second",{"section_id":rank_b["id"],"position":10})
+            visit("project:"+order_project["id"],".project-view")
+            expect(section_lane(rank_c)).to_be_visible()
+            section_action(rank_c,"Move up")
+            expect(page.get_by_text("Section order saved",exact=True)).to_be_visible()
+            def section_ids():
+                return page.locator(".project-view .task-section").evaluate_all("nodes => nodes.map(n => n.dataset.sectionKey)")
+            assert [value for value in section_ids() if value!="unsectioned"]==[rank_a["id"],rank_c["id"],rank_b["id"]]
+            page.reload()
+            expect(section_lane(rank_c)).to_be_visible()
+            assert [value for value in section_ids() if value!="unsectioned"]==[rank_a["id"],rank_c["id"],rank_b["id"]]
+            # Rename a collapsed section, then move the whole tree into it using
+            # the same menu action that is available to touch and keyboard users.
+            activate(section_lane(rank_b).get_by_role("button",name=rank_b["title"],exact=True))
+            expect(section_lane(rank_b).get_by_role("button",name=rank_b["title"],exact=True)).to_have_attribute("aria-expanded","false")
+            section_action(rank_b,"Rename section")
+            rename_form=page.get_by_role("form",name="Rename section",exact=True)
+            rank_name=rank_b["title"]+" renamed"
+            rename_form.get_by_label("Section name",exact=True).fill(rank_name)
+            activate(rename_form.get_by_role("button",name="Save",exact=True))
+            expect(rename_form).to_have_count(0)
+            rank_b=core_call("get",{"id":rank_b["id"]})["record"]
+            assert rank_b["title"]==rank_name
+            expect(section_lane(rank_b).get_by_role("button",name=rank_name,exact=True)).to_have_attribute("aria-expanded","false")
+            row_action(root_order,"Move to "+rank_name)
+            expect(page.get_by_text("Task order saved",exact=True)).to_be_visible()
+            for item in (root_order,child_order):
+                assert core_call("get",{"id":item["id"]})["record"]["data"]["section_id"]==rank_b["id"]
+            activate(section_lane(rank_b).get_by_role("button",name=rank_name,exact=True))
+            expect(task_row(child_order,section_lane(rank_b))).to_be_visible()
+            row_action(root_order,"Move task up")
+            expect(page.get_by_text("Task order saved",exact=True)).to_be_visible()
+            row_action(root_order,"Move to Unsectioned")
+            expect(page.get_by_text("Task order saved",exact=True)).to_be_visible()
+            for item in (root_order,child_order):
+                assert core_call("get",{"id":item["id"]})["record"]["data"].get("section_id") is None
+            # Empty destination is a genuine available target.
+            row_action(root_order,"Move to "+rank_c["title"])
+            expect(page.get_by_text("Task order saved",exact=True)).to_be_visible()
+            expect(task_row(child_order,section_lane(rank_c))).to_be_visible()
+            page.reload()
+            expect(task_row(child_order,section_lane(rank_c))).to_be_visible()
+            print("PASS UX24 SEC-004/006/007/008/009/016 collapsed rename and rank movement "+device)
+
+            # Legacy conversion is blocked under a filter, then resumes the
+            # original create after its response is lost.
+            legacy_title=prefix+" legacy group"
+            legacy=fixture_task("legacy task",{"section":legacy_title})
+            page.reload()
+            legacy_lane=page.locator('.task-section[data-section-key="legacy:'+legacy_title+'"]')
+            expect(legacy_lane).to_be_visible()
+            status_filter=page.get_by_label("Filter by status",exact=True)
+            status_filter.select_option("todo")
+            expect(legacy_lane.get_by_role("button",name="Save section",exact=True)).to_be_disabled()
+            expect(page.get_by_text("Clear filters to change task or section order.",exact=True)).to_be_visible()
+            status_filter.select_option("all")
+            legacy_requests=[]
+            def lose_legacy_create(route):
+                args=route.request.post_data_json
+                if args.get("kind")!="Section" or args.get("title")!=legacy_title:
+                    route.continue_()
+                    return
+                legacy_requests.append(args)
+                if len(legacy_requests)==1:
+                    committed=route.fetch().json()
+                    assert committed["status"]=="ok",committed
+                    route.fulfill(status=200,json={"unexpected":True})
+                else:
+                    route.continue_()
+            page.route("**/api/lifeos/v1/create",lose_legacy_create)
+            activate(legacy_lane.get_by_role("button",name="Save section",exact=True))
+            retry=page.locator(".notice").get_by_role("button",name="Retry",exact=True)
+            expect(retry).to_be_visible()
+            visit("inbox",".inbox-unified")
+            expect(retry).to_be_visible()
+            activate(retry)
+            expect(page.get_by_text("Section saved",exact=True)).to_be_visible()
+            page.unroute("**/api/lifeos/v1/create",lose_legacy_create)
+            assert len(legacy_requests)==2 and legacy_requests[0]==legacy_requests[1]
+            converted=core_call("get",{"id":legacy["id"]})["record"]
+            assert not converted["data"].get("section") and converted["data"]["section_id"]
+            converted_section=core_call("get",{"id":converted["data"]["section_id"]})["record"]
+            linked_records.append(converted_section)
+            assert converted_section["data"]["scope_id"]==order_project["id"]
+            visit("project:"+order_project["id"],".project-view")
+            expect(task_row(legacy,section_lane(converted_section))).to_be_visible()
+            print("PASS UX24 SEC-014/015 legacy conversion and filtered guard "+device)
+
+            # Explicit creation and rename from area and subject scope.
+            for route,selector,scope_type,scope_id in (
+                ("area:"+linked_area["id"],".area-detail","area",linked_area["id"]),
+                ("subject:"+subject["id"],".subject-view","subject",subject["id"]),
+            ):
+                visit(route,selector)
+                surface=page.locator(selector)
+                activate(surface.get_by_role("button",name="Add section",exact=True))
+                section_form=page.get_by_role("form",name="Create section",exact=True)
+                name=prefix+" "+scope_type+" section"
+                section_form.get_by_label("Section name",exact=True).fill(name)
+                activate(section_form.get_by_role("button",name="Save",exact=True))
+                expect(section_form).to_have_count(0)
+                matches=core_call("list",{"kind":"Section","query":name,"full":True,"limit":50})["items"]
+                section_created=next(row for row in matches if row["title"]==name)
+                linked_records.append(section_created)
+                assert section_created["data"]["scope_type"]==scope_type and section_created["data"]["scope_id"]==scope_id
+                section_action(section_created,"Rename section")
+                section_form=page.get_by_role("form",name="Rename section",exact=True)
+                section_form.get_by_label("Section name",exact=True).fill(name+" renamed")
+                activate(section_form.get_by_role("button",name="Save",exact=True))
+                expect(section_form).to_have_count(0)
+                page.reload()
+                expect(section_lane(section_created).get_by_role("button",name=name+" renamed",exact=True)).to_be_visible()
+            print("PASS UX24 SEC-005 scoped section creation and rename "+device)
+
+            # Duplicate titles are disambiguated by record identity. Unsaved
+            # drafts remain independent between inspector openings.
+            same_title=prefix+" одинаковое название"
+            twin_a=fixture_task("twin a",{"description":"first record"},title=same_title)
+            twin_b=fixture_task("twin b",{"description":"second record"},title=same_title)
+            visit("project:"+order_project["id"],".project-view")
+            activate(task_row(twin_a).get_by_role("button",name=same_title,exact=True))
+            edit_form.get_by_role("textbox",name="Task name",exact=True).fill(prefix+" draft one")
+            page.keyboard.press("Escape")
+            expect(edit_form).to_have_count(0)
+            activate(task_row(twin_b).get_by_role("button",name=same_title,exact=True))
+            edit_form.get_by_role("textbox",name="Task name",exact=True).fill(prefix+" draft two")
+            page.keyboard.press("Escape")
+            expect(edit_form).to_have_count(0)
+            activate(task_row(twin_a).get_by_role("button",name=same_title,exact=True))
+            expect(edit_form.get_by_role("textbox",name="Task name",exact=True)).to_have_value(prefix+" draft one")
+            long_title=("Длинная задача <tag> "+prefix+" ")*7+"@literal"
+            assert len(long_title)<300
+            edit_form.get_by_role("textbox",name="Task name",exact=True).fill(long_title)
+            status_panel=option("Status")
+            status_panel.get_by_label("Status",exact=True).fill("reviewing")
+            activate(status_panel.get_by_role("button",name="Use",exact=True))
+            expect(edit_form.get_by_role("textbox",name="Task name",exact=True)).to_have_value(long_title)
+            description=option("Description")
+            description.get_by_placeholder("Add details").fill("<img src=x onerror=alert(1)>\nОписание")
+            close_editor_option()
+            activate(edit_form.get_by_role("button",name="Save",exact=True))
+            expect(edit_form).to_have_count(0)
+            edited_twin=core_call("get",{"id":twin_a["id"]})["record"]
+            assert edited_twin["title"]==long_title and edited_twin["data"]["description"]=="<img src=x onerror=alert(1)>\nОписание"
+            assert core_call("get",{"id":twin_b["id"]})["record"]==twin_b
+            activate(task_row(twin_b).get_by_role("button",name=same_title,exact=True))
+            expect(edit_form.get_by_role("textbox",name="Task name",exact=True)).to_have_value(prefix+" draft two")
+            activate(edit_form.get_by_role("button",name="Save",exact=True))
+            expect(edit_form).to_have_count(0)
+            assert core_call("get",{"id":twin_b["id"]})["record"]["title"]==prefix+" draft two"
+            page.reload()
+            expect(task_row(twin_a).get_by_role("button",name=long_title,exact=True)).to_be_visible()
+            print("PASS UX24 TASK-026/027/029 record identity, literal title and isolated drafts "+device)
+
+            # Filter criteria are intersected; cancelled tasks remain accessible
+            # explicitly and may be reactivated from their own inspector.
+            today=page.evaluate("new Date().toISOString().slice(0,10)")
+            yesterday=page.evaluate("new Date(Date.now()-86400000).toISOString().slice(0,10)")
+            tag="ux24-"+device+"-work"
+            filter_due=fixture_task("criteria due",{"status":"doing","priority":"high","labels":tag,"due_date":today,"description":"Уникальная документация"})
+            filter_planned=fixture_task("criteria planned",{"status":"doing","priority":"high","labels":tag+"shop","scheduled_at":today+"T12:00:00.000Z"})
+            filter_late=fixture_task("criteria late",{"status":"doing","priority":"low","labels":tag,"due_date":yesterday})
+            filter_none=fixture_task("criteria no date",{"status":"todo"},project_id=None)
+            cancelled=fixture_task("criteria cancelled",{"status":"cancelled","labels":tag})
+            visit("tasks",".filters-page")
+            panel=page.locator(".filters-page")
+            text_field=panel.get_by_label("Filter task text",exact=True)
+            mode_field=panel.get_by_label("Filter",exact=True)
+            label_field=panel.get_by_label("Label",exact=True)
+            project_field=panel.get_by_label("Project",exact=True)
+            status_field=panel.get_by_label("Task status",exact=True)
+            priority_field=panel.get_by_label("Task priority",exact=True)
+            clear_criteria=panel.get_by_role("button",name="Clear saved-filter criteria",exact=True)
+            activate(clear_criteria)
+            text_field.fill(prefix+" criteria")
+            def visible_filter_ids():
+                return set(panel.locator(".task-row[data-task-id]").evaluate_all("nodes => nodes.map(n => n.dataset.taskId)"))
+            def check_filter(items):
+                expected={row["id"] for row in items}
+                expect(panel.locator(".task-row[data-task-id]")).to_have_count(len(expected))
+                assert visible_filter_ids()==expected
+            check_filter([filter_due,filter_planned,filter_late,filter_none])
+            text_field.fill("УНИКАЛЬНАЯ ДОКУМЕНТАЦИЯ")
+            check_filter([filter_due])
+            text_field.fill(prefix+" criteria")
+            mode_field.select_option("today")
+            check_filter([filter_due,filter_planned])
+            mode_field.select_option("scheduled")
+            check_filter([filter_planned])
+            mode_field.select_option("deadline")
+            check_filter([filter_due,filter_late])
+            mode_field.select_option("overdue")
+            check_filter([filter_late])
+            mode_field.select_option("undated")
+            check_filter([filter_none])
+            mode_field.select_option("all")
+            project_field.select_option(order_project["id"])
+            label_field.select_option(tag)
+            status_field.select_option("doing")
+            priority_field.select_option("high")
+            check_filter([filter_due])
+            priority_field.select_option("")
+            check_filter([filter_due,filter_late])
+            priority_field.select_option("high")
+            mode_field.select_option("deadline")
+            check_filter([filter_due])
+            print("PASS UX24 FILTER-001/002/003/004 text, exact criteria and date modes "+device)
+
+            saved_name=prefix+" saved criteria"
+            saved=panel.get_by_role("region",name="Saved filters",exact=True)
+            saved.get_by_label("Filter name",exact=True).fill(saved_name)
+            activate(saved.get_by_role("button",name="Save filter",exact=True))
+            expect(saved.get_by_role("button",name=saved_name,exact=True)).to_be_visible()
+            saved.get_by_label("Filter name",exact=True).fill(saved_name)
+            activate(saved.get_by_role("button",name="Save filter",exact=True))
+            expect(page.get_by_text("A saved filter already uses this name.",exact=True)).to_be_visible()
+            saved.get_by_label("Filter name",exact=True).fill("")
+            activate(saved.get_by_role("button",name="Rename filter "+saved_name,exact=True))
+            rename_filter=saved.get_by_role("form",name="Rename filter "+saved_name,exact=True)
+            rename_filter.get_by_label("New filter name",exact=True).fill(saved_name+" new")
+            activate(rename_filter.get_by_role("button",name="Cancel",exact=True))
+            expect(saved.get_by_role("button",name=saved_name,exact=True)).to_be_visible()
+            activate(saved.get_by_role("button",name="Rename filter "+saved_name,exact=True))
+            rename_filter.get_by_label("New filter name",exact=True).fill(saved_name+" renamed")
+            activate(rename_filter.get_by_role("button",name="Save name",exact=True))
+            saved_name+=" renamed"
+            expect(saved.get_by_role("button",name=saved_name,exact=True)).to_be_visible()
+            activate(saved.get_by_role("button",name="Pin "+saved_name,exact=True))
+            expect(saved.get_by_role("button",name="Unpin "+saved_name,exact=True)).to_be_visible()
+            page.reload()
+            expect(saved.get_by_role("button",name="Unpin "+saved_name,exact=True)).to_be_visible()
+            visit("inbox",".inbox-unified")
+            if touch:
+                activate(primary.get_by_role("button",name="Browse",exact=True))
+                nav=page.locator(".mobile-browse")
+            else:
+                nav=primary
+            activate(nav.get_by_role("button",name="Open filter "+saved_name,exact=True))
+            expect(panel).to_be_visible()
+            check_filter([filter_due])
+            expect(text_field).to_have_value(prefix+" criteria")
+            visit("inbox",".inbox-unified")
+            open_search()
+            palette=page.get_by_role("dialog",name="Command palette",exact=True)
+            palette.get_by_role("textbox",name="Search all records",exact=True).fill(saved_name)
+            activate(palette.locator(".command-result").filter(has_text=saved_name))
+            expect(panel).to_be_visible()
+            check_filter([filter_due])
+            expect(saved.get_by_text("Saved on this browser only. Record data is not copied.",exact=True)).to_be_visible()
+            # New browser context must not inherit local storage.
+            separate=browser.new_page(viewport={"width":1000,"height":800})
+            try:
+                separate.goto(url+"/lifeos#tasks")
+                expect(separate.locator(".filters-page")).to_be_visible()
+                expect(separate.get_by_role("button",name=saved_name,exact=True)).to_have_count(0)
+            finally:
+                separate.close()
+            activate(saved.get_by_role("button",name="Unpin "+saved_name,exact=True))
+            expect(saved.get_by_role("button",name="Pin "+saved_name,exact=True)).to_be_visible()
+            if not touch:
+                expect(primary.get_by_role("button",name="Open filter "+saved_name,exact=True)).to_have_count(0)
+            activate(saved.get_by_role("button",name="Remove filter "+saved_name,exact=True))
+            expect(saved.get_by_role("button",name=saved_name,exact=True)).to_have_count(0)
+            page.reload()
+            expect(saved.get_by_role("button",name=saved_name,exact=True)).to_have_count(0)
+            print("PASS UX24 FILTER-005/006/007/010 saved CRUD, navigation and browser-local storage "+device)
+
+            activate(clear_criteria)
+            text_field.fill(prefix+" criteria")
+            status_field.select_option("cancelled")
+            check_filter([cancelled])
+            expect(task_row(cancelled).get_by_role("button",name="Complete "+cancelled["title"],exact=True)).to_be_disabled()
+            activate(task_row(cancelled).get_by_role("button",name=cancelled["title"],exact=True))
+            status_panel=option("Status")
+            status_panel.get_by_label("Status",exact=True).fill("todo")
+            activate(status_panel.get_by_role("button",name="Use",exact=True))
+            activate(edit_form.get_by_role("button",name="Save",exact=True))
+            expect(edit_form).to_have_count(0)
+            expect(panel.get_by_text("No matching tasks.",exact=True)).to_be_visible()
+            status_field.select_option("")
+            check_filter([filter_due,filter_planned,filter_late,filter_none,cancelled])
+            assert core_call("get",{"id":cancelled["id"]})["record"]["data"]["status"]=="todo"
+            text_field.fill(prefix+" no such task")
+            expect(panel.get_by_text("No matching tasks.",exact=True)).to_be_visible()
+            # A newly created task outside current criteria must be discoverable
+            # when those criteria are cleared.
+            expect(panel.get_by_text("New tasks use normal creation defaults",exact=False)).to_be_visible()
+            activate(panel.get_by_role("button",name="New task",exact=True))
+            quick=panel.get_by_role("form",name="Quick add task",exact=True)
+            plain_name=prefix+" plain title"
+            quick.get_by_role("textbox",name="Task name",exact=True).fill(plain_name)
+            activate(quick.get_by_role("button",name="Add task",exact=True))
+            expect(quick).to_have_count(0)
+            expect(panel.get_by_role("button",name=plain_name,exact=True)).to_have_count(0)
+            activate(clear_criteria)
+            expect(panel.get_by_role("button",name=plain_name,exact=True)).to_be_visible()
+            plain=next(row for row in core_call("list",{"kind":"Task","query":plain_name,"full":True,"limit":50})["items"] if row["title"]==plain_name)
+            linked_records.append(plain)
+            assert not plain["project_id"] and not plain["area_id"]
+            assert plain["data"]["status"]=="todo" and not plain["data"].get("due_date") and not plain["data"].get("scheduled_at") and not plain["data"].get("labels")
+            print("PASS UX24 TASK-024/025/028 cancelled recovery and filtered creation "+device)
+
+            # Keep unavailable saved references exact. An archived project and
+            # removed label must not cause the filter to match unrelated tasks.
+            missing_project=core_call("create",{"kind":"Project","title":prefix+" missing filter project",
+                "mutation_key":"ux24_missing_filter_project_"+device})["record"]
+            linked_records.append(missing_project)
+            missing_tag="ux24-"+device+"-missing"
+            missing_task=fixture_task("missing filter task",{"labels":missing_tag},project_id=missing_project["id"])
+            page.reload()
+            expect(project_field.locator("option[value='"+missing_project["id"]+"']")).to_have_count(1)
+            project_field.select_option(missing_project["id"])
+            label_field.select_option(missing_tag)
+            missing_name=prefix+" missing references"
+            saved.get_by_label("Filter name",exact=True).fill(missing_name)
+            activate(saved.get_by_role("button",name="Save filter",exact=True))
+            expect(saved.get_by_role("button",name=missing_name,exact=True)).to_be_visible()
+            assert core_call("update",{"id":missing_task["id"],"expected_revision":missing_task["revision"],
+                "mutation_key":"ux24_remove_filter_label_"+device,"data":{"labels":None}})["status"]=="ok"
+            assert core_call("archive",{"id":missing_project["id"],"expected_revision":missing_project["revision"],
+                "mutation_key":"ux24_archive_filter_project_"+device})["status"]=="ok"
+            page.reload()
+            activate(saved.get_by_role("button",name=missing_name,exact=True))
+            expect(project_field).to_have_value(missing_project["id"])
+            expect(label_field).to_have_value(missing_tag)
+            expect(panel.get_by_text("A selected label or project is not in the loaded catalog.",exact=False)).to_be_visible()
+            expect(panel.get_by_text("No matching tasks.",exact=True)).to_be_visible()
+            activate(saved.get_by_role("button",name="Remove filter "+missing_name,exact=True))
+            activate(clear_criteria)
+            print("PASS UX24 FILTER-008/009 missing references and truthful empty results "+device)
+
+            # Week archive uses the ordinary planner menu and original scope.
+            week_task=fixture_task("week lifecycle",{"scheduled_at":today+"T12:00:00.000Z"})
+            visit("week",".week-view")
+            activate(page.locator('.week-view-task[data-task-id="'+week_task["id"]+'"]').get_by_role("button",name="Move "+week_task["title"],exact=True))
+            activate(page.get_by_role("dialog",name="Move "+week_task["title"],exact=True).get_by_role("button",name="Archive task",exact=True))
+            expect(page.get_by_text("Task archived",exact=True)).to_be_visible()
+            visit("archive",".archive-page")
+            activate(page.get_by_role("button",name="Restore "+week_task["title"],exact=True))
+            expect(page.get_by_text("Task restored",exact=True)).to_be_visible()
+            restored_week=core_call("get",{"id":week_task["id"]})["record"]
+            assert restored_week["project_id"]==week_task["project_id"] and restored_week["data"]==week_task["data"]
+            visit("week",".week-view")
+            expect(page.locator('.week-view-task[data-task-id="'+week_task["id"]+'"]')).to_be_visible()
+            print("PASS UX24 TASK-019/020 planner archive and scoped restore "+device)
+
+
             for record in reversed(linked_records):
                 current = core_call("get", {"id":record["id"]})["record"]
                 if not current["archived_at"]:

@@ -3,10 +3,11 @@ import { EmptyState as Empty } from '../../shared/ui/EmptyState.jsx';
 import { TaskRow } from '../../entities/task/TaskRow.jsx';
 import { localDate as dateKey } from '../../config.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
+import { matchesRecord } from '../../entities/task/query.mjs';
 
-export function CompletedPage({ tasks, onOpen, onComplete, partial }) {
+export function CompletedPage({ tasks, onOpen, onComplete, partial, query }) {
   const groups = new Map();
-  for (const task of tasks.filter(isTaskDone)) {
+  for (const task of tasks.filter((task) => isTaskDone(task) && matchesRecord(task, query))) {
     const date = dateKey(task.data?.completed_at) || '';
     if (!groups.has(date)) groups.set(date, []);
     groups.get(date).push(task);
@@ -40,7 +41,14 @@ export function CompletedPage({ tasks, onOpen, onComplete, partial }) {
           </section>
         ))
       ) : (
-        <Empty title="No completed tasks yet" detail="Finished tasks will appear here." />
+        <Empty
+          title={query ? 'No matching completed tasks' : 'No completed tasks yet'}
+          detail={
+            partial
+              ? 'Only loaded records were searched. More tasks may exist.'
+              : 'Finished tasks will appear here.'
+          }
+        />
       )}
     </section>
   );

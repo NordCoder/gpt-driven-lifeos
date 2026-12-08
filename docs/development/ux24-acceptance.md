@@ -166,17 +166,17 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | TASK-016 | P1 | Open and edit from every task display | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-017 | P1 | Complete task; immediate visual exit, confirmed notification | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-018 | P1 | Reopen completed task | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-019 | P1 | Archive from row, inspector and Week | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-020 | P1 | Restore from archive; original context retained | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-019 | P1 | Archive from row, inspector and Week | Added (Week) | Added (Week) | Added | Added | UX24 TASK-019/020; previous desktop row and inspector smoke |
+| TASK-020 | P1 | Restore from archive; original context retained | Added (Week) | Added (Week) | Added | Added | UX24 TASK-019/020; previous desktop row and inspector smoke |
 | TASK-021 | P1 | Undo completion; conflict-safe | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-022 | P1 | Undo archive; conflict-safe | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-023 | P1 | Complete repeating task with confirmed next occurrence and safe failure recovery | Pass | Pass | Pass | Pass | repeat-dates.test.mjs; UX24 TASK-009/023; b13f099 CI 48093396710 |
-| TASK-024 | P1 | Edit canceled task status and verify visibility | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-025 | P1 | Create from empty view and filtered view; no silent disappearance | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-026 | P1 | Handle duplicate task names by id | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-027 | P1 | Long title, Unicode, rich text escaping | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-028 | P1 | Create task with no date/project/label/status override | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-029 | P1 | Simultaneously edit two tasks and retain independent drafts | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-024 | P1 | Edit canceled task status and verify visibility | Added | Added | Added (as applicable) | Added | browser smoke UX24 TASK-024; saved-filters.test.mjs / section-batch.test.mjs as applicable |
+| TASK-025 | P1 | Create from empty view and filtered view; no silent disappearance | Added | Added | Added (as applicable) | Added | browser smoke UX24 TASK-025; saved-filters.test.mjs / section-batch.test.mjs as applicable |
+| TASK-026 | P1 | Handle duplicate task names by id | Added | Added | Added (as applicable) | Added | browser smoke UX24 TASK-026; saved-filters.test.mjs / section-batch.test.mjs as applicable |
+| TASK-027 | P1 | Long title, Unicode, rich text escaping | Added | Added | Added (as applicable) | Added | browser smoke UX24 TASK-027; saved-filters.test.mjs / section-batch.test.mjs as applicable |
+| TASK-028 | P1 | Create task with no date/project/label/status override | Added | Added | Added (as applicable) | Added | browser smoke UX24 TASK-028; saved-filters.test.mjs / section-batch.test.mjs as applicable |
+| TASK-029 | P1 | Simultaneously edit two tasks and retain independent drafts | Added | Added | Added (as applicable) | Added | browser smoke UX24 TASK-029; saved-filters.test.mjs / section-batch.test.mjs as applicable |
 
 ## Stage II · SEC
 
@@ -185,53 +185,53 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | SEC-001 | P1 | Create section within project or global scope; persisted scope_id | Pass (project) | Pass (project) | Pass (project) | Pending | D,T,C |
 | SEC-002 | P0 | Rename section adjacent to header; preserve task membership and id after reload | Pass | Pass | Pass | Pass | D,T,C,P |
 | SEC-003 | P1 | Cancel rename; unchanged section and task records | Pass | Pass | Pass (title unchanged) | Pending | D,T,C |
-| SEC-004 | P1 | Rename collapsed section without expanding it | Pending | Pending | Pending | Pending | Not yet assigned |
-| SEC-005 | P1 | Create and rename area/subject section where supported | Pending | Pending | Pending | Pending | Not yet assigned |
-| SEC-006 | P1 | Reorder sections with equal or missing positions | Pending | Pending | Pending | Pending | Not yet assigned |
-| SEC-007 | P1 | Move root task before/after another within section | Pending | Pending | Pending | Pending | Not yet assigned |
-| SEC-008 | P1 | Move root between named sections | Pending | Pending | Pending | Pending | Not yet assigned |
-| SEC-009 | P1 | Move root into/out of unsectioned group | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-004 | P1 | Rename collapsed section without expanding it | Added | Added | Added (as applicable) | Added | browser smoke UX24 SEC-004; saved-filters.test.mjs / section-batch.test.mjs as applicable |
+| SEC-005 | P1 | Create and rename area/subject section where supported | Added | Added | Added (as applicable) | Added | browser smoke UX24 SEC-005; saved-filters.test.mjs / section-batch.test.mjs as applicable |
+| SEC-006 | P1 | Reorder sections with equal or missing positions | Added | Added | Added (as applicable) | Added | browser smoke UX24 SEC-006; saved-filters.test.mjs / section-batch.test.mjs as applicable |
+| SEC-007 | P1 | Move root task before/after another within section | Added | Added | Added (as applicable) | Added | browser smoke UX24 SEC-007; saved-filters.test.mjs / section-batch.test.mjs as applicable |
+| SEC-008 | P1 | Move root between named sections | Added | Added | Added (as applicable) | Added | browser smoke UX24 SEC-008; saved-filters.test.mjs / section-batch.test.mjs as applicable |
+| SEC-009 | P1 | Move root into/out of unsectioned group | Added | Added | Added (as applicable) | Added | browser smoke UX24 SEC-009; saved-filters.test.mjs / section-batch.test.mjs as applicable |
 | SEC-010 | P1 | Move with touch drag and accessible menu alternative | Pending | Pending | Pending | Pending | Not yet assigned |
 | SEC-011 | P1 | Move parent with children; preserve links | Pass (tree move) | Pass (tree move) | Pass | Pass | move-task-tree.mjs; core.test.mjs; b13f099 CI 48093396710; desktop drag, editor touch |
 | SEC-012 | P1 | Archive empty section; restore if supported | Pass | Pass | Pass | Pass | core.test.mjs; UX24 SEC-012/013/018; b13f099 CI 48093396710 |
 | SEC-013 | P1 | Archive nonempty section with explicit preservation strategy; no hidden task loss | Pass | Pass | Pass | Pass | core.test.mjs; UX24 SEC-012/013/018; b13f099 CI 48093396710 |
-| SEC-014 | P1 | Legacy section conversion; partial and duplicate-name handling | Pending | Pending | Pending | Pending | Not yet assigned |
-| SEC-015 | P1 | Filtered/partial list disables unsafe ordering with explanation | Pending | Pending | Pending | Pending | Not yet assigned |
-| SEC-016 | P1 | Move into empty or collapsed destination | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-014 | P1 | Legacy section conversion; partial and duplicate-name handling | Added | Added | Added (as applicable) | Added | browser smoke UX24 SEC-014; saved-filters.test.mjs / section-batch.test.mjs as applicable |
+| SEC-015 | P1 | Filtered/partial list disables unsafe ordering with explanation | Added | Added | Added (as applicable) | Partial input test pending | browser smoke UX24 SEC-015; saved-filters.test.mjs / section-batch.test.mjs as applicable; empty/filtered case covered, 250-cap simulation pending |
+| SEC-016 | P1 | Move into empty or collapsed destination | Added | Added | Added (as applicable) | Added | browser smoke UX24 SEC-016; saved-filters.test.mjs / section-batch.test.mjs as applicable |
 | SEC-017 | P1 | Rebalance dense ranks; report partial failure and preserve receipts | Pending | Pending | Pending | Pending | Not yet assigned |
-| SEC-018 | P1 | Handle archived/missing section references safely | Pass (archived reference) | Pass (archived reference) | Pass (archived reference) | Pass (archived reference) | core.test.mjs; UX24 SEC-012/013/018; b13f099 CI 48093396710; missing-reference import still pending |
+| SEC-018 | P1 | Handle archived/missing section references safely | Pass (archived reference) | Pass (archived reference) | Pass (archived); missing-link unit added | Pass (archived reference) | core.test.mjs; UX24 SEC-012/013/018; b13f099 CI 48093396710; missing-reference import still pending |
 
 ## Stage II · SUB
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| SUB-001 | P1 | Add child to existing parent | Added | Added | Added | Added | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008 |
-| SUB-002 | P1 | Add nested child | Added | Added | Added | Added | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008 |
-| SUB-003 | P1 | Fold/unfold children; correct keyboard/touch controls | Added | Added | Added | Added | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008 |
-| SUB-004 | P1 | Edit child independently | Added | Added | Added | Added | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008 |
-| SUB-005 | P1 | Complete parent tree atomically | Added | Added | Added | Added | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008 |
-| SUB-006 | P1 | Reopen or undo completion tree | Added | Added | Added | Added | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008 |
-| SUB-007 | P1 | Archive parent without orphan data loss | Added | Added | Added | Added | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008 |
-| SUB-008 | P1 | Restore archived parent | Added | Added | Added | Added | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008 |
+| SUB-001 | P1 | Add child to existing parent | Pass | Pass | Pass | Pass | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008; f62a293 CI 48096165716 |
+| SUB-002 | P1 | Add nested child | Pass | Pass | Pass | Pass | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008; f62a293 CI 48096165716 |
+| SUB-003 | P1 | Fold/unfold children; correct keyboard/touch controls | Pass | Pass | Pass | Pass | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008; f62a293 CI 48096165716 |
+| SUB-004 | P1 | Edit child independently | Pass | Pass | Pass | Pass | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008; f62a293 CI 48096165716 |
+| SUB-005 | P1 | Complete parent tree atomically | Pass | Pass | Pass | Pass | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008; f62a293 CI 48096165716 |
+| SUB-006 | P1 | Reopen or undo completion tree | Pass | Pass | Pass | Pass | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008; f62a293 CI 48096165716 |
+| SUB-007 | P1 | Archive parent without orphan data loss | Pass | Pass | Pass | Pass | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008; f62a293 CI 48096165716 |
+| SUB-008 | P1 | Restore archived parent | Pass | Pass | Pass | Pass | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008; f62a293 CI 48096165716 |
 | SUB-009 | P1 | Move child to other parent; reject cycles | Pass | Pass | Pass | Pass | task-parent.test.mjs; task-parent-options.test.mjs; UX24 SUB-009/010; b13f099 CI 48093396710 |
 | SUB-010 | P1 | Promote child to root; correct scope and rank | Pass | Pass | Pass | Pass | task-parent.test.mjs; task-parent-options.test.mjs; UX24 SUB-009/010; b13f099 CI 48093396710 |
 | SUB-011 | P1 | Move parent between projects/sections with descendants; explicit scope semantics | Pass | Pass | Pass | Pass | move-task-tree.mjs; core.test.mjs; b13f099 CI 48093396710 |
-| SUB-012 | P1 | Handle orphan/cyclic imported records without silently dropping tasks | Added (fallback) | Added (fallback) | Unit/Core added | Pending | task-tree.test.mjs; browser missing-parent case; imported cycle UI pending |
+| SUB-012 | P1 | Handle orphan/cyclic imported records without silently dropping tasks | Added (fallback) | Added (fallback) | Core imported-link test added | Pending | task-tree.test.mjs; browser missing-parent case; imported cycle UI pending |
 
 ## Stage II · FILTER
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| FILTER-001 | P1 | Search text in visible task fields | Pending | Pending | Pending | Pending | Not yet assigned |
-| FILTER-002 | P1 | Filter exact label, project, status and priority | Pending | Pending | Pending | Pending | Not yet assigned |
-| FILTER-003 | P1 | Combine filters and dates; clear independently | Pending | Pending | Pending | Pending | Not yet assigned |
-| FILTER-004 | P1 | Filter overdue vs scheduled vs deadline | Pending | Pending | Pending | Pending | Not yet assigned |
-| FILTER-005 | P1 | Save/rename/remove filter | Pending | Pending | Pending | Pending | Not yet assigned |
-| FILTER-006 | P1 | Pin/unpin saved filter | Pending | Pending | Pending | Pending | Not yet assigned |
-| FILTER-007 | P1 | Apply saved filter via sidebar/Browse/palette | Pending | Pending | Pending | Pending | Not yet assigned |
-| FILTER-008 | P1 | Handle missing project/label reference | Pending | Pending | Pending | Pending | Not yet assigned |
-| FILTER-009 | P1 | Show truthful empty and partial results | Pending | Pending | Pending | Pending | Not yet assigned |
-| FILTER-010 | P1 | Filter persistence across reload; disclose local-only scope | Pending | Pending | Pending | Pending | Not yet assigned |
+| FILTER-001 | P1 | Search text in visible task fields | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-001; saved-filters.test.mjs / section-batch.test.mjs as applicable |
+| FILTER-002 | P1 | Filter exact label, project, status and priority | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-002; saved-filters.test.mjs / section-batch.test.mjs as applicable |
+| FILTER-003 | P1 | Combine filters and dates; clear independently | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-003; saved-filters.test.mjs / section-batch.test.mjs as applicable |
+| FILTER-004 | P1 | Filter overdue vs scheduled vs deadline | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-004; saved-filters.test.mjs / section-batch.test.mjs as applicable |
+| FILTER-005 | P1 | Save/rename/remove filter | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-005; saved-filters.test.mjs / section-batch.test.mjs as applicable |
+| FILTER-006 | P1 | Pin/unpin saved filter | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-006; saved-filters.test.mjs / section-batch.test.mjs as applicable |
+| FILTER-007 | P1 | Apply saved filter via sidebar/Browse/palette | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-007; saved-filters.test.mjs / section-batch.test.mjs as applicable |
+| FILTER-008 | P1 | Handle missing project/label reference | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-008; saved-filters.test.mjs / section-batch.test.mjs as applicable |
+| FILTER-009 | P1 | Show truthful empty and partial results | Added | Added | Added (as applicable) | Partial input test pending | browser smoke UX24 FILTER-009; saved-filters.test.mjs / section-batch.test.mjs as applicable; empty/filtered case covered, 250-cap simulation pending |
+| FILTER-010 | P1 | Filter persistence across reload; disclose local-only scope | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-010; saved-filters.test.mjs / section-batch.test.mjs as applicable |
 
 ## Stage III · TODAY
 
@@ -457,3 +457,5 @@ CI 48090809934 on 8717d27: 287/287 unit/integration passed; desktop TASK-002/003
 SUB-005/006/007/008/012: completion now snapshots the complete descendant tree (up to 250 total/50 changed) and checks membership and revisions, including terminal or archived intermediaries, in the atomic receipt. Undo only selects the completion initiated by that exact root, not an ancestor's receipt. Parent archive remains intentionally noncascading, and independent archived children remain archived on restore. Visible cycles use one deterministic section fallback; missing-in-view parents and cycles receive a contextual explanation. Added Core and model tests; browser acceptance pending.
 
 Verified checkpoint b13f099: CI 48093396710 quality/runtime success; 292/292 unit/integration, Chromium desktop and touch markers for all above accepted rows, and WebKit Stage I subset. WebKit does not yet cover the full Stage II sequence. Added browser procedures for SUB-001..008, with parent archive preserving independently archived descendants. The new completion snapshot implementation and recovery display still require fresh CI. No production deployment.
+
+Verified checkpoint f62a293: CI 48096165716 completed success, 297/297 tests and Desktop/Touch SUB-001..008; Stage I WebKit subset passed. This iteration adds saved text/deadline criteria, cancelled task recovery, local rename and duplicate validation, missing-reference retention, complete empty-state messages and safe section order/conversion journals. New browser checks for scoped/ordered sections, saved filter CRUD/pin/palette/navigation, independent drafts and Week archive. All new acceptance markers are pending the next full CI. Physical iOS and full Stage II WebKit remain outside the verified scope. Dense-rank multi-write operations remain sequential with explicit partial failure receipts, not an atomic multi-root transaction. Browser-local filters are not synchronized across devices. The filtered aggregate Tasks view intentionally does not permit reordering; users reorder in original lists.
