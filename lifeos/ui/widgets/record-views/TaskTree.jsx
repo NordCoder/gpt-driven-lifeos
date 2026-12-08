@@ -25,7 +25,11 @@ export function TaskTree({ rows, folded, onToggle, onOpen, onComplete, onAddSubt
                 tabIndex={children.length ? 0 : -1}
                 onClick={() => onToggle(row.id)}
               >
-                <ChevronRight size={14} className={isFolded ? '' : 'is-expanded'} aria-hidden="true" />
+                <ChevronRight
+                  size={14}
+                  className={isFolded ? '' : 'is-expanded'}
+                  aria-hidden="true"
+                />
               </button>
               <TaskRow record={row} {...rowProps} />
             </div>

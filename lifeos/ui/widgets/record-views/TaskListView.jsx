@@ -126,8 +126,7 @@ export function TaskListView({
                       actions={[
                         {
                           label: 'Rename section',
-                          onSelect: () =>
-                            setForm({ record: section.record, title: section.title }),
+                          onSelect: () => setForm({ record: section.record, title: section.title }),
                         },
                         {
                           label: 'Move up',

@@ -70,9 +70,7 @@ function Unscheduled({
       aria-label="Unscheduled tasks"
     >
       <div className="week-pool-heading">
-        <h3>
-          Unscheduled
-        </h3>
+        <h3>Unscheduled</h3>
         <button
           type="button"
           className="ghost-button"
@@ -161,11 +159,7 @@ function Unscheduled({
       <div className="week-unscheduled-list">
         {groups.map((group) => (
           <section className="week-pool-group" key={group.key}>
-            {group.title && (
-              <h4>
-                {group.title}
-              </h4>
-            )}
+            {group.title && <h4>{group.title}</h4>}
             {group.tasks.map((task) => (
               <div className="week-pool-row" key={task.id}>
                 <input
