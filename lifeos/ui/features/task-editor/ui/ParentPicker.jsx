@@ -71,7 +71,11 @@ export function ParentPicker({ record, scope, knownRows, value, onChange }) {
       </div>
       <label className="quick-add-menu-label">
         Parent
-        <select aria-label="Parent" value={value} onChange={(event) => onChange(event.target.value)}>
+        <select
+          aria-label="Parent"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        >
           <option value="">No parent (root task)</option>
           {value && !choices.some((row) => row.id === value) && (
             <option value={value}>{currentTitle || 'Current parent (not in results)'}</option>

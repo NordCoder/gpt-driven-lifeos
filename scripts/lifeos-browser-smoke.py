@@ -1649,7 +1649,16 @@ with sync_playwright() as playwright:
             activate(page.locator(".project-view").get_by_role("button", name=edit_title, exact=True))
             edit_form = page.get_by_role("dialog", name="Edit task", exact=True)
             edit_form.get_by_role("textbox",name="Task name",exact=True).fill(new_edit_title)
+            def close_editor_option():
+                opened=edit_form.locator(".quick-add-popover")
+                if opened.count():
+                    activate(opened.locator(".mobile-option-heading button"))
+                    expect(opened).to_have_count(0)
+
             def option(label):
+                # Native desktop popovers can cover other toolbar controls.
+                # Use the same explicit Done action available on touch.
+                close_editor_option()
                 activate(edit_form.get_by_role("button",name=label,exact=True))
                 return edit_form.get_by_role("group",name=label,exact=True)
             description_panel = option("Description")
@@ -1821,9 +1830,7 @@ with sync_playwright() as playwright:
                 expect(field.locator("option[value='"+value+"']")).to_have_count(1)
                 field.select_option(value)
             def save_move():
-                open_option = edit_form.locator(".quick-add-popover")
-                if open_option.count():
-                    activate(open_option.get_by_role("button",name="Close Section options",exact=True))
+                close_editor_option()
                 activate(edit_form.get_by_role("button",name="Save",exact=True))
                 expect(edit_form).to_have_count(0)
                 return core_call("get",{"id":subject_task["id"]})["record"]

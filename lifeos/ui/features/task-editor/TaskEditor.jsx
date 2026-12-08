@@ -986,12 +986,12 @@ export default function TaskEditor({
         {scopeChanged && (
           <div className="task-editor-fields">
             {canMoveTree && (
-              <label>
+              <label className="quick-add-intent">
                 <input
                   type="checkbox"
                   checked={moveDescendants}
                   onChange={(event) => setMoveDescendants(event.target.checked)}
-                />{' '}
+                />
                 Move task and its subtasks
               </label>
             )}
