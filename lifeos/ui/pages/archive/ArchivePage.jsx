@@ -65,8 +65,7 @@ function ArchivedSection({ section }) {
           disabled={busy}
           onClick={restore}
         >
-          <ArchiveRestore size={16} aria-hidden="true" />{' '}
-          Restore
+          <ArchiveRestore size={16} aria-hidden="true" /> Restore
         </button>
       </div>
     </div>
