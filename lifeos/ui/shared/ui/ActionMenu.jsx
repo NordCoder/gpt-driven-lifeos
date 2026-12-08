@@ -41,7 +41,7 @@ export function ActionMenu({ label, actions, disabled = false }) {
       const anchor = button.getBoundingClientRect();
       if (
         !button.getClientRects().length ||
-        button.closest('[inert]') ||
+        button.closest('[inert], [hidden], [aria-hidden="true"]') ||
         anchor.bottom <= bounds.top ||
         anchor.top >= bounds.top + bounds.height ||
         anchor.right <= bounds.left ||
@@ -67,12 +67,23 @@ export function ActionMenu({ label, actions, disabled = false }) {
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
     observer?.observe(node);
     observer?.observe(button);
+    // A disclosure can become inert without changing its descendants' size.
+    // The portaled panel must close even when the anchor is still mounted.
+    const visibilityObserver =
+      typeof MutationObserver === 'function' ? new MutationObserver(update) : null;
+    for (let ancestor = button; ancestor; ancestor = ancestor.parentElement) {
+      visibilityObserver?.observe(ancestor, {
+        attributes: true,
+        attributeFilter: ['inert', 'hidden', 'aria-hidden'],
+      });
+    }
     window.addEventListener('resize', update);
     window.addEventListener('scroll', update, true);
     window.visualViewport?.addEventListener('resize', update);
     window.visualViewport?.addEventListener('scroll', update);
     return () => {
       observer?.disconnect();
+      visibilityObserver?.disconnect();
       window.removeEventListener('resize', update);
       window.removeEventListener('scroll', update, true);
       window.visualViewport?.removeEventListener('resize', update);

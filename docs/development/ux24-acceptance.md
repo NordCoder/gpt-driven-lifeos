@@ -65,12 +65,12 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | MENU-004 | P1 | Tap outside menu; close without action | Pass | Pass | N/A | N/A | D,T |
 | MENU-005 | P1 | Escape closes menu; focus returns to trigger | Pass | Pass (close; focus not asserted) | N/A | N/A | D,T |
 | MENU-006 | P1 | Keyboard ArrowUp/Down/Home/End and Tab; disabled actions skipped | Pass (single enabled action) | Pass (single enabled action) | N/A | N/A | browser smoke UX24 MENU-006 |
-| MENU-007 | P1 | Long menu scrolls; final action reachable | Pending | Pending | Pending | Pending | Not yet assigned |
+| MENU-007 | P1 | Long menu scrolls; final action reachable | Added | Added | N/A | N/A | browser smoke UX24 MENU-007 |
 | MENU-008 | P0 | Touch without hover; persistent discoverable trigger | Pending | Pass (no hover) | N/A | N/A | T |
-| MENU-009 | P1 | Menu in expanded/collapsed disclosure; no clipping or ghost target | Pending | Pending | Pending | Pending | Not yet assigned |
+| MENU-009 | P1 | Menu in expanded/collapsed disclosure; no clipping or ghost target | Added | Added | N/A | N/A | browser smoke UX24 MENU-009 |
 | MENU-010 | P1 | Choose menu action and open correct editor without accidental dismissal | Pass | Pass | N/A | N/A | D,T |
 | MENU-011 | P1 | Cancel editor from menu; focus returns sensibly | Pass (section) | Pass (section) | N/A | N/A | browser smoke UX24 MENU-011 |
-| MENU-012 | P1 | Rotate tablet/phone with menu open; no stranded overlay | Pending | Pending | Pending | Pending | Not yet assigned |
+| MENU-012 | P1 | Rotate tablet/phone with menu open; no stranded overlay | N/A | Added (emulated resize) | N/A | N/A | browser smoke UX24 MENU-012 |
 
 ## Stage I · NAV
 

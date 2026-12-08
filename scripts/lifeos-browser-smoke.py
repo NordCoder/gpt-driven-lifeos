@@ -1398,6 +1398,66 @@ with sync_playwright() as playwright:
             activate(lane.get_by_role("button", name=new_title, exact=True))
             expect(menu).to_have_count(0)
             assert core_call("get", {"id":section_record["id"]})["record"]["title"] == new_title
+
+            # A large destination list must be scrollable and keyboard reachable.
+            extra_sections = [
+                core_call("create", {"kind":"Section","title":"UX24 menu destination " + device + " " + str(index),
+                    "mutation_key":"ux24_menu_section_" + device + "_" + str(index),
+                    "data":{"scope_type":"project","scope_id":project_record["id"],"position":index+2}})["record"]
+                for index in range(18)
+            ]
+            activate(page.get_by_role("button", name="Refresh workspace", exact=True))
+            expect(page.get_by_text(extra_sections[-1]["title"], exact=True)).to_be_visible()
+            # The prior outside click collapsed this section. Reopen if necessary.
+            section_head = lane.get_by_role("button", name=new_title, exact=True)
+            if section_head.get_attribute("aria-expanded") != "true":
+                activate(section_head)
+            task_trigger = lane.get_by_role("button", name="Actions for " + task_title, exact=True)
+            task_trigger.scroll_into_view_if_needed()
+            activate(task_trigger)
+            task_menu = page.get_by_role("group", name="Actions for " + task_title, exact=True)
+            expect(task_menu).to_be_visible()
+            expect(task_menu.get_by_role("button", name="Edit task", exact=True)).to_be_focused()
+            assert task_menu.evaluate("el => el.scrollHeight > el.clientHeight")
+            page.keyboard.press("ArrowDown")
+            expect(task_menu.get_by_role("button", name="Add subtask", exact=True)).to_be_focused()
+            page.keyboard.press("End")
+            expect(task_menu.get_by_role("button", name="Archive task", exact=True)).to_be_focused()
+            assert task_menu.evaluate("el => el.scrollTop > 0")
+            page.keyboard.press("Home")
+            expect(task_menu.get_by_role("button", name="Edit task", exact=True)).to_be_focused()
+            print("PASS UX24 MENU-006/007 long keyboard navigable menu " + device)
+            if touch:
+                page.set_viewport_size({"width":844,"height":390})
+                # The menu may dismiss if the trigger is outside the viewport.
+                if task_menu.count():
+                    assert task_menu.evaluate("el => { const r=el.getBoundingClientRect(); return r.left>=0 && r.top>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1; }")
+                page.set_viewport_size({"width":390,"height":844})
+                if task_menu.count():
+                    page.keyboard.press("Escape")
+                expect(task_menu).to_have_count(0)
+                print("PASS UX24 MENU-012 menu through emulated rotation touch")
+            else:
+                page.keyboard.press("Escape")
+                expect(task_menu).to_have_count(0)
+            task_trigger.scroll_into_view_if_needed()
+            activate(task_trigger)
+            expect(task_menu).to_be_visible()
+            # Simulate a disclosure closing without an outside pointer event.
+            section_head.evaluate("el => el.click()")
+            expect(task_menu).to_have_count(0)
+            expect(section_head).to_have_attribute("aria-expanded","false")
+            activate(section_head)
+            expect(task_trigger).to_be_visible()
+            activate(task_trigger)
+            expect(task_menu).to_be_visible()
+            page.keyboard.press("Escape")
+            expect(task_menu).to_have_count(0)
+            print("PASS UX24 MENU-009 disclosure invalidates portaled action menu " + device)
+            for record in extra_sections:
+                assert core_call("archive", {"id":record["id"],"expected_revision":record["revision"],
+                    "mutation_key":"ux24_cleanup_" + record["id"]})["status"] == "ok"
+
             # Verify the filter is exposed and functional, not just implemented internally.
             visit("calendar", ".calendar-view")
             if touch:
@@ -1485,7 +1545,7 @@ with sync_playwright() as playwright:
             # Existing synthetic study subject is intentionally accessed through its direct route.
             subject = core_call("list", {"kind":"CollectionRecord","collection_id":subject_table["id"],"full":True,"limit":50})["items"][0]
             visit("subject:" + subject["id"], ".subject-view")
-            activate(page.locator(".subject-view").get_by_role("button", name="New task", exact=False))
+            activate(page.locator(".subject-view .space-header-actions").get_by_role("button", name="+ New task", exact=True))
             expect(create_menu).to_have_count(0)
             form = page.get_by_role("dialog", name="Create task", exact=True)
             subject_task_title = prefix + " subject task"
