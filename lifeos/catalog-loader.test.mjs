@@ -76,3 +76,44 @@ test('failure leaves catalog retryable; invalidation prevents a late commit', as
   await loader.ensure();
   assert.equal(successes, 2);
 });
+
+test('cold partial failure exposes healthy navigation and retries missing sources', async () => {
+  let fail = true;
+  const snapshots = [];
+  const loader = createCatalogLoader({
+    read: async ({ kind }) => {
+      if (fail && kind === 'Project') throw Error('offline');
+      return result(kind);
+    },
+    onSuccess: (value) => snapshots.push(value),
+    onError: () => assert.fail('healthy sources must remain available'),
+  });
+  await loader.ensure();
+  assert.deepEqual(snapshots[0].failed, ['Project']);
+  assert.deepEqual(snapshots[0].records.Area, [{id:'Area'}]);
+  assert.deepEqual(snapshots[0].records.Project, []);
+  fail = false;
+  await loader.ensure();
+  assert.deepEqual(snapshots[1].failed, []);
+  assert.deepEqual(snapshots[1].records.Project, [{id:'Project'}]);
+});
+
+test('partial refresh retains only failed source snapshot and updates healthy sources', async () => {
+  let fail = false;
+  const snapshots = [];
+  const loader = createCatalogLoader({
+    read: async ({kind}) => {
+      if (fail && kind === 'Project') throw Error('offline');
+      return result(kind, fail ? 'new' : 'old');
+    },
+    onSuccess: (value) => snapshots.push(value),
+    onError: () => assert.fail('unexpected total failure'),
+  });
+  await loader.refresh();
+  fail = true;
+  await loader.refresh();
+  assert.deepEqual(snapshots[1].failed, ['Project']);
+  assert.deepEqual(snapshots[1].records.Project, [{id:'old'}]);
+  assert.deepEqual(snapshots[1].records.Area, [{id:'new'}]);
+  assert.equal(snapshots[1].partial, true);
+});

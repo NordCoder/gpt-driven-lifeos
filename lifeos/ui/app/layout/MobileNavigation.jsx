@@ -63,9 +63,9 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd 
             <div className="mobile-browse-content">
               <button
                 className="mobile-browse-create"
-                onClick={() => {
+                onClick={(event) => {
                   close();
-                  onAdd();
+                  onAdd(event);
                 }}
               >
                 <Icon name="plus" /> Add record
@@ -182,9 +182,9 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd 
           className="mobile-add"
           aria-label="Add record"
           title="Add record"
-          onClick={() => {
+          onClick={(event) => {
             close();
-            onAdd();
+            onAdd(event);
           }}
         >
           <Icon name="plus" />

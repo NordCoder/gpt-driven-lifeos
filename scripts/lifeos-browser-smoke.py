@@ -1071,6 +1071,71 @@ with sync_playwright() as playwright:
             expect(global_add).to_be_focused()
             print("PASS UX24 SHEET-003 global menu focus trap and return " + device)
 
+            # Rapid repeat gesture at the original button position must not
+            # close the menu or select a different item from the new overlay.
+            point = global_add.bounding_box()
+            x, y = point["x"] + point["width"]/2, point["y"] + point["height"]/2
+            page.on("request", record_create_request)
+            if touch:
+                page.touchscreen.tap(x, y)
+                page.touchscreen.tap(x, y)
+            else:
+                page.mouse.dblclick(x, y, delay=20)
+            expect(create_menu).to_have_count(1)
+            expect(create_menu).to_be_visible()
+            expect(page.locator(".editor-modal, .task-editor[role=dialog]")).to_have_count(0)
+            assert not create_requests
+            page.keyboard.press("Escape")
+            expect(create_menu).to_have_count(0)
+            page.remove_listener("request", record_create_request)
+            print("PASS UX24 CREATE-020 repeated global opener " + device)
+
+            # Task drafts survive explicit close; generic form cancellation
+            # discards unsaved fields. Neither action writes to Core.
+            activate(global_add)
+            activate(create_menu.get_by_text("Task", exact=True))
+            task_draft = page.get_by_role("dialog", name="Create task", exact=True)
+            task_name = task_draft.get_by_role("textbox", name="Task name", exact=True)
+            expect(task_name).to_be_focused()
+            task_name.fill("Unsaved scoped draft " + device)
+            task_name.dispatch_event("keydown", {"key":"Enter","isComposing":True})
+            expect(task_draft).to_be_visible()
+            page.keyboard.press("Escape")
+            expect(task_draft).to_have_count(0)
+            activate(global_add)
+            activate(create_menu.get_by_text("Task", exact=True))
+            expect(task_name).to_have_value("Unsaved scoped draft " + device)
+            if touch:
+                page.set_viewport_size({"width":360,"height":640})
+                expect(task_name).to_be_focused()
+                task_draft.get_by_role("button", name="Description", exact=True).tap()
+                description = task_draft.get_by_placeholder("Add details")
+                description.fill("Long draft on short screen")
+                expect(description).to_be_focused()
+                page.set_viewport_size({"width":360,"height":400})
+                save = task_draft.get_by_role("button", name="Add task", exact=True)
+                save.scroll_into_view_if_needed()
+                assert save.evaluate("el => { const r=el.getBoundingClientRect(); return r.top>=0 && r.bottom<=innerHeight+1; }")
+                expect(description).to_have_value("Long draft on short screen")
+                task_draft.get_by_role("button", name="Close Description options").tap()
+                page.set_viewport_size({"width":390,"height":844})
+                print("PASS UX24 SHEET-004/005 short touch viewport and focused resize")
+            task_name.fill("")
+            activate(task_draft.get_by_role("button", name="Close quick add", exact=True))
+            expect(task_draft).to_have_count(0)
+            activate(global_add)
+            activate(create_menu.get_by_text("Project", exact=True))
+            generic = page.get_by_role("dialog", name="Create projects", exact=True)
+            generic.get_by_label("Title", exact=True).fill("Discard this project draft " + device)
+            activate(generic.get_by_role("button", name="Cancel", exact=True))
+            activate(global_add)
+            activate(create_menu.get_by_text("Project", exact=True))
+            expect(generic.get_by_label("Title", exact=True)).to_have_value("")
+            activate(generic.get_by_role("button", name="Cancel", exact=True))
+            expect(generic).to_have_count(0)
+            print("PASS UX24 SHEET-002/009/010 task close, synthetic IME and draft policy " + device)
+
+
             # History navigation dismisses transient menus, but retains actual drafts.
             activate(primary.get_by_role("button", name="Today", exact=True))
             expect(page.locator(".today-page")).to_be_visible()
@@ -1654,6 +1719,36 @@ with sync_playwright() as playwright:
             activate(form.get_by_role("button", name="Cancel", exact=True))
             expect(form).to_have_count(0)
             print("PASS UX24 NAV-008 search commands, records, focus and cancelled read " + device)
+
+            # Cold catalog failure must leave unrelated sources discoverable.
+            def fail_project_catalog(route):
+                if route.request.post_data_json.get("kind") == "Project":
+                    route.fulfill(status=200, json={"status":"error","error":{"code":"NETWORK_UNKNOWN"}})
+                else:
+                    route.continue_()
+            page.route("**/api/lifeos/v1/list", fail_project_catalog)
+            page.reload()
+            expect(page.locator(".inbox-unified")).to_be_visible()
+            if touch:
+                activate(primary.get_by_role("button", name="Browse", exact=True))
+                surface = page.locator(".mobile-browse")
+                expect(surface.get_by_role("button", name="Retry workspace list", exact=True)).to_be_visible()
+                activate(surface.get_by_text("Areas", exact=True))
+                expect(surface.get_by_text(linked_area["title"], exact=True)).to_be_visible()
+            else:
+                surface = primary
+                expect(surface.get_by_role("button", name="Retry workspace list", exact=True)).to_be_visible()
+                areas = primary.get_by_role("button", name="Areas", exact=True)
+                if areas.get_attribute("aria-expanded") != "true":
+                    activate(areas)
+                expect(surface.get_by_role("button", name=linked_area["title"], exact=True)).to_be_visible()
+            page.unroute("**/api/lifeos/v1/list", fail_project_catalog)
+            activate(surface.get_by_role("button", name="Retry workspace list", exact=True))
+            expect(surface.get_by_role("button", name="Retry workspace list", exact=True)).to_have_count(0)
+            if touch:
+                activate(surface.get_by_role("button", name="Close browse", exact=True))
+            print("PASS UX24 NAV-015 partial cold catalog and explicit retry " + device)
+
 
             for record in reversed(linked_records):
                 current = core_call("get", {"id":record["id"]})["record"]

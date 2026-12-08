@@ -366,8 +366,14 @@ export function App() {
                     if (!editor && !addMenu) setPalette(true);
                   }}
                   catalog={catalog}
-                  onAdd={() => {
-                    if (!editor && !palette && canCreateHere()) setAddMenu(true);
+                  onAdd={(event) => {
+                    if (!editor && !palette && canCreateHere()) {
+                      setAddMenu({
+                        pointer: event?.detail
+                          ? { x: event.clientX, y: event.clientY, at: performance.now() }
+                          : null,
+                      });
+                    }
                   }}
                   query={query}
                   onQueryChange={setQuery}

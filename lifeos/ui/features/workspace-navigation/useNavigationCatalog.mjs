@@ -14,7 +14,7 @@ export function useNavigationCatalog(active) {
       onSuccess: (snapshot) => {
         setRecords(snapshot.records);
         setPartial(snapshot.partial);
-        setError(false);
+        setError(snapshot.failed.length > 0);
         setReady(true);
       },
       onError: () => setError(true),

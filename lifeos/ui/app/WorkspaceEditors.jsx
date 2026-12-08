@@ -59,6 +59,7 @@ export function WorkspaceEditors({
       )}
       {addMenu && (
         <AddMenu
+          openingPointer={addMenu.pointer}
           onClose={onCloseAdd}
           onSelect={(kind) => {
             onCloseAdd();

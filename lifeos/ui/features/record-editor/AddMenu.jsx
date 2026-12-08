@@ -14,11 +14,27 @@ const options = [
   ['WorkspacePage', 'Page', 'A configurable dashboard built from your records.'],
 ];
 
-export function AddMenu({ onSelect, onClose }) {
+export function AddMenu({ onSelect, onClose, openingPointer }) {
   const panel = useRef(null);
   useMobileSheet(panel, { desktop: true, onEscape: onClose });
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div
+      className="modal-backdrop"
+      onClick={onClose}
+      onClickCapture={(event) => {
+        // The second tap on the opener can land on the newly mounted sheet.
+        // Suppress that gesture only, never keyboard activation or other targets.
+        if (
+          event.detail &&
+          openingPointer &&
+          performance.now() - openingPointer.at < 350 &&
+          Math.hypot(event.clientX - openingPointer.x, event.clientY - openingPointer.y) < 24
+        ) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }}
+    >
       <div
         ref={panel}
         className="add-menu"
