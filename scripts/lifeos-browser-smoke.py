@@ -309,6 +309,13 @@ with sync_playwright() as playwright:
         inline.get_by_role("textbox", name="Task name").press("Enter")
         expect(inline).to_have_count(0)
         expect(page.get_by_text("Browser acceptance task", exact=True)).to_be_visible()
+        expect(page.locator(".task-sections > .task-section").first).to_have_attribute("data-section-key", "unsectioned")
+        expect(page.locator(".list-summary, .section-count")).to_have_count(0)
+        compact_row = page.locator(".task-row").filter(has_text="Browser acceptance task")
+        expect(compact_row.locator(".task-row-title")).to_have_css("font-size", "14px")
+        expect(compact_row.locator(".task-row-circle")).to_have_css("width", "18px")
+        expect(compact_row).to_have_css("border-bottom-width", "1px")
+        assert compact_row.bounding_box()["height"] <= 42, compact_row.bounding_box()
         # Existing task opens in the right-hand inspector, not a centered modal.
         page.get_by_role("button", name="Browser acceptance task", exact=True).click()
         inspector = page.get_by_role("dialog", name="Edit task")
@@ -570,6 +577,8 @@ with sync_playwright() as playwright:
         assert restored_table["status"] == "ok", restored_table
 
         visit("inbox", ".inbox-unified")
+        expect(page.locator(".list-summary, .section-count")).to_have_count(0)
+        expect(page.locator(".inbox-list > .task-section").first).to_have_attribute("data-section-key", "unsectioned")
         expect(page.locator(".inbox-list").get_by_text("Synthetic capture", exact=True)).to_be_visible()
         expect(page.locator(".inbox-list").get_by_text("Synthetic root task", exact=True)).to_be_visible()
         expect(page.get_by_text("Synthetic study task", exact=True)).to_have_count(0)

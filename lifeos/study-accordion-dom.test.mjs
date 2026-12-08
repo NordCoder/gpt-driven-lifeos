@@ -89,7 +89,7 @@ test('StudyAccordion expands in place, shows state color and wires task and note
     assert.equal(window.document.querySelector('.study-subject'),subjectNode,'expand stays in the same subject DOM node');
     assert.equal(window.location.hash,'#area:study','expand does not navigate away');
     assert.equal(window.document.querySelectorAll('.study-task').length,1,'completed and cancelled tasks are not listed');
-    assert.equal(window.document.querySelector('.study-subject-count').textContent,'1 open · 1 notes');
+    assert.equal(window.document.querySelector('.study-subject-count'),null,'decorative counts are not rendered');
 
     window.document.querySelector('.study-task .task-row-title').click();
     window.document.querySelector('[aria-label="Add task to Mathematics"]').click();

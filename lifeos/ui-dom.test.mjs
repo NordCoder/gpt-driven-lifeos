@@ -103,6 +103,11 @@ test('mounted task editor creates a task without React runtime errors',async t=>
     assert.match(window.document.body.textContent,/Existing task/);
     const sectionToggle=window.document.querySelector('.section-head');
     assert.ok(sectionToggle,'section header rendered');
+    const unsectioned=()=>window.document.querySelector('.task-section[data-section-key="unsectioned"]');
+    assert.equal(window.document.querySelector('.task-sections').firstElementChild,unsectioned());
+    assert.equal(unsectioned().querySelectorAll('.task-row').length,0);
+    assert.equal(unsectioned().querySelectorAll('[aria-label="New task"]').length,1);
+    assert.equal(window.document.querySelector('.list-summary'),null);
     sectionToggle.click();
     await waitFor(()=>sectionToggle.getAttribute('aria-expanded')==='false');
     assert.equal(sectionToggle.getAttribute('aria-expanded'),'false');
@@ -126,7 +131,7 @@ test('mounted task editor creates a task without React runtime errors',async t=>
     assert.equal(created[0].data.section_id,null);
     await waitFor(()=>!window.document.querySelector('form[aria-label="Create task"]'));
     await waitFor(()=>window.document.body.textContent.includes('Prepare weekly review'));
-    await waitFor(()=>window.document.body.textContent.includes('2 tasks'));
+    await waitFor(()=>unsectioned().querySelectorAll('.task-row').length===1);
     assert.ok(window.document.querySelector('.task-sections'),'task list and section remain mounted after create');
     assert.equal(window.document.querySelector('.section-head').getAttribute('aria-expanded'),'false','collapsed section state survives task creation');
     window.document.querySelector('[aria-label="Complete Prepare weekly review"]').click();
@@ -143,7 +148,7 @@ test('mounted task editor creates a task without React runtime errors',async t=>
     const completionRequests=requests.filter(request=>request.op==='complete_tree');
     assert.deepEqual(completionRequests[1].args,firstCompletion.args,'retry reuses the exact frozen completion arguments');
     assert.equal(requests.filter(request=>request.op==='create'&&request.args.mutation_key.startsWith('repeat_')).length,1,'retry does not create another occurrence');
-    await waitFor(()=>window.document.body.textContent.includes('2 tasks'));
+    await waitFor(()=>unsectioned().querySelectorAll('.task-row').length===1);
     assert.ok(window.document.querySelector('.task-sections'),'task list and section remain mounted after completion');
     assert.equal(window.document.querySelector('.section-head').getAttribute('aria-expanded'),'false','collapsed section state survives task completion');
     await new Promise(resolve=>setTimeout(resolve,30));
