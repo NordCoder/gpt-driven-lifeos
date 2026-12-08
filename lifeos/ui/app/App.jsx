@@ -348,13 +348,8 @@ export function App() {
                   ...inline,
                   taskRecords: workspace.records.Task || [],
                   projects: catalog.records.Project || [],
-                  sections: sections.filter(
-                    (section) =>
-                      section.data.scope_type === 'global' ||
-                      section.data.scope_type === 'project' ||
-                      (section.data.scope_type === sectionScope.scope_type &&
-                        (section.data.scope_id || null) === (sectionScope.scope_id || null)),
-                  ),
+                  sections,
+                  catalog: catalog.records,
                 }}
               >
                 <AppShell
@@ -403,7 +398,6 @@ export function App() {
                       <WorkspaceEditors
                         editor={editor}
                         workspace={workspace}
-                        sectionScope={sectionScope}
                         projects={projects}
                         catalog={catalog.records}
                         onClose={() => setEditor(null)}

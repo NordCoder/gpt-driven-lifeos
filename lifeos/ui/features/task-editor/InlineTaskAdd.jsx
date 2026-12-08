@@ -35,6 +35,7 @@ export function InlineTaskAdd({
       taskRecords={inline.taskRecords}
       projects={inline.projects}
       sections={inline.sections}
+      catalog={inline.catalog}
       busy={Boolean(own && inline.pending.phase === 'saving')}
       submitDisabled={Boolean(inline.pending && !own)}
       error={unknown ? 'Result unknown. Retry uses the same request.' : draft.error}

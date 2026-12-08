@@ -5,7 +5,7 @@ import { inlineCreateRequest } from './model/inline-create.mjs';
 import { ArchiveContext, PendingContext } from '../../entities/task/contexts.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 
-export function TaskEditorBridge({ editor, records, sections, projects, onClose, onSaved }) {
+export function TaskEditorBridge({ editor, records, sections, projects, catalog, onClose, onSaved }) {
   const archive = useContext(ArchiveContext);
   const taskPending = useContext(PendingContext).has(editor.record?.id);
   const [saving, setSaving] = useState(false),
@@ -35,7 +35,7 @@ export function TaskEditorBridge({ editor, records, sections, projects, onClose,
       setSaving(false);
     }
   };
-  const submit = ({ title, data, project_id }) => {
+  const submit = ({ title, data, project_id, area_id }) => {
     if (!title.trim()) {
       setError('Enter a task name');
       return;
@@ -57,8 +57,9 @@ export function TaskEditorBridge({ editor, records, sections, projects, onClose,
           title,
           data,
           project_id,
+          area_id,
         }
-      : inlineCreateRequest(title, { ...defaults, data, project_id });
+      : inlineCreateRequest(title, { ...defaults, data, project_id, area_id });
     pending.current = { op: record ? 'update' : 'create', args };
     void send(pending.current);
   };
@@ -69,6 +70,7 @@ export function TaskEditorBridge({ editor, records, sections, projects, onClose,
       taskRecords={records.Task || []}
       projects={projects}
       sections={sections}
+      catalog={catalog}
       onClose={uncertain ? () => {} : onClose}
       onSubmit={submit}
       busy={saving || taskPending}

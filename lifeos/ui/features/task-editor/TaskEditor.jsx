@@ -25,6 +25,12 @@ import {
 } from '../../shared/lib/planning-dates.mjs';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { OptionButton } from './ui/OptionButton.jsx';
+import { readAll } from '../../shared/api/pagination.mjs';
+import {
+  sectionMatchesTaskScope,
+  sectionAfterScopeChange,
+  taskSubjectCollections,
+} from './model/task-scope.mjs';
 
 export { clearTaskDraft } from './model/draft-store.mjs';
 
@@ -34,6 +40,7 @@ export default function TaskEditor({
   taskRecords = [],
   projects = [],
   sections = [],
+  catalog = {},
   projectId = null,
   sectionId = null,
   onClose,
@@ -66,6 +73,15 @@ export default function TaskEditor({
   const [selectedProject, setSelectedProject] = useState(
     cached?.selectedProject ?? record?.project_id ?? defaults.project_id ?? projectId ?? '',
   );
+  const [selectedArea, setSelectedArea] = useState(
+    cached?.selectedArea ?? record?.area_id ?? defaults.area_id ?? '',
+  );
+  const [selectedSubject, setSelectedSubject] = useState(
+    cached?.selectedSubject ?? initial.subject_id ?? '',
+  );
+  const [subjectTable, setSubjectTable] = useState('');
+  const [subjectRows, setSubjectRows] = useState(null);
+  const [subjectAttempt, setSubjectAttempt] = useState(0);
   const [selectedSection, setSelectedSection] = useState(
     cached?.selectedSection ?? initial.section_id ?? defaults.section_id ?? sectionId ?? '',
   );
@@ -73,6 +89,39 @@ export default function TaskEditor({
   const [statusDraft, setStatusDraft] = useState('');
   const [labelDraft, setLabelDraft] = useState('');
   const editorRef = useRef(null);
+  const scope = {
+    project_id: selectedProject,
+    area_id: selectedArea,
+    subject_id: selectedSubject,
+  };
+  const eligibleSections = sections.filter((section) => sectionMatchesTaskScope(section, scope));
+  const subjectTables = taskSubjectCollections(catalog);
+  useEffect(() => {
+    if (!subjectTable) return;
+    let active = true;
+    setSubjectRows(null);
+    readAll({ kind: 'CollectionRecord', collection_id: subjectTable }).then(
+      (result) => {
+        if (active) setSubjectRows({ table: subjectTable, ...result });
+      },
+      () => {
+        if (active) setSubjectRows({ table: subjectTable, error: true, items: [] });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [subjectTable, subjectAttempt]);
+  const currentSubjectRows = subjectRows?.table === subjectTable ? subjectRows : null;
+
+  function changeScope(field, value) {
+    if (scope[field] === value) return;
+    const next = { ...scope, [field]: value };
+    setSelectedProject(next.project_id);
+    setSelectedArea(next.area_id);
+    setSelectedSubject(next.subject_id);
+    setSelectedSection((current) => sectionAfterScopeChange(current, sections, next));
+  }
 
   const repeatIntent = useMemo(
     () => (inline || record ? '' : parseRepeatIntent(title)),
@@ -149,6 +198,8 @@ export default function TaskEditor({
       status,
       manualRepeat,
       selectedProject,
+      selectedArea,
+      selectedSubject,
       selectedSection,
     };
   }
@@ -301,7 +352,12 @@ export default function TaskEditor({
       status: status.trim() || 'todo',
       repeat: repeat.trim() || null,
       section_id: selectedSection || null,
-      ...(selectedSection || selectedProject !== (record?.project_id || defaults.project_id || '')
+      ...(selectedSubject || initial.subject_id ? { subject_id: selectedSubject || null } : {}),
+      ...(selectedSection ||
+      selectedSection !== (initial.section_id || defaults.section_id || sectionId || '') ||
+      selectedProject !== (record?.project_id || defaults.project_id || projectId || '') ||
+      selectedArea !== (record?.area_id || defaults.area_id || '') ||
+      selectedSubject !== (initial.subject_id || '')
         ? { section: null }
         : {}),
     };
@@ -311,6 +367,7 @@ export default function TaskEditor({
       title: cleanTitle,
       data,
       project_id: selectedProject || null,
+      area_id: selectedArea || null,
       section_id: selectedSection || null,
     });
   }
@@ -638,10 +695,7 @@ export default function TaskEditor({
               Project
               <select
                 value={selectedProject}
-                onChange={(event) => {
-                  setSelectedProject(event.target.value);
-                  setSelectedSection('');
-                }}
+                onChange={(event) => changeScope('project_id', event.target.value)}
               >
                 <option value="">Inbox</option>
                 {selectedProject && !projects.some((project) => project.id === selectedProject) && (
@@ -654,6 +708,73 @@ export default function TaskEditor({
                 ))}
               </select>
             </label>
+            <label className="quick-add-menu-label">
+              Area
+              <select
+                value={selectedArea}
+                onChange={(event) => changeScope('area_id', event.target.value)}
+              >
+                <option value="">No area</option>
+                {selectedArea && !(catalog.Area || []).some((area) => area.id === selectedArea) && (
+                  <option value={selectedArea}>Current area</option>
+                )}
+                {(catalog.Area || [])
+                  .filter((area) => !area.archived_at)
+                  .map((area) => (
+                    <option value={area.id} key={area.id}>
+                      {area.title}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label className="quick-add-menu-label">
+              Subject collection
+              <select
+                value={subjectTable}
+                onChange={(event) => setSubjectTable(event.target.value)}
+              >
+                <option value="">Choose subject collection</option>
+                {subjectTables.map((table) => (
+                  <option value={table.id} key={table.id}>
+                    {table.title}
+                    {catalog.Area?.find((area) => area.id === table.area_id)?.title
+                      ? ' · ' + catalog.Area.find((area) => area.id === table.area_id).title
+                      : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="quick-add-menu-label">
+              Subject
+              <select
+                value={selectedSubject}
+                onChange={(event) => changeScope('subject_id', event.target.value)}
+              >
+                <option value="">No subject</option>
+                {selectedSubject &&
+                  !currentSubjectRows?.items.some((row) => row.id === selectedSubject) && (
+                    <option value={selectedSubject}>Current subject</option>
+                  )}
+                {(currentSubjectRows?.items || [])
+                  .filter((row) => !row.archived_at)
+                  .map((row) => (
+                    <option value={row.id} key={row.id}>
+                      {row.title}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            {subjectTable && !currentSubjectRows && <p className="planning-caption">Loading subjects…</p>}
+            {currentSubjectRows?.partial && <p className="planning-caption">Subject list is partial.</p>}
+            {currentSubjectRows?.error && (
+              <button type="button" onClick={() => setSubjectAttempt((value) => value + 1)}>
+                Retry subjects
+              </button>
+            )}
+            <p className="planning-caption">
+              Project, area and subject are independent. Changing one keeps the others and clears
+              only an incompatible section.
+            </p>
           </OptionButton>
           <OptionButton
             id="section"
@@ -673,16 +794,10 @@ export default function TaskEditor({
                 >
                   <option value="">No section</option>
                   {selectedSection &&
-                    !sections.some((section) => section.id === selectedSection) && (
-                      <option value={selectedSection}>Current section</option>
+                    !eligibleSections.some((section) => section.id === selectedSection) && (
+                      <option value={selectedSection}>Current section (unavailable)</option>
                     )}
-                  {sections
-                    .filter(
-                      (section) =>
-                        section.data?.scope_type !== 'project' ||
-                        section.data?.scope_id === selectedProject,
-                    )
-                    .map((section) => (
+                  {eligibleSections.map((section) => (
                       <option value={section.id || section.key} key={section.id || section.key}>
                         {section.title}
                       </option>

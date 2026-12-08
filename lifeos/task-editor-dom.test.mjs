@@ -256,3 +256,50 @@ test('unsupported new recurrence blocks save but existing legacy recurrence rema
   save.click();
   assert.equal(submitted[1].data.repeat,'weekly');
 });
+
+test('task scope options preserve compatible sections and explicit independent relations', async () => {
+  const window=setup();
+  const document=window.document;
+  const submitted=[];
+  mount(window,{
+    record:{id:'scope-task',title:'Scope task',area_id:'a1',project_id:'p1',data:{subject_id:'u1',section_id:'s1'}},
+    projects:[{id:'p1',title:'First project'},{id:'p2',title:'Second project'}],
+    catalog:{Area:[{id:'a1',title:'First area'},{id:'a2',title:'Second area'}]},
+    sections:[
+      {id:'s1',title:'First project section',data:{scope_type:'project',scope_id:'p1'}},
+      {id:'s2',title:'Second project section',data:{scope_type:'project',scope_id:'p2'}},
+      {id:'a',title:'First area section',data:{scope_type:'area',scope_id:'a1'}},
+      {id:'b',title:'Second area section',data:{scope_type:'area',scope_id:'a2'}},
+      {id:'u',title:'Subject section',data:{scope_type:'subject',scope_id:'u1'}},
+    ],
+    onSubmit:value=>submitted.push(value)
+  });
+  const click=async label=>{document.querySelector('button[aria-label="'+label+'"]').click();await tick()};
+  const select=async (element,value)=>{element.value=value;element.dispatchEvent(new window.Event('change',{bubbles:true}));await tick()};
+  await tick();
+  await click('Project');
+  const scopeSelects=document.querySelectorAll('#quick-add-project-popover select');
+  await select(scopeSelects[0],'p2');
+  await click('Section');
+  let section=document.querySelector('#quick-add-section-popover select');
+  assert.equal(section.value,'');
+  assert.deepEqual([...section.options].map(option=>option.value),['','s2','a','u']);
+  await select(section,'a');
+  await click('Project');
+  await select(document.querySelectorAll('#quick-add-project-popover select')[0],'');
+  await click('Section');
+  section=document.querySelector('#quick-add-section-popover select');
+  assert.equal(section.value,'a');
+  await click('Project');
+  await select(document.querySelectorAll('#quick-add-project-popover select')[1],'a2');
+  await click('Section');
+  section=document.querySelector('#quick-add-section-popover select');
+  assert.equal(section.value,'');
+  assert.deepEqual([...section.options].map(option=>option.value),['','b','u']);
+  await select(section,'b');
+  document.querySelector('button[type="submit"]').click();
+  assert.equal(submitted[0].project_id,null);
+  assert.equal(submitted[0].area_id,'a2');
+  assert.equal(submitted[0].data.subject_id,'u1');
+  assert.equal(submitted[0].data.section_id,'b');
+});

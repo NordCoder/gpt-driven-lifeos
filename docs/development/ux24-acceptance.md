@@ -138,6 +138,10 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | SHEET-011 | P1 | Modal-to-modal handoff; no leftover inert background or scroll lock | Pass (inert) | Pass (inert/scroll lock) | N/A | N/A | D,T |
 | SHEET-012 | P1 | Rotate screen while editor open; no loss of typed values | N/A | Pass (generic and task, emulated resize) | N/A | N/A | browser smoke UX24 SHEET-012 |
 
+## Stage II — implementation decisions
+
+Task scope fields follow the existing independent Core relations: selecting another project does not implicitly discard an area or subject; selecting Inbox explicitly clears only project_id. The editor exposes all three choices, lists sections compatible with the actual draft relations, retains a compatible section, and clears an incompatible or unknown section on explicit scope changes. Subject selection loads a chosen study collection on demand and discloses partial/error reads. Existing historical references are not silently rewritten on unrelated edits. Parent/descendant movement policy is still assigned to SUB-011.
+
 ## Stage II · TASK
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
@@ -152,11 +156,11 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | TASK-008 | P1 | Set/clear scheduled day and explicit clock time | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-009 | P1 | Set supported recurrence; next occurrence exactly once | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-010 | P1 | Reject unsupported recurrence with actionable message | Added | Added | Added | Added | browser smoke UX24 TASK-002/003/004/005/006/010 |
-| TASK-011 | P1 | Move between projects | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-012 | P1 | Move project task to Inbox | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-013 | P1 | Move task between areas | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-014 | P1 | Move task between subjects | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-015 | P1 | Preserve or clear incompatible section when owner changes | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-011 | P1 | Move between projects | Added (scope UI) | Added (scope UI) | Unit/DOM added | Pending | task-scope.test.mjs; task-editor-dom.test.mjs |
+| TASK-012 | P1 | Move project task to Inbox | Added (scope UI) | Added (scope UI) | Unit/DOM added | Pending | task-scope.test.mjs; task-editor-dom.test.mjs |
+| TASK-013 | P1 | Move task between areas | Added (scope UI) | Added (scope UI) | Unit/DOM added | Pending | task-scope.test.mjs; task-editor-dom.test.mjs |
+| TASK-014 | P1 | Move task between subjects | Added (scope UI) | Added (scope UI) | Unit/DOM added | Pending | task-scope.test.mjs; task-editor-dom.test.mjs |
+| TASK-015 | P1 | Preserve or clear incompatible section when owner changes | Added (scope UI) | Added (scope UI) | Unit/DOM added | Pending | task-scope.test.mjs; task-editor-dom.test.mjs |
 | TASK-016 | P1 | Open and edit from every task display | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-017 | P1 | Complete task; immediate visual exit, confirmed notification | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-018 | P1 | Reopen completed task | Pending | Pending | Pending | Pending | Not yet assigned |
