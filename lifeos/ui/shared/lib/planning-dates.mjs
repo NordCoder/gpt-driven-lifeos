@@ -72,6 +72,7 @@ export function scheduleAtDay(key, existing = '') {
 export function scheduleAtTime(day, time) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !/^\d{2}:\d{2}$/.test(time)) return null;
   const date = new Date(day + 'T' + time + ':00');
-  if (!Number.isFinite(+date) || localDate(date.toISOString()) !== day || clockLabel(date) !== time) return null;
+  if (!Number.isFinite(+date) || localDate(date.toISOString()) !== day || clockLabel(date) !== time)
+    return null;
   return date.toISOString();
 }

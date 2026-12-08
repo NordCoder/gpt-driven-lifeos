@@ -47,7 +47,11 @@ export function resolveEditorContext({
     context.data = { ...(context.data || {}), subject_id: selectedSubject.id };
   }
   if (active === 'today' && inferred === 'Task') {
-    context.data = { scheduled_at: localNoon(calendarBounds(now).today), scheduled_has_time: false, ...(context.data || {}) };
+    context.data = {
+      scheduled_at: localNoon(calendarBounds(now).today),
+      scheduled_has_time: false,
+      ...(context.data || {}),
+    };
   }
 
   return { kind: inferred, defaults: context };

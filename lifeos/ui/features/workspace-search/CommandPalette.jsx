@@ -174,7 +174,6 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) 
         </p>
       )}
       <div className="command-hint">↑ ↓ Navigate · Enter Open · Esc Close</div>
-
     </dialog>
   );
 }

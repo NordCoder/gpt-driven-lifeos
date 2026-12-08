@@ -11,7 +11,10 @@ export function placePopover(anchor, panel, viewport, gap = 8) {
   const height = Math.min(panel.height, maxHeight);
   return {
     left: Math.max(leftEdge, Math.min(anchor.left, rightEdge - panel.width)),
-    top: Math.max(topEdge, Math.min(bottomEdge - height, useBelow ? anchor.bottom + gap : anchor.top - gap - height)),
+    top: Math.max(
+      topEdge,
+      Math.min(bottomEdge - height, useBelow ? anchor.bottom + gap : anchor.top - gap - height),
+    ),
     maxHeight,
   };
 }

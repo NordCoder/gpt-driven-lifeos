@@ -29,7 +29,9 @@ export function WeekTaskCard({
   const complete = isTaskDone(record);
   const priority = taskPriority(record.data?.priority);
   const labels = taskLabels(record.data?.labels);
-  const dates = taskDates(record.data).filter((date) => date.key === 'deadline' || showSchedule || date.time);
+  const dates = taskDates(record.data).filter(
+    (date) => date.key === 'deadline' || showSchedule || date.time,
+  );
   const metadata = projectName || dates.length || record.data?.repeat || labels.length || move;
   return (
     <>
@@ -102,7 +104,10 @@ export function WeekTaskCard({
             </span>
           )}
           {dates.map((date) => (
-            <TaskDate key={date.key} date={!showSchedule && date.time ? { ...date, label: date.time } : date} />
+            <TaskDate
+              key={date.key}
+              date={!showSchedule && date.time ? { ...date, label: date.time } : date}
+            />
           ))}
           {record.data?.repeat && (
             <span className="week-repeat" title={record.data.repeat}>

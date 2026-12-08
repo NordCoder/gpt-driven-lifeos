@@ -7,7 +7,13 @@ export function selectInbox(records = {}, query = '', partial = {}) {
   const incomplete = Boolean(partial?.Task);
   const total = tasks.length;
   const visibleCount = visibleTasks.length;
-  const empty = visibleCount > 0 ? null : incomplete ? 'partial' :
-    normalizeQuery(query) && total ? 'filtered' : 'clear';
+  const empty =
+    visibleCount > 0
+      ? null
+      : incomplete
+        ? 'partial'
+        : normalizeQuery(query) && total
+          ? 'filtered'
+          : 'clear';
   return { tasks: visibleTasks, total, visibleCount, incomplete, empty };
 }

@@ -34,11 +34,18 @@ export function OptionButton({
         height: viewport?.height || window.innerHeight,
       };
       node.style.maxWidth = Math.max(1, bounds.width - 16) + 'px';
-      const box = placePopover(button.getBoundingClientRect(), {
-        width: node.offsetWidth, height: node.scrollHeight + 2,
-      }, bounds);
+      const box = placePopover(
+        button.getBoundingClientRect(),
+        {
+          width: node.offsetWidth,
+          height: node.scrollHeight + 2,
+        },
+        bounds,
+      );
       Object.assign(node.style, {
-        left: box.left + 'px', top: box.top + 'px', maxHeight: box.maxHeight + 'px',
+        left: box.left + 'px',
+        top: box.top + 'px',
+        maxHeight: box.maxHeight + 'px',
       });
     };
     update();
@@ -78,12 +85,26 @@ export function OptionButton({
         {value && <span className="quick-add-tool-value">{value}</span>}
       </button>
       {open && (
-        <div ref={panel} id={panelId} className={'quick-add-popover quick-add-popover-' + id}
-          role="group" aria-label={label}>
+        <div
+          ref={panel}
+          id={panelId}
+          className={'quick-add-popover quick-add-popover-' + id}
+          role="group"
+          aria-label={label}
+        >
           <div className="mobile-option-heading">
             <strong>{label}</strong>
-            <button type="button" className="ghost-button" aria-label={'Close ' + label + ' options'}
-              onClick={() => { setActiveOption(null); anchor.current?.focus(); }}>Done</button>
+            <button
+              type="button"
+              className="ghost-button"
+              aria-label={'Close ' + label + ' options'}
+              onClick={() => {
+                setActiveOption(null);
+                anchor.current?.focus();
+              }}
+            >
+              Done
+            </button>
           </div>
           {children}
         </div>
