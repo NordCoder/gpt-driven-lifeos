@@ -328,7 +328,15 @@
   pointer-events: none;
 }
 
-.sidebar-disclosure > .animated-disclosure > .animated-disclosure-inner,
-.sidebar nav > .animated-disclosure > .animated-disclosure-inner {
+/* Rail disclosures are fixed-position flyouts, not in-flow accordions. */
+@media (min-width: 761px) and (max-width: 1000px) {
+  .sidebar-disclosure > .animated-disclosure > .animated-disclosure-inner,
+  .sidebar nav > .animated-disclosure > .animated-disclosure-inner {
+    overflow: visible;
+  }
+}
+
+.app-shell.is-sidebar-collapsed .sidebar-disclosure > .animated-disclosure > .animated-disclosure-inner,
+.app-shell.is-sidebar-collapsed .sidebar nav > .animated-disclosure > .animated-disclosure-inner {
   overflow: visible;
 }

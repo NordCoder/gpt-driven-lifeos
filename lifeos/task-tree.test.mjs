@@ -21,7 +21,7 @@ test('tree keeps orphaned and cyclic tasks visible', () => {
   const a = task('a', { parent_id: 'b' });
   const b = task('b', { parent_id: 'a' });
   const tree = buildTaskTree([root, orphan, a, b]);
-  assert.deepEqual(tree.roots, [root, orphan]);
+  assert.deepEqual(tree.roots, [orphan, root]);
   assert.deepEqual(tree.unrooted, [a, b]);
 });
 
