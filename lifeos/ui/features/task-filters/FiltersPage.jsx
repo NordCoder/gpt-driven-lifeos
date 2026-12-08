@@ -113,7 +113,13 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
       </div>
       <SavedFilters />
       {partial?.Task && <p className="warning">Only the first 250 tasks are shown.</p>}
-      <TaskListView {...props} hideStatusFilter disableOrder={mode !== 'all' || Boolean(label || project || status || priority)} records={{ Task: filtered }} onAdd={onAdd} />
+      <TaskListView
+        {...props}
+        hideStatusFilter
+        disableOrder={mode !== 'all' || Boolean(label || project || status || priority)}
+        records={{ Task: filtered }}
+        onAdd={onAdd}
+      />
     </section>
   );
 }

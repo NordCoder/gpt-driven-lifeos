@@ -312,7 +312,15 @@ export function App() {
       <CompletionContext.Provider value={visiblePhases(taskRecords, exits, completionPhases)}>
         <ArchiveContext.Provider value={archiveTask}>
           <SectionsContext.Provider
-            value={{ sections, scope: sectionScope, change: changeSection, reorder: reorderTasks, ordering, partial: sectionPartial || partial.Task, orderProjection }}
+            value={{
+              sections,
+              scope: sectionScope,
+              change: changeSection,
+              reorder: reorderTasks,
+              ordering,
+              partial: sectionPartial || partial.Task,
+              orderProjection,
+            }}
           >
             <FilterPreferences.Provider value={filterPreferences}>
               <InlineTaskContext.Provider

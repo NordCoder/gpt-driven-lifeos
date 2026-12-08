@@ -4,8 +4,11 @@ export const sectionRoots = (section) => buildTaskTree(section.rows).roots;
 const legacy = (key) => key.startsWith('legacy:');
 
 function belongs(task, section) {
-  return !task.data?.parent_id && !task.data?.section &&
-    (task.data?.section_id || null) === (section.record?.id || null);
+  return (
+    !task.data?.parent_id &&
+    !task.data?.section &&
+    (task.data?.section_id || null) === (section.record?.id || null)
+  );
 }
 
 export function canOrderSection(section) {
@@ -25,7 +28,11 @@ export function planTaskOrder(groups, id, destination, before = null) {
   let source, task;
   for (const section of groups.values()) {
     const found = sectionRoots(section).find((row) => row.id === id);
-    if (found) { source = section; task = found; break; }
+    if (found) {
+      source = section;
+      task = found;
+      break;
+    }
   }
   if (!canOrderRoot(task, source) || before === id) return null;
   const roots = sectionRoots(target);
@@ -38,18 +45,26 @@ export function planTaskOrder(groups, id, destination, before = null) {
   const next = ordered[index + 1];
   const valid = (row) => Number.isInteger(row.data?.position) && row.data.position >= 0;
   const others = ordered.filter((row) => row.id !== id);
-  const positionsAreStrict = others.every((row, i) => valid(row) &&
-    (i === 0 || others[i - 1].data.position < row.data.position));
+  const positionsAreStrict = others.every(
+    (row, i) => valid(row) && (i === 0 || others[i - 1].data.position < row.data.position),
+  );
   const low = previous ? previous.data?.position : -1;
   const high = next ? next.data?.position : 1000001;
   const position = next ? Math.floor((low + high) / 2) : Math.min(1000000, low + 1024);
   const membership = { section_id: target.record?.id || null, section: null };
   if (positionsAreStrict && Number.isInteger(position) && low < position && position < high)
     return [{ record: task, data: { ...membership, position } }];
-  return ordered.map((record, i) => ({
-    record,
-    data: record.id === id ? { ...membership, position: (i + 1) * 1024 } : { position: (i + 1) * 1024 },
-  })).filter(({record,data}) => Object.entries(data).some(([key,value]) => (record.data?.[key] ?? null) !== value));
+  return ordered
+    .map((record, i) => ({
+      record,
+      data:
+        record.id === id
+          ? { ...membership, position: (i + 1) * 1024 }
+          : { position: (i + 1) * 1024 },
+    }))
+    .filter(({ record, data }) =>
+      Object.entries(data).some(([key, value]) => (record.data?.[key] ?? null) !== value),
+    );
 }
 
 export function projectTaskOrder(records, projection) {
@@ -57,6 +72,7 @@ export function projectTaskOrder(records, projection) {
   return records.map((record) => {
     const move = projection.get(record.id);
     return move && record.revision === move.revision
-      ? { ...record, data: {...record.data, ...move.data} } : record;
+      ? { ...record, data: { ...record.data, ...move.data } }
+      : record;
   });
 }

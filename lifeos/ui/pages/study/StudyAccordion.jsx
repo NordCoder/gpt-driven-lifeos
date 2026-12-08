@@ -56,9 +56,16 @@ export default function StudyAccordion({
   return (
     <div className="study-accordion">
       <div className="study-disclosure-tools">
-        <button type="button" className="ghost-button" onClick={() => {
-          for (const subject of subjects) if (expanded.has(subject.id) === allOpen) toggle(subject, !allOpen);
-        }}>{allOpen ? 'Collapse all' : 'Expand all'}</button>
+        <button
+          type="button"
+          className="ghost-button"
+          onClick={() => {
+            for (const subject of subjects)
+              if (expanded.has(subject.id) === allOpen) toggle(subject, !allOpen);
+          }}
+        >
+          {allOpen ? 'Collapse all' : 'Expand all'}
+        </button>
       </div>
       {subjects.map((subject) => {
         const open = expanded.has(subject.id);
@@ -94,61 +101,61 @@ export default function StudyAccordion({
             </div>
             <AnimatedDisclosure open={open} id={`study-subject-${subject.id}`}>
               <div className="study-subject-content">
-              {loading.has(subject.id) && (
-                <p className="study-partial" role="status">
-                  Loading…
-                </p>
-              )}
-              <SubjectSummary subject={subject} details detailsOnly />
-              <div className="study-content-heading">
-                <h3>Tasks</h3>
-              </div>
-              {subjectTasks.length ? (
-                subjectTasks.map((task) => (
-                  <TaskItem
-                    key={task.id}
-                    task={task}
-                    onOpen={onOpen}
-                    onComplete={onComplete}
-                    onAddSubtask={(parent) => onAdd?.('Task', childTaskDefaults(parent))}
+                {loading.has(subject.id) && (
+                  <p className="study-partial" role="status">
+                    Loading…
+                  </p>
+                )}
+                <SubjectSummary subject={subject} details detailsOnly />
+                <div className="study-content-heading">
+                  <h3>Tasks</h3>
+                </div>
+                {subjectTasks.length ? (
+                  subjectTasks.map((task) => (
+                    <TaskItem
+                      key={task.id}
+                      task={task}
+                      onOpen={onOpen}
+                      onComplete={onComplete}
+                      onAddSubtask={(parent) => onAdd?.('Task', childTaskDefaults(parent))}
+                    />
+                  ))
+                ) : !loading.has(subject.id) ? (
+                  <p className="study-empty-line">
+                    {taskPartial ? 'No tasks in loaded records' : 'No tasks'}
+                  </p>
+                ) : null}
+                {onAdd && open && (
+                  <InlineTaskAdd
+                    slot={'subject:' + subject.id}
+                    label={'Add task to ' + subject.title}
+                    defaults={{ data: { subject_id: subject.id } }}
+                    onAdd={onAdd}
                   />
-                ))
-              ) : !loading.has(subject.id) ? (
-                <p className="study-empty-line">
-                  {taskPartial ? 'No tasks in loaded records' : 'No tasks'}
-                </p>
-              ) : null}
-              {onAdd && open && (
-                <InlineTaskAdd
-                  slot={'subject:' + subject.id}
-                  label={'Add task to ' + subject.title}
-                  defaults={{ data: { subject_id: subject.id } }}
-                  onAdd={onAdd}
-                />
-              )}
-              {taskPartial && <p className="study-partial">Some tasks may not be shown.</p>}
-              <div className="study-content-heading study-notes-heading">
-                <h3>
-                  <BookOpen size={16} aria-hidden="true" />
-                  Notes
-                </h3>
-                <button
-                  type="button"
-                  aria-label={`Add note to ${subject.title}`}
-                  title="Add note"
-                  onClick={() => onAdd?.('JournalEntry', { data: { subject_id: subject.id } })}
-                >
-                  <Plus size={16} aria-hidden="true" />
-                </button>
-              </div>
-              {subjectNotes.length ? (
-                subjectNotes.map((note) => <NoteItem key={note.id} note={note} onOpen={onOpen} />)
-              ) : !loading.has(subject.id) ? (
-                <p className="study-empty-line">
-                  {notePartial ? 'No notes in loaded records' : 'No notes'}
-                </p>
-              ) : null}
-              {notePartial && <p className="study-partial">Some notes may not be shown.</p>}
+                )}
+                {taskPartial && <p className="study-partial">Some tasks may not be shown.</p>}
+                <div className="study-content-heading study-notes-heading">
+                  <h3>
+                    <BookOpen size={16} aria-hidden="true" />
+                    Notes
+                  </h3>
+                  <button
+                    type="button"
+                    aria-label={`Add note to ${subject.title}`}
+                    title="Add note"
+                    onClick={() => onAdd?.('JournalEntry', { data: { subject_id: subject.id } })}
+                  >
+                    <Plus size={16} aria-hidden="true" />
+                  </button>
+                </div>
+                {subjectNotes.length ? (
+                  subjectNotes.map((note) => <NoteItem key={note.id} note={note} onOpen={onOpen} />)
+                ) : !loading.has(subject.id) ? (
+                  <p className="study-empty-line">
+                    {notePartial ? 'No notes in loaded records' : 'No notes'}
+                  </p>
+                ) : null}
+                {notePartial && <p className="study-partial">Some notes may not be shown.</p>}
               </div>
             </AnimatedDisclosure>
           </section>

@@ -127,7 +127,8 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
           [...completionJournal.current.values()].some(
             (pending) => !pending.blocked && pending.targets.some((target) => target.id === id),
           ) ||
-          moveJournal.current.has(id) || orderJournal.current?.ids.includes(id),
+          moveJournal.current.has(id) ||
+          orderJournal.current?.ids.includes(id),
       )
     ) {
       onNotice('Finish pending task changes before undoing completion.');
@@ -214,7 +215,8 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
   function conflicts(ids) {
     return ids.some(
       (id) =>
-        undoPending(id) || orderJournal.current?.ids.includes(id) ||
+        undoPending(id) ||
+        orderJournal.current?.ids.includes(id) ||
         finishing.current.has(id) ||
         moveJournal.current.has(id) ||
         [...completionJournal.current.values()].some(
@@ -331,7 +333,8 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
 
   async function moveTaskDate(record, day) {
     if (
-      undoPending(record.id) || orderJournal.current?.ids.includes(record.id) ||
+      undoPending(record.id) ||
+      orderJournal.current?.ids.includes(record.id) ||
       finishing.current.has(record.id) ||
       [...completionJournal.current.values()].some(
         (operation) =>
@@ -401,10 +404,16 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
     if (operation.ids.some((id) => finishing.current.has(id))) return;
     operation.ids.forEach(begin);
     setOrdering(true);
-    setOrderProjection(new Map(operation.steps.slice(operation.index).map(({record,args}) => [record.id, {revision:record.revision,data:args.data}])));
+    setOrderProjection(
+      new Map(
+        operation.steps
+          .slice(operation.index)
+          .map(({ record, args }) => [record.id, { revision: record.revision, data: args.data }]),
+      ),
+    );
     try {
       while (operation.index < operation.steps.length) {
-        const {args} = operation.steps[operation.index];
+        const { args } = operation.steps[operation.index];
         const result = await api('update', args);
         operation.index++;
         applyRecords([result.record]);
@@ -417,7 +426,11 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
         onNotice('Task order not confirmed. Retry the original request.');
       } else {
         orderJournal.current = null;
-        onNotice(operation.index ? 'Task order partially saved. Refreshed confirmed order.' : 'Could not move task (' + (caught.code || 'error') + ').');
+        onNotice(
+          operation.index
+            ? 'Task order partially saved. Refreshed confirmed order.'
+            : 'Could not move task (' + (caught.code || 'error') + ').',
+        );
       }
       void refresh({ background: true });
     } finally {
@@ -428,11 +441,21 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
   }
 
   function reorderTasks(plan) {
-    const ids = plan.map(({record}) => record.id);
+    const ids = plan.map(({ record }) => record.id);
     if (!ids.length || orderJournal.current || conflicts(ids)) return;
-    const operation = { ids, index: 0, steps: plan.map(({record,data}) => ({
-      record, args: { id: record.id, expected_revision: record.revision, mutation_key: mutationKey(), data },
-    })) };
+    const operation = {
+      ids,
+      index: 0,
+      steps: plan.map(({ record, data }) => ({
+        record,
+        args: {
+          id: record.id,
+          expected_revision: record.revision,
+          mutation_key: mutationKey(),
+          data,
+        },
+      })),
+    };
     orderJournal.current = operation;
     void runOrder(operation);
   }

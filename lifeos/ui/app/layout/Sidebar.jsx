@@ -134,16 +134,20 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
                 return (
                   <div className="sidebar-tree" key={area.id}>
                     <div className="sidebar-tree-heading">
-                      {hasChildren ? <button
-                        className="sidebar-tree-toggle"
-                        aria-label={`${open ? 'Collapse' : 'Expand'} ${area.title}`}
-                        aria-expanded={open}
-                        onClick={() =>
-                          setExpanded((previous) => ({ ...previous, [area.id]: !open }))
-                        }
-                      >
-                        <ChevronRight size={14} className={open ? 'is-expanded' : ''} />
-                      </button> : <span className="sidebar-tree-spacer" aria-hidden="true" />}
+                      {hasChildren ? (
+                        <button
+                          className="sidebar-tree-toggle"
+                          aria-label={`${open ? 'Collapse' : 'Expand'} ${area.title}`}
+                          aria-expanded={open}
+                          onClick={() =>
+                            setExpanded((previous) => ({ ...previous, [area.id]: !open }))
+                          }
+                        >
+                          <ChevronRight size={14} className={open ? 'is-expanded' : ''} />
+                        </button>
+                      ) : (
+                        <span className="sidebar-tree-spacer" aria-hidden="true" />
+                      )}
                       {recordEntry(area)}
                     </div>
                     {hasChildren && (

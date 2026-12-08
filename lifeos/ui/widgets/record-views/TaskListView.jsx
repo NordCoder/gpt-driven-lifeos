@@ -1,8 +1,25 @@
 import React, { useContext, useState } from 'react';
-import { DndContext, DragOverlay, PointerSensor, KeyboardSensor, useSensor, useSensors } from '@dnd-kit/core';
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  KeyboardSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
 import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
-import { OrderRoot, SectionDrop, orderCollision } from '../../features/task-sections/TaskOrderControls.jsx';
-import { canOrderRoot, canOrderSection, planTaskOrder, projectTaskOrder, sectionRoots } from '../../features/task-sections/order-model.mjs';
+import {
+  OrderRoot,
+  SectionDrop,
+  orderCollision,
+} from '../../features/task-sections/TaskOrderControls.jsx';
+import {
+  canOrderRoot,
+  canOrderSection,
+  planTaskOrder,
+  projectTaskOrder,
+  sectionRoots,
+} from '../../features/task-sections/order-model.mjs';
 import { ChevronRight } from 'lucide-react';
 import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
@@ -29,10 +46,21 @@ export function TaskListView({
     [form, setForm] = useState(null),
     [sectionError, setSectionError] = useState(''),
     [saving, setSaving] = useState(false);
-  const { sections: allSections, scope, change, reorder, partial, ordering, orderProjection } = useContext(SectionsContext);
+  const {
+    sections: allSections,
+    scope,
+    change,
+    reorder,
+    partial,
+    ordering,
+    orderProjection,
+  } = useContext(SectionsContext);
   const pending = useContext(PendingContext);
   const [dragging, setDragging] = useState(null);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor));
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor),
+  );
   const sections = allSections
     .filter(
       (section) =>
@@ -49,9 +77,13 @@ export function TaskListView({
       matchesRecord(record, query) && (inbox || filter === 'all' || record.data?.status === filter),
   );
   const grouped = groupTasksBySection(filtered, sections);
-  const orderAvailable = Boolean(reorder && !partial && !disableOrder && !query && filter === 'all' && !inbox?.incomplete);
+  const orderAvailable = Boolean(
+    reorder && !partial && !disableOrder && !query && filter === 'all' && !inbox?.incomplete,
+  );
   const orderEnabled = orderAvailable && !ordering && !all.some((record) => pending.has(record.id));
-  const destinationKeys = new Set([...grouped.values()].filter(canOrderSection).map((section) => section.key));
+  const destinationKeys = new Set(
+    [...grouped.values()].filter(canOrderSection).map((section) => section.key),
+  );
   const move = (id, destination, before = null) => {
     if (!orderEnabled) return;
     const plan = planTaskOrder(grouped, id, destination, before);
@@ -62,9 +94,28 @@ export function TaskListView({
     const roots = sectionRoots(section);
     const index = roots.findIndex((item) => item.id === row.id);
     return [
-      ...(index > 0 ? [{label: 'Move task up', onSelect: () => move(row.id, section.key, roots[index - 1].id)}] : []),
-      ...(index < roots.length - 1 ? [{label: 'Move task down', onSelect: () => move(row.id, section.key, roots[index + 2]?.id || null)}] : []),
-      ...[...grouped.values()].filter((target) => target.key !== section.key && destinationKeys.has(target.key)).map((target) => ({label: 'Move to ' + (target.key === 'unsectioned' ? 'Unsectioned' : target.title), onSelect: () => move(row.id, target.key)})),
+      ...(index > 0
+        ? [
+            {
+              label: 'Move task up',
+              onSelect: () => move(row.id, section.key, roots[index - 1].id),
+            },
+          ]
+        : []),
+      ...(index < roots.length - 1
+        ? [
+            {
+              label: 'Move task down',
+              onSelect: () => move(row.id, section.key, roots[index + 2]?.id || null),
+            },
+          ]
+        : []),
+      ...[...grouped.values()]
+        .filter((target) => target.key !== section.key && destinationKeys.has(target.key))
+        .map((target) => ({
+          label: 'Move to ' + (target.key === 'unsectioned' ? 'Unsectioned' : target.title),
+          onSelect: () => move(row.id, target.key),
+        })),
     ];
   };
   const saveSection = async (event) => {
@@ -107,129 +158,153 @@ export function TaskListView({
           </div>
         </div>
       )}
-      <DndContext sensors={sensors} collisionDetection={orderCollision}
-        onDragStart={({active}) => setDragging(filtered.find((row) => row.id === active.id))}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={orderCollision}
+        onDragStart={({ active }) => setDragging(filtered.find((row) => row.id === active.id))}
         onDragCancel={() => setDragging(null)}
-        onDragEnd={({active,over}) => {
+        onDragEnd={({ active, over }) => {
           setDragging(null);
-          if (over?.data.current) move(active.id, over.data.current.section, over.data.current.before);
-        }}>
-      <div className={'task-sections' + (inbox ? ' inbox-list' : '')}>
-        {[...grouped.values()].map((section) => {
-          const unsectioned = section.key === 'unsectioned';
-          const isCollapsed = !unsectioned && Boolean(collapsed[section.key]);
-          return (
-            <SectionDrop section={section} key={section.key} enabled={orderEnabled && destinationKeys.has(section.key)}>
-              {!unsectioned && (
-                <div className="section-header-row">
-                  <button
-                    className="section-head"
-                    aria-expanded={!isCollapsed}
-                    onClick={() =>
-                      setCollapsed((value) => ({ ...value, [section.key]: !value[section.key] }))
-                    }
-                  >
-                    <span className={'section-chevron' + (isCollapsed ? ' collapsed' : '')}>
-                      <ChevronRight size={17} />
-                    </span>
-                    <span className="section-title">
-                      <b>{section.title}</b>
-                    </span>
-                  </button>
-                  {section.key.startsWith('legacy:') && (
-                    <div className="section-tools">
-                      <button
-                        onClick={() =>
-                          void change('convert', {
-                            title: section.title,
-                            tasks: section.rows,
-                            scope,
-                            sections,
-                          }).catch(() => {})
-                        }
-                      >
-                        Save section
-                      </button>
-                    </div>
+          if (over?.data.current)
+            move(active.id, over.data.current.section, over.data.current.before);
+        }}
+      >
+        <div className={'task-sections' + (inbox ? ' inbox-list' : '')}>
+          {[...grouped.values()].map((section) => {
+            const unsectioned = section.key === 'unsectioned';
+            const isCollapsed = !unsectioned && Boolean(collapsed[section.key]);
+            return (
+              <SectionDrop
+                section={section}
+                key={section.key}
+                enabled={orderEnabled && destinationKeys.has(section.key)}
+              >
+                {!unsectioned && (
+                  <div className="section-header-row">
+                    <button
+                      className="section-head"
+                      aria-expanded={!isCollapsed}
+                      onClick={() =>
+                        setCollapsed((value) => ({ ...value, [section.key]: !value[section.key] }))
+                      }
+                    >
+                      <span className={'section-chevron' + (isCollapsed ? ' collapsed' : '')}>
+                        <ChevronRight size={17} />
+                      </span>
+                      <span className="section-title">
+                        <b>{section.title}</b>
+                      </span>
+                    </button>
+                    {section.key.startsWith('legacy:') && (
+                      <div className="section-tools">
+                        <button
+                          onClick={() =>
+                            void change('convert', {
+                              title: section.title,
+                              tasks: section.rows,
+                              scope,
+                              sections,
+                            }).catch(() => {})
+                          }
+                        >
+                          Save section
+                        </button>
+                      </div>
+                    )}
+                    {section.record && (
+                      <ActionMenu
+                        label={`Actions for section ${section.title}`}
+                        actions={[
+                          {
+                            label: 'Rename section',
+                            onSelect: () =>
+                              setForm({ record: section.record, title: section.title }),
+                          },
+                          {
+                            label: 'Move up',
+                            disabled: sections.indexOf(section.record) === 0,
+                            onSelect: () =>
+                              void change('move', {
+                                record: section.record,
+                                direction: -1,
+                                sections,
+                              }).catch(() => {}),
+                          },
+                          {
+                            label: 'Move down',
+                            disabled: sections.indexOf(section.record) === sections.length - 1,
+                            onSelect: () =>
+                              void change('move', {
+                                record: section.record,
+                                direction: 1,
+                                sections,
+                              }).catch(() => {}),
+                          },
+                        ]}
+                      />
+                    )}
+                  </div>
+                )}
+                <AnimatedDisclosure open={!isCollapsed}>
+                  <div className="section-rows">
+                    <TaskTree
+                      rows={section.rows}
+                      folded={folded}
+                      onToggle={(id) => setFolded((value) => ({ ...value, [id]: !value[id] }))}
+                      onOpen={onOpen}
+                      onComplete={onComplete}
+                      onAddSubtask={addChild}
+                      rootActions={(row) => actionsFor(row, section)}
+                      wrapRoot={(row, node) =>
+                        orderAvailable && canOrderRoot(row, section) ? (
+                          <OrderRoot
+                            key={row.id}
+                            record={row}
+                            section={section}
+                            disabled={!orderEnabled || isCollapsed}
+                          >
+                            {node}
+                          </OrderRoot>
+                        ) : (
+                          node
+                        )
+                      }
+                    />
+                  </div>
+                  {unsectioned && inbox?.empty && (
+                    <p className="planning-empty inbox-empty" role="status">
+                      {inbox.empty === 'partial'
+                        ? 'No matching items in the loaded records.'
+                        : inbox.empty === 'filtered'
+                          ? 'No matching items.'
+                          : 'Your inbox is clear.'}
+                    </p>
                   )}
-                  {section.record && (
-                    <ActionMenu
-                      label={`Actions for section ${section.title}`}
-                      actions={[
-                        {
-                          label: 'Rename section',
-                          onSelect: () => setForm({ record: section.record, title: section.title }),
-                        },
-                        {
-                          label: 'Move up',
-                          disabled: sections.indexOf(section.record) === 0,
-                          onSelect: () =>
-                            void change('move', {
-                              record: section.record,
-                              direction: -1,
-                              sections,
-                            }).catch(() => {}),
-                        },
-                        {
-                          label: 'Move down',
-                          disabled: sections.indexOf(section.record) === sections.length - 1,
-                          onSelect: () =>
-                            void change('move', {
-                              record: section.record,
-                              direction: 1,
-                              sections,
-                            }).catch(() => {}),
-                        },
-                      ]}
+                  {unsectioned && !inbox && !filtered.length && query && (
+                    <p className="planning-empty">No matches.</p>
+                  )}
+                  {!isCollapsed && (
+                    <InlineTaskAdd
+                      slot={unsectioned ? 'list' : 'section:' + section.key}
+                      label={unsectioned ? 'New task' : 'Add task'}
+                      defaults={{
+                        data: section.record
+                          ? { section_id: section.record.id }
+                          : section.key.startsWith('legacy:')
+                            ? { section: section.title }
+                            : {},
+                      }}
+                      onAdd={onAdd}
                     />
                   )}
-                </div>
-              )}
-              <AnimatedDisclosure open={!isCollapsed}>
-                <div className="section-rows">
-                  <TaskTree
-                    rows={section.rows}
-                    folded={folded}
-                    onToggle={(id) => setFolded((value) => ({ ...value, [id]: !value[id] }))}
-                    onOpen={onOpen}
-                    onComplete={onComplete}
-                    onAddSubtask={addChild}
-                    rootActions={(row) => actionsFor(row, section)}
-                    wrapRoot={(row, node) => orderAvailable && canOrderRoot(row, section) ? <OrderRoot key={row.id} record={row} section={section} disabled={!orderEnabled || isCollapsed}>{node}</OrderRoot> : node}
-                  />
-                </div>
-              {unsectioned && inbox?.empty && (
-                <p className="planning-empty inbox-empty" role="status">
-                  {inbox.empty === 'partial'
-                    ? 'No matching items in the loaded records.'
-                    : inbox.empty === 'filtered'
-                      ? 'No matching items.'
-                      : 'Your inbox is clear.'}
-                </p>
-              )}
-              {unsectioned && !inbox && !filtered.length && query && (
-                <p className="planning-empty">No matches.</p>
-              )}
-              {!isCollapsed && (
-                <InlineTaskAdd
-                  slot={unsectioned ? 'list' : 'section:' + section.key}
-                  label={unsectioned ? 'New task' : 'Add task'}
-                  defaults={{
-                    data: section.record
-                      ? { section_id: section.record.id }
-                      : section.key.startsWith('legacy:')
-                        ? { section: section.title }
-                        : {},
-                  }}
-                  onAdd={onAdd}
-                />
-              )}
-              </AnimatedDisclosure>
-            </SectionDrop>
-          );
-        })}
-      </div>
-      <DragOverlay dropAnimation={null}>{dragging && <div className="task-order-overlay">{dragging.title}</div>}</DragOverlay>
+                </AnimatedDisclosure>
+              </SectionDrop>
+            );
+          })}
+        </div>
+        <DragOverlay dropAnimation={null}>
+          {dragging && <div className="task-order-overlay">{dragging.title}</div>}
+        </DragOverlay>
       </DndContext>
       <div className="task-list-additions">
         <button

@@ -5,16 +5,26 @@ import { GripVertical } from 'lucide-react';
 export function orderCollision(args) {
   const hits = pointerWithin(args);
   const candidates = hits.length ? hits : rectIntersection(args);
-  const row = candidates.find((hit) => String(hit.id).startsWith('before:') && hit.id !== 'before:' + args.active.id);
+  const row = candidates.find(
+    (hit) => String(hit.id).startsWith('before:') && hit.id !== 'before:' + args.active.id,
+  );
   if (row) return [row];
   if (hits.some((hit) => hit.id === 'before:' + args.active.id)) return [];
   return candidates.filter((hit) => String(hit.id).startsWith('section:'));
 }
 
 export function SectionDrop({ section, enabled, children }) {
-  const drop = useDroppable({ id: 'section:' + section.key, disabled: !enabled, data: { section: section.key, before: null } });
+  const drop = useDroppable({
+    id: 'section:' + section.key,
+    disabled: !enabled,
+    data: { section: section.key, before: null },
+  });
   return (
-    <section ref={drop.setNodeRef} className={'task-section' + (drop.isOver ? ' is-order-target' : '')} data-section-key={section.key}>
+    <section
+      ref={drop.setNodeRef}
+      className={'task-section' + (drop.isOver ? ' is-order-target' : '')}
+      data-section-key={section.key}
+    >
       {children}
     </section>
   );
@@ -22,12 +32,29 @@ export function SectionDrop({ section, enabled, children }) {
 
 export function OrderRoot({ record, section, disabled, children }) {
   const drag = useDraggable({ id: record.id, disabled });
-  const drop = useDroppable({ id: 'before:' + record.id, disabled, data: { section: section.key, before: record.id } });
+  const drop = useDroppable({
+    id: 'before:' + record.id,
+    disabled,
+    data: { section: section.key, before: record.id },
+  });
   return (
-    <div ref={drop.setNodeRef} className={'task-order-root' + (drop.isOver && !drag.isDragging ? ' is-order-before' : '')}>
-      <div ref={drag.setNodeRef} className={'task-order-body' + (drag.isDragging ? ' is-order-dragging' : '')}>
-        <button type="button" className="task-order-handle" ref={drag.setActivatorNodeRef} disabled={disabled}
-          {...drag.attributes} {...drag.listeners} aria-label={'Drag ' + record.title}>
+    <div
+      ref={drop.setNodeRef}
+      className={'task-order-root' + (drop.isOver && !drag.isDragging ? ' is-order-before' : '')}
+    >
+      <div
+        ref={drag.setNodeRef}
+        className={'task-order-body' + (drag.isDragging ? ' is-order-dragging' : '')}
+      >
+        <button
+          type="button"
+          className="task-order-handle"
+          ref={drag.setActivatorNodeRef}
+          disabled={disabled}
+          {...drag.attributes}
+          {...drag.listeners}
+          aria-label={'Drag ' + record.title}
+        >
           <GripVertical size={14} aria-hidden="true" />
         </button>
         {children}

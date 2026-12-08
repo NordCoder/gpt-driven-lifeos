@@ -5,7 +5,12 @@ import { subjectSummary } from './subject-summary.mjs';
 
 export function SubjectSummary({ subject, details = false, detailsOnly = false }) {
   const { scores, deadline, teacher, resource } = subjectSummary(subject);
-  if (detailsOnly ? !teacher && !resource : !scores && !deadline && !(details && (teacher || resource))) return null;
+  if (
+    detailsOnly
+      ? !teacher && !resource
+      : !scores && !deadline && !(details && (teacher || resource))
+  )
+    return null;
   return (
     <span className={'subject-summary' + (details ? ' is-detail' : '')}>
       {!detailsOnly && scores && (

@@ -260,7 +260,10 @@
   grid-template-rows: 0fr;
   opacity: 0;
   visibility: hidden;
-  transition: grid-template-rows var(--motion-normal) var(--motion-ease), opacity var(--motion-fast), visibility 0s linear var(--motion-normal);
+  transition:
+    grid-template-rows var(--motion-normal) var(--motion-ease),
+    opacity var(--motion-fast),
+    visibility 0s linear var(--motion-normal);
 }
 
 .animated-disclosure.is-open {
@@ -303,8 +306,14 @@
 }
 
 @keyframes disclosure-enter {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

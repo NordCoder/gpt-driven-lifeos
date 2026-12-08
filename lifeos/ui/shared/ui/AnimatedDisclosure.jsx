@@ -19,7 +19,12 @@ export function AnimatedDisclosure({ open, children, className = '', id }) {
   return (
     <div
       id={id}
-      className={'animated-disclosure ' + className + (open ? ' is-open' : '') + (open && settled ? ' is-settled' : '')}
+      className={
+        'animated-disclosure ' +
+        className +
+        (open ? ' is-open' : '') +
+        (open && settled ? ' is-settled' : '')
+      }
       inert={!open}
       aria-hidden={open ? undefined : true}
     >
