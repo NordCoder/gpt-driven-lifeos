@@ -26,6 +26,7 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd 
   useEffect(() => {
     if (!mobile) setBrowse(false);
   }, [mobile]);
+  useEffect(() => setBrowse(false), [active]);
 
   const navigate = (id) => {
     close();

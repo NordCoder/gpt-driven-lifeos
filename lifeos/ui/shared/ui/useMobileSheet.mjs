@@ -76,10 +76,14 @@ export function useMobileSheet(
     document.documentElement.classList.add('mobile-sheet-open');
     const visible = () =>
       [...node.querySelectorAll(focusable)].filter(
-        (element) => element.getClientRects().length && !element.closest('[inert]'),
+        (element) =>
+          element.getClientRects().length &&
+          getComputedStyle(element).visibility !== 'hidden' &&
+          !element.closest('[inert]'),
       );
     if (!node.contains(previous)) (node.querySelector(initialFocus) || node).focus();
     const keydown = (event) => {
+      if (event.defaultPrevented || event.isComposing) return;
       if (event.key === 'Escape' && escape.current) {
         event.preventDefault();
         escape.current();
@@ -109,13 +113,24 @@ export function useMobileSheet(
         element.inert = prior[index];
       });
       document.documentElement.classList.remove('mobile-sheet-open');
-      if (previous?.isConnected && !node.contains(previous)) previous.focus();
-      else if (
+      if (
+        previous?.isConnected &&
+        !node.contains(previous) &&
+        previous !== document.body &&
+        previous.getClientRects().length &&
+        !previous.closest('[inert]')
+      ) {
+        previous.focus({ preventScroll: true });
+      } else if (
         !document.activeElement ||
         document.activeElement === document.body ||
         node.contains(document.activeElement)
-      )
-        document.querySelector('.mobile-add')?.focus();
+      ) {
+        const fallback = [
+          ...document.querySelectorAll('.mobile-add, .header [aria-label="Add record"]'),
+        ].find((element) => element.getClientRects().length && !element.closest('[inert]'));
+        (fallback || document.getElementById('main-content'))?.focus({ preventScroll: true });
+      }
     };
   }, [active, panel, initialFocus]);
   return mobile;

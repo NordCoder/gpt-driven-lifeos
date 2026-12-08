@@ -167,6 +167,7 @@ export default function TaskEditor({
 
   useEffect(() => {
     const handleKeyDown = (event) => {
+      if (event.defaultPrevented || event.isComposing) return;
       if (inline && !editorRef.current?.contains(document.activeElement)) return;
       if (event.key === 'Escape' && activeOption) {
         setActiveOption(null);
@@ -734,6 +735,7 @@ export default function TaskEditor({
                 value={labelDraft}
                 onChange={(event) => setLabelDraft(event.target.value)}
                 onKeyDown={(event) => {
+                  if (event.nativeEvent?.isComposing) return;
                   if (event.key === 'Enter' && labelDraft.trim()) {
                     event.preventDefault();
                     addLabel(labelDraft);

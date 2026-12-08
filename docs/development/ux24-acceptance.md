@@ -62,12 +62,12 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | MENU-003 | P1 | Use menu inside scroller with native top layer and portal fallback | Pass (native) | Pass (fallback) | N/A | N/A | D,T |
 | MENU-004 | P1 | Tap outside menu; close without action | Pass | Pass | N/A | N/A | D,T |
 | MENU-005 | P1 | Escape closes menu; focus returns to trigger | Pass | Pass (close; focus not asserted) | N/A | N/A | D,T |
-| MENU-006 | P1 | Keyboard ArrowUp/Down/Home/End and Tab; disabled actions skipped | Pending | Pending | Pending | Pending | Not yet assigned |
+| MENU-006 | P1 | Keyboard ArrowUp/Down/Home/End and Tab; disabled actions skipped | Added | Added | N/A | N/A | browser smoke UX24 MENU-006 |
 | MENU-007 | P1 | Long menu scrolls; final action reachable | Pending | Pending | Pending | Pending | Not yet assigned |
 | MENU-008 | P0 | Touch without hover; persistent discoverable trigger | Pending | Pass (no hover) | N/A | N/A | T |
 | MENU-009 | P1 | Menu in expanded/collapsed disclosure; no clipping or ghost target | Pending | Pending | Pending | Pending | Not yet assigned |
 | MENU-010 | P1 | Choose menu action and open correct editor without accidental dismissal | Pass | Pass | N/A | N/A | D,T |
-| MENU-011 | P1 | Cancel editor from menu; focus returns sensibly | Pending | Pending | Pending | Pending | Not yet assigned |
+| MENU-011 | P1 | Cancel editor from menu; focus returns sensibly | Added (section) | Added (section) | N/A | N/A | browser smoke UX24 MENU-011 |
 | MENU-012 | P1 | Rotate tablet/phone with menu open; no stranded overlay | Pending | Pending | Pending | Pending | Not yet assigned |
 
 ## Stage I · NAV
@@ -84,10 +84,10 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | NAV-008 | P1 | Search records and commands; close and restore focus | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-009 | P1 | Reload direct valid link; invalid route fallback; missing/archived record recovery | Pass (tested routes) | Pass (tested routes) | Pass (archived Goal, missing/wrong kind) | Pass (Goal reload) | view-queries.test.mjs, browser smoke UX24 NAV-009 |
 | NAV-010 | P1 | Calendar view filter actually available and changes results | Pass | Pass | N/A | N/A | D,T,U |
-| NAV-011 | P1 | Navigate while local filter set; no filter leaks to next view | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-011 | P1 | Navigate while local filter set; no filter leaks to next view | Added | Added | N/A | N/A | browser smoke UX24 NAV-011 |
 | NAV-012 | P1 | Compact rail expands and persists preference | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-013 | P1 | Mobile Browse open/close via backdrop, button and Escape | N/A | Pass | N/A | N/A | browser smoke UX24 NAV-013 |
-| NAV-014 | P1 | Back/forward while editor or dialog open; no inaccessible background | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-014 | P1 | Back/forward while editor or dialog open; no inaccessible background | Added | Added | N/A | N/A | browser smoke UX24 NAV-014 |
 | NAV-015 | P1 | Catalog partial/error retains usable navigation and retry | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-016 | P1 | Tablet portrait/landscape exposes every navigation item | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-017 | P1 | Create independent Goal; discover it in ordinary navigation; reopen after reload | Pass | Pass | Pass | Pass | `workspace-navigation.test.mjs`, browser smoke UX24 NAV-017 |
@@ -96,7 +96,7 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| SHEET-001 | P1 | Open and dismiss generic editor with focus trap | Pending | Pending | Pending | Pending | Not yet assigned |
+| SHEET-001 | P1 | Open and dismiss generic editor with focus trap | Added | Added | N/A | N/A | browser smoke UX24 SHEET-001 |
 | SHEET-002 | P1 | Open and dismiss task editor; keyboard and pointer | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-003 | P1 | Open and dismiss global creation menu; focus trap and return | Pass | Pass | N/A | N/A | browser smoke UX24 SHEET-003 |
 | SHEET-004 | P1 | Mobile sheet fits short 360×640 viewport | Pending | Pending | Pending | Pending | Not yet assigned |
@@ -104,7 +104,7 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | SHEET-006 | P0 | Actual iOS software keyboard, safe areas and browser chrome | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-007 | P1 | Scroll long form to required fields and Save/Cancel | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-008 | P1 | Required details visible for Event, Journal and money forms | Pass | Pass | N/A | N/A | D,T |
-| SHEET-009 | P1 | IME composition and Enter do not submit prematurely | Pending | Pending | Pending | Pending | Not yet assigned |
+| SHEET-009 | P1 | IME composition and Enter do not submit prematurely | Added (generic editor) | Added (generic editor) | Pending | N/A | browser smoke UX24 SHEET-009 |
 | SHEET-010 | P1 | Close/cancel unsaved editor; predictable draft policy | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-011 | P1 | Modal-to-modal handoff; no leftover inert background or scroll lock | Pass (inert) | Pass (inert/scroll lock) | N/A | N/A | D,T |
 | SHEET-012 | P1 | Rotate screen while editor open; no loss of typed values | N/A | Partial (generic editor, emulated resize) | N/A | N/A | browser smoke UX24 SHEET-012 |

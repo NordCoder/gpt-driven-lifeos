@@ -53,7 +53,13 @@ export function App() {
     invalidateViews,
     load,
   } = workspace;
-  useEffect(() => setQuery(''), [active]);
+  useEffect(() => {
+    setQuery('');
+    // Transient selectors belong to the old route. Keep an actual editor mounted:
+    // it may contain an unsaved draft or the only receipt-retry key.
+    setAddMenu(false);
+    setPalette(false);
+  }, [active]);
   const catalog = useNavigationCatalog(active);
   const filterPreferences = useFilterPreferences({
     onNavigate: () => {
@@ -146,6 +152,7 @@ export function App() {
     setQuery('');
   };
   const open = (kind, record = null, collectionOverride = null) => {
+    if (editor) return;
     if (['calendar', 'tasks', 'pages', 'today', 'archive'].includes(kind)) return select(kind);
     if (kind === 'Task' && (record?.archived_at || pendingTasks.has(record?.id))) return;
     if (kind === 'Collection') return select('collection:' + record.id);
@@ -172,14 +179,14 @@ export function App() {
             : null;
           if (location.hash !== '#' + active && !(active === 'home' && !location.hash)) return;
           if (isSubjectCollection(collection, parent)) select('subject:' + record.id);
-          else setEditor({ kind, record, collection, isStudySubject: false });
+          else setEditor({ origin: active, kind, record, collection, isStudySubject: false });
         } catch {
           setNotice('Could not load the collection');
         }
       })();
       return;
     }
-    setEditor({ kind, record, collection: selectedCollection });
+    setEditor({ origin: active, kind, record, collection: selectedCollection });
   };
 
   const canCreateHere = () => {
@@ -189,7 +196,7 @@ export function App() {
   };
 
   const add = async (kind, defaults = {}) => {
-    if (!canCreateHere()) return;
+    if (editor || !canCreateHere()) return;
     const { kind: inferred, defaults: context } = resolveEditorContext({
       kind,
       defaults,
@@ -251,6 +258,7 @@ export function App() {
       return;
     }
     setEditor({
+      origin: active,
       kind: inferred,
       record: null,
       collection,
@@ -304,14 +312,19 @@ export function App() {
     retryMove,
     openActivityRecord,
     refresh: load,
-    edit: (record) => setEditor({ kind: record.kind, record }),
-    editSubject: (record) =>
+    edit: (record) => {
+      if (!editor) setEditor({ origin: active, kind: record.kind, record });
+    },
+    editSubject: (record) => {
+      if (editor) return;
       setEditor({
+        origin: active,
         kind: 'CollectionRecord',
         record,
         collection: selectedCollection,
         isStudySubject: true,
-      }),
+      });
+    },
   };
 
   return (
@@ -354,7 +367,7 @@ export function App() {
                   }}
                   catalog={catalog}
                   onAdd={() => {
-                    if (canCreateHere()) setAddMenu(true);
+                    if (!editor && !palette && canCreateHere()) setAddMenu(true);
                   }}
                   query={query}
                   onQueryChange={setQuery}

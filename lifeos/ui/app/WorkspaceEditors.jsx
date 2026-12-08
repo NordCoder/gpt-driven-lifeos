@@ -2,6 +2,7 @@ import React from 'react';
 import { EditorBoundary } from '../features/record-editor/EditorBoundary.jsx';
 import { RecordEditor } from '../features/record-editor/RecordEditor.jsx';
 import { TaskEditorBridge } from '../features/task-editor/TaskEditorBridge.jsx';
+import { getSectionScope } from '../features/task-sections/section-actions.mjs';
 import { AddMenu } from '../features/record-editor/AddMenu.jsx';
 
 export function WorkspaceEditors({
@@ -17,12 +18,13 @@ export function WorkspaceEditors({
   onAdd,
 }) {
   const { records, sections, schema } = workspace;
+  const editorScope = editor?.origin ? getSectionScope(editor.origin) : sectionScope;
   const editorSections = sections.filter(
     (section) =>
       section.data.scope_type === 'global' ||
       section.data.scope_type === 'project' ||
-      (section.data.scope_type === sectionScope.scope_type &&
-        (section.data.scope_id || null) === (sectionScope.scope_id || null)),
+      (section.data.scope_type === editorScope.scope_type &&
+        (section.data.scope_id || null) === (editorScope.scope_id || null)),
   );
   const isStudySubject = Boolean(editor?.isStudySubject);
 

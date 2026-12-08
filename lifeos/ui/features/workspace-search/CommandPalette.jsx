@@ -64,6 +64,7 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) 
         return;
       }
     }
+    if (!dialog.current?.isConnected) return;
     onClose();
     if (entry.filter) preferences.onApply(entry.filter);
     else if (entry.route) onNavigate(entry.route);

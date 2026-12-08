@@ -53,3 +53,8 @@
   color: var(--palette-neutral-666666);
   font-size: var(--font-size-10);
 }
+
+/* Native fieldset locking keeps every editable value tied to the frozen request. */
+.record-editor-fields {
+  display: contents;
+}

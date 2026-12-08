@@ -11,6 +11,10 @@ export function ActionMenu({ label, actions, disabled = false }) {
   const panelId = useId();
   const visible = open && !disabled;
 
+  useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
+
   useLayoutEffect(() => {
     if (!visible || !panel.current) return;
     const node = panel.current;
@@ -35,6 +39,17 @@ export function ActionMenu({ label, actions, disabled = false }) {
         height: viewport?.height || window.innerHeight,
       };
       const anchor = button.getBoundingClientRect();
+      if (
+        !button.getClientRects().length ||
+        button.closest('[inert]') ||
+        anchor.bottom <= bounds.top ||
+        anchor.top >= bounds.top + bounds.height ||
+        anchor.right <= bounds.left ||
+        anchor.left >= bounds.left + bounds.width
+      ) {
+        setOpen(false);
+        return;
+      }
       // Right-align to the trigger where possible; clamp/flip at viewport edges.
       node.style.maxWidth = Math.max(1, bounds.width - 16) + 'px';
       const box = placePopover(
@@ -51,6 +66,7 @@ export function ActionMenu({ label, actions, disabled = false }) {
     update();
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
     observer?.observe(node);
+    observer?.observe(button);
     window.addEventListener('resize', update);
     window.addEventListener('scroll', update, true);
     window.visualViewport?.addEventListener('resize', update);
@@ -61,7 +77,7 @@ export function ActionMenu({ label, actions, disabled = false }) {
       window.removeEventListener('scroll', update, true);
       window.visualViewport?.removeEventListener('resize', update);
       window.visualViewport?.removeEventListener('scroll', update);
-      if (topLayer) node.hidePopover();
+      if (topLayer && node.matches(':popover-open')) node.hidePopover();
       node.removeAttribute('popover');
     };
   }, [visible]);
@@ -114,6 +130,13 @@ export function ActionMenu({ label, actions, disabled = false }) {
             role="group"
             aria-label={label}
             onKeyDown={(event) => {
+              // A portaled menu must not send Tab to the end of the document.
+              // Restore the logical anchor before native sequential navigation.
+              if (event.key === 'Tab') {
+                setOpen(false);
+                trigger.current?.focus({ preventScroll: true });
+                return;
+              }
               if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
               const buttons = [...event.currentTarget.querySelectorAll('button:not(:disabled)')];
               if (!buttons.length) return;

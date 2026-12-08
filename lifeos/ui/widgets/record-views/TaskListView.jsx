@@ -49,6 +49,7 @@ export function TaskListView({
     [saving, setSaving] = useState(false),
     [uncertain, setUncertain] = useState(false);
   const sectionRequest = useRef(null);
+  const sectionInvoker = useRef(null);
   const sectionTitleId = useId();
   const {
     sections: allSections,
@@ -124,6 +125,7 @@ export function TaskListView({
   };
   const openSectionForm = (next) => {
     if (saving || sectionRequest.current) return;
+    sectionInvoker.current = document.activeElement;
     setSectionError('');
     setForm(next);
   };
@@ -131,6 +133,7 @@ export function TaskListView({
     if (saving || sectionRequest.current) return;
     setSectionError('');
     setForm(null);
+    sectionInvoker.current?.focus({ preventScroll: true });
   };
   const saveSection = async (event) => {
     event.preventDefault();
@@ -172,7 +175,8 @@ export function TaskListView({
       aria-label={form.record ? 'Rename section' : 'Create section'}
       onSubmit={saveSection}
       onKeyDown={(event) => {
-        if (event.key === 'Escape') cancelSection();
+        if (event.key === 'Escape' && !event.nativeEvent?.isComposing) cancelSection();
+        if (event.key === 'Enter' && event.nativeEvent?.isComposing) event.preventDefault();
       }}
     >
       <label className="sr-only" htmlFor={sectionTitleId}>

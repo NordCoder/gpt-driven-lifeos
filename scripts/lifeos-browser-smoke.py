@@ -1070,6 +1070,42 @@ with sync_playwright() as playwright:
             expect(create_menu).to_have_count(0)
             expect(global_add).to_be_focused()
             print("PASS UX24 SHEET-003 global menu focus trap and return " + device)
+
+            # History navigation dismisses transient menus, but retains actual drafts.
+            activate(primary.get_by_role("button", name="Today", exact=True))
+            expect(page.locator(".today-page")).to_be_visible()
+            activate(global_add)
+            expect(create_menu).to_be_visible()
+            page.go_back()
+            expect(page.locator(".inbox-unified")).to_be_visible()
+            expect(create_menu).to_have_count(0)
+            assert page.evaluate("!document.querySelector('.app-shell > main').inert")
+            page.go_forward()
+            expect(page.locator(".today-page")).to_be_visible()
+            activate(global_add)
+            activate(create_menu.get_by_text("Project", exact=True))
+            draft = page.get_by_role("dialog", name="Create projects", exact=True)
+            title_field = draft.get_by_label("Title", exact=True)
+            expect(title_field).to_be_focused()
+            title_field.fill("Unsaved history draft")
+            # An IME Enter must not send a create.
+            title_field.dispatch_event("keydown", {"key": "Enter", "isComposing": True})
+            expect(draft).to_be_visible()
+            page.keyboard.press("Shift+Tab")
+            expect(draft.get_by_role("button", name="Close", exact=True)).to_be_focused()
+            page.keyboard.press("Shift+Tab")
+            expect(draft.get_by_role("button", name="Create", exact=True)).to_be_focused()
+            page.keyboard.press("Tab")
+            expect(draft.get_by_role("button", name="Close", exact=True)).to_be_focused()
+            page.go_back()
+            expect(page.locator(".inbox-unified")).to_be_visible()
+            expect(title_field).to_have_value("Unsaved history draft")
+            assert page.evaluate("document.querySelector('.app-shell > main').inert")
+            activate(draft.get_by_role("button", name="Cancel", exact=True))
+            expect(draft).to_have_count(0)
+            assert page.evaluate("!document.querySelector('.app-shell > main').inert")
+            assert not any(row["title"] == "Unsaved history draft" for row in core_call("list", {"kind": "Project", "full": True, "limit": 50})["items"])
+            print("PASS UX24 NAV-014, SHEET-001, SHEET-009 generic editor/history/IME " + device)
             if touch:
                 activate(global_add)
                 activate(create_menu.get_by_text("Project", exact=True))
@@ -1163,7 +1199,34 @@ with sync_playwright() as playwright:
             activate(create_menu.get_by_text("Project", exact=True))
             editor = page.get_by_role("dialog", name="Create projects", exact=True)
             editor.get_by_label("Title", exact=True).fill(project_title)
+            project_requests = []
+            if touch:
+                def lose_project_receipt(route):
+                    args = route.request.post_data_json
+                    if args.get("kind") != "Project" or args.get("title") != project_title:
+                        route.continue_()
+                        return
+                    project_requests.append(args)
+                    if len(project_requests) == 1:
+                        result = route.fetch().json()
+                        assert result["status"] == "ok", result
+                        route.fulfill(status=200, json={"unexpected": True})
+                    else:
+                        route.continue_()
+                page.route("**/api/lifeos/v1/create", lose_project_receipt)
             activate(editor.get_by_role("button", name="Create", exact=True))
+            if touch:
+                retry = editor.get_by_role("button", name="Retry request", exact=True)
+                expect(retry).to_be_focused()
+                expect(editor.get_by_label("Title", exact=True)).to_be_disabled()
+                expect(editor.get_by_label("Area", exact=True)).to_be_disabled()
+                expect(editor.get_by_role("button", name="Cancel", exact=True)).to_be_disabled()
+                expect(editor.get_by_role("button", name="Close", exact=True)).to_be_disabled()
+                activate(retry)
+                expect(editor).to_have_count(0)
+                assert len(project_requests) == 2 and project_requests[0] == project_requests[1], project_requests
+                page.unroute("**/api/lifeos/v1/create", lose_project_receipt)
+                print("PASS UX24 generic create retry locks draft and reuses request touch")
             expect(editor).to_have_count(0)
             project_record = next(row for row in core_call("list", {"kind": "Project", "full": True, "limit": 50})["items"] if row["title"] == project_title)
             if touch:
@@ -1237,8 +1300,19 @@ with sync_playwright() as playwright:
                 return r.left >= v.offsetLeft - 1 && r.top >= v.offsetTop - 1 &&
                   r.right <= v.offsetLeft + v.width + 1 && r.bottom <= v.offsetTop + v.height + 1;
             }""")
+            rename_action = menu.get_by_role("button", name="Rename section", exact=True)
+            expect(rename_action).to_be_focused()
+            expect(menu.get_by_role("button", name="Move up", exact=True)).to_be_disabled()
+            expect(menu.get_by_role("button", name="Move down", exact=True)).to_be_disabled()
+            for key in ("End", "ArrowDown", "ArrowUp", "Home"):
+                page.keyboard.press(key)
+                expect(rename_action).to_be_focused()
+            page.keyboard.press("Tab")
+            expect(menu).to_have_count(0)
+            activate(trigger)
+            expect(menu).to_be_visible()
             page.screenshot(path=str(output / ("ux24-menu-" + device + ".png")))
-            activate(menu.get_by_role("button", name="Rename section", exact=True))
+            activate(rename_action)
             form = lane.get_by_role("form", name="Rename section", exact=True)
             expect(form).to_be_visible()
             expect(form.get_by_label("Section name", exact=True)).to_have_value(section_title)
@@ -1289,9 +1363,12 @@ with sync_playwright() as playwright:
             form.get_by_label("Section name", exact=True).fill("Discard this change")
             activate(form.get_by_role("button", name="Cancel", exact=True))
             expect(form).to_have_count(0)
+            expect(trigger).to_be_focused()
             activate(trigger)
             page.keyboard.press("Escape")
             expect(menu).to_have_count(0)
+            expect(trigger).to_be_focused()
+            print("PASS UX24 MENU-006, MENU-011 keyboard and section cancel focus " + device)
             activate(trigger)
             activate(lane.get_by_role("button", name=new_title, exact=True))
             expect(menu).to_have_count(0)
@@ -1303,6 +1380,12 @@ with sync_playwright() as playwright:
             page.get_by_role("textbox", name="Filter this view", exact=True).fill("UX24 no matches")
             expect(page.locator(".calendar-view").get_by_text("Synthetic calendar event", exact=True)).to_have_count(0)
             print("PASS UX24 MENU-004, MENU-005, SEC-003, NAV-010 " + device)
+            activate(primary.get_by_role("button", name="Today", exact=True))
+            expect(page.locator(".today-page")).to_be_visible()
+            if touch:
+                activate(page.get_by_role("button", name="Filter this view", exact=True))
+            expect(page.get_by_role("textbox", name="Filter this view", exact=True)).to_have_value("")
+            print("PASS UX24 NAV-011 filter does not leak between views " + device)
             for record in [task, *fixtures, saved_section, project_record]:
                 current = core_call("get", {"id": record["id"]})["record"]
                 assert core_call("archive", {"id":current["id"],"expected_revision":current["revision"],"mutation_key":"ux24_cleanup_" + current["id"]})["status"] == "ok"
