@@ -5,7 +5,15 @@ import { inlineCreateRequest } from './model/inline-create.mjs';
 import { ArchiveContext, PendingContext } from '../../entities/task/contexts.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 
-export function TaskEditorBridge({ editor, records, sections, projects, catalog, onClose, onSaved }) {
+export function TaskEditorBridge({
+  editor,
+  records,
+  sections,
+  projects,
+  catalog,
+  onClose,
+  onSaved,
+}) {
   const archive = useContext(ArchiveContext);
   const taskPending = useContext(PendingContext).has(editor.record?.id);
   const [saving, setSaving] = useState(false),

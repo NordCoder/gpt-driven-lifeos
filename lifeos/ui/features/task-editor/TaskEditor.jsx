@@ -312,9 +312,10 @@ export default function TaskEditor({
     if (!title.trim()) return;
 
     let cleanTitle = title.trim();
-    const titleLabels = inline || record
-      ? []
-      : [...cleanTitle.matchAll(/#([\p{L}\d_-]+)/gu)].map((match) => match[1]);
+    const titleLabels =
+      inline || record
+        ? []
+        : [...cleanTitle.matchAll(/#([\p{L}\d_-]+)/gu)].map((match) => match[1]);
     if (titleLabels.length)
       cleanTitle = cleanTitle
         .replace(/#[\p{L}\d_-]+/gu, ' ')
@@ -764,8 +765,12 @@ export default function TaskEditor({
                   ))}
               </select>
             </label>
-            {subjectTable && !currentSubjectRows && <p className="planning-caption">Loading subjects…</p>}
-            {currentSubjectRows?.partial && <p className="planning-caption">Subject list is partial.</p>}
+            {subjectTable && !currentSubjectRows && (
+              <p className="planning-caption">Loading subjects…</p>
+            )}
+            {currentSubjectRows?.partial && (
+              <p className="planning-caption">Subject list is partial.</p>
+            )}
             {currentSubjectRows?.error && (
               <button type="button" onClick={() => setSubjectAttempt((value) => value + 1)}>
                 Retry subjects
@@ -798,10 +803,10 @@ export default function TaskEditor({
                       <option value={selectedSection}>Current section (unavailable)</option>
                     )}
                   {eligibleSections.map((section) => (
-                      <option value={section.id || section.key} key={section.id || section.key}>
-                        {section.title}
-                      </option>
-                    ))}
+                    <option value={section.id || section.key} key={section.id || section.key}>
+                      {section.title}
+                    </option>
+                  ))}
                 </select>
               </label>
             </div>
@@ -967,7 +972,10 @@ export default function TaskEditor({
         <button
           type="submit"
           disabled={
-            busy || submitDisabled || Boolean(timeError || repeatError) || (!title.trim() && !onRetry)
+            busy ||
+            submitDisabled ||
+            Boolean(timeError || repeatError) ||
+            (!title.trim() && !onRetry)
           }
         >
           {busy ? 'Saving…' : error ? retryLabel : record ? 'Save' : 'Add task'}

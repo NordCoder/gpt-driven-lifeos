@@ -113,7 +113,11 @@ export function isSupportedRepeat(value) {
     .trim()
     .toLowerCase();
   if (!repeat) return true;
-  if (/^(daily|every day|weekly|every week|ежедневно|каждый день|еженедельно|каждую неделю)$/.test(repeat))
+  if (
+    /^(daily|every day|weekly|every week|ежедневно|каждый день|еженедельно|каждую неделю)$/.test(
+      repeat,
+    )
+  )
     return true;
   const phrase = parseRepeatIntent(repeat);
   return Boolean(phrase && phrase === repeat);
