@@ -144,15 +144,22 @@ export function TaskEditorBridge({
         onClose={onClose}
         onComplete={onComplete}
         onArchive={archive ? () => archiveRecord(detailRecord) : undefined}
-        onNavigate={(route) => { onClose(); onNavigate?.(route); }}
+        onNavigate={(route) => {
+          onClose();
+          onNavigate?.(route);
+        }}
         onOpenChild={(child) => {
           setTrail((previous) => [...previous, detailRecord]);
           setDetailRecord(child);
         }}
-        onBack={trail.length ? () => {
-          setDetailRecord(trail.at(-1));
-          setTrail((previous) => previous.slice(0, -1));
-        } : undefined}
+        onBack={
+          trail.length
+            ? () => {
+                setDetailRecord(trail.at(-1));
+                setTrail((previous) => previous.slice(0, -1));
+              }
+            : undefined
+        }
       />
     );
   }
@@ -171,7 +178,9 @@ export function TaskEditorBridge({
       onClose={closeEditor}
       onSubmit={submit}
       busy={saving || taskPending}
-      onArchive={!mobile && record && archive && !uncertain ? () => archiveRecord(record) : undefined}
+      onArchive={
+        !mobile && record && archive && !uncertain ? () => archiveRecord(record) : undefined
+      }
       error={error}
       onRetry={uncertain ? () => send(pending.current) : undefined}
       retryLabel={uncertain ? 'Retry request' : 'Save task'}

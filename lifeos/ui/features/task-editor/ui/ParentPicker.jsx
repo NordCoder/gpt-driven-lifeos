@@ -72,7 +72,12 @@ export function ParentPicker({ record, scope, knownRows, value, onChange, mobile
       </div>
       <div className="quick-add-menu-label">
         Parent
-        <TaskChoiceSelect mobile={mobile} aria-label="Parent" value={value} onValueChange={onChange}>
+        <TaskChoiceSelect
+          mobile={mobile}
+          aria-label="Parent"
+          value={value}
+          onValueChange={onChange}
+        >
           <option value="">No parent (root task)</option>
           {value && !choices.some((row) => row.id === value) && (
             <option value={value}>{currentTitle || 'Current parent (not in results)'}</option>

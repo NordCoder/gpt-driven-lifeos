@@ -113,15 +113,20 @@ export function OptionButton({
     >
       <div className="mobile-option-heading">
         <strong>{label}</strong>
-        <button type="button" className="ghost-button" aria-label={'Close ' + label + ' options'}
+        <button
+          type="button"
+          className="ghost-button"
+          aria-label={'Close ' + label + ' options'}
           onClick={() => {
             if (mobile?.onDone) mobile.onDone();
             else {
               setActiveOption(null);
-              if (mobileEnabled) requestAnimationFrame(() => anchor.current?.focus({ preventScroll: true }));
+              if (mobileEnabled)
+                requestAnimationFrame(() => anchor.current?.focus({ preventScroll: true }));
               else anchor.current?.focus();
             }
-          }}>
+          }}
+        >
           Done
         </button>
       </div>

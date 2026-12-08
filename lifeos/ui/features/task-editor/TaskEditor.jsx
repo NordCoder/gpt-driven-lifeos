@@ -106,7 +106,9 @@ export default function TaskEditor({
   const canMoveTree = Boolean(record && !initial.parent_id && !selectedParent && scopeChanged);
   const [selectedOption, setSelectedOption] = useState(null);
   const [optionHost, setOptionHost] = useState(null);
-  const [descriptionOpen, setDescriptionOpen] = useState(Boolean(cached?.description || initial.description));
+  const [descriptionOpen, setDescriptionOpen] = useState(
+    Boolean(cached?.description || initial.description),
+  );
   const [allTools, setAllTools] = useState(false);
   const activeOption = mobileField && mobileField !== 'title' ? mobileField : selectedOption;
   const setActiveOption = (value) => {
@@ -409,7 +411,8 @@ export default function TaskEditor({
   }
 
   const mobile = useMobileSheet(editorRef, {
-    initialFocus: mobileField && mobileField !== 'title' ? '.mobile-field-cancel' : '#task-editor-title',
+    initialFocus:
+      mobileField && mobileField !== 'title' ? '.mobile-field-cancel' : '#task-editor-title',
     enabled: !inline,
     desktop: compact,
   });
@@ -417,7 +420,12 @@ export default function TaskEditor({
   // the preceding Add menu releases focus, so finish the initial handoff here.
   useEffect(() => {
     const node = editorRef.current;
-    if (!inline && (!mobileField || mobileField === 'title') && node && !node.contains(document.activeElement))
+    if (
+      !inline &&
+      (!mobileField || mobileField === 'title') &&
+      node &&
+      !node.contains(document.activeElement)
+    )
       node.querySelector('#task-editor-title')?.focus({ preventScroll: true });
   }, [inline, mobileField]);
   const statusValue = status && status !== 'todo' ? status : '';
@@ -426,13 +434,32 @@ export default function TaskEditor({
   const scheduledDay = scheduledAt ? dateKey(new Date(scheduledAt)) : '';
   const sectionName = sections.find((section) => section.id === selectedSection)?.title;
   const projectName = projects.find((project) => project.id === selectedProject)?.title;
-  const fieldLabel = { title: 'Task name', description: 'Description', date: 'Deadline', schedule: 'Scheduled', priority: 'Priority', project: 'Move to', section: 'Section', parent: 'Parent task', status: 'Status', labels: 'Labels', repeat: 'Repeat' }[mobileField];
+  const fieldLabel = {
+    title: 'Task name',
+    description: 'Description',
+    date: 'Deadline',
+    schedule: 'Scheduled',
+    priority: 'Priority',
+    project: 'Move to',
+    section: 'Section',
+    parent: 'Parent task',
+    status: 'Status',
+    labels: 'Labels',
+    repeat: 'Repeat',
+  }[mobileField];
   const confirmOption = () => editorRef.current?.requestSubmit();
 
   const form = (
     <form
       ref={editorRef}
-      className={'task-editor quick-add' + (inline ? ' inline-task-add unified-composer' : '') + (compact ? ' mobile-task-composer' : '') + (compactCreate ? ' mobile-quick-create' : '') + (propertyEditor ? ' mobile-task-field' : '') + (compact && activeOption ? ' mobile-option-open' : '')}
+      className={
+        'task-editor quick-add' +
+        (inline ? ' inline-task-add unified-composer' : '') +
+        (compact ? ' mobile-task-composer' : '') +
+        (compactCreate ? ' mobile-quick-create' : '') +
+        (propertyEditor ? ' mobile-task-field' : '') +
+        (compact && activeOption ? ' mobile-option-open' : '')
+      }
       data-mobile-field={propertyEditor ? mobileField : undefined}
       onSubmit={submit}
       role={inline ? undefined : 'dialog'}
@@ -440,25 +467,44 @@ export default function TaskEditor({
       aria-label={inline ? 'Quick add task' : record ? 'Edit task' : 'Create task'}
     >
       {compact && (
-        <div className="mobile-task-grabber-area" aria-hidden="true"
+        <div
+          className="mobile-task-grabber-area"
+          aria-hidden="true"
           onPointerDown={(event) => {
             sheetGesture.current = { x: event.clientX, y: event.clientY };
             event.currentTarget.setPointerCapture?.(event.pointerId);
           }}
-          onPointerCancel={() => { sheetGesture.current = null; }}
+          onPointerCancel={() => {
+            sheetGesture.current = null;
+          }}
           onPointerUp={(event) => {
             const start = sheetGesture.current;
             sheetGesture.current = null;
-            if (!start || busy || onRetry || event.clientY - start.y <= 55 || Math.abs(event.clientX - start.x) >= 70) return;
+            if (
+              !start ||
+              busy ||
+              onRetry ||
+              event.clientY - start.y <= 55 ||
+              Math.abs(event.clientX - start.x) >= 70
+            )
+              return;
             if (activeOption && !mobileField) setSelectedOption(null);
             else close();
-          }}>
+          }}
+        >
           <div className="mobile-task-grabber" />
         </div>
       )}
       {propertyEditor && (
         <div className="mobile-field-header">
-          <button type="button" className="mobile-field-cancel" disabled={busy || Boolean(onRetry)} onClick={close}>Cancel</button>
+          <button
+            type="button"
+            className="mobile-field-cancel"
+            disabled={busy || Boolean(onRetry)}
+            onClick={close}
+          >
+            Cancel
+          </button>
           <strong>{fieldLabel}</strong>
         </div>
       )}
@@ -468,603 +514,642 @@ export default function TaskEditor({
         </div>
       )}
       <fieldset className="composer-fields" disabled={busy || Boolean(onRetry)}>
-        <MobileTaskOptions.Provider value={compact ? { host: optionHost, onDone: propertyEditor ? confirmOption : null } : null}>
-        <div className="quick-add-title-wrap">
-          <div className="quick-add-highlight" aria-hidden="true">
-            {highlightedTitle}
-            <br />
-          </div>
-          <textarea
-            id={titleId}
-            autoFocus={(inline || !mobile) && (!mobileField || mobileField === 'title')}
-            enterKeyHint="done"
-            rows="1"
-            value={title}
-            onChange={(event) => {
-              setTitle(event.target.value);
-              setSelectedOption(null);
-            }}
-            onKeyDown={(event) => {
-              if (event.nativeEvent?.isComposing) return;
-              if (
-                event.key === 'Enter' &&
-                !event.shiftKey &&
-                atTail &&
-                (matchingStatuses.length || matchingLabels.length)
-              ) {
-                event.preventDefault();
-                if (matchingStatuses[0]) chooseStatus(matchingStatuses[0]);
-                else chooseLabel(matchingLabels[0]);
-                return;
-              }
-              if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault();
-                event.currentTarget.form.requestSubmit();
-              }
-            }}
-            maxLength={300}
-            placeholder="Task name"
-            aria-label="Task name"
-          />
-          <button
-            type="button"
-            className="quick-add-close"
-            onClick={close}
-            disabled={busy || Boolean(onRetry)}
-            aria-label="Close quick add"
-            title="Close"
-          >
-            <X size={17} />
-          </button>
-        </div>
-        {atTail && (
-          <div className="quick-add-suggestions" role="listbox">
-            {matchingStatuses.map((value) => (
-              <button
-                type="button"
-                role="option"
-                aria-selected="false"
-                key={`status-${value}`}
-                onClick={() => chooseStatus(value)}
-              >
-                <CircleDot size={14} />@{value}
-              </button>
-            ))}
-            {matchingLabels.map((value) => (
-              <button
-                type="button"
-                role="option"
-                aria-selected="false"
-                key={`label-${value}`}
-                onClick={() => chooseLabel(value)}
-              >
-                <Tags size={14} />#{value}
-              </button>
-            ))}
-            <div className="quick-add-custom-status">
-              <label htmlFor={prefix + '-status'}>New status</label>
-              <input
-                id={prefix + '-status'}
-                value={statusDraft}
-                onChange={(event) => setStatusDraft(event.target.value)}
-                placeholder="Type a status"
-              />
-              <button
-                type="button"
-                disabled={!statusDraft.trim()}
-                onClick={() => chooseStatus(statusDraft.trim())}
-              >
-                Use
-              </button>
+        <MobileTaskOptions.Provider
+          value={
+            compact ? { host: optionHost, onDone: propertyEditor ? confirmOption : null } : null
+          }
+        >
+          <div className="quick-add-title-wrap">
+            <div className="quick-add-highlight" aria-hidden="true">
+              {highlightedTitle}
+              <br />
             </div>
-          </div>
-        )}
-        {recognized && (
-          <div className="quick-add-intent">
-            <CalendarDays size={14} />
-            <span>{recognized.date}</span>
-            <label>
-              <input
-                type="checkbox"
-                checked={dateIntent}
-                onChange={(event) => setDateIntent(event.target.checked)}
-              />
-              Use date as deadline
-            </label>
-          </div>
-        )}
-        {repeatIntent && (
-          <div className="quick-add-intent">
-            <Repeat2 size={14} />
-            <span>{repeatIntent}</span>
-          </div>
-        )}
-        {compactCreate && (
-          <div className="mobile-inline-description">
-            {descriptionOpen ? (
-              <textarea aria-label="Description" placeholder="Description" rows={2} value={description}
-                onChange={(event) => setDescription(event.target.value)} />
-            ) : (
-              <button type="button" className="mobile-description-toggle" onClick={() => setDescriptionOpen(true)}>
-                <AlignLeft size={16} aria-hidden="true" /> Description
-              </button>
-            )}
-          </div>
-        )}
-        <div className={'quick-add-toolbar' + (compactCreate && (title.trim() || allTools) ? ' mobile-tools-visible' : '') + (allTools ? ' mobile-tools-expanded' : '')}>
-          <OptionButton
-            id="date"
-            label="Deadline"
-            value={dateValue}
-            icon={CalendarDays}
-            prefix={prefix}
-            activeOption={activeOption}
-            setActiveOption={setActiveOption}
-          >
-            <DayPicker
-              mode="single"
-              selected={parseLocalDate(dueDate)}
-              defaultMonth={parseLocalDate(dueDate) || parseLocalDate(localDate())}
-              onSelect={(date) => {
-                setManualDueDate(date ? dateKey(date) : '');
-                setActiveOption(null);
+            <textarea
+              id={titleId}
+              autoFocus={(inline || !mobile) && (!mobileField || mobileField === 'title')}
+              enterKeyHint="done"
+              rows="1"
+              value={title}
+              onChange={(event) => {
+                setTitle(event.target.value);
+                setSelectedOption(null);
               }}
-              showOutsideDays
-              fixedWeeks
-              aria-label="Choose due date"
+              onKeyDown={(event) => {
+                if (event.nativeEvent?.isComposing) return;
+                if (
+                  event.key === 'Enter' &&
+                  !event.shiftKey &&
+                  atTail &&
+                  (matchingStatuses.length || matchingLabels.length)
+                ) {
+                  event.preventDefault();
+                  if (matchingStatuses[0]) chooseStatus(matchingStatuses[0]);
+                  else chooseLabel(matchingLabels[0]);
+                  return;
+                }
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  event.currentTarget.form.requestSubmit();
+                }
+              }}
+              maxLength={300}
+              placeholder="Task name"
+              aria-label="Task name"
             />
-            <label className="quick-add-menu-label">
-              Due date
-              <input
-                type="date"
-                aria-label="Due date"
-                value={dueDate}
-                onChange={(event) => setManualDueDate(event.target.value)}
-              />
-            </label>
-            <div className="quick-add-choice-row">
-              <button type="button" onClick={() => chooseDate(localDate())}>
-                Today
-              </button>
-              <button type="button" onClick={() => chooseDate(localDate(1))}>
-                Tomorrow
-              </button>
-              <button type="button" onClick={() => chooseDate('')}>
-                Clear
-              </button>
+            <button
+              type="button"
+              className="quick-add-close"
+              onClick={close}
+              disabled={busy || Boolean(onRetry)}
+              aria-label="Close quick add"
+              title="Close"
+            >
+              <X size={17} />
+            </button>
+          </div>
+          {atTail && (
+            <div className="quick-add-suggestions" role="listbox">
+              {matchingStatuses.map((value) => (
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected="false"
+                  key={`status-${value}`}
+                  onClick={() => chooseStatus(value)}
+                >
+                  <CircleDot size={14} />@{value}
+                </button>
+              ))}
+              {matchingLabels.map((value) => (
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected="false"
+                  key={`label-${value}`}
+                  onClick={() => chooseLabel(value)}
+                >
+                  <Tags size={14} />#{value}
+                </button>
+              ))}
+              <div className="quick-add-custom-status">
+                <label htmlFor={prefix + '-status'}>New status</label>
+                <input
+                  id={prefix + '-status'}
+                  value={statusDraft}
+                  onChange={(event) => setStatusDraft(event.target.value)}
+                  placeholder="Type a status"
+                />
+                <button
+                  type="button"
+                  disabled={!statusDraft.trim()}
+                  onClick={() => chooseStatus(statusDraft.trim())}
+                >
+                  Use
+                </button>
+              </div>
             </div>
-            {recognized && (
-              <label className="quick-add-check">
+          )}
+          {recognized && (
+            <div className="quick-add-intent">
+              <CalendarDays size={14} />
+              <span>{recognized.date}</span>
+              <label>
                 <input
                   type="checkbox"
                   checked={dateIntent}
                   onChange={(event) => setDateIntent(event.target.checked)}
                 />
-                Use deadline from title
+                Use date as deadline
               </label>
-            )}
-          </OptionButton>
-          <OptionButton
-            id="schedule"
-            label="Scheduled"
-            value={
-              scheduledDay
-                ? shortDateLabel(scheduledDay) + (hasTime ? ' ' + clockLabel(scheduledAt) : '')
-                : ''
-            }
-            icon={Clock}
-            prefix={prefix}
-            activeOption={activeOption}
-            setActiveOption={setActiveOption}
-          >
-            <DayPicker
-              mode="single"
-              selected={parseLocalDate(scheduledDay)}
-              defaultMonth={parseLocalDate(scheduledDay) || parseLocalDate(localDate())}
-              onSelect={(date) => chooseSchedule(date ? dateKey(date) : '')}
-              showOutsideDays
-              fixedWeeks
-              aria-label="Choose scheduled date"
-            />
-            <label className="quick-add-menu-label">
-              Planned day
-              <input
-                type="date"
-                value={scheduledDay}
-                aria-label="Planned day"
-                onChange={(event) => chooseSchedule(event.target.value)}
-              />
-            </label>
-            <label className="quick-add-menu-label">
-              Time (optional)
-              <input
-                aria-label="Scheduled time"
-                type="time"
-                disabled={!scheduledDay}
-                value={scheduledDay && hasTime ? clockLabel(scheduledAt) : ''}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  if (!value) {
-                    setScheduledAt(scheduleAtDay(scheduledDay));
-                    setHasTime(false);
-                    setTimeError('');
-                    return;
-                  }
-                  const next = scheduleAtTime(scheduledDay, value);
-                  if (!next) {
-                    setTimeError('This local time is unavailable. Choose another time.');
-                    return;
-                  }
-                  setScheduledAt(next);
-                  setHasTime(true);
-                  setTimeError('');
-                }}
-              />
-            </label>
-            <div className="quick-add-choice-row">
-              <button
-                type="button"
-                onClick={() => {
-                  chooseSchedule(localDate());
-                }}
-              >
-                Today
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  chooseSchedule(localDate(1));
-                }}
-              >
-                Tomorrow
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setScheduledAt('');
-                  setHasTime(false);
-                  setTimeError('');
-                  setActiveOption(null);
-                }}
-              >
-                Clear
-              </button>
             </div>
-          </OptionButton>
-          <OptionButton
-            id="priority"
-            label="Priority"
-            value={priorityValue}
-            icon={Flag}
-            prefix={prefix}
-            activeOption={activeOption}
-            setActiveOption={setActiveOption}
-          >
-            <div className="quick-add-priority-list">
-              {priorities.map((item) => (
+          )}
+          {repeatIntent && (
+            <div className="quick-add-intent">
+              <Repeat2 size={14} />
+              <span>{repeatIntent}</span>
+            </div>
+          )}
+          {compactCreate && (
+            <div className="mobile-inline-description">
+              {descriptionOpen ? (
+                <textarea
+                  aria-label="Description"
+                  placeholder="Description"
+                  rows={2}
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                />
+              ) : (
                 <button
                   type="button"
-                  className={`priority-${item.value}${priority === item.value ? ' selected' : ''}`}
-                  key={item.value}
-                  onClick={() => {
-                    setPriority(item.value);
-                    setActiveOption(null);
-                  }}
+                  className="mobile-description-toggle"
+                  onClick={() => setDescriptionOpen(true)}
                 >
-                  {compact ? <Flag size={19} aria-hidden="true" /> : <i />}
-                  <span>{item.label}</span>
-                  {priority === item.value && <b>✓</b>}
+                  <AlignLeft size={16} aria-hidden="true" /> Description
                 </button>
-              ))}
+              )}
             </div>
-          </OptionButton>
-          <OptionButton
-            id="project"
-            label="Project"
-            value={projectName}
-            icon={FolderKanban}
-            prefix={prefix}
-            activeOption={activeOption}
-            setActiveOption={setActiveOption}
+          )}
+          <div
+            className={
+              'quick-add-toolbar' +
+              (compactCreate && (title.trim() || allTools) ? ' mobile-tools-visible' : '') +
+              (allTools ? ' mobile-tools-expanded' : '')
+            }
           >
-            <div className="quick-add-menu-label">
-              Project
-              <TaskChoiceSelect mobile={compact}
-                aria-label="Project"
-                value={selectedProject}
-                onValueChange={(value) => changeScope('project_id', value)}
-              >
-                <option value="">Inbox</option>
-                {selectedProject && !projects.some((project) => project.id === selectedProject) && (
-                  <option value={selectedProject}>Current project</option>
-                )}
-                {projects.map((project) => (
-                  <option value={project.id} key={project.id}>
-                    {project.title}
-                  </option>
-                ))}
-              </TaskChoiceSelect>
-            </div>
-            <div className="quick-add-menu-label">
-              Area
-              <TaskChoiceSelect mobile={compact}
-                aria-label="Area"
-                value={selectedArea}
-                onValueChange={(value) => changeScope('area_id', value)}
-              >
-                <option value="">No area</option>
-                {selectedArea && !(catalog.Area || []).some((area) => area.id === selectedArea) && (
-                  <option value={selectedArea}>Current area</option>
-                )}
-                {(catalog.Area || [])
-                  .filter((area) => !area.archived_at)
-                  .map((area) => (
-                    <option value={area.id} key={area.id}>
-                      {area.title}
-                    </option>
-                  ))}
-              </TaskChoiceSelect>
-            </div>
-            <div className="quick-add-menu-label">
-              Subject collection
-              <TaskChoiceSelect mobile={compact}
-                aria-label="Subject collection"
-                value={subjectTable}
-                onValueChange={(value) => setSubjectTable(value)}
-              >
-                <option value="">Choose subject collection</option>
-                {subjectTables.map((table) => (
-                  <option value={table.id} key={table.id}>
-                    {table.title}
-                    {catalog.Area?.find((area) => area.id === table.area_id)?.title
-                      ? ' · ' + catalog.Area.find((area) => area.id === table.area_id).title
-                      : ''}
-                  </option>
-                ))}
-              </TaskChoiceSelect>
-            </div>
-            <div className="quick-add-menu-label">
-              Subject
-              <TaskChoiceSelect mobile={compact}
-                aria-label="Subject"
-                value={selectedSubject}
-                onValueChange={(value) => changeScope('subject_id', value)}
-              >
-                <option value="">No subject</option>
-                {selectedSubject &&
-                  !currentSubjectRows?.items.some((row) => row.id === selectedSubject) && (
-                    <option value={selectedSubject}>Current subject</option>
-                  )}
-                {(currentSubjectRows?.items || [])
-                  .filter((row) => !row.archived_at)
-                  .map((row) => (
-                    <option value={row.id} key={row.id}>
-                      {row.title}
-                    </option>
-                  ))}
-              </TaskChoiceSelect>
-            </div>
-            {subjectTable && !currentSubjectRows && (
-              <p className="planning-caption">Loading subjects…</p>
-            )}
-            {currentSubjectRows?.partial && (
-              <p className="planning-caption">Subject list is partial.</p>
-            )}
-            {currentSubjectRows?.error && (
-              <button type="button" onClick={() => setSubjectAttempt((value) => value + 1)}>
-                Retry subjects
-              </button>
-            )}
-            <p className="planning-caption">
-              Project, area and subject are independent. Changing one keeps the others and clears
-              only an incompatible section.
-            </p>
-          </OptionButton>
-          <OptionButton
-            id="section"
-            label="Section"
-            value={sectionName}
-            icon={ListTree}
-            prefix={prefix}
-            activeOption={activeOption}
-            setActiveOption={setActiveOption}
-          >
-            <div className="task-editor-fields">
-              <div className="quick-add-menu-label">
-                Section
-                <TaskChoiceSelect mobile={compact}
-                aria-label="Section"
-                  value={selectedSection}
-                  onValueChange={(value) => setSelectedSection(value)}
-                >
-                  <option value="">No section</option>
-                  {selectedSection &&
-                    !eligibleSections.some((section) => section.id === selectedSection) && (
-                      <option value={selectedSection}>Current section (unavailable)</option>
-                    )}
-                  {eligibleSections.map((section) => (
-                    <option value={section.id || section.key} key={section.id || section.key}>
-                      {section.title}
-                    </option>
-                  ))}
-                </TaskChoiceSelect>
-              </div>
-            </div>
-          </OptionButton>
-          {record && (
             <OptionButton
-              id="parent"
-              label="Parent task"
-              value={
-                selectedParent
-                  ? taskRecords.find((row) => row.id === selectedParent)?.title || 'Linked'
-                  : ''
-              }
-              icon={GitBranch}
+              id="date"
+              label="Deadline"
+              value={dateValue}
+              icon={CalendarDays}
               prefix={prefix}
               activeOption={activeOption}
               setActiveOption={setActiveOption}
             >
-              <ParentPicker
-                record={record}
-                scope={scope}
-                knownRows={taskRecords}
-                mobile={compact}
-                value={selectedParent}
-                onChange={setSelectedParent}
-              />
-            </OptionButton>
-          )}
-          <OptionButton
-            id="status"
-            label="Status"
-            value={statusValue}
-            icon={CircleDot}
-            prefix={prefix}
-            activeOption={activeOption}
-            setActiveOption={setActiveOption}
-          >
-            <label className="quick-add-menu-label">
-              Status
-              <input
-                list={prefix + '-status-options'}
-                value={status}
-                onChange={(event) => setStatus(event.target.value)}
-                placeholder="todo"
-              />
-              <datalist id={prefix + '-status-options'}>
-                {knownStatuses.map((value) => (
-                  <option key={value} value={value} />
-                ))}
-              </datalist>
-            </label>
-          </OptionButton>
-          <OptionButton
-            id="labels"
-            label="Labels"
-            value={labels}
-            icon={Tags}
-            prefix={prefix}
-            activeOption={activeOption}
-            setActiveOption={setActiveOption}
-          >
-            <label className="quick-add-menu-label">
-              Labels
-              <input
-                value={labels}
-                onChange={(event) => setLabels(event.target.value)}
-                placeholder="work, personal"
-              />
-            </label>
-            <div className="quick-add-chips">
-              {knownLabels.map((label) => (
-                <button
-                  type="button"
-                  key={label}
-                  className={'label-' + labelColor(label)}
-                  aria-pressed={compact ? labels.split(',').map((item) => item.trim()).includes(label) : undefined}
-                  onClick={() => {
-                    const selected = labels.split(',').map((item) => item.trim()).filter(Boolean);
-                    if (compact && selected.includes(label)) setLabels(selected.filter((item) => item !== label).join(', '));
-                    else addLabel(label);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="quick-add-inline-add">
-              <input
-                value={labelDraft}
-                onChange={(event) => setLabelDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.nativeEvent?.isComposing) return;
-                  if (event.key === 'Enter') {
-                    event.preventDefault();
-                    if (labelDraft.trim()) addLabel(labelDraft);
-                  }
-                }}
-                placeholder="Add label"
-              />
-              <button
-                type="button"
-                disabled={!labelDraft.trim()}
-                onClick={() => addLabel(labelDraft)}
-              >
-                Add
-              </button>
-            </div>
-          </OptionButton>
-          <OptionButton
-            id="repeat"
-            label="Repeat"
-            value={repeat}
-            icon={Repeat2}
-            prefix={prefix}
-            activeOption={activeOption}
-            setActiveOption={setActiveOption}
-          >
-            <label className="quick-add-menu-label">
-              Repeat
-              <input
-                value={repeat}
-                onChange={(event) => setManualRepeat(event.target.value)}
-                placeholder="Daily, weekly, каждый день"
-              />
-            </label>
-            {repeatIntent && (
-              <button
-                type="button"
-                className="quick-add-intent-choice"
-                onClick={() => {
-                  setManualRepeat(repeatIntent);
+              <DayPicker
+                mode="single"
+                selected={parseLocalDate(dueDate)}
+                defaultMonth={parseLocalDate(dueDate) || parseLocalDate(localDate())}
+                onSelect={(date) => {
+                  setManualDueDate(date ? dateKey(date) : '');
                   setActiveOption(null);
                 }}
-              >
-                Use “{repeatIntent}” from title
-              </button>
-            )}
-          </OptionButton>
-          {!compactCreate && <OptionButton
-            id="description"
-            label="Description"
-            value={description ? 'Added' : ''}
-            icon={AlignLeft}
-            prefix={prefix}
-            activeOption={activeOption}
-            setActiveOption={setActiveOption}
-          >
-            <label className="quick-add-menu-label">
-              Description
-              <textarea
-                rows="4"
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder="Add details"
+                showOutsideDays
+                fixedWeeks
+                aria-label="Choose due date"
               />
-            </label>
-          </OptionButton>}
-        </div>
-        {compact && <div className="mobile-option-host" ref={setOptionHost} />}
-        {scopeChanged && (
-          <div className="task-editor-fields">
-            {canMoveTree && (
-              <label className="quick-add-intent">
+              <label className="quick-add-menu-label">
+                Due date
                 <input
-                  type="checkbox"
-                  checked={moveDescendants}
-                  onChange={(event) => setMoveDescendants(event.target.checked)}
+                  type="date"
+                  aria-label="Due date"
+                  value={dueDate}
+                  onChange={(event) => setManualDueDate(event.target.value)}
                 />
-                Move task and its subtasks
               </label>
+              <div className="quick-add-choice-row">
+                <button type="button" onClick={() => chooseDate(localDate())}>
+                  Today
+                </button>
+                <button type="button" onClick={() => chooseDate(localDate(1))}>
+                  Tomorrow
+                </button>
+                <button type="button" onClick={() => chooseDate('')}>
+                  Clear
+                </button>
+              </div>
+              {recognized && (
+                <label className="quick-add-check">
+                  <input
+                    type="checkbox"
+                    checked={dateIntent}
+                    onChange={(event) => setDateIntent(event.target.checked)}
+                  />
+                  Use deadline from title
+                </label>
+              )}
+            </OptionButton>
+            <OptionButton
+              id="schedule"
+              label="Scheduled"
+              value={
+                scheduledDay
+                  ? shortDateLabel(scheduledDay) + (hasTime ? ' ' + clockLabel(scheduledAt) : '')
+                  : ''
+              }
+              icon={Clock}
+              prefix={prefix}
+              activeOption={activeOption}
+              setActiveOption={setActiveOption}
+            >
+              <DayPicker
+                mode="single"
+                selected={parseLocalDate(scheduledDay)}
+                defaultMonth={parseLocalDate(scheduledDay) || parseLocalDate(localDate())}
+                onSelect={(date) => chooseSchedule(date ? dateKey(date) : '')}
+                showOutsideDays
+                fixedWeeks
+                aria-label="Choose scheduled date"
+              />
+              <label className="quick-add-menu-label">
+                Planned day
+                <input
+                  type="date"
+                  value={scheduledDay}
+                  aria-label="Planned day"
+                  onChange={(event) => chooseSchedule(event.target.value)}
+                />
+              </label>
+              <label className="quick-add-menu-label">
+                Time (optional)
+                <input
+                  aria-label="Scheduled time"
+                  type="time"
+                  disabled={!scheduledDay}
+                  value={scheduledDay && hasTime ? clockLabel(scheduledAt) : ''}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    if (!value) {
+                      setScheduledAt(scheduleAtDay(scheduledDay));
+                      setHasTime(false);
+                      setTimeError('');
+                      return;
+                    }
+                    const next = scheduleAtTime(scheduledDay, value);
+                    if (!next) {
+                      setTimeError('This local time is unavailable. Choose another time.');
+                      return;
+                    }
+                    setScheduledAt(next);
+                    setHasTime(true);
+                    setTimeError('');
+                  }}
+                />
+              </label>
+              <div className="quick-add-choice-row">
+                <button
+                  type="button"
+                  onClick={() => {
+                    chooseSchedule(localDate());
+                  }}
+                >
+                  Today
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    chooseSchedule(localDate(1));
+                  }}
+                >
+                  Tomorrow
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScheduledAt('');
+                    setHasTime(false);
+                    setTimeError('');
+                    setActiveOption(null);
+                  }}
+                >
+                  Clear
+                </button>
+              </div>
+            </OptionButton>
+            <OptionButton
+              id="priority"
+              label="Priority"
+              value={priorityValue}
+              icon={Flag}
+              prefix={prefix}
+              activeOption={activeOption}
+              setActiveOption={setActiveOption}
+            >
+              <div className="quick-add-priority-list">
+                {priorities.map((item) => (
+                  <button
+                    type="button"
+                    className={`priority-${item.value}${priority === item.value ? ' selected' : ''}`}
+                    key={item.value}
+                    onClick={() => {
+                      setPriority(item.value);
+                      setActiveOption(null);
+                    }}
+                  >
+                    {compact ? <Flag size={19} aria-hidden="true" /> : <i />}
+                    <span>{item.label}</span>
+                    {priority === item.value && <b>✓</b>}
+                  </button>
+                ))}
+              </div>
+            </OptionButton>
+            <OptionButton
+              id="project"
+              label="Project"
+              value={projectName}
+              icon={FolderKanban}
+              prefix={prefix}
+              activeOption={activeOption}
+              setActiveOption={setActiveOption}
+            >
+              <div className="quick-add-menu-label">
+                Project
+                <TaskChoiceSelect
+                  mobile={compact}
+                  aria-label="Project"
+                  value={selectedProject}
+                  onValueChange={(value) => changeScope('project_id', value)}
+                >
+                  <option value="">Inbox</option>
+                  {selectedProject &&
+                    !projects.some((project) => project.id === selectedProject) && (
+                      <option value={selectedProject}>Current project</option>
+                    )}
+                  {projects.map((project) => (
+                    <option value={project.id} key={project.id}>
+                      {project.title}
+                    </option>
+                  ))}
+                </TaskChoiceSelect>
+              </div>
+              <div className="quick-add-menu-label">
+                Area
+                <TaskChoiceSelect
+                  mobile={compact}
+                  aria-label="Area"
+                  value={selectedArea}
+                  onValueChange={(value) => changeScope('area_id', value)}
+                >
+                  <option value="">No area</option>
+                  {selectedArea &&
+                    !(catalog.Area || []).some((area) => area.id === selectedArea) && (
+                      <option value={selectedArea}>Current area</option>
+                    )}
+                  {(catalog.Area || [])
+                    .filter((area) => !area.archived_at)
+                    .map((area) => (
+                      <option value={area.id} key={area.id}>
+                        {area.title}
+                      </option>
+                    ))}
+                </TaskChoiceSelect>
+              </div>
+              <div className="quick-add-menu-label">
+                Subject collection
+                <TaskChoiceSelect
+                  mobile={compact}
+                  aria-label="Subject collection"
+                  value={subjectTable}
+                  onValueChange={(value) => setSubjectTable(value)}
+                >
+                  <option value="">Choose subject collection</option>
+                  {subjectTables.map((table) => (
+                    <option value={table.id} key={table.id}>
+                      {table.title}
+                      {catalog.Area?.find((area) => area.id === table.area_id)?.title
+                        ? ' · ' + catalog.Area.find((area) => area.id === table.area_id).title
+                        : ''}
+                    </option>
+                  ))}
+                </TaskChoiceSelect>
+              </div>
+              <div className="quick-add-menu-label">
+                Subject
+                <TaskChoiceSelect
+                  mobile={compact}
+                  aria-label="Subject"
+                  value={selectedSubject}
+                  onValueChange={(value) => changeScope('subject_id', value)}
+                >
+                  <option value="">No subject</option>
+                  {selectedSubject &&
+                    !currentSubjectRows?.items.some((row) => row.id === selectedSubject) && (
+                      <option value={selectedSubject}>Current subject</option>
+                    )}
+                  {(currentSubjectRows?.items || [])
+                    .filter((row) => !row.archived_at)
+                    .map((row) => (
+                      <option value={row.id} key={row.id}>
+                        {row.title}
+                      </option>
+                    ))}
+                </TaskChoiceSelect>
+              </div>
+              {subjectTable && !currentSubjectRows && (
+                <p className="planning-caption">Loading subjects…</p>
+              )}
+              {currentSubjectRows?.partial && (
+                <p className="planning-caption">Subject list is partial.</p>
+              )}
+              {currentSubjectRows?.error && (
+                <button type="button" onClick={() => setSubjectAttempt((value) => value + 1)}>
+                  Retry subjects
+                </button>
+              )}
+              <p className="planning-caption">
+                Project, area and subject are independent. Changing one keeps the others and clears
+                only an incompatible section.
+              </p>
+            </OptionButton>
+            <OptionButton
+              id="section"
+              label="Section"
+              value={sectionName}
+              icon={ListTree}
+              prefix={prefix}
+              activeOption={activeOption}
+              setActiveOption={setActiveOption}
+            >
+              <div className="task-editor-fields">
+                <div className="quick-add-menu-label">
+                  Section
+                  <TaskChoiceSelect
+                    mobile={compact}
+                    aria-label="Section"
+                    value={selectedSection}
+                    onValueChange={(value) => setSelectedSection(value)}
+                  >
+                    <option value="">No section</option>
+                    {selectedSection &&
+                      !eligibleSections.some((section) => section.id === selectedSection) && (
+                        <option value={selectedSection}>Current section (unavailable)</option>
+                      )}
+                    {eligibleSections.map((section) => (
+                      <option value={section.id || section.key} key={section.id || section.key}>
+                        {section.title}
+                      </option>
+                    ))}
+                  </TaskChoiceSelect>
+                </div>
+              </div>
+            </OptionButton>
+            {record && (
+              <OptionButton
+                id="parent"
+                label="Parent task"
+                value={
+                  selectedParent
+                    ? taskRecords.find((row) => row.id === selectedParent)?.title || 'Linked'
+                    : ''
+                }
+                icon={GitBranch}
+                prefix={prefix}
+                activeOption={activeOption}
+                setActiveOption={setActiveOption}
+              >
+                <ParentPicker
+                  record={record}
+                  scope={scope}
+                  knownRows={taskRecords}
+                  mobile={compact}
+                  value={selectedParent}
+                  onChange={setSelectedParent}
+                />
+              </OptionButton>
             )}
-            <p className="planning-caption">
-              {canMoveTree && moveDescendants
-                ? 'Changed relations apply to every descendant, including archived tasks. Incompatible sections are cleared.'
-                : 'Only this task moves. Its parent and descendants retain their own relations.'}
-            </p>
+            <OptionButton
+              id="status"
+              label="Status"
+              value={statusValue}
+              icon={CircleDot}
+              prefix={prefix}
+              activeOption={activeOption}
+              setActiveOption={setActiveOption}
+            >
+              <label className="quick-add-menu-label">
+                Status
+                <input
+                  list={prefix + '-status-options'}
+                  value={status}
+                  onChange={(event) => setStatus(event.target.value)}
+                  placeholder="todo"
+                />
+                <datalist id={prefix + '-status-options'}>
+                  {knownStatuses.map((value) => (
+                    <option key={value} value={value} />
+                  ))}
+                </datalist>
+              </label>
+            </OptionButton>
+            <OptionButton
+              id="labels"
+              label="Labels"
+              value={labels}
+              icon={Tags}
+              prefix={prefix}
+              activeOption={activeOption}
+              setActiveOption={setActiveOption}
+            >
+              <label className="quick-add-menu-label">
+                Labels
+                <input
+                  value={labels}
+                  onChange={(event) => setLabels(event.target.value)}
+                  placeholder="work, personal"
+                />
+              </label>
+              <div className="quick-add-chips">
+                {knownLabels.map((label) => (
+                  <button
+                    type="button"
+                    key={label}
+                    className={'label-' + labelColor(label)}
+                    aria-pressed={
+                      compact
+                        ? labels
+                            .split(',')
+                            .map((item) => item.trim())
+                            .includes(label)
+                        : undefined
+                    }
+                    onClick={() => {
+                      const selected = labels
+                        .split(',')
+                        .map((item) => item.trim())
+                        .filter(Boolean);
+                      if (compact && selected.includes(label))
+                        setLabels(selected.filter((item) => item !== label).join(', '));
+                      else addLabel(label);
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="quick-add-inline-add">
+                <input
+                  value={labelDraft}
+                  onChange={(event) => setLabelDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.nativeEvent?.isComposing) return;
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      if (labelDraft.trim()) addLabel(labelDraft);
+                    }
+                  }}
+                  placeholder="Add label"
+                />
+                <button
+                  type="button"
+                  disabled={!labelDraft.trim()}
+                  onClick={() => addLabel(labelDraft)}
+                >
+                  Add
+                </button>
+              </div>
+            </OptionButton>
+            <OptionButton
+              id="repeat"
+              label="Repeat"
+              value={repeat}
+              icon={Repeat2}
+              prefix={prefix}
+              activeOption={activeOption}
+              setActiveOption={setActiveOption}
+            >
+              <label className="quick-add-menu-label">
+                Repeat
+                <input
+                  value={repeat}
+                  onChange={(event) => setManualRepeat(event.target.value)}
+                  placeholder="Daily, weekly, каждый день"
+                />
+              </label>
+              {repeatIntent && (
+                <button
+                  type="button"
+                  className="quick-add-intent-choice"
+                  onClick={() => {
+                    setManualRepeat(repeatIntent);
+                    setActiveOption(null);
+                  }}
+                >
+                  Use “{repeatIntent}” from title
+                </button>
+              )}
+            </OptionButton>
+            {!compactCreate && (
+              <OptionButton
+                id="description"
+                label="Description"
+                value={description ? 'Added' : ''}
+                icon={AlignLeft}
+                prefix={prefix}
+                activeOption={activeOption}
+                setActiveOption={setActiveOption}
+              >
+                <label className="quick-add-menu-label">
+                  Description
+                  <textarea
+                    rows="4"
+                    value={description}
+                    onChange={(event) => setDescription(event.target.value)}
+                    placeholder="Add details"
+                  />
+                </label>
+              </OptionButton>
+            )}
           </div>
-        )}
+          {compact && <div className="mobile-option-host" ref={setOptionHost} />}
+          {scopeChanged && (
+            <div className="task-editor-fields">
+              {canMoveTree && (
+                <label className="quick-add-intent">
+                  <input
+                    type="checkbox"
+                    checked={moveDescendants}
+                    onChange={(event) => setMoveDescendants(event.target.checked)}
+                  />
+                  Move task and its subtasks
+                </label>
+              )}
+              <p className="planning-caption">
+                {canMoveTree && moveDescendants
+                  ? 'Changed relations apply to every descendant, including archived tasks. Incompatible sections are cleared.'
+                  : 'Only this task moves. Its parent and descendants retain their own relations.'}
+              </p>
+            </div>
+          )}
         </MobileTaskOptions.Provider>
       </fieldset>
       {(timeError || repeatError) && (
@@ -1079,8 +1164,14 @@ export default function TaskEditor({
       )}
       <div className="quick-add-footer">
         {compactCreate && (
-          <button type="button" className="mobile-more-tools" aria-label="More properties" aria-expanded={allTools}
-            disabled={busy || Boolean(onRetry)} onClick={() => setAllTools((value) => !value)}>
+          <button
+            type="button"
+            className="mobile-more-tools"
+            aria-label="More properties"
+            aria-expanded={allTools}
+            disabled={busy || Boolean(onRetry)}
+            onClick={() => setAllTools((value) => !value)}
+          >
             <span aria-hidden="true">···</span>
           </button>
         )}
@@ -1115,8 +1206,23 @@ export default function TaskEditor({
           }
         >
           {compactCreate && !busy && !onRetry ? (
-            <><ArrowUp size={21} aria-hidden="true" /><span className="mobile-visually-hidden">Add task</span></>
-          ) : busy ? 'Saving…' : error ? retryLabel : record ? (propertyEditor && mobileField !== 'title' ? 'Done' : 'Save') : 'Add task'}
+            <>
+              <ArrowUp size={21} aria-hidden="true" />
+              <span className="mobile-visually-hidden">Add task</span>
+            </>
+          ) : busy ? (
+            'Saving…'
+          ) : error ? (
+            retryLabel
+          ) : record ? (
+            propertyEditor && mobileField !== 'title' ? (
+              'Done'
+            ) : (
+              'Save'
+            )
+          ) : (
+            'Add task'
+          )}
         </button>
       </div>
     </form>

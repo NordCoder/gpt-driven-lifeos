@@ -9,15 +9,16 @@ export function mobileTaskPatch(record, field, values) {
       data[key] = values.data[key];
   };
   if (field === 'title' && values.title !== record.title) patch.title = values.title;
-  const keys = {
-    description: ['description'],
-    date: ['due_date'],
-    schedule: ['scheduled_at', 'scheduled_has_time'],
-    priority: ['priority'],
-    status: ['status'],
-    labels: ['labels'],
-    repeat: ['repeat'],
-  }[field] || [];
+  const keys =
+    {
+      description: ['description'],
+      date: ['due_date'],
+      schedule: ['scheduled_at', 'scheduled_has_time'],
+      priority: ['priority'],
+      status: ['status'],
+      labels: ['labels'],
+      repeat: ['repeat'],
+    }[field] || [];
   keys.forEach(copy);
   if (field === 'parent' && !same(initial.parent_id, values.data.parent_id)) {
     copy('parent_id');
