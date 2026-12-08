@@ -4,6 +4,22 @@ const media = '(max-width: 760px)';
 const focusable =
   'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], summary, [tabindex="0"]';
 
+// Restore only owned CSSOM properties. Reassigning a serialized style
+// attribute is an inline-style CSP violation in WebKit.
+function preserveProperties(element, names) {
+  const values = names.map((name) => [
+    name,
+    element.style.getPropertyValue(name),
+    element.style.getPropertyPriority(name),
+  ]);
+  return () => {
+    for (const [name, value, priority] of values) {
+      if (value) element.style.setProperty(name, value, priority);
+      else element.style.removeProperty(name);
+    }
+  };
+}
+
 export function useMobileSheet(
   panel,
   { onEscape, initialFocus = 'button', enabled = true, desktop = false } = {},
@@ -30,8 +46,10 @@ export function useMobileSheet(
     const fitsViewport =
       backdrop?.matches('.modal-backdrop, .task-editor-backdrop, .mobile-browse-backdrop') &&
       viewport;
-    const backdropStyle = backdrop?.getAttribute('style');
-    const panelStyle = node.getAttribute('style');
+    const restoreBackdrop = fitsViewport
+      ? preserveProperties(backdrop, ['top', 'bottom', 'height'])
+      : null;
+    const restorePanel = fitsViewport ? preserveProperties(node, ['max-height']) : null;
     const fit = () => {
       if (!fitsViewport) return;
       Object.assign(backdrop.style, {
@@ -52,10 +70,8 @@ export function useMobileSheet(
       if (fitsViewport) {
         viewport.removeEventListener('resize', fit);
         viewport.removeEventListener('scroll', fit);
-        if (backdropStyle === null) backdrop.removeAttribute('style');
-        else backdrop.setAttribute('style', backdropStyle);
-        if (panelStyle === null) node.removeAttribute('style');
-        else node.setAttribute('style', panelStyle);
+        restoreBackdrop?.();
+        restorePanel?.();
       }
     };
   }, [active, mobile, panel]);

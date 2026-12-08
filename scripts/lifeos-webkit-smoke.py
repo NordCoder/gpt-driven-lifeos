@@ -13,8 +13,31 @@ with sync_playwright() as playwright:
     context = browser.new_context(**playwright.devices["iPhone 13"])
     page = context.new_page()
     errors = []
+    csp_violations = []
+    unsupported_viewport = 'Viewport argument key "interactive-widget" not recognized and ignored.'
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
+
+    def on_console(message):
+        if message.text.startswith("LIFEOS_CSP_DIAGNOSTIC "):
+            csp_violations.append(message.text)
+            print(message.text, flush=True)
+        elif message.type == "error" and message.text != unsupported_viewport:
+            errors.append({"message":message.text,"location":message.location})
+        elif message.text == unsupported_viewport:
+            # Chromium uses this directive; WebKit ignores it. The resize
+            # assertions still run and no actual CSP diagnostic is suppressed.
+            print("WEBKIT unsupported interactive-widget viewport directive", flush=True)
+
+    page.on("console", on_console)
+    page.add_init_script("""() => {
+        document.addEventListener('securitypolicyviolation', event => {
+            console.warn('LIFEOS_CSP_DIAGNOSTIC ' + JSON.stringify({
+                directive:event.effectiveDirective, blocked:event.blockedURI,
+                source:event.sourceFile, line:event.lineNumber,
+                column:event.columnNumber, sample:event.sample
+            }));
+        });
+    }""")
 
     def core(operation, args):
         result = page.evaluate("""async ({operation, args}) => {
@@ -130,6 +153,7 @@ with sync_playwright() as playwright:
         assert not any(item["title"] == "WebKit unsaved draft" for item in core("list", {"kind":"Task","full":True,"limit":50})["items"])
         assert page.evaluate("!document.querySelector('.app-shell > main').inert")
         print("PASS WEBKIT SHEET-002/004/005/009/010 emulated resize and draft")
+        assert not csp_violations, csp_violations
         assert not errors, errors
     except Exception:
         page.screenshot(path=str(output / "webkit-failure.png"))
