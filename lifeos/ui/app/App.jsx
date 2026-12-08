@@ -90,7 +90,16 @@ export function App() {
     },
   });
   const projects = useEditorProjects(editor);
-  const taskRecords = [...new Map([...(workspace.records.Task || []), ...(workspace.dashboard?.blocks || []).flatMap(({result}) => result.items.filter((item) => item.kind === 'Task'))].map((item) => [item.id, item])).values()];
+  const taskRecords = [
+    ...new Map(
+      [
+        ...(workspace.records.Task || []),
+        ...(workspace.dashboard?.blocks || []).flatMap(({ result }) =>
+          result.items.filter((item) => item.kind === 'Task'),
+        ),
+      ].map((item) => [item.id, item]),
+    ).values(),
+  ];
   const {
     complete,
     moveTaskDate,
@@ -298,84 +307,86 @@ export function App() {
     <PendingContext.Provider value={pendingTasks}>
       <CompletionContext.Provider value={visiblePhases(taskRecords, exits, completionPhases)}>
         <ArchiveContext.Provider value={archiveTask}>
-        <SectionsContext.Provider value={{ sections, scope: sectionScope, change: changeSection }}>
-          <FilterPreferences.Provider value={filterPreferences}>
-            <InlineTaskContext.Provider
-              value={{
-                ...inline,
-                taskRecords: workspace.records.Task || [],
-                projects: catalog.records.Project || [],
-                sections: sections.filter(
-                  (section) =>
-                    section.data.scope_type === 'global' ||
-                    section.data.scope_type === 'project' ||
-                    (section.data.scope_type === sectionScope.scope_type &&
-                      (section.data.scope_id || null) === (sectionScope.scope_id || null)),
-                ),
-              }}
-            >
-              <AppShell
-                active={active}
-                heading={workspaceHeading(workspace, catalog)}
-                favorite={favorite}
-                onNavigate={select}
-                onSearch={() => {
-                  if (!editor && !addMenu) setPalette(true);
+          <SectionsContext.Provider
+            value={{ sections, scope: sectionScope, change: changeSection }}
+          >
+            <FilterPreferences.Provider value={filterPreferences}>
+              <InlineTaskContext.Provider
+                value={{
+                  ...inline,
+                  taskRecords: workspace.records.Task || [],
+                  projects: catalog.records.Project || [],
+                  sections: sections.filter(
+                    (section) =>
+                      section.data.scope_type === 'global' ||
+                      section.data.scope_type === 'project' ||
+                      (section.data.scope_type === sectionScope.scope_type &&
+                        (section.data.scope_id || null) === (sectionScope.scope_id || null)),
+                  ),
                 }}
-                catalog={catalog}
-                onAddTask={() => void add('Task')}
-                onAdd={() => setAddMenu(true)}
-                query={query}
-                onQueryChange={setQuery}
-                notice={notice}
-                retries={retries}
-                undo={undo}
-                onUndo={undoCompletion}
-                retryInline={inline.pending?.phase === 'unknown' ? inline.retry : null}
-                onRefresh={() => {
-                  void catalog.refresh();
-                  void load({ background: true });
-                }}
-                refreshing={workspace.refreshing || workspace.loading}
-                syncedAt={workspace.syncedAt}
-                sectionPartial={sectionPartial}
-                overlays={
-                  <>
-                    {palette && (
-                      <CommandPalette
+              >
+                <AppShell
+                  active={active}
+                  heading={workspaceHeading(workspace, catalog)}
+                  favorite={favorite}
+                  onNavigate={select}
+                  onSearch={() => {
+                    if (!editor && !addMenu) setPalette(true);
+                  }}
+                  catalog={catalog}
+                  onAddTask={() => void add('Task')}
+                  onAdd={() => setAddMenu(true)}
+                  query={query}
+                  onQueryChange={setQuery}
+                  notice={notice}
+                  retries={retries}
+                  undo={undo}
+                  onUndo={undoCompletion}
+                  retryInline={inline.pending?.phase === 'unknown' ? inline.retry : null}
+                  onRefresh={() => {
+                    void catalog.refresh();
+                    void load({ background: true });
+                  }}
+                  refreshing={workspace.refreshing || workspace.loading}
+                  syncedAt={workspace.syncedAt}
+                  sectionPartial={sectionPartial}
+                  overlays={
+                    <>
+                      {palette && (
+                        <CommandPalette
+                          catalog={catalog.records}
+                          onClose={() => setPalette(false)}
+                          onNavigate={select}
+                          onOpen={open}
+                          onAdd={add}
+                        />
+                      )}
+                      <WorkspaceEditors
+                        editor={editor}
+                        workspace={workspace}
+                        sectionScope={sectionScope}
+                        projects={projects}
                         catalog={catalog.records}
-                        onClose={() => setPalette(false)}
-                        onNavigate={select}
-                        onOpen={open}
+                        onClose={() => setEditor(null)}
+                        onSaved={saved}
+                        addMenu={addMenu}
+                        onCloseAdd={() => setAddMenu(false)}
                         onAdd={add}
                       />
-                    )}
-                    <WorkspaceEditors
-                      editor={editor}
-                      workspace={workspace}
-                      sectionScope={sectionScope}
-                      projects={projects}
-                      catalog={catalog.records}
-                      onClose={() => setEditor(null)}
-                      onSaved={saved}
-                      addMenu={addMenu}
-                      onCloseAdd={() => setAddMenu(false)}
-                      onAdd={add}
-                    />
-                  </>
-                }
-              >
-                <WorkspaceRoutes
-                  workspace={visibleWorkspace(workspace, exits)}
-                  catalog={catalog}
-                  actions={actions}
-                  query={query}
-                  pendingTasks={pendingTasks}
-                />
-              </AppShell>
-            </InlineTaskContext.Provider>
-          </FilterPreferences.Provider>
-        </SectionsContext.Provider>
+                    </>
+                  }
+                >
+                  <WorkspaceRoutes
+                    workspace={visibleWorkspace(workspace, exits)}
+                    catalog={catalog}
+                    actions={actions}
+                    query={query}
+                    pendingTasks={pendingTasks}
+                  />
+                </AppShell>
+              </InlineTaskContext.Provider>
+            </FilterPreferences.Provider>
+          </SectionsContext.Provider>
         </ArchiveContext.Provider>
       </CompletionContext.Provider>
     </PendingContext.Provider>

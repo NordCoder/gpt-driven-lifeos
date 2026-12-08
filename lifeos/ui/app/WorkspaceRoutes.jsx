@@ -166,7 +166,14 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
         </>
       );
     case 'archive':
-      return <ArchivePage tasks={records.Task || []} partial={partial.Task} query={query} onRestore={actions.archiveTask} />;
+      return (
+        <ArchivePage
+          tasks={records.Task || []}
+          partial={partial.Task}
+          query={query}
+          onRestore={actions.archiveTask}
+        />
+      );
     case 'completed':
       return (
         <CompletedPage

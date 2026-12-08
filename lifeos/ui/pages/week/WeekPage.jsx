@@ -459,7 +459,17 @@ function WeekPage({
             }}
           >
             <h2>Move task</h2>
-            {onArchive && <button type="button" className="ghost-button task-archive-action" onClick={() => { if (onArchive(chosen)) setChoosing(null); }}>Archive task</button>}
+            {onArchive && (
+              <button
+                type="button"
+                className="ghost-button task-archive-action"
+                onClick={() => {
+                  if (onArchive(chosen)) setChoosing(null);
+                }}
+              >
+                Archive task
+              </button>
+            )}
             <p>{chosen.title}</p>
             <div className="week-move-options">
               {dates.map((date) => (

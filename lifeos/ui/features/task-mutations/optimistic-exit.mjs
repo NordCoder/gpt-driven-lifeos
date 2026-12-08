@@ -30,20 +30,27 @@ export function visibleWorkspace(workspace, exits) {
   };
   return {
     ...workspace,
-    records: { ...workspace.records, ...(workspace.records.Task ? { Task: workspace.records.Task.filter(visible) } : {}) },
-    dashboard: workspace.dashboard ? {
-      ...workspace.dashboard,
-      blocks: workspace.dashboard.blocks.map(({block,result}) => ({
-        block, result: {...result, items: result.items.filter(visible)},
-      })),
-    } : workspace.dashboard,
+    records: {
+      ...workspace.records,
+      ...(workspace.records.Task ? { Task: workspace.records.Task.filter(visible) } : {}),
+    },
+    dashboard: workspace.dashboard
+      ? {
+          ...workspace.dashboard,
+          blocks: workspace.dashboard.blocks.map(({ block, result }) => ({
+            block,
+            result: { ...result, items: result.items.filter(visible) },
+          })),
+        }
+      : workspace.dashboard,
   };
 }
 
 export function visiblePhases(records, exits, phases) {
   const result = new Map();
   for (const row of records) {
-    if (exits.get(row.id)?.revision === row.revision && phases.has(row.id)) result.set(row.id, phases.get(row.id));
+    if (exits.get(row.id)?.revision === row.revision && phases.has(row.id))
+      result.set(row.id, phases.get(row.id));
   }
   return result;
 }

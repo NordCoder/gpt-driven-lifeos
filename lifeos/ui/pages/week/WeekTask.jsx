@@ -32,7 +32,12 @@ export function WeekTaskCard({
   const dates = taskDates(record.data).filter(
     (date) => date.key === 'deadline' || showSchedule || date.time,
   );
-  const metadata = projectName || dates.length || record.data?.repeat || labels.length || move?.status === 'unknown';
+  const metadata =
+    projectName ||
+    dates.length ||
+    record.data?.repeat ||
+    labels.length ||
+    move?.status === 'unknown';
   return (
     <>
       <div className="week-view-task-main">
@@ -126,7 +131,9 @@ export function WeekTaskCard({
           {!overlay && move?.status === 'unknown' && (
             <div className="week-move-state" role="status">
               Not confirmed{' '}
-              <button type="button" onClick={() => onRetry(record.id)}>Retry</button>
+              <button type="button" onClick={() => onRetry(record.id)}>
+                Retry
+              </button>
             </div>
           )}
         </div>
@@ -147,7 +154,16 @@ export function WeekTask({ record, pending, move, ...props }) {
       data-completion-phase={phase}
       aria-busy={busy || undefined}
     >
-      <div className="week-task-body"><WeekTaskCard record={record} busy={busy} phase={phase} drag={drag} move={move} {...props} /></div>
+      <div className="week-task-body">
+        <WeekTaskCard
+          record={record}
+          busy={busy}
+          phase={phase}
+          drag={drag}
+          move={move}
+          {...props}
+        />
+      </div>
     </article>
   );
 }

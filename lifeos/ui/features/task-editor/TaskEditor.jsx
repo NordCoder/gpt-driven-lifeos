@@ -814,7 +814,14 @@ export default function TaskEditor({
       <div className="quick-add-footer">
         <span>{projectName || (selectedProject ? 'Project' : 'Inbox')}</span>
         {onArchive && (
-          <button className="composer-cancel task-archive-action" type="button" disabled={busy || Boolean(onRetry)} onClick={onArchive}>Archive task</button>
+          <button
+            className="composer-cancel task-archive-action"
+            type="button"
+            disabled={busy || Boolean(onRetry)}
+            onClick={onArchive}
+          >
+            Archive task
+          </button>
         )}
         {inline && (
           <button

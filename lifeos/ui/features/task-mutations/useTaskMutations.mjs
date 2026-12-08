@@ -121,7 +121,9 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
       operation.ids.some(
         (id) =>
           finishing.current.has(id) ||
-          [...completionJournal.current.values()].some((pending) => !pending.blocked && pending.targets.some((target) => target.id === id)) ||
+          [...completionJournal.current.values()].some(
+            (pending) => !pending.blocked && pending.targets.some((target) => target.id === id),
+          ) ||
           moveJournal.current.has(id),
       )
     ) {
@@ -199,10 +201,14 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
   }
 
   function conflicts(ids) {
-    return ids.some((id) =>
-      finishing.current.has(id) || moveJournal.current.has(id) ||
-      [...completionJournal.current.values()].some((operation) =>
-        !operation.blocked && operation.targets.some((target) => target.id === id)));
+    return ids.some(
+      (id) =>
+        finishing.current.has(id) ||
+        moveJournal.current.has(id) ||
+        [...completionJournal.current.values()].some(
+          (operation) => !operation.blocked && operation.targets.some((target) => target.id === id),
+        ),
+    );
   }
 
   async function runExit(operation) {
@@ -231,15 +237,28 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
       await animation;
       applyRecords(result.records || [result.record]);
       completionJournal.current.delete(record.id);
-      const undoRequest = operation.operation === 'archive'
-        ? { op: 'restore', title: result.record.title, ids: [record.id], args: {
-            id: record.id, expected_revision: result.record.revision, mutation_key: mutationKey(),
-          } }
-        : completionUndoRequest(operation, result);
+      const undoRequest =
+        operation.operation === 'archive'
+          ? {
+              op: 'restore',
+              title: result.record.title,
+              ids: [record.id],
+              args: {
+                id: record.id,
+                expected_revision: result.record.revision,
+                mutation_key: mutationKey(),
+              },
+            }
+          : completionUndoRequest(operation, result);
       if (undoRequest && !['saving', 'unknown'].includes(undoJournal.current?.phase)) {
         publishUndo({ ...undoRequest, phase: 'available' });
       }
-      const message = { archive: 'Task archived', restore: 'Task restored', update: 'Task reopened', complete_tree: 'Task completed' }[operation.operation];
+      const message = {
+        archive: 'Task archived',
+        restore: 'Task restored',
+        update: 'Task reopened',
+        complete_tree: 'Task completed',
+      }[operation.operation];
       success(message, 2200);
     } catch (caught) {
       clearTimeout(timer);
@@ -248,7 +267,9 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
         setRetry(record.id, { title: record.title, run: () => runExit(operation) });
       } else if (operation.repeatArgs && operation.phase === 'complete') {
         operation.blocked = true;
-        onNotice('The next occurrence was created, but completion failed. Review both tasks before continuing.');
+        onNotice(
+          'The next occurrence was created, but completion failed. Review both tasks before continuing.',
+        );
       } else {
         completionJournal.current.delete(record.id);
         onNotice(caught.code || 'Could not update task');
@@ -264,7 +285,9 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
   function complete(record) {
     const existing = completionJournal.current.get(record.id);
     if (existing?.blocked) {
-      onNotice('The recurring task changed after its next occurrence was created. Review both tasks before continuing.');
+      onNotice(
+        'The recurring task changed after its next occurrence was created. Review both tasks before continuing.',
+      );
       return;
     }
     if (existing) return;
@@ -273,8 +296,8 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
       onNotice('Repeat not recognized. Use daily, weekly, or a weekday.');
       return;
     }
-    operation.targets = operation.operation === 'complete_tree'
-      ? completionTargets(record, taskRecords) : [record];
+    operation.targets =
+      operation.operation === 'complete_tree' ? completionTargets(record, taskRecords) : [record];
     if (conflicts(operation.targets.map((target) => target.id))) return;
     completionJournal.current.set(record.id, operation);
     void runExit(operation);
@@ -295,7 +318,13 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
   }
 
   async function moveTaskDate(record, day) {
-    if (finishing.current.has(record.id) || [...completionJournal.current.values()].some((operation) => !operation.blocked && operation.targets.some((target) => target.id === record.id)))
+    if (
+      finishing.current.has(record.id) ||
+      [...completionJournal.current.values()].some(
+        (operation) =>
+          !operation.blocked && operation.targets.some((target) => target.id === record.id),
+      )
+    )
       return 'skipped';
     let operation = moveJournal.current.get(record.id);
     if (operation && operation.day !== day) {
@@ -333,7 +362,10 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
           new Map(previous).set(record.id, { ...projection, status: 'unknown' }),
         );
         onNotice('Move not confirmed. Retry the same request to reconcile it.');
-        setRetry(record.id, { title: record.title, run: () => moveTaskDate(operation.record, operation.day) });
+        setRetry(record.id, {
+          title: record.title,
+          run: () => moveTaskDate(operation.record, operation.day),
+        });
         void refresh({ background: true });
         return 'unknown';
       } else {
@@ -361,7 +393,13 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
     moveTaskDate,
     moves,
     retryMove,
-    pendingTasks: new Set([...pendingTasks, ...moves.keys(), ...[...completionJournal.current.values()].filter((operation) => !operation.blocked).flatMap((operation) => operation.targets.map((target) => target.id))]),
+    pendingTasks: new Set([
+      ...pendingTasks,
+      ...moves.keys(),
+      ...[...completionJournal.current.values()]
+        .filter((operation) => !operation.blocked)
+        .flatMap((operation) => operation.targets.map((target) => target.id)),
+    ]),
     completionPhases,
     retries,
     exits,

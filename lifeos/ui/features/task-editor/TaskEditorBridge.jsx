@@ -72,12 +72,16 @@ export function TaskEditorBridge({ editor, records, sections, projects, onClose,
       onClose={uncertain ? () => {} : onClose}
       onSubmit={submit}
       busy={saving || taskPending}
-      onArchive={editor.record && archive && !uncertain ? () => {
-        if (archive(editor.record)) {
-          clearTaskDraft(editor.record, editor.defaults);
-          onClose();
-        }
-      } : undefined}
+      onArchive={
+        editor.record && archive && !uncertain
+          ? () => {
+              if (archive(editor.record)) {
+                clearTaskDraft(editor.record, editor.defaults);
+                onClose();
+              }
+            }
+          : undefined
+      }
       error={error}
       onRetry={uncertain ? () => send(pending.current) : undefined}
       retryLabel={uncertain ? 'Retry request' : 'Save task'}

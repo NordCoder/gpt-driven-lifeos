@@ -27,8 +27,14 @@
 }
 
 @keyframes task-toggle-exit {
-  from { opacity: 1; }
-  to { opacity: 0; min-height: 0; height: 0; }
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    min-height: 0;
+    height: 0;
+  }
 }
 
 @keyframes compact-task-exit {
