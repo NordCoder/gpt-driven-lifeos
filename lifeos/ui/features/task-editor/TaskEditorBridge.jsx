@@ -27,7 +27,7 @@ export function TaskEditorBridge({
   const [detailRecord, setDetailRecord] = useState(editor.record);
   const [trail, setTrail] = useState([]);
   const [field, setField] = useState(null);
-  const detail = mobile && Boolean(editor.record);
+  const detail = Boolean(editor.record);
   const creatingChild = detail && field === 'subtask';
   const record = detail ? (creatingChild ? null : detailRecord) : editor.record;
   const defaults = creatingChild ? mobileSubtaskDefaults(detailRecord, sections) : editor.defaults;
@@ -129,7 +129,43 @@ export function TaskEditorBridge({
     }
   };
 
-  if (detail && !field) {
+  const siblings = (records.Task || []).filter((row) =>
+    !row.archived_at &&
+    (row.data?.parent_id || null) === (detailRecord?.data?.parent_id || null) &&
+    (row.project_id || null) === (detailRecord?.project_id || null) &&
+    (row.area_id || null) === (detailRecord?.area_id || null) &&
+    (row.data?.subject_id || null) === (detailRecord?.data?.subject_id || null) &&
+    (row.data?.section_id || null) === (detailRecord?.data?.section_id || null)
+  );
+  const siblingIndex = siblings.findIndex((row) => row.id === detailRecord?.id);
+  function switchSibling(row) {
+    if (!row || inFlight.current || pending.current || field) return;
+    setDetailRecord(row);
+    setTrail([]);
+  }
+
+  const editorForm = (
+    <TaskEditor
+      key={detail ? detailRecord.id + ':' + field : 'composer'}
+      record={record}
+      defaults={defaults}
+      taskRecords={records.Task || []}
+      projects={projects}
+      sections={sections}
+      catalog={catalog}
+      mobileMode={mobile}
+      desktopMode={!mobile}
+      embedded={detail && !mobile}
+      mobileField={detail && !creatingChild ? field : null}
+      onClose={closeEditor}
+      onSubmit={submit}
+      busy={saving || taskPending}
+      error={error}
+      onRetry={uncertain ? () => send(pending.current) : undefined}
+      retryLabel={uncertain ? 'Retry request' : 'Save task'}
+    />
+  );
+  if (detail && (!mobile || !field)) {
     return (
       <MobileTaskView
         key={detailRecord.id}
@@ -139,6 +175,12 @@ export function TaskEditorBridge({
         sections={sections}
         catalog={catalog}
         retries={retries}
+        desktop={!mobile}
+        editingField={!mobile ? field : null}
+        editorContent={!mobile ? editorForm : null}
+        onCancelEdit={closeEditor}
+        onPrevious={!mobile && !trail.length && siblingIndex > 0 ? () => switchSibling(siblings[siblingIndex - 1]) : undefined}
+        onNext={!mobile && !trail.length && siblingIndex >= 0 && siblingIndex < siblings.length - 1 ? () => switchSibling(siblings[siblingIndex + 1]) : undefined}
         onRecord={setDetailRecord}
         onEdit={setField}
         onClose={onClose}
@@ -163,27 +205,5 @@ export function TaskEditorBridge({
       />
     );
   }
-
-  return (
-    <TaskEditor
-      key={detail ? detailRecord.id + ':' + field : 'composer'}
-      record={record}
-      defaults={defaults}
-      taskRecords={records.Task || []}
-      projects={projects}
-      sections={sections}
-      catalog={catalog}
-      mobileMode={mobile}
-      mobileField={detail && !creatingChild ? field : null}
-      onClose={closeEditor}
-      onSubmit={submit}
-      busy={saving || taskPending}
-      onArchive={
-        !mobile && record && archive && !uncertain ? () => archiveRecord(record) : undefined
-      }
-      error={error}
-      onRetry={uncertain ? () => send(pending.current) : undefined}
-      retryLabel={uncertain ? 'Retry request' : 'Save task'}
-    />
-  );
+  return editorForm;
 }

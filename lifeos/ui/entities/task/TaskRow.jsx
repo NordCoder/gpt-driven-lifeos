@@ -1,6 +1,7 @@
 import React, { useContext } from 'react';
-import { Check, Repeat2, Tag } from 'lucide-react';
-import { ArchiveContext, CompletionContext, PendingContext } from './contexts.mjs';
+import { CalendarDays, Check, Pencil, Repeat2, Tag } from 'lucide-react';
+import { ArchiveContext, CompletionContext, InlineTaskContext, PendingContext } from './contexts.mjs';
+import TaskEditor from '../../features/task-editor/TaskEditor.jsx';
 import { isTaskDone, isTaskCancelled } from './status.mjs';
 import { labelColor, taskDates, taskLabels, taskPriority } from './presentation.mjs';
 import { statusText } from '../record/presentation.mjs';
@@ -9,6 +10,12 @@ import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 
 export function TaskRow({ record, onOpen, onComplete, onAddSubtask, extraActions = [] }) {
   const archive = useContext(ArchiveContext);
+  const inline = useContext(InlineTaskContext);
+  const editKey = inline?.active + ':edit:' + record.id;
+  const draft = inline?.drafts.get(editKey);
+  const own = inline?.pending?.key === editKey;
+  const desktopEdit = Boolean(inline?.openEdit && window.matchMedia?.('(min-width: 761px)').matches);
+  const startEdit = () => { if (desktopEdit && !pending) inline.openEdit(editKey, record); };
   const pending = useContext(PendingContext).has(record.id);
   const phase = useContext(CompletionContext).get(record.id);
   const complete = isTaskDone(record);
@@ -23,10 +30,25 @@ export function TaskRow({ record, onOpen, onComplete, onAddSubtask, extraActions
       : '';
   const actions = [
     { label: 'Edit task', onSelect: () => onOpen('Task', record) },
+    ...(desktopEdit ? [{ label: 'Edit inline', onSelect: startEdit }] : []),
     ...(onAddSubtask ? [{ label: 'Add subtask', onSelect: () => onAddSubtask(record) }] : []),
     ...extraActions,
     ...(archive ? [{ label: 'Archive task', onSelect: () => archive(record) }] : []),
   ];
+  if (draft?.record) {
+    const unknown = own && inline.pending.phase === 'unknown';
+    return (
+      <div className="task-row-inline-editor" data-task-id={record.id}>
+        <TaskEditor key={editKey + ':' + draft.generation} inline desktopMode record={draft.record}
+          taskRecords={inline.taskRecords} projects={inline.projects} sections={inline.sections} catalog={inline.catalog}
+          busy={Boolean(own && inline.pending.phase === 'saving') || pending}
+          submitDisabled={Boolean(inline.pending && !own)}
+          error={unknown ? 'Result unknown. Retry uses the same request.' : draft.error}
+          onRetry={unknown ? inline.retry : undefined} retryLabel={unknown ? 'Retry request' : 'Save'}
+          onClose={() => inline.clear(editKey)} onSubmit={(values) => inline.submit(editKey, values)} />
+      </div>
+    );
+  }
   return (
     <div
       className={'task task-row' + (complete ? ' is-complete' : '') + (phase ? ' is-' + phase : '')}
@@ -58,7 +80,16 @@ export function TaskRow({ record, onOpen, onComplete, onAddSubtask, extraActions
             type="button"
             className="task-row-title"
             disabled={pending}
-            onClick={() => onOpen('Task', record)}
+            onClick={(event) => {
+              if (desktopEdit && event.altKey) startEdit();
+              else onOpen('Task', record);
+            }}
+            onKeyDown={(event) => {
+              if (desktopEdit && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'e') {
+                event.preventDefault();
+                startEdit();
+              }
+            }}
           >
             {record.title}
           </button>
@@ -81,6 +112,12 @@ export function TaskRow({ record, onOpen, onComplete, onAddSubtask, extraActions
             </div>
           )}
         </div>
+        {desktopEdit && (
+          <div className="task-row-desktop-actions">
+            <button type="button" className="ghost-button" aria-label={'Edit inline ' + record.title} title="Edit inline (Alt+click)" disabled={pending || Boolean(inline.pending)} onClick={startEdit}><Pencil size={15} /></button>
+            <button type="button" className="ghost-button" aria-label={'Edit scheduled date of ' + record.title} title="Scheduled date" disabled={pending} onClick={() => onOpen('Task', record, null, 'schedule')}><CalendarDays size={15} /></button>
+          </div>
+        )}
         <ActionMenu label={`Actions for ${record.title}`} actions={actions} disabled={pending} />
       </div>
     </div>

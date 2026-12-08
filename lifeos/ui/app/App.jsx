@@ -164,7 +164,7 @@ export function App() {
     navigate(view);
     setQuery('');
   };
-  const open = (kind, record = null, collectionOverride = null) => {
+  const open = (kind, record = null, collectionOverride = null, taskField = null) => {
     if (editor) return;
     if (['calendar', 'tasks', 'pages', 'today', 'archive'].includes(kind)) return select(kind);
     if (kind === 'Task' && (record?.archived_at || pendingTasks.has(record?.id))) return;
@@ -202,7 +202,7 @@ export function App() {
       })();
       return;
     }
-    setEditor({ origin: active, kind, record, collection: selectedCollection });
+    setEditor({ origin: active, kind, record, collection: selectedCollection, taskField });
   };
 
   const canCreateHere = () => {
@@ -321,6 +321,17 @@ export function App() {
       throw error;
     }
   };
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.defaultPrevented || event.isComposing || event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      if (event.key.toLowerCase() !== 'q' || !window.matchMedia?.('(min-width: 761px)').matches) return;
+      if (editor || addMenu || palette || document.querySelector('[aria-modal="true"]') || event.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      event.preventDefault();
+      void add('Task');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
   const saved = (record, changedRecords) => {
     applyRecords(changedRecords || [record]);
     if (editor?.defaults?.inlineScope) inline.clear(editor.defaults.inlineScope);

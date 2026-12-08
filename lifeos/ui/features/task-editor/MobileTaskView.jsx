@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AlignLeft,
   CalendarDays,
@@ -24,6 +24,54 @@ import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { PendingContext } from '../../entities/task/contexts.mjs';
 import { isOpenTask, isTaskCancelled, isTaskDone } from '../../entities/task/status.mjs';
 import { taskDates, taskPriority } from '../../entities/task/presentation.mjs';
+import { placePopover } from './ui/popover-placement.mjs';
+
+function DesktopPropertyPopover({ children }) {
+  const panel = useRef(null);
+  useLayoutEffect(() => {
+    const node = panel.current;
+    const anchor = node.parentElement.querySelector('.mobile-task-property');
+    let floating = false;
+    if (typeof node.showPopover === 'function') {
+      node.setAttribute('popover', 'manual');
+      try {
+        node.showPopover();
+        floating = true;
+      } catch {
+        node.removeAttribute('popover');
+      }
+    }
+    const position = () => {
+      const viewport = window.visualViewport;
+      const bounds = {
+        left: viewport?.offsetLeft || 0,
+        top: viewport?.offsetTop || 0,
+        width: viewport?.width || innerWidth,
+        height: viewport?.height || innerHeight,
+      };
+      node.style.maxWidth = Math.max(1, bounds.width - 16) + 'px';
+      const box = placePopover(anchor.getBoundingClientRect(), { width: node.offsetWidth, height: node.scrollHeight + 2 }, bounds);
+      Object.assign(node.style, { left: box.left + 'px', top: box.top + 'px', maxHeight: box.maxHeight + 'px' });
+    };
+    position();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(position) : null;
+    observer?.observe(node);
+    window.addEventListener('resize', position);
+    window.addEventListener('scroll', position, true);
+    window.visualViewport?.addEventListener('resize', position);
+    node.querySelector('input:not([type="checkbox"]), textarea, button')?.focus({ preventScroll: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', position);
+      window.removeEventListener('scroll', position, true);
+      window.visualViewport?.removeEventListener('resize', position);
+      if (floating && node.matches(':popover-open')) node.hidePopover();
+      node.removeAttribute('popover');
+      if (anchor.isConnected) requestAnimationFrame(() => { if (!anchor.disabled) anchor.focus({ preventScroll: true }); });
+    };
+  }, []);
+  return <div ref={panel} className="desktop-property-popover">{children}</div>;
+}
 
 function CompletionButton({ record, onComplete, disabled }) {
   const done = isTaskDone(record);
@@ -59,6 +107,12 @@ export function MobileTaskView({
   onComplete,
   onArchive,
   onNavigate,
+  desktop = false,
+  editingField = null,
+  editorContent = null,
+  onCancelEdit,
+  onPrevious,
+  onNext,
 }) {
   const panel = useRef(null);
   const gesture = useRef(null);
@@ -73,6 +127,7 @@ export function MobileTaskView({
   // never guesses the result of a write or overwrites an open draft.
   const pendingKey = [...pending].sort().join('|');
   useEffect(() => {
+    if (editingField) return;
     let current = true;
     setSnapshot(null);
     Promise.allSettled([api('get', { id }), readAll({ kind: 'Task' })]).then(([task, rows]) => {
@@ -93,11 +148,11 @@ export function MobileTaskView({
     return () => {
       current = false;
     };
-  }, [id, pendingKey, attempt, onRecord]);
+  }, [id, pendingKey, attempt, onRecord, editingField]);
   useMobileSheet(panel, {
     desktop: true,
     initialFocus: '.mobile-task-view-close',
-    onEscape: () => (more ? setMore(false) : onBack ? onBack() : onClose()),
+    onEscape: () => (editingField ? onCancelEdit?.() : more ? setMore(false) : onBack ? onBack() : onClose()),
   });
 
   const data = record.data || {};
@@ -122,7 +177,7 @@ export function MobileTaskView({
   const area = (catalog.Area || []).find((item) => item.id === record.area_id);
   const dates = taskDates(data);
   const parent = rows.get(data.parent_id);
-  const disabled = pending.has(id) || Boolean(record.archived_at) || Boolean(snapshot?.unavailable);
+  const disabled = pending.has(id) || Boolean(record.archived_at) || Boolean(snapshot?.unavailable) || Boolean(editingField);
   const propertyRows = [
     {
       field: 'schedule',
@@ -199,14 +254,14 @@ export function MobileTaskView({
 
   return (
     <div
-      className="task-editor-backdrop mobile-task-view-backdrop"
+      className={'task-editor-backdrop mobile-task-view-backdrop' + (desktop ? ' desktop-task-view-backdrop' : '')}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && !editingField) onClose();
       }}
     >
       <section
         ref={panel}
-        className="mobile-task-view"
+        className={'mobile-task-view' + (desktop ? ' desktop-task-view' : '')}
         role="dialog"
         aria-modal="true"
         aria-label="Edit task"
@@ -237,6 +292,7 @@ export function MobileTaskView({
               type="button"
               className="mobile-task-icon"
               aria-label="Back to parent task"
+              disabled={Boolean(editingField)}
               onClick={onBack}
             >
               <ChevronLeft size={22} />
@@ -245,7 +301,7 @@ export function MobileTaskView({
           <button
             type="button"
             className="mobile-task-breadcrumb"
-            disabled={!project || !onNavigate}
+            disabled={!project || !onNavigate || Boolean(editingField)}
             onClick={() => onNavigate('project:' + project.id)}
           >
             <FolderKanban size={16} aria-hidden="true" />
@@ -254,9 +310,16 @@ export function MobileTaskView({
               {section ? ' / ' + section.title : ''}
             </span>
           </button>
+          {desktop && (
+            <div className="desktop-task-navigation">
+              <button type="button" className="mobile-task-icon" aria-label="Previous task" disabled={!onPrevious || Boolean(editingField)} onClick={onPrevious}><ChevronLeft size={17} /></button>
+              <button type="button" className="mobile-task-icon" aria-label="Next task" disabled={!onNext || Boolean(editingField)} onClick={onNext}><ChevronRight size={17} /></button>
+            </div>
+          )}
           <button
             type="button"
             className="mobile-task-icon"
+            disabled={Boolean(editingField)}
             aria-label="Task actions"
             aria-expanded={more}
             onClick={() => setMore((value) => !value)}
@@ -267,6 +330,7 @@ export function MobileTaskView({
             type="button"
             className="mobile-task-icon mobile-task-view-close"
             aria-label="Close task"
+            disabled={Boolean(editingField)}
             onClick={onClose}
           >
             <X size={21} />
@@ -304,6 +368,7 @@ export function MobileTaskView({
             </button>
           </div>
         )}
+        <div className="desktop-task-view-body">
         <div className="mobile-task-view-scroll">
           {record.archived_at && <p className="planning-caption">This task is archived.</p>}
           {snapshot?.error && (
@@ -324,6 +389,7 @@ export function MobileTaskView({
           ))}
           <div className="mobile-task-view-title">
             <CompletionButton record={record} disabled={disabled} onComplete={onComplete} />
+            {desktop && editingField === 'title' ? editorContent : (
             <button
               type="button"
               className={'mobile-task-name' + (isTaskDone(record) ? ' is-done' : '')}
@@ -333,7 +399,9 @@ export function MobileTaskView({
             >
               {record.title}
             </button>
+            )}
           </div>
+          {desktop && editingField === 'description' ? editorContent : (
           <button
             type="button"
             className={'mobile-task-description' + (data.description ? ' has-value' : '')}
@@ -344,12 +412,15 @@ export function MobileTaskView({
             <AlignLeft size={18} aria-hidden="true" />
             <span>{data.description || 'Description'}</span>
           </button>
+          )}
+          {!desktop && <>
           <div className="mobile-task-properties">
             {propertyRows.filter((item) => item.value).map(propertyButton)}
           </div>
           <div className="mobile-task-empty-properties">
             {propertyRows.filter((item) => !item.value).map(propertyButton)}
           </div>
+          </>}
           <div className="mobile-subtasks">
             <button
               type="button"
@@ -387,7 +458,7 @@ export function MobileTaskView({
                       <button
                         type="button"
                         className={isTaskDone(row) ? 'is-done' : ''}
-                        disabled={pending.has(row.id)}
+                        disabled={pending.has(row.id) || Boolean(editingField)}
                         onClick={() => onOpenChild(row)}
                       >
                         {row.title}
@@ -405,6 +476,7 @@ export function MobileTaskView({
                     Task list is partial (up to 250 loaded). More subtasks may exist.
                   </p>
                 )}
+                {desktop && editingField === 'subtask' ? editorContent : (
                 <button
                   type="button"
                   className="mobile-task-add-child"
@@ -413,9 +485,22 @@ export function MobileTaskView({
                 >
                   <Plus size={19} aria-hidden="true" /> Add subtask
                 </button>
+                )}
               </>
             )}
           </div>
+        </div>
+        {desktop && (
+          <aside className="desktop-task-properties" aria-label="Task properties">
+            {propertyRows.map((item) => (
+              <div className="desktop-task-property-slot" key={item.field}>
+                <div className="desktop-task-property-label">{item.label}</div>
+                {propertyButton(item)}
+                {editingField === item.field && <DesktopPropertyPopover>{editorContent}</DesktopPropertyPopover>}
+              </div>
+            ))}
+          </aside>
+        )}
         </div>
       </section>
     </div>

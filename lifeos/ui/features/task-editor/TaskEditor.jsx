@@ -59,6 +59,8 @@ export default function TaskEditor({
   submitDisabled = false,
   mobileMode = false,
   mobileField = null,
+  desktopMode = false,
+  embedded = false,
 }) {
   const initial = record?.data || defaults.data || {};
   const draftKey = getDraftKey(record, defaults);
@@ -116,7 +118,11 @@ export default function TaskEditor({
   };
   const compact = mobileMode && !inline;
   const compactCreate = compact && !record;
-  const propertyEditor = compact && Boolean(mobileField);
+  const desktopComposer = desktopMode && !mobileField;
+  const desktopField = desktopMode && Boolean(mobileField);
+  const propertyEditor = (compact || desktopField) && Boolean(mobileField);
+  const inlineDescription = compactCreate || desktopComposer;
+  const keepAdding = useRef(false);
   const [statusDraft, setStatusDraft] = useState('');
   const [labelDraft, setLabelDraft] = useState('');
   const editorRef = useRef(null);
@@ -260,7 +266,7 @@ export default function TaskEditor({
   useEffect(() => {
     const handleKeyDown = (event) => {
       if (event.defaultPrevented || event.isComposing) return;
-      if (inline && !editorRef.current?.contains(document.activeElement)) return;
+      if ((inline || embedded) && !editorRef.current?.contains(document.activeElement)) return;
       if (event.key === 'Escape' && activeOption && !mobileField) {
         setSelectedOption(null);
       } else if (event.key === 'Escape' && !busy && !onRetry) {
@@ -271,6 +277,7 @@ export default function TaskEditor({
     const handlePointerDown = (event) => {
       if (!editorRef.current?.contains(event.target) && !busy && !onRetry) {
         if (inline) setSelectedOption(null);
+        else if (embedded) return;
         else if (activeOption && !mobileField) setSelectedOption(null);
         else closeRef.current();
       }
@@ -281,7 +288,7 @@ export default function TaskEditor({
       window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('pointerdown', handlePointerDown, true);
     };
-  }, [busy, onRetry, activeOption, inline, mobileField]);
+  }, [busy, onRetry, activeOption, inline, mobileField, embedded]);
 
   function chooseSchedule(day) {
     if (!day) {
@@ -339,6 +346,8 @@ export default function TaskEditor({
 
   function submit(event) {
     event.preventDefault();
+    const continueAdding = keepAdding.current;
+    keepAdding.current = false;
     if (busy || submitDisabled || timeError || repeatError) return;
     if (error && onRetry) {
       onRetry();
@@ -407,14 +416,15 @@ export default function TaskEditor({
       area_id: selectedArea || null,
       section_id: selectedSection || null,
       moveTree: canMoveTree && moveDescendants,
+      ...(continueAdding && !record ? { keepAdding: true } : {}),
     });
   }
 
   const mobile = useMobileSheet(editorRef, {
     initialFocus:
       mobileField && mobileField !== 'title' ? '.mobile-field-cancel' : '#task-editor-title',
-    enabled: !inline,
-    desktop: compact,
+    enabled: !inline && !embedded,
+    desktop: compact || desktopMode,
   });
   // Desktop quick add is intentionally nonmodal. Its autofocus can run before
   // the preceding Add menu releases focus, so finish the initial handoff here.
@@ -458,13 +468,17 @@ export default function TaskEditor({
         (compact ? ' mobile-task-composer' : '') +
         (compactCreate ? ' mobile-quick-create' : '') +
         (propertyEditor ? ' mobile-task-field' : '') +
-        (compact && activeOption ? ' mobile-option-open' : '')
+        (compact && activeOption ? ' mobile-option-open' : '') +
+        (desktopComposer ? ' desktop-task-composer' : '') +
+        (desktopField ? ' desktop-task-field' : '') +
+        (embedded ? ' embedded-task-editor' : '')
       }
-      data-mobile-field={propertyEditor ? mobileField : undefined}
+      data-mobile-field={compact && propertyEditor ? mobileField : undefined}
+      data-desktop-field={desktopField ? mobileField : undefined}
       onSubmit={submit}
-      role={inline ? undefined : 'dialog'}
-      aria-modal={inline ? undefined : compact || mobile}
-      aria-label={inline ? 'Quick add task' : record ? 'Edit task' : 'Create task'}
+      role={inline || embedded ? undefined : 'dialog'}
+      aria-modal={inline || embedded ? undefined : compact || mobile || desktopMode}
+      aria-label={embedded ? (record ? 'Edit ' + fieldLabel : 'Add subtask') : inline ? (record ? 'Edit task inline' : 'Quick add task') : record ? 'Edit task' : 'Create task'}
     >
       {compact && (
         <div
@@ -495,7 +509,7 @@ export default function TaskEditor({
           <div className="mobile-task-grabber" />
         </div>
       )}
-      {propertyEditor && (
+      {propertyEditor && !desktopField && (
         <div className="mobile-field-header">
           <button
             type="button"
@@ -508,7 +522,7 @@ export default function TaskEditor({
           <strong>{fieldLabel}</strong>
         </div>
       )}
-      {!inline && !compact && (
+      {!inline && !compact && !desktopMode && (
         <div className={'mobile-task-heading' + (record ? ' inspector-heading' : '')}>
           {record ? 'Edit task' : 'New task'}
         </div>
@@ -516,7 +530,7 @@ export default function TaskEditor({
       <fieldset className="composer-fields" disabled={busy || Boolean(onRetry)}>
         <MobileTaskOptions.Provider
           value={
-            compact ? { host: optionHost, onDone: propertyEditor ? confirmOption : null } : null
+            compact || desktopField ? { host: optionHost, onDone: propertyEditor ? confirmOption : null } : null
           }
         >
           <div className="quick-add-title-wrap">
@@ -547,8 +561,22 @@ export default function TaskEditor({
                   else chooseLabel(matchingLabels[0]);
                   return;
                 }
+                if (desktopComposer && event.key === 'ArrowDown' && !event.ctrlKey && !event.metaKey) {
+                  if (event.shiftKey) {
+                    event.preventDefault();
+                    setAllTools(true);
+                    return;
+                  }
+                  if (!descriptionOpen) {
+                    event.preventDefault();
+                    setDescriptionOpen(true);
+                    requestAnimationFrame(() => editorRef.current?.querySelector('[aria-label="Description"]')?.focus());
+                    return;
+                  }
+                }
                 if (event.key === 'Enter' && !event.shiftKey) {
                   event.preventDefault();
+                  keepAdding.current = desktopComposer && inline && !record && !event.ctrlKey && !event.metaKey;
                   event.currentTarget.form.requestSubmit();
                 }
               }}
@@ -629,7 +657,7 @@ export default function TaskEditor({
               <span>{repeatIntent}</span>
             </div>
           )}
-          {compactCreate && (
+          {inlineDescription && (
             <div className="mobile-inline-description">
               {descriptionOpen ? (
                 <textarea
@@ -643,7 +671,10 @@ export default function TaskEditor({
                 <button
                   type="button"
                   className="mobile-description-toggle"
-                  onClick={() => setDescriptionOpen(true)}
+                  onClick={() => {
+                    setDescriptionOpen(true);
+                    if (desktopComposer) requestAnimationFrame(() => editorRef.current?.querySelector('textarea[aria-label="Description"]')?.focus());
+                  }}
                 >
                   <AlignLeft size={16} aria-hidden="true" /> Description
                 </button>
@@ -653,7 +684,7 @@ export default function TaskEditor({
           <div
             className={
               'quick-add-toolbar' +
-              (compactCreate && (title.trim() || allTools) ? ' mobile-tools-visible' : '') +
+              ((compactCreate || desktopComposer) && (title.trim() || allTools || Boolean(record)) ? ' mobile-tools-visible' : '') +
               (allTools ? ' mobile-tools-expanded' : '')
             }
           >
@@ -835,7 +866,7 @@ export default function TaskEditor({
               <div className="quick-add-menu-label">
                 Project
                 <TaskChoiceSelect
-                  mobile={compact}
+                  mobile={compact || desktopMode}
                   aria-label="Project"
                   value={selectedProject}
                   onValueChange={(value) => changeScope('project_id', value)}
@@ -855,7 +886,7 @@ export default function TaskEditor({
               <div className="quick-add-menu-label">
                 Area
                 <TaskChoiceSelect
-                  mobile={compact}
+                  mobile={compact || desktopMode}
                   aria-label="Area"
                   value={selectedArea}
                   onValueChange={(value) => changeScope('area_id', value)}
@@ -877,7 +908,7 @@ export default function TaskEditor({
               <div className="quick-add-menu-label">
                 Subject collection
                 <TaskChoiceSelect
-                  mobile={compact}
+                  mobile={compact || desktopMode}
                   aria-label="Subject collection"
                   value={subjectTable}
                   onValueChange={(value) => setSubjectTable(value)}
@@ -896,7 +927,7 @@ export default function TaskEditor({
               <div className="quick-add-menu-label">
                 Subject
                 <TaskChoiceSelect
-                  mobile={compact}
+                  mobile={compact || desktopMode}
                   aria-label="Subject"
                   value={selectedSubject}
                   onValueChange={(value) => changeScope('subject_id', value)}
@@ -944,7 +975,7 @@ export default function TaskEditor({
                 <div className="quick-add-menu-label">
                   Section
                   <TaskChoiceSelect
-                    mobile={compact}
+                    mobile={compact || desktopMode}
                     aria-label="Section"
                     value={selectedSection}
                     onValueChange={(value) => setSelectedSection(value)}
@@ -981,7 +1012,7 @@ export default function TaskEditor({
                   record={record}
                   scope={scope}
                   knownRows={taskRecords}
-                  mobile={compact}
+                  mobile={compact || desktopMode}
                   value={selectedParent}
                   onChange={setSelectedParent}
                 />
@@ -1035,7 +1066,7 @@ export default function TaskEditor({
                     key={label}
                     className={'label-' + labelColor(label)}
                     aria-pressed={
-                      compact
+                      compact || desktopMode
                         ? labels
                             .split(',')
                             .map((item) => item.trim())
@@ -1047,7 +1078,7 @@ export default function TaskEditor({
                         .split(',')
                         .map((item) => item.trim())
                         .filter(Boolean);
-                      if (compact && selected.includes(label))
+                      if ((compact || desktopMode) && selected.includes(label))
                         setLabels(selected.filter((item) => item !== label).join(', '));
                       else addLabel(label);
                     }}
@@ -1108,7 +1139,7 @@ export default function TaskEditor({
                 </button>
               )}
             </OptionButton>
-            {!compactCreate && (
+            {!inlineDescription && (
               <OptionButton
                 id="description"
                 label="Description"
@@ -1130,7 +1161,7 @@ export default function TaskEditor({
               </OptionButton>
             )}
           </div>
-          {compact && <div className="mobile-option-host" ref={setOptionHost} />}
+          {(compact || desktopField) && <div className="mobile-option-host" ref={setOptionHost} />}
           {scopeChanged && (
             <div className="task-editor-fields">
               {canMoveTree && (
@@ -1163,7 +1194,7 @@ export default function TaskEditor({
         </p>
       )}
       <div className="quick-add-footer">
-        {compactCreate && (
+        {(compactCreate || desktopComposer) && (
           <button
             type="button"
             className="mobile-more-tools"
@@ -1186,7 +1217,7 @@ export default function TaskEditor({
             Archive task
           </button>
         )}
-        {inline && (
+        {(inline || desktopMode) && (
           <button
             className="composer-cancel"
             type="button"
@@ -1227,10 +1258,10 @@ export default function TaskEditor({
       </div>
     </form>
   );
-  return inline ? (
+  return inline || embedded ? (
     form
   ) : (
-    <div className={'task-editor-backdrop' + (record ? ' task-inspector-backdrop' : '')}>
+    <div className={'task-editor-backdrop' + (record ? ' task-inspector-backdrop' : '') + (desktopMode ? ' desktop-task-create-backdrop' : '')}>
       {form}
     </div>
   );

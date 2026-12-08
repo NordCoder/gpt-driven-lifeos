@@ -34,8 +34,9 @@ export function InlineTaskAdd({
   const unknown = own && inline.pending.phase === 'unknown';
   return (
     <TaskEditor
-      key={key}
+      key={key + ':' + draft.generation}
       inline
+      desktopMode
       defaults={draft.defaults}
       taskRecords={inline.taskRecords}
       projects={inline.projects}
