@@ -9,8 +9,8 @@ export async function executeLifeOS({request,env,channel,operation,loadArgs}){
  try{
   authorize(request,env);if(env.LIFEOS_ENABLED!=='1')throw fail('NOT_CONFIGURED');if(!['web','mcp'].includes(channel))throw fail('ACCESS_DENIED');if(channel==='mcp'&&env.LIFEOS_MCP_ENABLED!=='1')throw fail('NOT_CONFIGURED');db=binding(env);
   try{await beginRequest(db,request_id,channel,OPERATIONS.includes(operation)?operation:'unknown');started=true}catch{throw fail('AUDIT_UNAVAILABLE')}
-  if(channel==='mcp'&&['activity','complete_tree','restore_tree','subject_notes_cleanup'].includes(operation))throw fail('UNSUPPORTED_OPERATION');
-  const args=await loadArgs();if(typeof args?.id==='string'&&/^los_[0-9a-f]{32}$/.test(args.id))targetHint=args.id;if(typeof args?.collection_id==='string'&&/^los_[0-9a-f]{32}$/.test(args.collection_id))targetHint=args.collection_id;attemptedMutation=['create','update','archive','restore','complete_tree','restore_tree'].includes(operation)||(operation==='subject_notes_cleanup'&&(args.mode??'dry_run')==='apply');
+  if(channel==='mcp'&&['activity','complete_tree','restore_tree','move_tree','subject_notes_cleanup'].includes(operation))throw fail('UNSUPPORTED_OPERATION');
+  const args=await loadArgs();if(typeof args?.id==='string'&&/^los_[0-9a-f]{32}$/.test(args.id))targetHint=args.id;if(typeof args?.collection_id==='string'&&/^los_[0-9a-f]{32}$/.test(args.collection_id))targetHint=args.collection_id;attemptedMutation=['create','update','archive','restore','complete_tree','restore_tree','move_tree'].includes(operation)||(operation==='subject_notes_cleanup'&&(args.mode??'dry_run')==='apply');
   const result=await perform(db,operation,args,request_id);committed=!!result.committed;
   if(!committed){try{await finishRequest(db,request_id,result.replayed?'replayed':'ok',result.target??null,null,result.replayed?1:result.resultCount??null,result.replayed?[result.target]:result.targets??null)}catch{throw fail('AUDIT_UNAVAILABLE')}}
   return {status:'ok',request_id,...result.value};

@@ -417,10 +417,10 @@ export function useTaskMutations({
     );
     try {
       while (operation.index < operation.steps.length) {
-        const { args } = operation.steps[operation.index];
-        const result = await api('update', args);
+        const { args, op } = operation.steps[operation.index];
+        const result = await api(op, args);
         operation.index++;
-        applyRecords([result.record]);
+        applyRecords(result.records || [result.record]);
       }
       orderJournal.current = null;
       success('Task order saved', 1800);
@@ -452,6 +452,11 @@ export function useTaskMutations({
       index: 0,
       steps: plan.map(({ record, data }) => ({
         record,
+        op:
+          Object.hasOwn(data, 'section_id') &&
+          (data.section_id || null) !== (record.data?.section_id || null)
+            ? 'move_tree'
+            : 'update',
         args: {
           id: record.id,
           expected_revision: record.revision,

@@ -144,6 +144,7 @@ export interface ApiOperations {
   restore: { args: RevisionMutation; result: MutationReceipt & { record: LifeOSRecord } };
   complete_tree: { args: RevisionMutation; result: MutationReceipt & { records: Task[] } };
   restore_tree: { args: RevisionMutation; result: MutationReceipt & { records: Task[] } };
+  move_tree: { args: UpdateArgs; result: MutationReceipt & { records: Task[] } };
   history: {
     args: { id: RecordId; limit: number; cursor?: number };
     result: {

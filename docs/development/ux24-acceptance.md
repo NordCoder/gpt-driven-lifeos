@@ -192,7 +192,7 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | SEC-008 | P1 | Move root between named sections | Pending | Pending | Pending | Pending | Not yet assigned |
 | SEC-009 | P1 | Move root into/out of unsectioned group | Pending | Pending | Pending | Pending | Not yet assigned |
 | SEC-010 | P1 | Move with touch drag and accessible menu alternative | Pending | Pending | Pending | Pending | Not yet assigned |
-| SEC-011 | P1 | Move parent with children; preserve links | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-011 | P1 | Move parent with children; preserve links | Added (explicit subtree move) | Added (explicit subtree move) | Core tests added | Pending | move-task-tree.mjs; core.test.mjs |
 | SEC-012 | P1 | Archive empty section; restore if supported | Added | Added | Unit/Core added | Added | core.test.mjs; UX24 SEC-012/013/018 |
 | SEC-013 | P1 | Archive nonempty section with explicit preservation strategy; no hidden task loss | Added | Added | Unit/Core added | Added | core.test.mjs; UX24 SEC-012/013/018 |
 | SEC-014 | P1 | Legacy section conversion; partial and duplicate-name handling | Pending | Pending | Pending | Pending | Not yet assigned |
@@ -215,7 +215,7 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | SUB-008 | P1 | Restore archived parent | Pending | Pending | Pending | Pending | Not yet assigned |
 | SUB-009 | P1 | Move child to other parent; reject cycles | Added | Added | Unit/Core added | Added | task-parent.test.mjs; task-parent-options.test.mjs; UX24 SUB-009/010 |
 | SUB-010 | P1 | Promote child to root; correct scope and rank | Added | Added | Unit/Core added | Added | task-parent.test.mjs; task-parent-options.test.mjs; UX24 SUB-009/010 |
-| SUB-011 | P1 | Move parent between projects/sections with descendants; explicit scope semantics | Pending | Pending | Pending | Pending | Not yet assigned |
+| SUB-011 | P1 | Move parent between projects/sections with descendants; explicit scope semantics | Added (explicit subtree move) | Added (explicit subtree move) | Core tests added | Pending | move-task-tree.mjs; core.test.mjs |
 | SUB-012 | P1 | Handle orphan/cyclic imported records without silently dropping tasks | Pending | Pending | Pending | Pending | Not yet assigned |
 
 ## Stage II · FILTER
@@ -447,3 +447,5 @@ Stage II SUB-009/SUB-012 candidate: reject new parent links that reach the movin
 Parent task picker: existing tasks can select another open task with identical project, area and subject, or become a root. Bounded reads offer title search and disclose partial/error states. Known descendants and cyclic chains are excluded; Core validates unknown ancestors at write time. Reparenting changes the explicit parent link only and clears rank, retaining the child's own section and all descendant records. It does not silently migrate cross-scope subtrees (SUB-011 pending). New browser acceptance and unit cases are added, not yet Pass.
 
 Local verification: 8/8 isolated Node 22.16 tests (`task-parent.test.mjs`, `task-parent-options.test.mjs`), using the exact Git blobs for SQL and UI model. Corrected the case in which a known ancestor ID equals the edited task ID but the edited task record is absent from both loaded collections. Canonical Node 24 Core/Chromium/WebKit acceptance is still required.
+
+SUB-011/SEC-011: added explicit web-only move_tree operation (existing endpoints and MCP tools unchanged). Editor offers opt-in subtree movement for root tasks when scope changes; otherwise only the selected task moves. Section drag/reorder uses the subtree operation for membership changes, retaining ordinary update for rank-only changes. Changed project/area/subject fields propagate to all descendants, even archived; unchanged independent relations and all parent links, status, dates and child ranks are preserved. Explicit destination section applies where compatible; incompatible descendant sections clear. Root-only, up to 50 tree records; the existing grouped receipt verifies the entire membership/revisions and section decisions at commit, with exact mutation replay. Tree completion now treats imported terminal statuses consistently and restoration only selects actual completion groups. Core tests added; browser acceptance remains pending.

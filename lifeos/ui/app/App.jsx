@@ -304,8 +304,8 @@ export function App() {
       throw error;
     }
   };
-  const saved = (record) => {
-    applyRecords([record]);
+  const saved = (record, changedRecords) => {
+    applyRecords(changedRecords || [record]);
     if (editor?.defaults?.inlineScope) inline.clear(editor.defaults.inlineScope);
     setEditor(null);
     setNotice('Changes saved', 2200);

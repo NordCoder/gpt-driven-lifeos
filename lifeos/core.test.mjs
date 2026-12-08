@@ -84,3 +84,50 @@ test('concurrent parent change cannot introduce a cycle after validation',async(
  expectError(result,'REVISION_CONFLICT');assert.deepEqual((await f.call('get',{id:a.id})).record,a);
  assert.equal((await f.call('get',{id:b.id})).record.data.parent_id,a.id);
 });
+
+test('explicit subtree move preserves lifecycle and unchanged independent relations, and replays atomically',async()=>{
+ const f=fixture(),area=await f.create('Area','Area'),otherArea=await f.create('Area','Independent area'),a=await f.create('Project','First'),b=await f.create('Project','Second'),s1=await f.create('Section','First section',{scope_type:'project',scope_id:a.id}),s2=await f.create('Section','Second section',{scope_type:'project',scope_id:b.id});
+ const root=await f.create('Task','Root',{section_id:s1.id,description:'Root notes'},{area_id:area.id,project_id:a.id});
+ const child=await f.create('Task','Child',{parent_id:root.id,section_id:s1.id,status:'done',due_date:'2027-01-01'},{area_id:otherArea.id,project_id:a.id});
+ const nested=await f.create('Task','Nested',{parent_id:child.id,position:30},{project_id:a.id});
+ const archived=(await f.call('archive',{id:nested.id,expected_revision:nested.revision,mutation_key:f.mutation()})).record;
+ const unrelated=await f.create('Task','Unrelated',{section_id:s1.id},{project_id:a.id});
+ const args={id:root.id,expected_revision:root.revision,mutation_key:f.mutation(),project_id:b.id,data:{section_id:s2.id,position:20}};
+ const result=await f.call('move_tree',args);assert.equal(result.status,'ok',JSON.stringify(result));assert.equal(result.records.length,3);
+ const [movedRoot,movedChild,movedNested]=[root,child,nested].map(old=>result.records.find(record=>record.id===old.id));
+ assert.equal(movedRoot.data.description,root.data.description);assert.equal(movedRoot.data.position,20);
+ assert.equal(movedChild.area_id,otherArea.id);assert.equal(movedChild.data.status,'done');assert.equal(movedChild.data.due_date,child.data.due_date);
+ assert.equal(movedNested.archived_at,archived.archived_at);assert.equal(movedNested.data.position,30);
+ for(const row of result.records){assert.equal(row.project_id,b.id);assert.equal(row.data.section_id,s2.id);}
+ assert.equal(movedChild.data.parent_id,root.id);assert.equal(movedNested.data.parent_id,child.id);
+ assert.deepEqual((await f.call('get',{id:unrelated.id})).record,unrelated);
+ const replay=await f.call('move_tree',args);assert.equal(replay.replayed,true);assert.deepEqual(replay.records,result.records);
+ assert.equal(count(f,'lifeos_change_groups'),1);
+ assert.equal((await f.call('history',{id:child.id,limit:1})).items[0].after.project_id,b.id);
+ expectError(await f.call('move_tree',{...args,project_id:a.id}),'IDEMPOTENCY_CONFLICT');
+ expectError(await f.call('move_tree',{id:child.id,expected_revision:movedChild.revision,mutation_key:f.mutation(),project_id:a.id,data:{section_id:null}}),'INVALID_STATE');
+});
+
+test('subtree move rolls back if a descendant is added after its snapshot',async()=>{
+ const f=fixture(),a=await f.create('Project','First'),b=await f.create('Project','Second'),root=await f.create('Task','Root',{}, {project_id:a.id}),child=await f.create('Task','Child',{parent_id:root.id},{project_id:a.id});
+ let injected=false;
+ f.fault.beforeBatch=async()=>{if(injected)return;injected=true;await f.create('Task','Concurrent child',{parent_id:root.id},{project_id:a.id})};
+ expectError(await f.call('move_tree',{id:root.id,expected_revision:root.revision,mutation_key:f.mutation(),project_id:b.id}),'OUTCOME_UNKNOWN');
+ assert.deepEqual((await f.call('get',{id:root.id})).record,root);assert.deepEqual((await f.call('get',{id:child.id})).record,child);
+ assert.equal(count(f,'lifeos_change_groups'),0);
+});
+
+test('subtree move rolls back if a section changes after validation',async()=>{
+ const f=fixture(),a=await f.create('Project','First'),b=await f.create('Project','Second'),root=await f.create('Task','Root',{}, {project_id:a.id}),child=await f.create('Task','Child',{parent_id:root.id},{project_id:a.id}),destination=await f.create('Section','Destination',{scope_type:'project',scope_id:b.id});
+ let injected=false;
+ f.fault.beforeBatch=async()=>{if(injected)return;injected=true;await f.call('archive',{id:destination.id,expected_revision:destination.revision,mutation_key:f.mutation()})};
+ expectError(await f.call('move_tree',{id:root.id,expected_revision:root.revision,mutation_key:f.mutation(),project_id:b.id,data:{section_id:destination.id}}),'OUTCOME_UNKNOWN');
+ assert.deepEqual((await f.call('get',{id:root.id})).record,root);assert.deepEqual((await f.call('get',{id:child.id})).record,child);assert.equal(count(f,'lifeos_change_groups'),0);
+});
+
+test('tree completion respects imported terminal statuses and only undoes the members it completed',async()=>{
+ const f=fixture(),root=await f.create('Task','Root',{status:'doing'}),completed=await f.create('Task','Old completed',{parent_id:root.id,status:'COMPLETED'}),cancelled=await f.create('Task','Cancelled',{parent_id:root.id,status:'Cancelled'}),open=await f.create('Task','Open',{parent_id:root.id,status:null});
+ const done=await f.call('complete_tree',{id:root.id,expected_revision:root.revision,mutation_key:f.mutation()});assert.equal(done.status,'ok',JSON.stringify(done));assert.deepEqual(new Set(done.records.map(row=>row.id)),new Set([root.id,open.id]));
+ const undo=await f.call('restore_tree',{id:root.id,expected_revision:root.revision+1,mutation_key:f.mutation()});assert.equal(undo.status,'ok',JSON.stringify(undo));
+ assert.deepEqual((await f.call('get',{id:completed.id})).record,completed);assert.deepEqual((await f.call('get',{id:cancelled.id})).record,cancelled);assert.equal((await f.call('get',{id:open.id})).record.data.status,null);
+});

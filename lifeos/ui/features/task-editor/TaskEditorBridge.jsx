@@ -29,7 +29,8 @@ export function TaskEditorBridge({
       pending.current = null;
       setUncertain(false);
       clearTaskDraft(editor.record, editor.defaults);
-      onSaved(result.record);
+      const records = result.records;
+      onSaved(result.record || records?.find((row) => row.id === request.args.id), records);
     } catch (caught) {
       const unknown = isUnknownOutcome(caught);
       if (!unknown) pending.current = null;
@@ -43,7 +44,7 @@ export function TaskEditorBridge({
       setSaving(false);
     }
   };
-  const submit = ({ title, data, project_id, area_id }) => {
+  const submit = ({ title, data, project_id, area_id, moveTree }) => {
     if (!title.trim()) {
       setError('Enter a task name');
       return;
@@ -68,7 +69,7 @@ export function TaskEditorBridge({
           area_id,
         }
       : inlineCreateRequest(title, { ...defaults, data, project_id, area_id });
-    pending.current = { op: record ? 'update' : 'create', args };
+    pending.current = { op: record ? (moveTree ? 'move_tree' : 'update') : 'create', args };
     void send(pending.current);
   };
   return (

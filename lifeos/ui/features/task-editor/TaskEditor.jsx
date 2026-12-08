@@ -91,6 +91,15 @@ export default function TaskEditor({
   const [selectedSection, setSelectedSection] = useState(
     cached?.selectedSection ?? initial.section_id ?? defaults.section_id ?? sectionId ?? '',
   );
+  const [moveDescendants, setMoveDescendants] = useState(cached?.moveDescendants ?? false);
+  const scopeChanged = Boolean(
+    record &&
+      ((selectedProject || null) !== (record.project_id || null) ||
+        (selectedArea || null) !== (record.area_id || null) ||
+        (selectedSubject || null) !== (initial.subject_id || null) ||
+        (selectedSection || null) !== (initial.section_id || null)),
+  );
+  const canMoveTree = Boolean(record && !initial.parent_id && !selectedParent && scopeChanged);
   const [activeOption, setActiveOption] = useState(null);
   const [statusDraft, setStatusDraft] = useState('');
   const [labelDraft, setLabelDraft] = useState('');
@@ -208,6 +217,7 @@ export default function TaskEditor({
       selectedSubject,
       selectedParent,
       selectedSection,
+      moveDescendants,
     };
   }
 
@@ -378,6 +388,7 @@ export default function TaskEditor({
       project_id: selectedProject || null,
       area_id: selectedArea || null,
       section_id: selectedSection || null,
+      moveTree: canMoveTree && moveDescendants,
     });
   }
 
@@ -972,6 +983,25 @@ export default function TaskEditor({
             </label>
           </OptionButton>
         </div>
+        {scopeChanged && (
+          <div className="task-editor-fields">
+            {canMoveTree && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={moveDescendants}
+                  onChange={(event) => setMoveDescendants(event.target.checked)}
+                />{' '}
+                Move task and its subtasks
+              </label>
+            )}
+            <p className="planning-caption">
+              {canMoveTree && moveDescendants
+                ? 'Changed relations apply to every descendant, including archived tasks. Incompatible sections are cleared.'
+                : 'Only this task moves. Its parent and descendants retain their own relations.'}
+            </p>
+          </div>
+        )}
       </fieldset>
       {(timeError || repeatError) && (
         <p className="task-editor-error" role="alert">
