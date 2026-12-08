@@ -10,4 +10,18 @@ export const recordKindByView = {
   finance: 'Expense',
   integrations: 'ExternalReference',
   automations: 'AutomationRun',
+  routines: 'Routine',
+  metrics: 'Metric',
+  'daily-plans': 'DailyPlan',
+  'weekly-plans': 'WeeklyPlan',
+  reviews: 'Review',
+  decisions: 'Decision',
 };
+
+export const readOnlyRecordKinds = new Set([
+  'ContextDocument',
+  'ExternalReference',
+  'IntegrationState',
+  'IntegrationOperation',
+  'AutomationRun',
+]);

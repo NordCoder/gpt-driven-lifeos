@@ -26,6 +26,12 @@ export const secondaryNavigation = [
   ['archive', 'Archive', 'archive'],
   ['activity', 'Activity', 'activity'],
   ['collections', 'Collections', 'collections'],
+  ['routines', 'Routines', 'today'],
+  ['metrics', 'Metrics', 'pages'],
+  ['daily-plans', 'Daily plans', 'calendar'],
+  ['weekly-plans', 'Weekly plans', 'week'],
+  ['reviews', 'Reviews', 'journal'],
+  ['decisions', 'Decisions', 'goals'],
   ['integrations', 'Integrations', 'integrations'],
   ['automations', 'Automations', 'automations'],
 ];
@@ -61,6 +67,13 @@ export function getRouteTitle(route) {
 
 const filterableViews = new Set([
   'today',
+  'week',
+  'routines',
+  'metrics',
+  'daily-plans',
+  'weekly-plans',
+  'reviews',
+  'decisions',
   'calendar',
   'tasks',
   'inbox',
@@ -74,5 +87,8 @@ const filterableViews = new Set([
 
 /** Until global search is implemented, offer only a filter with a real route consumer. */
 export function viewSupportsFilter(route) {
-  return filterableViews.has(route) || route.startsWith('project:') || route.startsWith('subject:');
+  return (
+    filterableViews.has(route) ||
+    /^(project|subject|collection):/.test(route)
+  );
 }

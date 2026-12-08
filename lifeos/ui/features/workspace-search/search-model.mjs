@@ -10,6 +10,18 @@ export const searchKinds = [
   'ContextDocument',
   'ExternalReference',
   'WorkspacePage',
+  'Routine',
+  'Metric',
+  'DailyPlan',
+  'WeeklyPlan',
+  'Review',
+  'Decision',
+  'Expense',
+  'Income',
+  'Capture',
+  'IntegrationState',
+  'IntegrationOperation',
+  'AutomationRun',
 ];
 
 const normalize = (value) =>

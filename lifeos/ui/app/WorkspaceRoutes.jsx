@@ -20,7 +20,7 @@ import { ActivityPage } from '../pages/activity/ActivityPage.jsx';
 import WeekView from '../pages/week/WeekPage.jsx';
 import { DataView } from '../widgets/record-views/DataView.jsx';
 import { MultiKindView } from '../widgets/record-views/MultiKindView.jsx';
-import { recordKindByView } from '../shared/config/record-kinds.mjs';
+import { readOnlyRecordKinds, recordKindByView } from '../shared/config/record-kinds.mjs';
 import { isOpenTask } from '../entities/task/status.mjs';
 import { matchesRecord } from '../entities/task/query.mjs';
 import { ErrorState, LoadingState } from '../shared/ui/FeedbackState.jsx';
@@ -83,7 +83,7 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
     toggleSubject,
   } = workspace;
   const { open, add, complete, moveTaskDate, editSubject, openActivityRecord, refresh } = actions;
-  const common = { records, onOpen: open, onAdd: add, onComplete: complete, query };
+  const common = { records, onOpen: open, onAdd: add, onComplete: complete, query, partial };
 
   if (loading || loadedView !== active) {
     return active === 'calendar' ? (
@@ -253,6 +253,7 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
       return (
         <MultiKindView
           {...common}
+          onAdd={undefined}
           title="Integrations"
           kinds={[
             'ContextDocument',
@@ -262,7 +263,16 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
           ]}
         />
       );
-    default:
-      return <DataView key={active} {...common} kind={recordKindByView[active] || 'Task'} />;
+    default: {
+      const kind = recordKindByView[active] || 'Task';
+      return (
+        <DataView
+          key={active}
+          {...common}
+          kind={kind}
+          onAdd={readOnlyRecordKinds.has(kind) ? undefined : add}
+        />
+      );
+    }
   }
 }

@@ -67,8 +67,15 @@ export function resolveEditorContext({
     !Object.hasOwn(context, 'collection_id')
   )
     context.collection_id = selectedCollection.id;
-  if (inferred === 'JournalEntry' && !defaults.data?.date) {
-    context.data = { ...(context.data || {}), date: calendarBounds(now).today };
+  const bounds = calendarBounds(now);
+  if (['JournalEntry', 'Metric', 'Decision', 'DailyPlan'].includes(inferred) && !defaults.data?.date) {
+    context.data = { ...(context.data || {}), date: bounds.today };
+  }
+  if (inferred === 'WeeklyPlan' && !defaults.data?.week_start) {
+    context.data = { ...(context.data || {}), week_start: bounds.weekStart };
+  }
+  if (inferred === 'Review') {
+    context.data = { period_start: bounds.today, period_end: bounds.today, ...(context.data || {}) };
   }
   if (active === 'today' && inferred === 'Task') {
     context.data = {

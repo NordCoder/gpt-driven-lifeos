@@ -6,7 +6,16 @@ import { kindLabels } from '../../shared/config/record-labels.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 import { summary } from '../../entities/record/presentation.mjs';
 
-export function RecordTableView({ kind, records, onOpen, onAdd, onComplete, query, title }) {
+export function RecordTableView({
+  kind,
+  records,
+  onOpen,
+  onAdd,
+  onComplete,
+  query = '',
+  title,
+  partial,
+}) {
   const [filter, setFilter] = useState('all');
   const all = (records[kind] || []).filter(
     (record) => kind !== 'Capture' || record.data.status !== 'processed',
@@ -28,7 +37,7 @@ export function RecordTableView({ kind, records, onOpen, onAdd, onComplete, quer
         <div>
           <h2 className="list-summary">
             {title ? title + ' · ' : ''}
-            {filtered.length} records
+            {filtered.length}{partial?.[kind] ? '+' : ''} records
           </h2>
         </div>
         <div className="toolbar-actions">
@@ -46,11 +55,14 @@ export function RecordTableView({ kind, records, onOpen, onAdd, onComplete, quer
               ))}
             </select>
           )}
-          <button className="add" onClick={() => onAdd(kind)}>
-            <Icon name="plus" /> New {kindLabels[kind]?.replace(/s$/, '').toLowerCase() || 'record'}
-          </button>
+          {onAdd && (
+            <button className="add" onClick={() => onAdd(kind)}>
+              <Icon name="plus" /> New {kindLabels[kind]?.replace(/s$/, '').toLowerCase() || 'record'}
+            </button>
+          )}
         </div>
       </div>
+      {partial?.[kind] && <p className="warning">Only the first 250 records are loaded.</p>}
       {filtered.length ? (
         <div className="records-table">
           <div className="table-head">
@@ -101,11 +113,11 @@ export function RecordTableView({ kind, records, onOpen, onAdd, onComplete, quer
         </div>
       ) : (
         <Empty
-          title={query ? 'No matches' : 'Nothing here yet'}
+          title={partial?.[kind] ? 'No matching loaded records' : query ? 'No matches' : 'Nothing here yet'}
           detail={
-            query ? 'Try a different search.' : 'Create a record to start building this space.'
+            query ? 'Try a different search.' : onAdd ? 'Create a record to start building this space.' : 'Records created by integrations will appear here.'
           }
-          onAdd={() => onAdd(kind)}
+          onAdd={onAdd ? () => onAdd(kind) : undefined}
         />
       )}
     </section>
