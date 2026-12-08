@@ -1,7 +1,8 @@
 import React, { useCallback } from 'react';
 import {
   DndContext,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   KeyboardSensor,
   closestCenter,
   useDraggable,
@@ -150,7 +151,8 @@ function CanvasBlock({ block, active, index, length, disabled, onSelect, onMove,
 
 export function BuilderCanvas({ layout, selected, disabled, onSelect, onChange }) {
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
     useSensor(KeyboardSensor),
   );
   return (

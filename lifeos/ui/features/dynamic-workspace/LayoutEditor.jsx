@@ -311,7 +311,7 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
                               onChange={(fields) => patch(index, fields)}
                             />
                             <small>
-                              Formulas and other advanced settings are preserved in JSON.
+                              Advanced settings are also available in JSON.
                             </small>
                           </>
                         )}

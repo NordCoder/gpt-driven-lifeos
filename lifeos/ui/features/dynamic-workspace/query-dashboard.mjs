@@ -1,7 +1,7 @@
 import { KINDS } from '../../../schema.mjs';
 import { calendarBounds, validateLayout } from '../../config.mjs';
 import { readAll } from '../../shared/api/pagination.mjs';
-import { LifeOSApiError } from '../../shared/api/client.mjs';
+import { api, LifeOSApiError } from '../../shared/api/client.mjs';
 
 export function chooseHomePage(pages, partial) {
   const candidates = pages.filter((page) => !page.archived_at && page.data?.show_on_home === true);
@@ -26,21 +26,42 @@ export async function resolveSource(source, list, now) {
 }
 
 /** Read-only, bounded, per-source queries. Failures are isolated to affected blocks. */
-export async function queryDashboard(page, { list = readAll, now = new Date(), kinds } = {}) {
+export async function queryDashboard(
+  page,
+  { list = readAll, now = new Date(), kinds, request = list === readAll ? api : null } = {},
+) {
   if (page?.kind !== 'WorkspacePage' || page.archived_at)
     throw new LifeOSApiError('PAGE_UNAVAILABLE');
   const layout = page.data.layout;
   validateLayout(layout, kinds || KINDS);
   const sources = new Map();
+  const references = new Map();
+  const checkSource = async (source) => {
+    if (!request) return;
+    await Promise.all(
+      [['area_id', 'Area'], ['project_id', 'Project'], ['collection_id', 'Collection']]
+        .filter(([key]) => source[key])
+        .map(async ([key, kind]) => {
+          const id = source[key];
+          if (!references.has(id))
+            references.set(id, Promise.resolve().then(() => request('get', { id })));
+          const { record } = await references.get(id);
+          if (!record || record.id !== id || record.kind !== kind || record.archived_at)
+            throw new LifeOSApiError('SOURCE_UNAVAILABLE');
+        }),
+    );
+  };
   const read = (source) => {
     const key = JSON.stringify(Object.entries(source).sort(([a], [b]) => a.localeCompare(b)));
     if (!sources.has(key)) {
       sources.set(
         key,
-        resolveSource(source, list, now).catch((error) => ({
-          items: [],
-          error: error.code || 'Could not load source',
-        })),
+        checkSource(source)
+          .then(() => resolveSource(source, list, now))
+          .catch((error) => ({
+            items: [],
+            error: error.code || 'Could not load source',
+          })),
       );
     }
     return sources.get(key);

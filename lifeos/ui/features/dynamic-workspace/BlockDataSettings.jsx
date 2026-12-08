@@ -1,5 +1,6 @@
 import React from 'react';
 import { fieldOptions } from './builder-model.mjs';
+import { FormulaSettings } from './FormulaSettings.jsx';
 
 const operations = [
   'eq',
@@ -200,6 +201,7 @@ export function BlockDataSettings({ block, schema, catalog, onChange }) {
           </>
         )}
       </details>
+      <FormulaSettings block={block} options={options} onChange={onChange} />
       <details className="builder-settings-group" open={filters.length > 0 || undefined}>
         <summary>Filters ({filters.length})</summary>
         {filters.map((filter, index) => (

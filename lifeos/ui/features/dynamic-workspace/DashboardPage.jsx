@@ -84,7 +84,7 @@ function DashboardTable({ block, rows, onOpen }) {
   );
 }
 
-function BlockContent({ block, rows, onOpen, onComplete }) {
+function BlockContent({ block, rows, onOpen, onComplete, partial }) {
   switch (block.type) {
     case 'text':
       return <div className="dashboard-text">{block.text}</div>;
@@ -93,7 +93,7 @@ function BlockContent({ block, rows, onOpen, onComplete }) {
         <div className="dashboard-metric">
           <strong>{aggregateLabel(aggregate(rows, block), block)}</strong>
           <small>
-            {rows.length} records · {block.aggregation || 'count'}
+            {rows.length} {partial ? 'loaded records (incomplete)' : 'records'} · {block.aggregation || 'count'}
           </small>
         </div>
       );
@@ -105,7 +105,7 @@ function BlockContent({ block, rows, onOpen, onComplete }) {
       return rows.length ? (
         <DashboardTable block={block} rows={rows} onOpen={onOpen} />
       ) : (
-        <p className="planning-empty">No matching records.</p>
+        <p className="planning-empty">{partial ? 'No matching loaded records.' : 'No matching records.'}</p>
       );
     case 'board':
       return rows.length ? (
@@ -122,7 +122,7 @@ function BlockContent({ block, rows, onOpen, onComplete }) {
           ))}
         </div>
       ) : (
-        <p className="planning-empty">No matching records.</p>
+        <p className="planning-empty">{partial ? 'No matching loaded records.' : 'No matching records.'}</p>
       );
     case 'list':
       return rows.length ? (
@@ -139,7 +139,7 @@ function BlockContent({ block, rows, onOpen, onComplete }) {
           ),
         )
       ) : (
-        <p className="planning-empty">No matching records.</p>
+        <p className="planning-empty">{partial ? 'No matching loaded records.' : 'No matching records.'}</p>
       );
     default:
       return <p className="warning">Unsupported block type.</p>;
@@ -221,6 +221,7 @@ export function DashboardPage({
                 <BlockContent
                   block={block}
                   rows={blockRows(block, result.items, now)}
+                  partial={result.partial}
                   onOpen={onOpen}
                   onComplete={onComplete}
                 />

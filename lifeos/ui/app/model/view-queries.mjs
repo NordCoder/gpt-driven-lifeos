@@ -112,7 +112,7 @@ async function queryArea(areaId, expandedSubjects, request, list) {
     try {
       const { record: page } = await request('get', { id: area.data.workspace_page_id });
       if (page?.id !== area.data.workspace_page_id) throw new LifeOSApiError('PAGE_UNAVAILABLE');
-      dashboard = await queryDashboard(page, { list });
+      dashboard = await queryDashboard(page, { list, request });
     } catch (caught) {
       areaDashboardError = caught.code || 'Could not load area workspace';
     }
@@ -163,7 +163,7 @@ export async function queryView(
   if (view.startsWith('page:')) {
     const { record } = await request('get', { id: view.slice(5) });
     requireRouteRecord(record, view.slice(5), 'WorkspacePage', 'PAGE_UNAVAILABLE');
-    const dashboard = await queryDashboard(record, { list });
+    const dashboard = await queryDashboard(record, { list, request });
     return { dashboard, records: {}, partial: {} };
   }
   if (view.startsWith('subject:')) {
@@ -240,7 +240,7 @@ export async function queryView(
     return {
       ...state,
       homeChoice: choice,
-      ...(choice.page ? { dashboard: await queryDashboard(choice.page, { list: read }) } : {}),
+      ...(choice.page ? { dashboard: await queryDashboard(choice.page, { list: read, request }) } : {}),
     };
   }
   return {
