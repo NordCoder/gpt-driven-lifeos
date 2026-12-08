@@ -1921,6 +1921,54 @@ with sync_playwright() as playwright:
             expect(page.locator(".project-view").get_by_role("button",name=child["title"],exact=True)).to_be_visible()
             print("PASS UX24 SUB-009/010 reparent and promote, preserve descendants "+device)
 
+            # Explicit whole-tree movement; ordinary edits never silently cascade.
+            move_root=make_tree_task("move_root",{})
+            move_child=make_tree_task("move_child",{"parent_id":move_root["id"],"description":"Keep child text","due_date":"2027-01-11"})
+            move_nested=make_tree_task("move_nested",{"parent_id":move_child["id"],"status":"doing"})
+            page.reload()
+            activate(page.locator(".project-view").get_by_role("button",name=move_root["title"],exact=True))
+            scope_panel=option("Project")
+            scope_panel.get_by_label("Project",exact=True).select_option(project_record["id"])
+            activate(scope_panel.get_by_role("button",name="Close Project options",exact=True))
+            section_panel=option("Section")
+            section_panel.get_by_label("Section",exact=True).select_option(saved_section["id"])
+            activate(section_panel.get_by_role("button",name="Close Section options",exact=True))
+            whole_tree=edit_form.get_by_role("checkbox",name="Move task and its subtasks",exact=True)
+            expect(whole_tree).not_to_be_checked()
+            activate(whole_tree)
+            expect(whole_tree).to_be_checked()
+            activate(edit_form.get_by_role("button",name="Save",exact=True))
+            expect(edit_form).to_have_count(0)
+            for original in (move_root,move_child,move_nested):
+                current=core_call("get",{"id":original["id"]})["record"]
+                assert current["project_id"]==project_record["id"] and current["area_id"]==original["area_id"]
+                assert current["data"]["section_id"]==saved_section["id"]
+                assert current["data"].get("parent_id")==original["data"].get("parent_id")
+                assert current["data"].get("status")==original["data"].get("status")
+                assert current["data"].get("description")==original["data"].get("description")
+                assert current["data"].get("due_date")==original["data"].get("due_date")
+            visit("project:"+project_record["id"],".project-view")
+            tree_lane=page.locator('.task-section[data-section-key="'+saved_section["id"]+'"]')
+            for original in (move_root,move_child,move_nested):
+                expect(tree_lane.get_by_role("button",name=original["title"],exact=True)).to_be_visible()
+            page.reload()
+            expect(tree_lane.get_by_role("button",name=move_nested["title"],exact=True)).to_be_visible()
+            # Same tree through the normal editor with opt-in left off.
+            activate(tree_lane.get_by_role("button",name=move_root["title"],exact=True))
+            scope_panel=option("Project")
+            scope_panel.get_by_label("Project",exact=True).select_option(linked_project["id"])
+            activate(scope_panel.get_by_role("button",name="Close Project options",exact=True))
+            expect(edit_form.get_by_role("checkbox",name="Move task and its subtasks",exact=True)).not_to_be_checked()
+            activate(edit_form.get_by_role("button",name="Save",exact=True))
+            expect(edit_form).to_have_count(0)
+            assert core_call("get",{"id":move_root["id"]})["record"]["project_id"]==linked_project["id"]
+            assert core_call("get",{"id":move_child["id"]})["record"]["project_id"]==project_record["id"]
+            assert core_call("get",{"id":move_nested["id"]})["record"]["project_id"]==project_record["id"]
+            visit("project:"+linked_project["id"],".project-view")
+            expect(page.locator(".project-view").get_by_role("button",name=move_root["title"],exact=True)).to_be_visible()
+            print("PASS UX24 SUB-011 opt-in subtree move, preserve independent mode "+device)
+
+
 
 
             # An empty collection's contextual action must target that exact table.

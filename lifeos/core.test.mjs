@@ -131,3 +131,12 @@ test('tree completion respects imported terminal statuses and only undoes the me
  const undo=await f.call('restore_tree',{id:root.id,expected_revision:root.revision+1,mutation_key:f.mutation()});assert.equal(undo.status,'ok',JSON.stringify(undo));
  assert.deepEqual((await f.call('get',{id:completed.id})).record,completed);assert.deepEqual((await f.call('get',{id:cancelled.id})).record,cancelled);assert.equal((await f.call('get',{id:open.id})).record.data.status,null);
 });
+
+test('unsectioned subtree move does not rewrite already unsectioned descendants',async()=>{
+ const f=fixture(),section=await f.create('Section','First',{scope_type:'global'}),root=await f.create('Task','Root',{section_id:section.id}),child=await f.create('Task','Child',{parent_id:root.id}),other=await f.create('Task','Section child',{parent_id:root.id,section_id:section.id});
+ const moved=await f.call('move_tree',{id:root.id,expected_revision:root.revision,mutation_key:f.mutation(),data:{section_id:null,position:30}});
+ assert.equal(moved.status,'ok',JSON.stringify(moved));assert.equal(moved.records.length,2);
+ assert.deepEqual((await f.call('get',{id:child.id})).record,child);
+ assert.equal((await f.call('get',{id:other.id})).record.data.section_id,null);
+ assert.equal((await f.call('get',{id:other.id})).record.data.parent_id,root.id);
+});

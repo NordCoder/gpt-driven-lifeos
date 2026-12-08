@@ -69,8 +69,10 @@ export async function moveTaskTree(db,args,requestId){
    if(sectionChanged){
     const destination=await sectionFor(moved.data.section_id);
     const allowed=sectionFits(destination,after)&&(!destination.archived_at||same(before.data.section_id,destination.id));
-    after.data.section_id=allowed?destination.id:null;
-    after.data.section=null;
+    const nextSection=allowed?destination.id:null;
+    if(!same(before.data.section_id,nextSection)||before.data.section){
+     after.data.section_id=nextSection;after.data.section=null;
+    }
    }else if(after.data.section_id){
     const section=await sectionFor(after.data.section_id);
     if(!sectionFits(section,after)){after.data.section_id=null;after.data.section=null;}
