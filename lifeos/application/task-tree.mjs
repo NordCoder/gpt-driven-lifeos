@@ -3,9 +3,78 @@ import { digest, now } from '../persistence/identity.mjs'
 import { first, all, q } from '../persistence/d1.mjs'
 import { getRecord, columns, toRecord } from '../persistence/records.mjs'
 
-export async function treeMutation(db,op,args,request_id){only(args,['mutation_key','id','expected_revision']);const mutationKey=key(args.mutation_key),hash=await digest({op,args});const old=await first(db,'SELECT request_id,intent_hash,changes_json FROM lifeos_change_groups WHERE mutation_key=?',[mutationKey]);if(old){if(old.intent_hash!==hash)throw fail('IDEMPOTENCY_CONFLICT','mutation_key');return {value:{records:JSON.parse(old.changes_json).map(x=>x.after),mutation_request_id:old.request_id,replayed:true},target:id(args.id),replayed:true}}if(await first(db,'SELECT request_id FROM lifeos_changes WHERE mutation_key=?',[mutationKey]))throw fail('IDEMPOTENCY_CONFLICT','mutation_key')
- const root=await getRecord(db,id(args.id));if(!root)throw fail('NOT_FOUND');if(root.kind!=='Task')throw fail('INVALID_ARGUMENT','id');if(root.revision!==integer(args.expected_revision,'expected_revision'))throw fail('REVISION_CONFLICT');if(op==='complete_tree'&&root.archived_at)throw fail('INVALID_STATE');let restoreSources=new Map();let targets=[];
- if(op==='restore_tree'){const prior=await first(db,"SELECT g.changes_json FROM lifeos_change_groups g JOIN lifeos_requests req ON req.id=g.request_id AND req.operation='complete_tree' WHERE EXISTS(SELECT 1 FROM json_each(g.changes_json) j WHERE json_extract(j.value,'$.after.id')=? AND json_extract(j.value,'$.after.data.status')='done' AND lower(coalesce(json_extract(j.value,'$.before.data.status'),'todo')) NOT IN ('done','completed')) ORDER BY g.created_at DESC LIMIT 1",[root.id]);const group=prior?JSON.parse(prior.changes_json):null;if(!group)throw fail('INVALID_STATE');for(const change of group){const current=await getRecord(db,change.after.id);if(!current||current.revision!==change.after.revision)throw fail('REVISION_CONFLICT');targets.push(current);restoreSources.set(current.id,change.before)}}else{const rows=await all(db,"SELECT "+columns+" FROM lifeos_records WHERE kind='Task' AND json_extract(data_json,'$.parent_id') IS NOT NULL");const children=new Map();for(const row of rows){const rec=toRecord(row),parent=rec.data.parent_id;if(!children.has(parent))children.set(parent,[]);children.get(parent).push(rec)}const visiting=new Set(),visited=new Set();const visit=r=>{if(visiting.has(r.id))throw fail('INVALID_STATE','parent_id');if(visited.has(r.id))return;visiting.add(r.id);visited.add(r.id);if(!r.archived_at&&!['done','completed','cancelled'].includes(String(r.data.status||'').toLowerCase()))targets.push(r);for(const child of children.get(r.id)||[])visit(child);visiting.delete(r.id)};visit(root)}if(!targets.length)throw fail('INVALID_STATE');if(targets.length>50)throw fail('LIMIT_EXCEEDED');
- const timestamp=now(),changes=targets.map(prev=>{const original=restoreSources.get(prev.id);const after={...prev,revision:prev.revision+1,updated_at:timestamp,archived_at:original?original.archived_at:prev.archived_at,data:op==='complete_tree'?{...prev.data,status:'done',completed_at:timestamp}:original.data};return {before:prev,after}});const statements=[];for(const {after,before} of changes){const data=JSON.stringify(after.data);statements.push(q(db,"UPDATE lifeos_records SET data_json=?,revision=?,updated_at=?,archived_at=?,last_request_id=? WHERE id=? AND revision=?",[data,after.revision,timestamp,after.archived_at,request_id,after.id,before.revision]))}const payload=JSON.stringify(changes);if(bytes(payload)>MAX_PAGE_BYTES)throw fail('LIMIT_EXCEEDED');statements.push(q(db,'INSERT INTO lifeos_mutation_keys(mutation_key,request_id) VALUES(?,?)',[mutationKey,request_id]));const verified=op==='complete_tree'?" AND (WITH RECURSIVE tree(id) AS (SELECT ? UNION SELECT child.id FROM lifeos_records child JOIN tree parent ON json_extract(child.data_json,'$.parent_id')=parent.id WHERE child.kind='Task') SELECT COUNT(*) FROM lifeos_records t JOIN tree ON tree.id=t.id WHERE t.archived_at IS NULL AND lower(coalesce(json_extract(t.data_json,'$.status'),'todo')) NOT IN ('done','completed','cancelled'))=0":'';const verifyArgs=op==='complete_tree'?[root.id]:[];statements.push(q(db,"INSERT INTO lifeos_change_groups(request_id,mutation_key,intent_hash,changes_json,created_at) SELECT ?,?,?,CASE WHEN (SELECT COUNT(*) FROM lifeos_records WHERE last_request_id=? AND id IN ("+targets.map(()=>'?').join(',')+"))=?"+verified+" AND NOT EXISTS (SELECT 1 FROM lifeos_changes WHERE mutation_key=?) THEN ? ELSE NULL END,?",[request_id,mutationKey,hash,request_id,...targets.map(t=>t.id),targets.length,...verifyArgs,mutationKey,payload,timestamp]));statements.push(q(db,"UPDATE lifeos_requests SET finished_at=?,outcome='ok',target_id=?,result_count=?,target_ids_json=? WHERE id=? AND outcome='started'",[timestamp,root.id,changes.length,JSON.stringify(targets.map(r=>r.id)),request_id]));let results;try{results=await db.batch(statements);if(!Array.isArray(results)||results.length!==statements.length||results.some(x=>!x.success||x.meta?.changes!==1))throw fail('OUTCOME_UNKNOWN')}catch(e){const saved=await first(db,'SELECT request_id,intent_hash,changes_json FROM lifeos_change_groups WHERE mutation_key=?',[mutationKey]);if(saved?.intent_hash===hash)return {value:{records:JSON.parse(saved.changes_json).map(x=>x.after),mutation_request_id:saved.request_id,replayed:saved.request_id!==request_id},target:root.id,replayed:saved.request_id!==request_id,committed:saved.request_id===request_id};throw e.lifeosCode==='REVISION_CONFLICT'?e:fail('OUTCOME_UNKNOWN')}
- return {value:{records:changes.map(x=>x.after),mutation_request_id:request_id,replayed:false},target:root.id,committed:true}
+const treeSql="WITH RECURSIVE tree(id) AS (SELECT ? UNION SELECT child.id FROM lifeos_records child JOIN tree p ON json_extract(child.data_json,'$.parent_id')=p.id WHERE child.kind='Task') ";
+const openTask=r=>!r.archived_at&&!['done','completed','cancelled'].includes(String(r.data.status||'').toLowerCase());
+
+async function groupReceipt(db,mutationKey,hash,rootId,requestId){
+ const saved=await first(db,'SELECT request_id,intent_hash,changes_json FROM lifeos_change_groups WHERE mutation_key=?',[mutationKey]);
+ if(!saved)return null;
+ if(saved.intent_hash!==hash)throw fail('IDEMPOTENCY_CONFLICT','mutation_key');
+ const replayed=saved.request_id!==requestId;
+ return {value:{records:JSON.parse(saved.changes_json).map(x=>x.after),mutation_request_id:saved.request_id,replayed},target:rootId,replayed,committed:!replayed};
+}
+
+export async function treeMutation(db,op,args,request_id){
+ only(args,['mutation_key','id','expected_revision']);
+ const mutationKey=key(args.mutation_key),hash=await digest({op,args}),rootId=id(args.id);
+ const replay=await groupReceipt(db,mutationKey,hash,rootId,request_id);if(replay)return replay;
+ if(await first(db,'SELECT request_id FROM lifeos_changes WHERE mutation_key=?',[mutationKey]))throw fail('IDEMPOTENCY_CONFLICT','mutation_key');
+ const root=await getRecord(db,rootId);
+ if(!root)throw fail('NOT_FOUND');
+ if(root.kind!=='Task')throw fail('INVALID_ARGUMENT','id');
+ if(root.revision!==integer(args.expected_revision,'expected_revision'))throw fail('REVISION_CONFLICT');
+ if(root.archived_at)throw fail('INVALID_STATE');
+ const restoreSources=new Map();let targets=[],snapshot=null;
+ if(op==='restore_tree'){
+  // Restore exactly the group initiated at this root, never a containing
+  // ancestor group just because its receipt happens to include this task.
+  const prior=await first(db,"SELECT g.changes_json FROM lifeos_change_groups g JOIN lifeos_requests req ON req.id=g.request_id AND req.operation='complete_tree' WHERE req.target_id=? AND EXISTS(SELECT 1 FROM json_each(g.changes_json) j WHERE json_extract(j.value,'$.after.id')=? AND json_extract(j.value,'$.after.data.status')='done' AND lower(coalesce(json_extract(j.value,'$.before.data.status'),'todo')) NOT IN ('done','completed')) ORDER BY (SELECT MAX(json_extract(j.value,'$.after.revision')) FROM json_each(g.changes_json) j WHERE json_extract(j.value,'$.after.id')=?) DESC LIMIT 1",[rootId,rootId,rootId]);
+  if(!prior)throw fail('INVALID_STATE');
+  for(const change of JSON.parse(prior.changes_json)){
+   const current=await getRecord(db,change.after.id);
+   if(!current||current.revision!==change.after.revision)throw fail('REVISION_CONFLICT');
+   targets.push(current);restoreSources.set(current.id,change.before);
+  }
+ }else{
+  // Read only descendants of this root, including terminal/archived nodes
+  // that might connect open grandchildren. UNION terminates imported cycles.
+  snapshot=(await all(db,treeSql+'SELECT '+columns+' FROM lifeos_records WHERE id IN (SELECT id FROM tree) ORDER BY CASE WHEN id=? THEN 0 ELSE 1 END,id LIMIT 251',[rootId,rootId])).map(toRecord);
+  if(snapshot.length>250)throw fail('LIMIT_EXCEEDED');
+  if(snapshot[0]?.revision!==root.revision)throw fail('REVISION_CONFLICT');
+  if(root.data.parent_id&&snapshot.some(row=>row.id===root.data.parent_id))throw fail('INVALID_STATE','parent_id');
+  targets=snapshot.filter(openTask);
+ }
+ if(!targets.length)throw fail('INVALID_STATE');
+ if(targets.length>50)throw fail('LIMIT_EXCEEDED');
+ const timestamp=now(),changes=targets.map(prev=>{
+  const original=restoreSources.get(prev.id);
+  const after={...prev,revision:prev.revision+1,updated_at:timestamp,archived_at:original?original.archived_at:prev.archived_at,data:op==='complete_tree'?{...prev.data,status:'done',completed_at:timestamp}:original.data};
+  return {before:prev,after};
+ });
+ const payload=JSON.stringify(changes);
+ if(bytes(payload)>MAX_PAGE_BYTES)throw fail('LIMIT_EXCEEDED');
+ const statements=changes.map(({after,before})=>q(db,'UPDATE lifeos_records SET data_json=?,revision=?,updated_at=?,archived_at=?,last_request_id=? WHERE id=? AND revision=?',[JSON.stringify(after.data),after.revision,timestamp,after.archived_at,request_id,after.id,before.revision]));
+ statements.push(q(db,'INSERT INTO lifeos_mutation_keys(mutation_key,request_id) VALUES(?,?)',[mutationKey,request_id]));
+ const ids=JSON.stringify(targets.map(r=>r.id));
+ const revisions=new Map(changes.map(({after})=>[after.id,after.revision]));
+ const expected=snapshot?JSON.stringify(snapshot.map(row=>({id:row.id,revision:revisions.get(row.id)??row.revision}))):null;
+ // A NOT NULL group receipt gates the whole transaction. Verify even
+ // unchanged members and topology, so an archived/completed intermediary
+ // cannot move a grandchild into or out of this operation concurrently.
+ const verify=snapshot?` AND (SELECT COUNT(*) FROM tree)=?
+ AND NOT EXISTS (SELECT 1 FROM json_each(?) j LEFT JOIN lifeos_records r ON r.id=json_extract(j.value,'$.id')
+ WHERE r.id IS NULL OR r.revision<>json_extract(j.value,'$.revision') OR r.id NOT IN (SELECT id FROM tree))`:'';
+ const sql=(snapshot?treeSql:'')+`INSERT INTO lifeos_change_groups(request_id,mutation_key,intent_hash,changes_json,created_at)
+ SELECT ?,?,?,CASE WHEN (SELECT COUNT(*) FROM lifeos_records WHERE last_request_id=? AND id IN (SELECT value FROM json_each(?)))=?`+verify+`
+ AND NOT EXISTS (SELECT 1 FROM lifeos_changes WHERE mutation_key=?) THEN ? ELSE NULL END,?`;
+ statements.push(q(db,sql,[...(snapshot?[rootId]:[]),request_id,mutationKey,hash,request_id,ids,targets.length,...(snapshot?[snapshot.length,expected]:[]),mutationKey,payload,timestamp]));
+ statements.push(q(db,"UPDATE lifeos_requests SET finished_at=?,outcome='ok',target_id=?,result_count=?,target_ids_json=? WHERE id=? AND outcome='started'",[timestamp,rootId,changes.length,ids,request_id]));
+ try{
+  const result=await db.batch(statements);
+  if(!Array.isArray(result)||result.length!==statements.length||result.some(x=>!x.success||x.meta?.changes!==1))throw fail('OUTCOME_UNKNOWN');
+ }catch(e){
+  const saved=await groupReceipt(db,mutationKey,hash,rootId,request_id);if(saved)return saved;
+  throw e.lifeosCode==='REVISION_CONFLICT'?e:fail('OUTCOME_UNKNOWN');
+ }
+ return {value:{records:changes.map(x=>x.after),mutation_request_id:request_id,replayed:false},target:rootId,committed:true};
 }

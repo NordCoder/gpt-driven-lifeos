@@ -140,3 +140,44 @@ test('unsectioned subtree move does not rewrite already unsectioned descendants'
  assert.equal((await f.call('get',{id:other.id})).record.data.section_id,null);
  assert.equal((await f.call('get',{id:other.id})).record.data.parent_id,root.id);
 });
+
+test('tree undo cannot restore an ancestor completion group by a child id',async()=>{
+ const f=fixture(),root=await f.create('Task','Root',{status:'doing'}),child=await f.create('Task','Child',{parent_id:root.id}),other=await f.create('Task','Other',{parent_id:root.id,status:'blocked'});
+ const done=await f.call('complete_tree',{id:root.id,expected_revision:root.revision,mutation_key:f.mutation()});
+ assert.equal(done.status,'ok',JSON.stringify(done));
+ const byChild=await f.call('restore_tree',{id:child.id,expected_revision:child.revision+1,mutation_key:f.mutation()});
+ expectError(byChild,'INVALID_STATE');
+ for(const record of done.records)assert.deepEqual((await f.call('get',{id:record.id})).record,record);
+ const args={id:root.id,expected_revision:root.revision+1,mutation_key:f.mutation()};
+ const undo=await f.call('restore_tree',args);assert.equal(undo.status,'ok',JSON.stringify(undo));
+ assert.equal(undo.records.find(row=>row.id===other.id).data.status,'blocked');
+ const replay=await f.call('restore_tree',args);assert.equal(replay.replayed,true);assert.deepEqual(replay.records,undo.records);
+});
+
+test('completion rejects topology changes through a terminal intermediary at commit',async()=>{
+ const f=fixture(),root=await f.create('Task','Root'),bridge=await f.create('Task','Done intermediary',{parent_id:root.id,status:'done'}),child=await f.create('Task','Open descendant',{parent_id:bridge.id});
+ let injected=false;f.fault.beforeBatch=async()=>{if(injected)return;injected=true;await f.update(bridge,{data:{parent_id:null}})};
+ expectError(await f.call('complete_tree',{id:root.id,expected_revision:root.revision,mutation_key:f.mutation()}),'OUTCOME_UNKNOWN');
+ assert.deepEqual((await f.call('get',{id:root.id})).record,root);
+ assert.deepEqual((await f.call('get',{id:child.id})).record,child);
+ assert.equal((await f.call('get',{id:bridge.id})).record.data.parent_id,null);
+ assert.equal(count(f,'lifeos_change_groups'),0);
+});
+
+test('completion and archive preserve terminal and separately archived descendants',async()=>{
+ const f=fixture(),root=await f.create('Task','Root'),child=await f.create('Task','Child',{parent_id:root.id}),archived=await f.create('Task','Archived child',{parent_id:root.id}),grandchild=await f.create('Task','Active grandchild',{parent_id:archived.id});
+ const childArchived=(await f.call('archive',{id:archived.id,expected_revision:archived.revision,mutation_key:f.mutation()})).record;
+ const parentArchived=(await f.call('archive',{id:root.id,expected_revision:root.revision,mutation_key:f.mutation()})).record;
+ assert.deepEqual((await f.call('get',{id:child.id})).record,child);
+ assert.deepEqual((await f.call('get',{id:grandchild.id})).record,grandchild);
+ const parentRestored=(await f.call('restore',{id:root.id,expected_revision:parentArchived.revision,mutation_key:f.mutation()})).record;
+ assert.equal(parentRestored.archived_at,null);
+ assert.deepEqual((await f.call('get',{id:archived.id})).record,childArchived);
+ const done=await f.call('complete_tree',{id:root.id,expected_revision:parentRestored.revision,mutation_key:f.mutation()});
+ assert.equal(done.status,'ok',JSON.stringify(done));
+ assert.deepEqual(new Set(done.records.map(row=>row.id)),new Set([root.id,child.id,grandchild.id]));
+ assert.deepEqual((await f.call('get',{id:archived.id})).record,childArchived);
+ const undo=await f.call('restore_tree',{id:root.id,expected_revision:parentRestored.revision+1,mutation_key:f.mutation()});
+ assert.equal(undo.status,'ok',JSON.stringify(undo));
+ assert.deepEqual((await f.call('get',{id:archived.id})).record,childArchived);
+});

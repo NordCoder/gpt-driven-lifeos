@@ -8,17 +8,36 @@ export function groupTasksBySection(tasks, sections) {
   ]);
   const visibleById = new Map(tasks.map((task) => [task.id, task]));
 
-  for (const task of tasks) {
-    let root = task;
-    const seen = new Set([task.id]);
-    while (
-      root.data?.parent_id &&
-      visibleById.has(root.data.parent_id) &&
-      !seen.has(root.data.parent_id)
-    ) {
-      root = visibleById.get(root.data.parent_id);
-      seen.add(root.id);
+  const rootsById = new Map();
+  function visibleRoot(task) {
+    const path = [];
+    const indexes = new Map();
+    let cursor = task;
+    let root;
+    while (cursor) {
+      if (rootsById.has(cursor.id)) {
+        root = rootsById.get(cursor.id);
+        break;
+      }
+      if (indexes.has(cursor.id)) {
+        // Imported cycles use a deterministic section representative, so
+        // different section IDs cannot split a cycle into misleading roots.
+        root = path
+          .slice(indexes.get(cursor.id))
+          .reduce((first, item) => (item.id.localeCompare(first.id) < 0 ? item : first));
+        break;
+      }
+      indexes.set(cursor.id, path.length);
+      path.push(cursor);
+      root = cursor;
+      cursor = visibleById.get(cursor.data?.parent_id);
     }
+    for (const item of path) rootsById.set(item.id, root);
+    return root;
+  }
+
+  for (const task of tasks) {
+    const root = visibleRoot(task);
     const section = grouped.get(root.data?.section_id);
     const key =
       section?.key || (root.data?.section ? 'legacy:' + root.data.section : 'unsectioned');

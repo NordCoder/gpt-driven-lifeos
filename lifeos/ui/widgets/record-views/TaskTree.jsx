@@ -16,6 +16,7 @@ export function TaskTree({
 }) {
   const { byParent, roots, unrooted } = buildTaskTree(rows);
   const rowProps = { onOpen, onComplete, onAddSubtask };
+  const visibleIds = new Set(rows.map((row) => row.id));
 
   function render(branch, ancestors = new Set()) {
     return branch
@@ -47,6 +48,9 @@ export function TaskTree({
                 extraActions={ancestors.size ? undefined : rootActions?.(row)}
               />
             </div>
+            {!ancestors.size && row.data?.parent_id && !visibleIds.has(row.data.parent_id) && (
+              <p className="planning-caption">Parent task is not in this view.</p>
+            )}
             {children.length > 0 && (
               <AnimatedDisclosure open={!isFolded} className="task-tree-children">
                 {render(children, new Set([...ancestors, row.id]))}
@@ -61,6 +65,11 @@ export function TaskTree({
   return (
     <>
       {render(roots)}
+      {unrooted.length > 0 && (
+        <p className="planning-caption" role="status">
+          Some parent links form a cycle. Tasks remain available; edit Parent task to repair them.
+        </p>
+      )}
       {unrooted.map((row) => (
         <div className="task-tree-line" key={row.id}>
           <TaskRow record={row} {...rowProps} />
