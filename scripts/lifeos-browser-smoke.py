@@ -1663,6 +1663,7 @@ with sync_playwright() as playwright:
             expect(edit_form.get_by_role("button",name="Save",exact=True)).to_be_disabled()
             assert core_call("get",{"id":edit_fixture["id"]})["record"] == edit_fixture
             repeat_panel.get_by_placeholder("Daily, weekly, каждый день").fill("daily")
+            activate(repeat_panel.get_by_role("button",name="Close Repeat options",exact=True))
             activate(edit_form.get_by_role("button",name="Save",exact=True))
             expect(edit_form).to_have_count(0)
             edited = core_call("get",{"id":edit_fixture["id"]})["record"]
@@ -1677,13 +1678,51 @@ with sync_playwright() as playwright:
             expect(edit_form.get_by_role("textbox",name="Task name",exact=True)).to_have_value(new_edit_title)
             option("Description").get_by_placeholder("Add details").fill("Final description")
             option("Priority").get_by_role("button",name="Normal",exact=True).click()
-            option("Labels").get_by_placeholder("work, personal").fill("beta")
+            labels_panel = option("Labels")
+            labels_panel.get_by_placeholder("work, personal").fill("beta")
+            activate(labels_panel.get_by_role("button",name="Close Labels options",exact=True))
             activate(edit_form.get_by_role("button",name="Save",exact=True))
             expect(edit_form).to_have_count(0)
             edited = core_call("get",{"id":edit_fixture["id"]})["record"]
             assert edited["title"] == new_edit_title and edited["data"]["priority"] == "normal" and edited["data"]["labels"] == "beta"
             assert edited["data"]["due_date"] == "2027-01-10" and edited["data"]["repeat"] == "daily"
             print("PASS UX24 TASK-002/003/004/005/006/010 literal edit, fields and recurrence validation "+device)
+
+            # Dates are independent, including midnight as an explicit time.
+            activate(page.locator(".project-view").get_by_role("button",name=new_edit_title,exact=True))
+            schedule_panel=option("Scheduled")
+            schedule_panel.get_by_label("Planned day",exact=True).fill("2027-01-08")
+            schedule_panel.get_by_label("Scheduled time",exact=True).fill("00:00")
+            activate(schedule_panel.get_by_role("button",name="Close Scheduled options",exact=True))
+            activate(edit_form.get_by_role("button",name="Save",exact=True))
+            expect(edit_form).to_have_count(0)
+            edited=core_call("get",{"id":edit_fixture["id"]})["record"]
+            assert edited["data"]["due_date"]=="2027-01-10"
+            assert edited["data"]["scheduled_has_time"] is True
+            planned_at=edited["data"]["scheduled_at"]
+            assert page.evaluate("(date) => {const d=new Date(date);return d.getDate()===8 && d.getHours()===0 && d.getMinutes()===0;}",planned_at)
+            activate(page.locator(".project-view").get_by_role("button",name=new_edit_title,exact=True))
+            activate(option("Deadline").get_by_role("button",name="Clear",exact=True))
+            activate(edit_form.get_by_role("button",name="Save",exact=True))
+            expect(edit_form).to_have_count(0)
+            edited=core_call("get",{"id":edit_fixture["id"]})["record"]
+            assert not edited["data"].get("due_date") and edited["data"]["scheduled_at"]==planned_at
+            page.reload()
+            activate(page.locator(".project-view").get_by_role("button",name=new_edit_title,exact=True))
+            schedule_panel=option("Scheduled")
+            expect(schedule_panel.get_by_label("Planned day",exact=True)).to_have_value("2027-01-08")
+            expect(schedule_panel.get_by_label("Scheduled time",exact=True)).to_have_value("00:00")
+            activate(schedule_panel.get_by_role("button",name="Clear",exact=True))
+            deadline_panel=option("Deadline")
+            deadline_panel.get_by_label("Due date",exact=True).fill("2027-01-10")
+            activate(deadline_panel.get_by_role("button",name="Close Deadline options",exact=True))
+            activate(edit_form.get_by_role("button",name="Save",exact=True))
+            expect(edit_form).to_have_count(0)
+            edited=core_call("get",{"id":edit_fixture["id"]})["record"]
+            assert edited["data"]["due_date"]=="2027-01-10" and not edited["data"].get("scheduled_at")
+            assert edited["data"]["scheduled_has_time"] is False
+            print("PASS UX24 TASK-007/008 independent deadline and explicit midnight scheduling "+device)
+
             visit("area:" + linked_area["id"], ".area-detail")
 
 
@@ -1779,6 +1818,9 @@ with sync_playwright() as playwright:
                 expect(field.locator("option[value='"+value+"']")).to_have_count(1)
                 field.select_option(value)
             def save_move():
+                open_option = edit_form.locator(".quick-add-popover")
+                if open_option.count():
+                    activate(open_option.get_by_role("button",name="Close Section options",exact=True))
                 activate(edit_form.get_by_role("button",name="Save",exact=True))
                 expect(edit_form).to_have_count(0)
                 return core_call("get",{"id":subject_task["id"]})["record"]

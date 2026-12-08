@@ -5,6 +5,7 @@ import { api, isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs'
 import { isTaskDone } from '../../entities/task/status.mjs';
 import { nextRepeatDate } from '../../task-intent.mjs';
 import { scheduleAtDay } from '../../shared/lib/planning-dates.mjs';
+import { repeatDates } from './model/repeat-dates.mjs';
 import { completionExitDelay } from './completion-motion.mjs';
 
 const UNKNOWN_NOTICE = 'The result is unknown. Retry the same request to check it.';
@@ -30,7 +31,6 @@ function completionRequest(record) {
     completed_at: _completedAt,
     routine_id: _routineId,
     routine_date: _routineDate,
-    scheduled_at,
     ...data
   } = record.data;
   const repeatArgs = next
@@ -41,12 +41,7 @@ function completionRequest(record) {
         data: {
           ...data,
           status: 'todo',
-          due_date: next,
-          ...(scheduled_at && {
-            scheduled_at: new Date(
-              next + 'T' + new Date(scheduled_at).toTimeString().slice(0, 8),
-            ).toISOString(),
-          }),
+          ...repeatDates(record.data, next),
         },
         ...(record.area_id && { area_id: record.area_id }),
         ...(record.project_id && { project_id: record.project_id }),

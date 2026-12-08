@@ -142,6 +142,8 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 
 Task scope fields follow the existing independent Core relations: selecting another project does not implicitly discard an area or subject; selecting Inbox explicitly clears only project_id. The editor exposes all three choices, lists sections compatible with the actual draft relations, retains a compatible section, and clears an incompatible or unknown section on explicit scope changes. Subject selection loads a chosen study collection on demand and discloses partial/error reads. Existing historical references are not silently rewritten on unrelated edits. Parent/descendant movement policy is still assigned to SUB-011.
 
+Stage II recurrence date policy: the deadline anchors a repeat when present, otherwise the planned day. Move existing deadline and planned day forward by the same calendar-day displacement, preserving their relative offset and local scheduled time. Scheduled-only repeats no longer gain an artificial deadline. Undated repeats receive a next deadline as before. Unit tests added; recurrence receipt/retry and end-to-end date acceptance remain pending.
+
 ## Stage II · TASK
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
@@ -152,8 +154,8 @@ Task scope fields follow the existing independent Core relations: selecting anot
 | TASK-004 | P1 | Set custom status | Added | Added | Added | Added | browser smoke UX24 TASK-002/003/004/005/006/010 |
 | TASK-005 | P1 | Set and clear priority | Added | Added | Added | Added | browser smoke UX24 TASK-002/003/004/005/006/010 |
 | TASK-006 | P1 | Add/remove/deduplicate labels | Added | Added | Added | Added | browser smoke UX24 TASK-002/003/004/005/006/010 |
-| TASK-007 | P1 | Set/clear deadline independently of planned date | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-008 | P1 | Set/clear scheduled day and explicit clock time | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-007 | P1 | Set/clear deadline independently of planned date | Added | Added | Added | Added | browser smoke UX24 TASK-007/008 |
+| TASK-008 | P1 | Set/clear scheduled day and explicit clock time | Added | Added | Added | Added | browser smoke UX24 TASK-007/008 |
 | TASK-009 | P1 | Set supported recurrence; next occurrence exactly once | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-010 | P1 | Reject unsupported recurrence with actionable message | Added | Added | Added | Added | browser smoke UX24 TASK-002/003/004/005/006/010 |
 | TASK-011 | P1 | Move between projects | Added | Added | Unit/DOM + Core added | Added | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015 |
