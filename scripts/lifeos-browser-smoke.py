@@ -2674,6 +2674,10 @@ with sync_playwright() as playwright:
             filter_none=fixture_task("criteria no date",{"status":"todo"},project_id=None)
             cancelled=fixture_task("criteria cancelled",{"status":"todo","labels":tag})
             visit("project:"+order_project["id"],".project-view")
+            # These fixtures were inserted through Core, outside React's
+            # mutation/cache invalidation path. A same-hash visit is not a read.
+            page.reload()
+            expect(task_row(cancelled)).to_be_visible()
             activate(task_row(cancelled).get_by_role("button",name=cancelled["title"],exact=True))
             option("Status").get_by_label("Status",exact=True).fill("cancelled")
             close_editor_option()
@@ -2700,6 +2704,8 @@ with sync_playwright() as playwright:
             def check_filter(items):
                 expected={row["id"] for row in items}
                 expect(panel.locator(".task-row[data-task-id]")).to_have_count(len(expected))
+                for item in items:
+                    expect(task_row(item,panel)).to_be_visible()
                 assert visible_filter_ids()==expected
             check_filter([filter_due,filter_planned,filter_late,filter_none])
             text_field.fill("УНИКАЛЬНАЯ ДОКУМЕНТАЦИЯ")
@@ -2868,6 +2874,10 @@ with sync_playwright() as playwright:
             # Week archive uses the ordinary planner menu and original scope.
             week_task=fixture_task("week lifecycle",{"scheduled_at":today+"T12:00:00.000Z"})
             visit("week",".week-view")
+            page.reload()
+            expect(page.locator(".week-view")).to_be_visible()
+            if touch:
+                activate(page.get_by_role("button",name="Jump to "+today,exact=True))
             activate(page.locator('.week-view-task[data-task-id="'+week_task["id"]+'"]').get_by_role("button",name="Move "+week_task["title"],exact=True))
             activate(page.get_by_role("dialog",name="Move "+week_task["title"],exact=True).get_by_role("button",name="Archive task",exact=True))
             expect(page.get_by_text("Task archived",exact=True)).to_be_visible()
@@ -2884,6 +2894,8 @@ with sync_playwright() as playwright:
             undo_root=fixture_task("undo root",{"status":"doing"})
             undo_child=fixture_task("undo child",{"parent_id":undo_root["id"]})
             visit("project:"+order_project["id"],".project-view")
+            page.reload()
+            expect(task_row(undo_root)).to_be_visible()
             activate(task_row(undo_root).get_by_role("button",name="Complete "+undo_root["title"],exact=True))
             expect(page.get_by_text("Task completed",exact=True)).to_be_visible()
             completed_root=core_call("get",{"id":undo_root["id"]})["record"]
@@ -3109,11 +3121,16 @@ with sync_playwright() as playwright:
                 route.fulfill(status=200,json={"status":"ok","items":rows,"next_cursor":"partial_"+str(offset+50)})
             page.route("**/api/lifeos/v1/list",partial_tasks)
             visit("tasks",".filters-page")
+            # Start a new read generation under the fault injection, rather
+            # than interacting with a cached complete Tasks snapshot.
+            page.reload()
+            expect(panel.get_by_text("Only the first 250 tasks are loaded. Results may be incomplete.",exact=True)).to_be_visible()
             activate(clear_criteria)
             text_field.fill("Not present in the loaded partial records")
             expect(panel.get_by_text("No matching tasks in the loaded records. More may exist.",exact=True)).to_be_visible()
             expect(panel.get_by_text("Only the first 250 tasks are loaded. Results may be incomplete.",exact=True)).to_be_visible()
             visit("project:"+order_project["id"],".project-view")
+            page.reload()
             expect(page.get_by_text("Ordering is unavailable with partial data.",exact=True)).to_be_visible()
             expect(page.locator(".project-view .task-order-handle")).to_have_count(0)
             page.unroute("**/api/lifeos/v1/list",partial_tasks)
