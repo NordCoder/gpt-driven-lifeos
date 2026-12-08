@@ -1395,9 +1395,12 @@ with sync_playwright() as playwright:
             expect(rename_action).to_be_focused()
             expect(menu.get_by_role("button", name="Move up", exact=True)).to_be_disabled()
             expect(menu.get_by_role("button", name="Move down", exact=True)).to_be_disabled()
-            for key in ("End", "ArrowDown", "ArrowUp", "Home"):
+            archive_action = menu.get_by_role("button", name="Archive section", exact=True)
+            expect(archive_action).to_be_enabled()
+            for key, target in (("End", archive_action), ("ArrowDown", rename_action),
+                                ("ArrowUp", archive_action), ("Home", rename_action)):
                 page.keyboard.press(key)
-                expect(rename_action).to_be_focused()
+                expect(target).to_be_focused()
             page.keyboard.press("Tab")
             expect(menu).to_have_count(0)
             activate(trigger)
