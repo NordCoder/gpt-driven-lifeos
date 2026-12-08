@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { completionTargets } from './optimistic-exit.mjs';
 import { completionUndoRequest } from './undo-request.mjs';
 import { api, isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
@@ -85,11 +86,12 @@ function moveRequest(record, day) {
  * Own the in-memory mutation journals independently of pages and navigation.
  * A retry reuses the saved request, not the current editor state or revision.
  */
-export function useTaskMutations({ applyRecords, refresh, onNotice }) {
+export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords = [] }) {
   const finishing = useRef(new Set());
   const completionJournal = useRef(new Map());
   const moveJournal = useRef(new Map());
-  const [retryCompletion, setRetryCompletion] = useState(null);
+  const [retries, setRetries] = useState(() => new Map());
+  const [exits, setExits] = useState(() => new Map());
   const undoJournal = useRef(null);
   const [undo, setUndo] = useState(null);
   const [moves, setMoves] = useState(() => new Map());
@@ -119,7 +121,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
       operation.ids.some(
         (id) =>
           finishing.current.has(id) ||
-          completionJournal.current.has(id) ||
+          [...completionJournal.current.values()].some((pending) => !pending.blocked && pending.targets.some((target) => target.id === id)) ||
           moveJournal.current.has(id),
       )
     ) {
@@ -130,10 +132,10 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
     operation.ids.forEach((id) => finishing.current.add(id));
     setPendingTasks((previous) => new Set([...previous, ...operation.ids]));
     try {
-      const result = await api('restore_tree', operation.args);
-      applyRecords(result.records);
+      const result = await api(operation.op || 'restore_tree', operation.args);
+      applyRecords(result.records || [result.record]);
       publishUndo(null);
-      success('Completion undone', 2200);
+      success(operation.op === 'restore' ? 'Task restored' : 'Completion undone', 2200);
     } catch (caught) {
       if (isUnknownOutcome(caught)) {
         publishUndo({ ...operation, phase: 'unknown' });
@@ -148,11 +150,30 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
     }
   }
 
-  function setCompletionPhase(id, phase) {
+  function setRetry(id, retry) {
+    setRetries((previous) => {
+      const next = new Map(previous);
+      if (retry) next.set(id, retry);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  function projectExit(targets, phase, archive = false) {
+    setExits((previous) => {
+      const next = new Map(previous);
+      for (const target of targets) {
+        if (phase) next.set(target.id, { revision: target.revision, phase });
+        else next.delete(target.id);
+      }
+      return next;
+    });
     setCompletionPhases((previous) => {
       const next = new Map(previous);
-      if (phase) next.set(id, phase);
-      else next.delete(id);
+      for (const target of targets) {
+        if (phase) next.set(target.id, archive ? 'archiving' : 'leaving');
+        else next.delete(target.id);
+      }
       return next;
     });
   }
@@ -160,7 +181,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
   function begin(id) {
     finishing.current.add(id);
     setPendingTasks((previous) => new Set(previous).add(id));
-    setRetryCompletion(null);
+    setRetry(id, null);
   }
 
   function end(id) {
@@ -177,26 +198,29 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
     void refresh({ background: true });
   }
 
-  async function complete(record) {
-    if (finishing.current.has(record.id) || moveJournal.current.has(record.id)) return;
-    let operation = completionJournal.current.get(record.id);
-    if (operation?.blocked) {
-      onNotice(
-        'The recurring task changed after its next occurrence was created. Review both tasks before continuing.',
-      );
-      return;
-    }
-    if (!operation) {
-      operation = completionRequest(record);
-      if (!operation) {
-        onNotice('Repeat not recognized. Use daily, weekly, or a weekday.');
-        return;
-      }
-      completionJournal.current.set(record.id, operation);
-    }
+  function conflicts(ids) {
+    return ids.some((id) =>
+      finishing.current.has(id) || moveJournal.current.has(id) ||
+      [...completionJournal.current.values()].some((operation) =>
+        !operation.blocked && operation.targets.some((target) => target.id === id)));
+  }
 
-    begin(record.id);
-    setCompletionPhase(record.id, 'checking');
+  async function runExit(operation) {
+    const { record, targets } = operation;
+    if (targets.some((target) => finishing.current.has(target.id))) return;
+    const animated = operation.operation !== 'update';
+    targets.forEach((target) => begin(target.id));
+    if (animated) projectExit(targets, 'leaving', operation.operation !== 'complete_tree');
+    let timer;
+    const animation = new Promise((resolve) => {
+      const hide = () => {
+        if (animated) projectExit(targets, 'hidden', operation.operation !== 'complete_tree');
+        resolve();
+      };
+      const delay = animated ? completionExitDelay() : 0;
+      if (delay) timer = setTimeout(hide, delay);
+      else hide();
+    });
     try {
       if (operation.phase === 'repeat') {
         const created = await api('create', operation.repeatArgs);
@@ -204,39 +228,74 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
         operation.phase = 'complete';
       }
       const result = await api(operation.operation, operation.args);
-      // Animate only a confirmed mutation out of the list. Unknown outcomes stay retryable.
-      setCompletionPhase(record.id, 'leaving');
-      const delay = completionExitDelay();
-      if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+      await animation;
       applyRecords(result.records || [result.record]);
       completionJournal.current.delete(record.id);
-      const undoRequest = completionUndoRequest(operation, result);
+      const undoRequest = operation.operation === 'archive'
+        ? { op: 'restore', title: result.record.title, ids: [record.id], args: {
+            id: record.id, expected_revision: result.record.revision, mutation_key: mutationKey(),
+          } }
+        : completionUndoRequest(operation, result);
       if (undoRequest && !['saving', 'unknown'].includes(undoJournal.current?.phase)) {
         publishUndo({ ...undoRequest, phase: 'available' });
       }
-      success(operation.operation === 'update' ? 'Task reopened' : 'Task completed', 2200);
+      const message = { archive: 'Task archived', restore: 'Task restored', update: 'Task reopened', complete_tree: 'Task completed' }[operation.operation];
+      success(message, 2200);
     } catch (caught) {
+      clearTimeout(timer);
       if (isUnknownOutcome(caught)) {
         onNotice(UNKNOWN_NOTICE);
-        setRetryCompletion(() => () => complete(operation.record));
+        setRetry(record.id, { title: record.title, run: () => runExit(operation) });
       } else if (operation.repeatArgs && operation.phase === 'complete') {
         operation.blocked = true;
-        onNotice(
-          'The next occurrence was created, but completion failed. Review both tasks before continuing.',
-        );
+        onNotice('The next occurrence was created, but completion failed. Review both tasks before continuing.');
       } else {
         completionJournal.current.delete(record.id);
         onNotice(caught.code || 'Could not update task');
       }
       void refresh({ background: true });
     } finally {
-      setCompletionPhase(record.id, null);
-      end(record.id);
+      clearTimeout(timer);
+      projectExit(targets, null);
+      targets.forEach((target) => end(target.id));
     }
   }
 
+  function complete(record) {
+    const existing = completionJournal.current.get(record.id);
+    if (existing?.blocked) {
+      onNotice('The recurring task changed after its next occurrence was created. Review both tasks before continuing.');
+      return;
+    }
+    if (existing) return;
+    const operation = completionRequest(record);
+    if (!operation) {
+      onNotice('Repeat not recognized. Use daily, weekly, or a weekday.');
+      return;
+    }
+    operation.targets = operation.operation === 'complete_tree'
+      ? completionTargets(record, taskRecords) : [record];
+    if (conflicts(operation.targets.map((target) => target.id))) return;
+    completionJournal.current.set(record.id, operation);
+    void runExit(operation);
+  }
+
+  function archiveTask(record) {
+    if (conflicts([record.id])) return false;
+    const operation = {
+      operation: record.archived_at ? 'restore' : 'archive',
+      phase: 'complete',
+      record,
+      targets: [record],
+      args: { id: record.id, expected_revision: record.revision, mutation_key: mutationKey() },
+    };
+    completionJournal.current.set(record.id, operation);
+    void runExit(operation);
+    return true;
+  }
+
   async function moveTaskDate(record, day) {
-    if (finishing.current.has(record.id) || completionJournal.current.has(record.id))
+    if (finishing.current.has(record.id) || [...completionJournal.current.values()].some((operation) => !operation.blocked && operation.targets.some((target) => target.id === record.id)))
       return 'skipped';
     let operation = moveJournal.current.get(record.id);
     if (operation && operation.day !== day) {
@@ -274,7 +333,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
           new Map(previous).set(record.id, { ...projection, status: 'unknown' }),
         );
         onNotice('Move not confirmed. Retry the same request to reconcile it.');
-        setRetryCompletion(() => () => moveTaskDate(operation.record, operation.day));
+        setRetry(record.id, { title: record.title, run: () => moveTaskDate(operation.record, operation.day) });
         void refresh({ background: true });
         return 'unknown';
       } else {
@@ -302,9 +361,11 @@ export function useTaskMutations({ applyRecords, refresh, onNotice }) {
     moveTaskDate,
     moves,
     retryMove,
-    pendingTasks: new Set([...pendingTasks, ...moves.keys()]),
+    pendingTasks: new Set([...pendingTasks, ...moves.keys(), ...[...completionJournal.current.values()].filter((operation) => !operation.blocked).flatMap((operation) => operation.targets.map((target) => target.id))]),
     completionPhases,
-    retryCompletion,
+    retries,
+    exits,
+    archiveTask,
     undo,
     undoCompletion,
   };
