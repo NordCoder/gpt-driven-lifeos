@@ -1075,7 +1075,7 @@ with sync_playwright() as playwright:
             page.reload()
             expect(lane.get_by_text(new_title, exact=True)).to_be_visible()
             expect(lane.get_by_text(task_title, exact=True)).to_be_visible()
-            print("PASS UX24 SEC-001, SEC-002, MENU-001, MENU-003, SAVE-002 " + device)
+            print("PASS UX24 SEC-001, SEC-002, MENU-001, MENU-003 " + device + (" SAVE-002" if touch else ""))
 
             # Cancel, Escape, and outside dismissal do not change a section.
             trigger = lane.get_by_role("button", name="Actions for section " + new_title, exact=True)

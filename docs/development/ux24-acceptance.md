@@ -1,0 +1,385 @@
+# UX 2.4 — functional acceptance registry
+
+Baseline: UX 2.3 commit `9dd33aa24af15429ba2ebf96aad1c2d30fb4ce5b`. This is a living use-case inventory, not a claim that existing behavior passes. Preserve visual design and data contracts unless an observed defect requires a focused change. All mutation tests use synthetic fixture data, not the owner's workspace.
+
+**Inventory: 277 scenarios across five stages.**
+
+## Evidence and gate
+
+Every case has an ID, stage, priority, expected result and independent desktop/touch/Core/persistence status. **Added** means a new automated scenario exists in this revision; it does not mean the test has run or passed. U = unit/model test added; D = desktop browser; T = touch-emulated Chromium; C = actual fixture Core read/receipt; P = reload/persistence. Existing UX 2.3 smoke is a regression baseline, not evidence for untested UX 2.4 cases. P0 = core accessibility/data integrity; P1 = normal functional workflow; P2 = optional or design decision. A passing run records commit, run id, scenario evidence and remaining limitations. Actual iOS keyboard/Safari acceptance is separate from emulation. Read-only provider operations must not become arbitrary editable records. Every visible mutation requires confirmed persistence or explicit uncertainty, not merely a click or screenshot.
+
+Stage I new evidence: `scripts/lifeos-browser-smoke.py` (UX24 markers; touch context uses `has_touch=True, is_mobile=True`, taps, and same-origin Core verification), `lifeos/ui-intent.test.mjs`, `lifeos/navigation.test.mjs`. For the global menu cases, selecting and canceling an editor is **reachability only** except Project, which is created and reread. End-to-end save coverage for other types belongs to stages II–IV. Native iOS keyboard and WebKit have not yet been executed.
+
+Known baseline findings: bottom + was wired directly to Task, section rename form was at end of list, ActionMenu was positioned absolutely inside scroll containers, Income missing from AddMenu, Calendar consumes query but lacked filter entry, collection edit action and section archive action absent. Collection/schema lifecycle and archive/ordering semantics are deferred to their respective stages.
+
+## Stage I · CREATE
+
+| ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CREATE-001 | P0 | Open global + from any route; one universal menu | Added | Added | Pending | Pending | D,T |
+| CREATE-002 | P1 | Choose Task; same compact composer, no second dialog | Added | Added | Pending | Pending | D,T |
+| CREATE-003 | P1 | Choose Event; accessible editor and required fields | Added | Added | Pending | Pending | D,T |
+| CREATE-004 | P0 | Create independent Project; discover it in navigation and reload | Added | Added | Added | Added | D,T,C,P |
+| CREATE-005 | P1 | Choose Goal; accessible editor | Added | Added | Pending | Pending | D,T |
+| CREATE-006 | P1 | Choose Area; accessible editor | Added | Added | Pending | Pending | D,T |
+| CREATE-007 | P1 | Choose Journal entry; body and date accessible | Added | Added | Pending | Pending | D,T |
+| CREATE-008 | P1 | Choose Expense; amount, currency and date accessible | Added | Added | Pending | Pending | D,T |
+| CREATE-009 | P1 | Choose Income; amount, currency and date accessible | Added | Added | Pending | Pending | D,T |
+| CREATE-010 | P1 | Choose Collection; field definitions accessible | Added | Added | Pending | Pending | D,T |
+| CREATE-011 | P1 | Choose Page; builder accessible | Added | Added | Pending | Pending | D,T |
+| CREATE-012 | P1 | Cancel each editor; no write, original route restored | Added | Added | Pending | Pending | D,T |
+| CREATE-013 | P1 | Local Add task bypasses universal menu and retains scope | Pending | Pending | Pending | Pending | Not yet assigned |
+| CREATE-014 | P1 | Create from Area; compatible area_id inherited | Pending | Pending | Pending | Pending | U |
+| CREATE-015 | P1 | Create task from Project; project_id and area context inherited | Added | Added | Added | Pending | U,D,T,C |
+| CREATE-016 | P1 | Create project from Goal; valid goal_id and area_id | Pending | Pending | Pending | Pending | U |
+| CREATE-017 | P1 | Create task/note from Subject; valid subject_id only on supported kinds | Pending | Pending | Pending | Pending | U |
+| CREATE-018 | P1 | Explicit null or foreign dashboard source scope not overwritten | Pending | Pending | Pending | Pending | U |
+| CREATE-019 | P1 | Create from empty collection; row targets its collection | Pending | Pending | Pending | Pending | Not yet assigned |
+| CREATE-020 | P1 | Double-tap global +; one overlay and one creation intent | Pending | Pending | Pending | Pending | Not yet assigned |
+
+## Stage I · MENU
+
+| ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MENU-001 | P0 | Open section/task menu at lower viewport edge; all actions reachable | Added | Added | Pending | Pending | D,T |
+| MENU-002 | P1 | Open menu at top/left/right edges and resize; clamp without horizontal overflow | Pending | Pending | Pending | Pending | Not yet assigned |
+| MENU-003 | P1 | Use menu inside scroller with native top layer and portal fallback | Added | Added | Pending | Pending | D,T |
+| MENU-004 | P1 | Tap outside menu; close without action | Added | Added | Pending | Pending | D,T |
+| MENU-005 | P1 | Escape closes menu; focus returns to trigger | Added | Added | Pending | Pending | D,T |
+| MENU-006 | P1 | Keyboard ArrowUp/Down/Home/End and Tab; disabled actions skipped | Pending | Pending | Pending | Pending | Not yet assigned |
+| MENU-007 | P1 | Long menu scrolls; final action reachable | Pending | Pending | Pending | Pending | Not yet assigned |
+| MENU-008 | P0 | Touch without hover; persistent discoverable trigger | Pending | Added | Pending | Pending | T |
+| MENU-009 | P1 | Menu in expanded/collapsed disclosure; no clipping or ghost target | Pending | Pending | Pending | Pending | Not yet assigned |
+| MENU-010 | P1 | Choose menu action and open correct editor without accidental dismissal | Added | Added | Pending | Pending | D,T |
+| MENU-011 | P1 | Cancel editor from menu; focus returns sensibly | Pending | Pending | Pending | Pending | Not yet assigned |
+| MENU-012 | P1 | Rotate tablet/phone with menu open; no stranded overlay | Pending | Pending | Pending | Pending | Not yet assigned |
+
+## Stage I · NAV
+
+| ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| NAV-001 | P1 | Primary navigation Inbox/Today/Week and back/forward | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-002 | P1 | Reach Calendar, Overview, Filters via sidebar/Browse | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-003 | P1 | Reach Archive, Completed, Activity, Journal, Finance, Collections, Pages, Integrations, Automations | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-004 | P1 | Discover newly created project via sidebar/Browse without direct URL | Added | Added | Added | Pending | D,T,C |
+| NAV-005 | P1 | Open independent and area/goal-linked projects | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-006 | P1 | Open area with and without children; no fake expansion | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-007 | P1 | Pin/unpin favorite and open it from both navigation surfaces | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-008 | P1 | Search records and commands; close and restore focus | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-009 | P1 | Reload direct valid link; invalid route fallback; missing/archived record recovery | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-010 | P1 | Calendar view filter actually available and changes results | Added | Added | Pending | Pending | D,T,U |
+| NAV-011 | P1 | Navigate while local filter set; no filter leaks to next view | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-012 | P1 | Compact rail expands and persists preference | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-013 | P1 | Mobile Browse open/close via backdrop, button and Escape | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-014 | P1 | Back/forward while editor or dialog open; no inaccessible background | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-015 | P1 | Catalog partial/error retains usable navigation and retry | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-016 | P1 | Tablet portrait/landscape exposes every navigation item | Pending | Pending | Pending | Pending | Not yet assigned |
+
+## Stage I · SHEET
+
+| ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| SHEET-001 | P1 | Open and dismiss generic editor with focus trap | Pending | Pending | Pending | Pending | Not yet assigned |
+| SHEET-002 | P1 | Open and dismiss task editor; keyboard and pointer | Pending | Pending | Pending | Pending | Not yet assigned |
+| SHEET-003 | P1 | Open and dismiss global creation menu; focus trap and return | Added | Added | Pending | Pending | D,T |
+| SHEET-004 | P1 | Mobile sheet fits short 360×640 viewport | Pending | Pending | Pending | Pending | Not yet assigned |
+| SHEET-005 | P1 | Resize visual viewport while text input focused; footer remains reachable | Pending | Pending | Pending | Pending | Not yet assigned |
+| SHEET-006 | P0 | Actual iOS software keyboard, safe areas and browser chrome | Pending | Pending | Pending | Pending | Not yet assigned |
+| SHEET-007 | P1 | Scroll long form to required fields and Save/Cancel | Pending | Pending | Pending | Pending | Not yet assigned |
+| SHEET-008 | P1 | Required details visible for Event, Journal and money forms | Added | Added | Pending | Pending | D,T |
+| SHEET-009 | P1 | IME composition and Enter do not submit prematurely | Pending | Pending | Pending | Pending | Not yet assigned |
+| SHEET-010 | P1 | Close/cancel unsaved editor; predictable draft policy | Pending | Pending | Pending | Pending | Not yet assigned |
+| SHEET-011 | P1 | Modal-to-modal handoff; no leftover inert background or scroll lock | Added | Added | Pending | Pending | D,T |
+| SHEET-012 | P1 | Rotate screen while editor open; no loss of typed values | Pending | Pending | Pending | Pending | Not yet assigned |
+
+## Stage II · TASK
+
+| ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| TASK-001 | P1 | Create from Inbox, Today, Week, Calendar, project, area, subject and dashboard; validate intended context | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-002 | P1 | Edit title | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-003 | P1 | Edit multiline description | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-004 | P1 | Set custom status | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-005 | P1 | Set and clear priority | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-006 | P1 | Add/remove/deduplicate labels | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-007 | P1 | Set/clear deadline independently of planned date | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-008 | P1 | Set/clear scheduled day and explicit clock time | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-009 | P1 | Set supported recurrence; next occurrence exactly once | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-010 | P1 | Reject unsupported recurrence with actionable message | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-011 | P1 | Move between projects | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-012 | P1 | Move project task to Inbox | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-013 | P1 | Move task between areas | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-014 | P1 | Move task between subjects | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-015 | P1 | Preserve or clear incompatible section when owner changes | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-016 | P1 | Open and edit from every task display | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-017 | P1 | Complete task; immediate visual exit, confirmed notification | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-018 | P1 | Reopen completed task | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-019 | P1 | Archive from row, inspector and Week | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-020 | P1 | Restore from archive; original context retained | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-021 | P1 | Undo completion; conflict-safe | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-022 | P1 | Undo archive; conflict-safe | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-023 | P1 | Complete repeating task with confirmed next occurrence and safe failure recovery | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-024 | P1 | Edit canceled task status and verify visibility | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-025 | P1 | Create from empty view and filtered view; no silent disappearance | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-026 | P1 | Handle duplicate task names by id | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-027 | P1 | Long title, Unicode, rich text escaping | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-028 | P1 | Create task with no date/project/label/status override | Pending | Pending | Pending | Pending | Not yet assigned |
+| TASK-029 | P1 | Simultaneously edit two tasks and retain independent drafts | Pending | Pending | Pending | Pending | Not yet assigned |
+
+## Stage II · SEC
+
+| ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| SEC-001 | P1 | Create section within project or global scope; persisted scope_id | Added | Added | Added | Pending | D,T,C |
+| SEC-002 | P0 | Rename section adjacent to header; preserve task membership and id after reload | Added | Added | Added | Added | D,T,C,P |
+| SEC-003 | P1 | Cancel rename; unchanged section and task records | Added | Added | Added | Pending | D,T,C |
+| SEC-004 | P1 | Rename collapsed section without expanding it | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-005 | P1 | Create and rename area/subject section where supported | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-006 | P1 | Reorder sections with equal or missing positions | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-007 | P1 | Move root task before/after another within section | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-008 | P1 | Move root between named sections | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-009 | P1 | Move root into/out of unsectioned group | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-010 | P1 | Move with touch drag and accessible menu alternative | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-011 | P1 | Move parent with children; preserve links | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-012 | P1 | Archive empty section; restore if supported | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-013 | P1 | Archive nonempty section with explicit preservation strategy; no hidden task loss | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-014 | P1 | Legacy section conversion; partial and duplicate-name handling | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-015 | P1 | Filtered/partial list disables unsafe ordering with explanation | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-016 | P1 | Move into empty or collapsed destination | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-017 | P1 | Rebalance dense ranks; report partial failure and preserve receipts | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-018 | P1 | Handle archived/missing section references safely | Pending | Pending | Pending | Pending | Not yet assigned |
+
+## Stage II · SUB
+
+| ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| SUB-001 | P1 | Add child to existing parent | Pending | Pending | Pending | Pending | Not yet assigned |
+| SUB-002 | P1 | Add nested child | Pending | Pending | Pending | Pending | Not yet assigned |
+| SUB-003 | P1 | Fold/unfold children; correct keyboard/touch controls | Pending | Pending | Pending | Pending | Not yet assigned |
+| SUB-004 | P1 | Edit child independently | Pending | Pending | Pending | Pending | Not yet assigned |
+| SUB-005 | P1 | Complete parent tree atomically | Pending | Pending | Pending | Pending | Not yet assigned |
+| SUB-006 | P1 | Reopen or undo completion tree | Pending | Pending | Pending | Pending | Not yet assigned |
+| SUB-007 | P1 | Archive parent without orphan data loss | Pending | Pending | Pending | Pending | Not yet assigned |
+| SUB-008 | P1 | Restore archived parent | Pending | Pending | Pending | Pending | Not yet assigned |
+| SUB-009 | P1 | Move child to other parent; reject cycles | Pending | Pending | Pending | Pending | Not yet assigned |
+| SUB-010 | P1 | Promote child to root; correct scope and rank | Pending | Pending | Pending | Pending | Not yet assigned |
+| SUB-011 | P1 | Move parent between projects/sections with descendants; explicit scope semantics | Pending | Pending | Pending | Pending | Not yet assigned |
+| SUB-012 | P1 | Handle orphan/cyclic imported records without silently dropping tasks | Pending | Pending | Pending | Pending | Not yet assigned |
+
+## Stage II · FILTER
+
+| ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| FILTER-001 | P1 | Search text in visible task fields | Pending | Pending | Pending | Pending | Not yet assigned |
+| FILTER-002 | P1 | Filter exact label, project, status and priority | Pending | Pending | Pending | Pending | Not yet assigned |
+| FILTER-003 | P1 | Combine filters and dates; clear independently | Pending | Pending | Pending | Pending | Not yet assigned |
+| FILTER-004 | P1 | Filter overdue vs scheduled vs deadline | Pending | Pending | Pending | Pending | Not yet assigned |
+| FILTER-005 | P1 | Save/rename/remove filter | Pending | Pending | Pending | Pending | Not yet assigned |
+| FILTER-006 | P1 | Pin/unpin saved filter | Pending | Pending | Pending | Pending | Not yet assigned |
+| FILTER-007 | P1 | Apply saved filter via sidebar/Browse/palette | Pending | Pending | Pending | Pending | Not yet assigned |
+| FILTER-008 | P1 | Handle missing project/label reference | Pending | Pending | Pending | Pending | Not yet assigned |
+| FILTER-009 | P1 | Show truthful empty and partial results | Pending | Pending | Pending | Pending | Not yet assigned |
+| FILTER-010 | P1 | Filter persistence across reload; disclose local-only scope | Pending | Pending | Pending | Pending | Not yet assigned |
+
+## Stage III · TODAY
+
+| ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| TODAY-001 | P1 | Due today only | Pending | Pending | Pending | Pending | Not yet assigned |
+| TODAY-002 | P1 | Scheduled today only | Pending | Pending | Pending | Pending | Not yet assigned |
+| TODAY-003 | P1 | Both due and scheduled today without duplicate task | Pending | Pending | Pending | Pending | Not yet assigned |
+| TODAY-004 | P1 | Overdue deadline | Pending | Pending | Pending | Pending | Not yet assigned |
+| TODAY-005 | P1 | Past scheduled day with no deadline | Pending | Pending | Pending | Pending | Not yet assigned |
+| TODAY-006 | P1 | Today's events and empty day | Pending | Pending | Pending | Pending | Not yet assigned |
+| TODAY-007 | P1 | Create Today task with selected default date | Pending | Pending | Pending | Pending | Not yet assigned |
+| TODAY-008 | P1 | Reschedule out of Today; correct disappearance | Pending | Pending | Pending | Pending | Not yet assigned |
+| TODAY-009 | P1 | Complete/archive/reopen/undo and refresh | Pending | Pending | Pending | Pending | Not yet assigned |
+| TODAY-010 | P1 | Filter tasks/events and clear | Pending | Pending | Pending | Pending | Not yet assigned |
+
+## Stage III · WEEK
+
+| ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| WEEK-001 | P1 | Previous/current/next week and year boundary | Pending | Pending | Pending | Pending | Not yet assigned |
+| WEEK-002 | P1 | Create task in each of seven days | Pending | Pending | Pending | Pending | Not yet assigned |
+| WEEK-003 | P1 | Move between days via pointer and touch | Pending | Pending | Pending | Pending | Not yet assigned |
+| WEEK-004 | P1 | Move to Unscheduled and back | Pending | Pending | Pending | Pending | Not yet assigned |
+| WEEK-005 | P1 | Preserve explicit time, deadline, project and labels | Pending | Pending | Pending | Pending | Not yet assigned |
+| WEEK-006 | P1 | Group/search unscheduled by project | Pending | Pending | Pending | Pending | Not yet assigned |
+| WEEK-007 | P1 | Other dates visible and movable | Pending | Pending | Pending | Pending | Not yet assigned |
+| WEEK-008 | P1 | Multi-select and batch schedule; mixed failures reported | Pending | Pending | Pending | Pending | Not yet assigned |
+| WEEK-009 | P1 | Day/Week toggle on phone and seven-day desktop layout | Pending | Pending | Pending | Pending | Not yet assigned |
+| WEEK-010 | P1 | Scroll to last day and access Add task | Pending | Pending | Pending | Pending | Not yet assigned |
+| WEEK-011 | P1 | Move during slow response; optimistic projection without Saving label | Pending | Pending | Pending | Pending | Not yet assigned |
+| WEEK-012 | P1 | Revision conflict restores last confirmed date | Pending | Pending | Pending | Pending | Not yet assigned |
+| WEEK-013 | P1 | Unknown response retries same request | Pending | Pending | Pending | Pending | Not yet assigned |
+| WEEK-014 | P1 | Cancel drag; no write | Pending | Pending | Pending | Pending | Not yet assigned |
+| WEEK-015 | P1 | Partial source and high task count; no false completeness | Pending | Pending | Pending | Pending | Not yet assigned |
+
+## Stage III · CAL
+
+| ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CAL-001 | P1 | Month/Week/Day retain selected date | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-002 | P1 | Navigate across month/year boundaries | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-003 | P1 | Toggle independent Event/Deadline/Scheduled layers | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-004 | P1 | Create all-day task from selected day | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-005 | P1 | Create timed task from hour slot | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-006 | P1 | Create deadline-only task; no scheduled_at | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-007 | P1 | Edit or clear deadline | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-008 | P1 | Edit planned time; no implicit deadline change | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-009 | P1 | Create event with start/end | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-010 | P1 | Edit, move and archive event | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-011 | P1 | Multi-day event display and midnight boundary | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-012 | P1 | Several overlapping events/tasks remain readable | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-013 | P1 | Complete/archive task from calendar entry or inspector | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-014 | P1 | Move task/day via calendar with accessible alternative | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-015 | P1 | Time-zone/DST transitions and unavailable wall times | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-016 | P1 | All-day remains visible when hourly grid scrolls | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-017 | P1 | Month overflow/agenda and mobile horizontal scroll contained | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-018 | P1 | Filter applied to all three modes | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-019 | P1 | Change date through MCP then refresh calendar | Pending | Pending | Pending | Pending | Not yet assigned |
+
+## Stage IV · SPACE
+
+| ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| SPACE-001 | P1 | Create, rename, describe and archive Area | Pending | Pending | Pending | Pending | Not yet assigned |
+| SPACE-002 | P1 | Choose task/study/finance view independent of area name | Pending | Pending | Pending | Pending | Not yet assigned |
+| SPACE-003 | P1 | Create, rename, describe and archive Project | Pending | Pending | Pending | Pending | Not yet assigned |
+| SPACE-004 | P1 | Create, rename, edit progress and archive Goal | Pending | Pending | Pending | Pending | Not yet assigned |
+| SPACE-005 | P1 | Create standalone project and attach/detach goal | Pending | Pending | Pending | Pending | Not yet assigned |
+| SPACE-006 | P1 | Move project/goal between areas and verify tree | Pending | Pending | Pending | Pending | Not yet assigned |
+| SPACE-007 | P1 | Set/clear progress and target date | Pending | Pending | Pending | Pending | Not yet assigned |
+| SPACE-008 | P1 | Pin/unpin area/project/goal/page | Pending | Pending | Pending | Pending | Not yet assigned |
+| SPACE-009 | P1 | Archive area with child records; clear non-cascading behavior | Pending | Pending | Pending | Pending | Not yet assigned |
+| SPACE-010 | P1 | Archive project with unfinished tasks; preserve/reassign by explicit choice | Pending | Pending | Pending | Pending | Not yet assigned |
+| SPACE-011 | P1 | Restore non-task archived record via UI | Pending | Pending | Pending | Pending | Not yet assigned |
+| SPACE-012 | P1 | Cross-area reference validation and stale linked records | Pending | Pending | Pending | Pending | Not yet assigned |
+| SPACE-013 | P1 | Empty area/project/goal clear actions | Pending | Pending | Pending | Pending | Not yet assigned |
+| SPACE-014 | P1 | Create from context and show new entity without manual refresh | Pending | Pending | Pending | Pending | Not yet assigned |
+
+## Stage IV · STUDY
+
+| ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| STUDY-001 | P1 | Create study area and select/create subject collection | Pending | Pending | Pending | Pending | Not yet assigned |
+| STUDY-002 | P1 | Create and rename subject | Pending | Pending | Pending | Pending | Not yet assigned |
+| STUDY-003 | P1 | Edit points, maximum, status, deadline, teacher and material URL | Pending | Pending | Pending | Pending | Not yet assigned |
+| STUDY-004 | P1 | Reject invalid numeric input and unsafe links | Pending | Pending | Pending | Pending | Not yet assigned |
+| STUDY-005 | P1 | Archive and restore subject with associated tasks/notes | Pending | Pending | Pending | Pending | Not yet assigned |
+| STUDY-006 | P1 | Create task/note within subject | Pending | Pending | Pending | Pending | Not yet assigned |
+| STUDY-007 | P1 | Edit and complete subject task | Pending | Pending | Pending | Pending | Not yet assigned |
+| STUDY-008 | P1 | Move task between subjects; preserve project/area semantics | Pending | Pending | Pending | Pending | Not yet assigned |
+| STUDY-009 | P1 | Expand multiple subjects, expand/collapse all | Pending | Pending | Pending | Pending | Not yet assigned |
+| STUDY-010 | P1 | Lazy loading race and error retry for independent subject panels | Pending | Pending | Pending | Pending | Not yet assigned |
+| STUDY-011 | P1 | Rename area and collection; study mode preserved | Pending | Pending | Pending | Pending | Not yet assigned |
+| STUDY-012 | P1 | Open study row from search without forced subject page | Pending | Pending | Pending | Pending | Not yet assigned |
+| STUDY-013 | P1 | Partial subjects, missing collection or archived linked page | Pending | Pending | Pending | Pending | Not yet assigned |
+| STUDY-014 | P1 | MCP writes grades and notes; UI refresh | Pending | Pending | Pending | Pending | Not yet assigned |
+
+## Stage IV · COL
+
+| ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| COL-001 | P1 | Create collection with supported field types | Pending | Pending | Pending | Pending | Not yet assigned |
+| COL-002 | P1 | Rename and edit description from collection page | Pending | Pending | Pending | Pending | Not yet assigned |
+| COL-003 | P1 | Add field and preserve existing row values | Pending | Pending | Pending | Pending | Not yet assigned |
+| COL-004 | P1 | Rename field label without changing stable key | Pending | Pending | Pending | Pending | Not yet assigned |
+| COL-005 | P1 | Remove field with explicit impact warning | Pending | Pending | Pending | Pending | Not yet assigned |
+| COL-006 | P1 | Change field type; validate existing values | Pending | Pending | Pending | Pending | Not yet assigned |
+| COL-007 | P1 | Create row with required fields | Pending | Pending | Pending | Pending | Not yet assigned |
+| COL-008 | P1 | Edit text/number/date/status/checkbox and other supported types | Pending | Pending | Pending | Pending | Not yet assigned |
+| COL-009 | P1 | Search and sort rows | Pending | Pending | Pending | Pending | Not yet assigned |
+| COL-010 | P1 | Archive/restore row | Pending | Pending | Pending | Pending | Not yet assigned |
+| COL-011 | P1 | Archive/restore collection with rows | Pending | Pending | Pending | Pending | Not yet assigned |
+| COL-012 | P1 | Open large/wide collection on phone | Pending | Pending | Pending | Pending | Not yet assigned |
+| COL-013 | P1 | Invalid schema and duplicate field keys; preserve previous data | Pending | Pending | Pending | Pending | Not yet assigned |
+| COL-014 | P1 | MCP-created collection appears in UI | Pending | Pending | Pending | Pending | Not yet assigned |
+
+## Stage IV · BUILD
+
+| ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| BUILD-001 | P1 | Create page from empty layout and template | Pending | Pending | Pending | Pending | Not yet assigned |
+| BUILD-002 | P1 | Add each Table/List/Board/Calendar/Chart/Metric/Text block | Pending | Pending | Pending | Pending | Not yet assigned |
+| BUILD-003 | P1 | Select/edit/remove block | Pending | Pending | Pending | Pending | Not yet assigned |
+| BUILD-004 | P1 | Reorder via drag and keyboard/menu | Pending | Pending | Pending | Pending | Not yet assigned |
+| BUILD-005 | P1 | Change width one/two columns | Pending | Pending | Pending | Pending | Not yet assigned |
+| BUILD-006 | P1 | Configure source, project/area/collection/plan scope | Pending | Pending | Pending | Pending | Not yet assigned |
+| BUILD-007 | P1 | Configure applicable filter, sort, group, column, formula and aggregation | Pending | Pending | Pending | Pending | Not yet assigned |
+| BUILD-008 | P1 | Preview read-only; no mutation side effects | Pending | Pending | Pending | Pending | Not yet assigned |
+| BUILD-009 | P1 | Preview invalid/partial/error sources honestly | Pending | Pending | Pending | Pending | Not yet assigned |
+| BUILD-010 | P1 | Save and reload unchanged layout | Pending | Pending | Pending | Pending | Not yet assigned |
+| BUILD-011 | P1 | Cancel edits and template replacement | Pending | Pending | Pending | Pending | Not yet assigned |
+| BUILD-012 | P1 | History load and restore draft with current CAS revision | Pending | Pending | Pending | Pending | Not yet assigned |
+| BUILD-013 | P1 | Set/unset home page and resolve multiple flags | Pending | Pending | Pending | Pending | Not yet assigned |
+| BUILD-014 | P1 | Attach/detach page to area | Pending | Pending | Pending | Pending | Not yet assigned |
+| BUILD-015 | P1 | Edit every applicable builder control on touch | Pending | Pending | Pending | Pending | Not yet assigned |
+| BUILD-016 | P1 | Render and operate all dashboard blocks on mobile | Pending | Pending | Pending | Pending | Not yet assigned |
+| BUILD-017 | P1 | MCP layout update preserves stable keys and UI visibility | Pending | Pending | Pending | Pending | Not yet assigned |
+
+## Stage IV · OTHER
+
+| ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| OTHER-001 | P1 | Journal create/edit/date/filter/archive/restore | Pending | Pending | Pending | Pending | Not yet assigned |
+| OTHER-002 | P1 | Income and expense create/edit/currency/amount validation | Pending | Pending | Pending | Pending | Not yet assigned |
+| OTHER-003 | P1 | Multiple currencies displayed without implicit conversion | Pending | Pending | Pending | Pending | Not yet assigned |
+| OTHER-004 | P1 | Metric create/edit/visualize | Pending | Pending | Pending | Pending | Not yet assigned |
+| OTHER-005 | P1 | Routine create/edit/next occurrence and linked task | Pending | Pending | Pending | Pending | Not yet assigned |
+| OTHER-006 | P1 | DailyPlan create/edit/approve/close | Pending | Pending | Pending | Pending | Not yet assigned |
+| OTHER-007 | P1 | WeeklyPlan create/edit/approve/close | Pending | Pending | Pending | Pending | Not yet assigned |
+| OTHER-008 | P1 | Review and Decision create/edit/read | Pending | Pending | Pending | Pending | Not yet assigned |
+| OTHER-009 | P1 | Activity pagination and open existing/archived records | Pending | Pending | Pending | Pending | Not yet assigned |
+| OTHER-010 | P1 | Integration state and operation status display; no unauthorized external action | Pending | Pending | Pending | Pending | Not yet assigned |
+| OTHER-011 | P1 | AutomationRun history and failure status; no fabricated execution | Pending | Pending | Pending | Pending | Not yet assigned |
+| OTHER-012 | P1 | Inventory remaining schema kinds and decide manual UI vs GPT-only | Pending | Pending | Pending | Pending | Not yet assigned |
+
+## Stage V · SAVE
+
+| ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| SAVE-001 | P0 | Delayed response; one logical operation and responsive UI | Pending | Pending | Pending | Pending | Not yet assigned |
+| SAVE-002 | P0 | Server committed but receipt lost; retry identical args/key | Pending | Added | Added | Pending | T,C |
+| SAVE-003 | P0 | Definite rejection; retain last confirmed data and draft | Pending | Pending | Pending | Pending | Not yet assigned |
+| SAVE-004 | P0 | Concurrent revision conflict between two clients | Pending | Pending | Pending | Pending | Not yet assigned |
+| SAVE-005 | P0 | Double click/tap; no duplicate create | Pending | Pending | Pending | Pending | Not yet assigned |
+| SAVE-006 | P0 | Navigate during mutation; confirmed update reaches active view | Pending | Pending | Pending | Pending | Not yet assigned |
+| SAVE-007 | P0 | Reload during uncertain outcome; reconciliation strategy explicit | Pending | Pending | Pending | Pending | Not yet assigned |
+| SAVE-008 | P0 | Out-of-order list responses never overwrite newer revision | Pending | Pending | Pending | Pending | Not yet assigned |
+| SAVE-009 | P0 | Authorization expired; no misleading success | Pending | Pending | Pending | Pending | Not yet assigned |
+| SAVE-010 | P0 | Background refresh error retains confirmed snapshot | Pending | Pending | Pending | Pending | Not yet assigned |
+| SAVE-011 | P0 | Simultaneous unknown operations retain independent recovery | Pending | Pending | Pending | Pending | Not yet assigned |
+| SAVE-012 | P0 | Partial multi-step operation reports exactly what committed | Pending | Pending | Pending | Pending | Not yet assigned |
+
+## Stage V · SYNC
+
+| ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| SYNC-001 | P0 | Desktop create, mobile refresh and edit | Pending | Pending | Pending | Pending | Not yet assigned |
+| SYNC-002 | P0 | Mobile create, desktop refresh and archive | Pending | Pending | Pending | Pending | Not yet assigned |
+| SYNC-003 | P0 | MCP create, UI edit, MCP read confirmed revision | Pending | Pending | Pending | Pending | Not yet assigned |
+| SYNC-004 | P0 | MCP archive/restore and UI refresh | Pending | Pending | Pending | Pending | Not yet assigned |
+| SYNC-005 | P0 | Concurrent edit in separate browser contexts with CAS | Pending | Pending | Pending | Pending | Not yet assigned |
+| SYNC-006 | P0 | Cross-device favorite/navigation tree refresh | Pending | Pending | Pending | Pending | Not yet assigned |
+| SYNC-007 | P0 | Dashboard and collection writes propagate to both clients | Pending | Pending | Pending | Pending | Not yet assigned |
+| SYNC-008 | P0 | Preserve Telegram read-only and owner-only guards, 13 Telegram / 10 LifeOS tools | Pending | Pending | Pending | Pending | Not yet assigned |
+
+## Stage V · EDGE
+
+| ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| EDGE-001 | P1 | Empty DB and first record setup | Pending | Pending | Pending | Pending | Not yet assigned |
+| EDGE-002 | P1 | One record, 50, 250 and more than 250 records | Pending | Pending | Pending | Pending | Not yet assigned |
+| EDGE-003 | P1 | Dozens of sections and deep task tree | Pending | Pending | Pending | Pending | Not yet assigned |
+| EDGE-004 | P1 | Long names, Unicode, duplicated titles and unsafe HTML input | Pending | Pending | Pending | Pending | Not yet assigned |
+| EDGE-005 | P1 | Missing/archived references, malformed IDs and unknown route | Pending | Pending | Pending | Pending | Not yet assigned |
+| EDGE-006 | P1 | Long collection and maximum supported block count | Pending | Pending | Pending | Pending | Not yet assigned |
+| EDGE-007 | P1 | Desktop 1280/1440/1920/3440 and keyboard-only | Pending | Pending | Pending | Pending | Not yet assigned |
+| EDGE-008 | P1 | Tablet portrait/landscape with touch and no hover | Pending | Pending | Pending | Pending | Not yet assigned |
+| EDGE-009 | P1 | Mobile 360×640/390×844/430×932 with touch | Pending | Pending | Pending | Pending | Not yet assigned |
+| EDGE-010 | P1 | Native iOS Safari/WebKit and software keyboard; record limitations if unavailable | Pending | Pending | Pending | Pending | Not yet assigned |
+| EDGE-011 | P1 | Reduced motion, focus order, screen-reader labels, contrast and minimum touch targets | Pending | Pending | Pending | Pending | Not yet assigned |
+| EDGE-012 | P1 | Performance measured on cold and cached views with realistic data | Pending | Pending | Pending | Pending | Not yet assigned |
+| EDGE-013 | P1 | Final consolidated Node24, browser, Worker, artifact and deployment gate | Pending | Pending | Pending | Pending | Not yet assigned |
