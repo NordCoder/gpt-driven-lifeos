@@ -54,3 +54,33 @@ test('new section assignment cannot race archive between validation and batch co
  assert.deepEqual((await f.call('get',{id:task.id})).record,task);
  expectError(await f.call('create',{kind:'Task',title:'Late task',data:{section_id:section.id},mutation_key:f.mutation()}),'INVALID_STATE');
 });
+
+test('task parent changes reject direct and indirect cycles and allow valid reparenting and promotion',async()=>{
+ const f=fixture(),root=await f.create('Task','Root'),child=await f.create('Task','Child',{parent_id:root.id}),grandchild=await f.create('Task','Grandchild',{parent_id:child.id}),other=await f.create('Task','Other');
+ for(const parent_id of [root.id,child.id,grandchild.id]){
+  const result=await f.call('update',{id:root.id,expected_revision:root.revision,mutation_key:f.mutation(),data:{parent_id}});
+  expectError(result,'INVALID_REFERENCE');
+  assert.deepEqual((await f.call('get',{id:root.id})).record,root);
+ }
+ const moved=await f.update(child,{data:{parent_id:other.id}});assert.equal(moved.data.parent_id,other.id);
+ assert.deepEqual((await f.call('get',{id:grandchild.id})).record,grandchild);
+ const promoted=await f.update(moved,{data:{parent_id:null}});assert.equal(promoted.data.parent_id,null);
+});
+
+test('legacy cyclic task records remain editable and repairable but cannot receive new children',async()=>{
+ const f=fixture(),root=await f.create('Task','Root'),child=await f.create('Task','Child',{parent_id:root.id});
+ f.sqlite.prepare("UPDATE lifeos_records SET data_json=json_set(data_json,'$.parent_id',?) WHERE id=?").run(child.id,root.id);
+ const imported=(await f.call('get',{id:root.id})).record;
+ const edited=await f.update(imported,{title:'Repairable legacy cycle'});assert.equal(edited.data.parent_id,child.id);
+ expectError(await f.call('create',{kind:'Task',title:'New child',data:{parent_id:child.id},mutation_key:f.mutation()}),'INVALID_REFERENCE');
+ const detached=await f.update(edited,{data:{parent_id:null}});assert.equal(detached.data.parent_id,null);
+ assert.equal((await f.create('Task','Valid new child',{parent_id:child.id})).data.parent_id,child.id);
+});
+
+test('concurrent parent change cannot introduce a cycle after validation',async()=>{
+ const f=fixture(),a=await f.create('Task','First'),b=await f.create('Task','Second');let injected=false;
+ f.fault.beforeBatch=async()=>{if(injected)return;injected=true;await f.update(b,{data:{parent_id:a.id}})};
+ const result=await f.call('update',{id:a.id,expected_revision:a.revision,mutation_key:f.mutation(),data:{parent_id:b.id}});
+ expectError(result,'REVISION_CONFLICT');assert.deepEqual((await f.call('get',{id:a.id})).record,a);
+ assert.equal((await f.call('get',{id:b.id})).record.data.parent_id,a.id);
+});
