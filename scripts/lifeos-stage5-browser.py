@@ -60,7 +60,7 @@ with sync_playwright() as pw:
         expect(control).to_be_enabled()
 
     def heading(page,title):
-        expect(page.get_by_role("heading",level=1)).to_have_text(title)
+        expect(page.locator("header.header h1")).to_have_text(title)
 
     try:
         # Keep a touch context on the old list while the desktop writes.
@@ -80,7 +80,7 @@ with sync_playwright() as pw:
         a.route("**/api/lifeos/v1/create",hold_create)
         button=form.get_by_role("button",name="Create",exact=True)
         button.evaluate("el=>{el.click();el.click()}")
-        expect(button).to_have_text("Saving…")
+        expect(form.get_by_role("button",name="Saving…",exact=True)).to_be_disabled()
         expect(form.get_by_role("button",name="Cancel",exact=True)).to_be_disabled()
         for _ in range(50):
             if held: break
@@ -239,8 +239,11 @@ with sync_playwright() as pw:
         expect(form.get_by_role("button",name="Retry request",exact=True)).to_be_visible()
         marker=b.evaluate("sessionStorage.getItem('lifeos.pending-mutations.v1')")
         assert marker and replays[0]["mutation_key"] in marker and reload_title not in marker
-        b.once("dialog",lambda dialog:dialog.accept())
+        def accept_unload(dialog):
+            dialog.accept()
+        b.on("dialog",accept_unload)
         b.reload()
+        b.remove_listener("dialog",accept_unload)
         recovery=b.get_by_role("region",name="Interrupted changes",exact=True)
         expect(recovery).to_be_visible()
         assert len(replays)==1 and len(records("Project",reload_title))==1
