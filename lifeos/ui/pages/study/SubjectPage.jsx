@@ -28,7 +28,12 @@ export function SubjectPage({ subject, records, onOpen, onAdd, onComplete, query
             records={{ Task: tasks }}
             onOpen={onOpen}
             onAdd={(kind, defaults = {}) =>
-              onAdd(kind, { ...defaults, data: { ...defaults.data, subject_id: subject.id } })
+              onAdd(
+                kind,
+                defaults.preserveScope
+                  ? defaults
+                  : { ...defaults, data: { subject_id: subject.id, ...defaults.data } },
+              )
             }
             onComplete={onComplete}
             query={query}
@@ -41,7 +46,12 @@ export function SubjectPage({ subject, records, onOpen, onAdd, onComplete, query
             records={{ JournalEntry: notes }}
             onOpen={onOpen}
             onAdd={(kind, defaults = {}) =>
-              onAdd(kind, { ...defaults, data: { ...defaults.data, subject_id: subject.id } })
+              onAdd(
+                kind,
+                defaults.preserveScope
+                  ? defaults
+                  : { ...defaults, data: { subject_id: subject.id, ...defaults.data } },
+              )
             }
             onComplete={onComplete}
             query={query}

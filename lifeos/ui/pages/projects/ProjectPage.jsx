@@ -71,7 +71,9 @@ export function ProjectPage({
         kind="Task"
         records={{ Task: tasks }}
         onOpen={onOpen}
-        onAdd={(kind, defaults = {}) => onAdd(kind, { ...defaults, project_id: project.id })}
+        onAdd={(kind, defaults = {}) =>
+          onAdd(kind, defaults.preserveScope ? defaults : { project_id: project.id, ...defaults })
+        }
         onComplete={onComplete}
         query={query}
       />

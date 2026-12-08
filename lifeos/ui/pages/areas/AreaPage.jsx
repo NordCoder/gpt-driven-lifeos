@@ -147,7 +147,9 @@ export function AreaPage({
           kind="Task"
           records={{ Task: areaTasks }}
           onOpen={onOpen}
-          onAdd={(kind, defaults = {}) => onAdd(kind, { ...defaults, area_id: area.id })}
+          onAdd={(kind, defaults = {}) =>
+            onAdd(kind, defaults.preserveScope ? defaults : { area_id: area.id, ...defaults })
+          }
           onComplete={onComplete}
           query=""
         />

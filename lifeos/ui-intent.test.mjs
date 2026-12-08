@@ -91,3 +91,18 @@ test('creation never inherits a previously selected detail record from another r
     ['Task', 'subject:new', {selectedSubject:{id:'old'},selectedCollection:{area_id:'old-area'}}],
   ]) assert.deepEqual(resolveEditorContext({kind,active,...selected}).defaults,{});
 });
+
+test('explicit foreign or null subject scope never inherits unrelated collection area', () => {
+  const context = {kind:'Task',active:'subject:s',selectedSubject:{id:'s'},selectedCollection:{id:'table',area_id:'area'}};
+  for (const subject_id of [null,'foreign']) {
+    assert.deepEqual(resolveEditorContext({...context,defaults:{data:{subject_id}}}).defaults,{data:{subject_id}});
+  }
+  assert.deepEqual(resolveEditorContext({...context,defaults:{preserveScope:true,data:{parent_id:'p'}}}).defaults,{preserveScope:true,data:{parent_id:'p'}});
+});
+
+test('collection row defaults identify the current collection without replacing an explicit source', () => {
+  const context = {kind:'CollectionRecord',active:'collection:local',selectedCollection:{id:'local'}};
+  assert.deepEqual(resolveEditorContext(context).defaults,{collection_id:'local'});
+  assert.deepEqual(resolveEditorContext({...context,defaults:{collection_id:'foreign'}}).defaults,{collection_id:'foreign'});
+  assert.deepEqual(resolveEditorContext({...context,selectedCollection:{id:'old'}}).defaults,{});
+});

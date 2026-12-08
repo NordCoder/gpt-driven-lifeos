@@ -4,13 +4,17 @@ import { labels } from '../../shared/config/record-labels.mjs';
 import { statusText } from '../../entities/record/presentation.mjs';
 
 export function RecordField({ name, definition, value, onChange }) {
-  const label = labels[name] || name.replaceAll('_', ' ');
+  const label = definition.label || labels[name] || name.replaceAll('_', ' ');
   const type = definition.type;
   if (type === 'select' || type === 'status')
     return (
       <label className="field-label">
         {label}
-        <select value={value ?? ''} onChange={(event) => onChange(event.target.value || null)}>
+        <select
+          aria-label={label}
+          value={value ?? ''}
+          onChange={(event) => onChange(event.target.value || null)}
+        >
           <option value="">Select {label.toLowerCase()}</option>
           {definition.options?.map((option) => (
             <option value={option} key={option}>

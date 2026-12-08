@@ -61,6 +61,7 @@ export function buildTaskTree(rows) {
 
 export function childTaskDefaults(parent) {
   return {
+    preserveScope: true,
     ...(parent.area_id ? { area_id: parent.area_id } : {}),
     ...(parent.project_id ? { project_id: parent.project_id } : {}),
     data: {

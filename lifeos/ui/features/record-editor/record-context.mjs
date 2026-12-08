@@ -44,9 +44,10 @@ export function resolveEditorContext({
   if (!defaults.preserveScope) {
     if (selectedArea && active === 'area:' + selectedArea.id) inheritArea(selectedArea.id);
     if (selectedSubject && active === 'subject:' + selectedSubject.id) {
-      inheritArea(selectedCollection?.area_id);
       if (supportsSubject && !Object.hasOwn(context.data || {}, 'subject_id'))
         context.data = { ...(context.data || {}), subject_id: selectedSubject.id };
+      if (!supportsSubject || context.data?.subject_id === selectedSubject.id)
+        inheritArea(selectedCollection?.area_id);
     }
     if (inferred === 'Project' && selectedGoal && active === 'goal:' + selectedGoal.id) {
       if (!Object.hasOwn(context.data || {}, 'goal_id')) {
@@ -59,6 +60,13 @@ export function resolveEditorContext({
       if (context.project_id === selectedProject.id) inheritArea(selectedProject.area_id);
     }
   }
+  if (
+    inferred === 'CollectionRecord' &&
+    selectedCollection &&
+    active === 'collection:' + selectedCollection.id &&
+    !Object.hasOwn(context, 'collection_id')
+  )
+    context.collection_id = selectedCollection.id;
   if (inferred === 'JournalEntry' && !defaults.data?.date) {
     context.data = { ...(context.data || {}), date: calendarBounds(now).today };
   }

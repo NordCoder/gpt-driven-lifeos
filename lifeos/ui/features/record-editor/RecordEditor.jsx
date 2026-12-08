@@ -58,7 +58,9 @@ export function RecordEditor({
   const [saving, setSaving] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(
     Boolean(record) ||
-      ['Event', 'WorkspacePage', 'Area', 'JournalEntry', 'Expense', 'Income'].includes(kind),
+      ['Event', 'WorkspacePage', 'Area', 'JournalEntry', 'Expense', 'Income', 'CollectionRecord'].includes(
+        kind,
+      ),
   );
   const [error, setError] = useState('');
   const [intentOpen, setIntentOpen] = useState(false);
@@ -496,6 +498,7 @@ export function RecordEditor({
                   <label key={key} className="field-label">
                     Goal
                     <select
+                      aria-label="Goal"
                       value={data.goal_id || ''}
                       onChange={(event) => setField(key, event.target.value || null)}
                     >

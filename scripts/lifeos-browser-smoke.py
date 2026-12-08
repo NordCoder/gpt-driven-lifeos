@@ -1411,6 +1411,133 @@ with sync_playwright() as playwright:
                 activate(page.get_by_role("button", name="Filter this view", exact=True))
             expect(page.get_by_role("textbox", name="Filter this view", exact=True)).to_have_value("")
             print("PASS UX24 NAV-011 filter does not leak between views " + device)
+            # Exercise linked creation using actual UI mutations and Core reads.
+            visit("inbox", ".inbox-unified")
+            linked_records = []
+
+            def create_from_menu(option, dialog_name, title, kind, expected_area=None):
+                activate(global_add)
+                activate(create_menu.get_by_text(option, exact=True))
+                form = page.get_by_role("dialog", name=dialog_name, exact=True)
+                form.get_by_label("Title", exact=True).fill(title)
+                if expected_area:
+                    expect(form.get_by_label("Area", exact=True)).to_have_value(expected_area)
+                activate(form.get_by_role("button", name="Create", exact=True))
+                expect(form).to_have_count(0)
+                record = next(row for row in core_call("list", {"kind":kind,"full":True,"limit":50})["items"] if row["title"] == title)
+                linked_records.append(record)
+                return record
+
+            prefix = "UX24 scope " + device
+            linked_area = create_from_menu("Area", "Create areas", prefix + " area", "Area")
+
+            def open_linked_area(with_children):
+                if touch:
+                    activate(primary.get_by_role("button", name="Browse", exact=True))
+                    surface = page.locator(".mobile-browse")
+                    activate(surface.get_by_text("Areas", exact=True))
+                    if with_children:
+                        activate(surface.get_by_text(linked_area["title"], exact=True))
+                        activate(surface.get_by_role("button", name="Open " + linked_area["title"], exact=True))
+                    else:
+                        expect(surface.locator("summary").filter(has_text=linked_area["title"])).to_have_count(0)
+                        activate(surface.get_by_role("button", name=linked_area["title"], exact=True))
+                else:
+                    areas = primary.get_by_role("button", name="Areas", exact=True)
+                    if areas.get_attribute("aria-expanded") != "true":
+                        activate(areas)
+                    if not with_children:
+                        expect(primary.get_by_role("button", name="Expand " + linked_area["title"], exact=True)).to_have_count(0)
+                    activate(primary.get_by_role("button", name=linked_area["title"], exact=True))
+                expect(page.locator(".area-detail")).to_be_visible()
+                expect(page.locator(".header h1")).to_have_text(linked_area["title"])
+
+            open_linked_area(False)
+            linked_goal = create_from_menu("Goal", "Create goals", prefix + " goal", "Goal", linked_area["id"])
+            assert linked_goal["area_id"] == linked_area["id"]
+            goal_group = page.locator(".area-goal").filter(has_text=linked_goal["title"])
+            expect(goal_group).to_be_visible()
+            activate(goal_group.get_by_role("button", name="Open goal", exact=False))
+            expect(page.locator(".goal-page")).to_be_visible()
+            linked_project = create_from_menu("Project", "Create projects", prefix + " project", "Project", linked_area["id"])
+            assert linked_project["area_id"] == linked_area["id"]
+            assert linked_project["data"]["goal_id"] == linked_goal["id"]
+            activate(page.locator(".goal-page").get_by_role("button", name=linked_project["title"], exact=True))
+            expect(page.locator(".project-view")).to_be_visible()
+
+            activate(global_add)
+            activate(create_menu.get_by_text("Task", exact=True))
+            form = page.get_by_role("dialog", name="Create task", exact=True)
+            linked_task_title = prefix + " task"
+            form.get_by_role("textbox", name="Task name", exact=True).fill(linked_task_title)
+            activate(form.get_by_role("button", name="Add task", exact=True))
+            expect(form).to_have_count(0)
+            linked_task = next(row for row in core_call("list", {"kind":"Task","project_id":linked_project["id"],"full":True,"limit":50})["items"] if row["title"] == linked_task_title)
+            linked_records.append(linked_task)
+            assert linked_task["area_id"] == linked_area["id"]
+            assert linked_task["project_id"] == linked_project["id"]
+            page.reload()
+            expect(page.locator(".project-view").get_by_text(linked_task_title, exact=True)).to_be_visible()
+            open_linked_area(True)
+            expect(page.locator(".area-goal").filter(has_text=linked_goal["title"]).get_by_role("button", name=linked_project["title"], exact=True)).to_be_visible()
+            print("PASS UX24 CREATE-013/014/015/016, NAV-005/006 linked creation " + device)
+
+            # Existing synthetic study subject is intentionally accessed through its direct route.
+            subject = core_call("list", {"kind":"CollectionRecord","collection_id":subject_table["id"],"full":True,"limit":50})["items"][0]
+            visit("subject:" + subject["id"], ".subject-view")
+            activate(page.locator(".subject-view").get_by_role("button", name="New task", exact=False))
+            expect(create_menu).to_have_count(0)
+            form = page.get_by_role("dialog", name="Create task", exact=True)
+            subject_task_title = prefix + " subject task"
+            form.get_by_role("textbox", name="Task name", exact=True).fill(subject_task_title)
+            activate(form.get_by_role("button", name="Add task", exact=True))
+            expect(form).to_have_count(0)
+            subject_task = next(row for row in core_call("list", {"kind":"Task","subject_id":subject["id"],"full":True,"limit":50})["items"] if row["title"] == subject_task_title)
+            linked_records.append(subject_task)
+            assert subject_task["area_id"] == subject_table["area_id"] and subject_task["data"]["subject_id"] == subject["id"]
+            activate(global_add)
+            activate(create_menu.get_by_text("Journal entry", exact=True))
+            form = page.get_by_role("dialog", name="Create journal", exact=True)
+            note_title = prefix + " note"
+            form.get_by_label("Title", exact=True).fill(note_title)
+            form.get_by_label("Body", exact=True).fill("Synthetic subject note body")
+            activate(form.get_by_role("button", name="Create", exact=True))
+            expect(form).to_have_count(0)
+            note = next(row for row in core_call("list", {"kind":"JournalEntry","subject_id":subject["id"],"full":True,"limit":50})["items"] if row["title"] == note_title)
+            linked_records.append(note)
+            assert note["area_id"] == subject_table["area_id"] and note["data"]["subject_id"] == subject["id"]
+            page.reload()
+            expect(page.locator(".subject-view").get_by_text(note_title, exact=True)).to_be_visible()
+            expect(page.locator(".subject-view").get_by_text(subject_task_title, exact=True)).to_be_visible()
+            print("PASS UX24 CREATE-017 subject task and note persistence " + device)
+
+            # An empty collection's contextual action must target that exact table.
+            table = core_call("create", {"kind":"Collection","title":prefix + " table","area_id":linked_area["id"],
+                "mutation_key":"ux24_scope_table_" + device,"data":{"fields":[{"key":"custom_label","label":"Display name","type":"text"}]}})["record"]
+            linked_records.append(table)
+            visit("collection:" + table["id"], ".collection-detail")
+            expect(page.get_by_text("This table is empty", exact=True)).to_be_visible()
+            activate(page.locator(".collection-detail").get_by_role("button", name="Create record", exact=False))
+            expect(create_menu).to_have_count(0)
+            form = page.get_by_role("dialog", name="Create rows", exact=True)
+            row_title = prefix + " row"
+            form.get_by_label("Title", exact=True).fill(row_title)
+            expect(form.get_by_label("Display name", exact=True)).to_be_visible()
+            form.get_by_label("Display name", exact=True).fill("Stored custom value")
+            activate(form.get_by_role("button", name="Create", exact=True))
+            expect(form).to_have_count(0)
+            row = next(item for item in core_call("list", {"kind":"CollectionRecord","collection_id":table["id"],"full":True,"limit":50})["items"] if item["title"] == row_title)
+            linked_records.append(row)
+            assert row["collection_id"] == table["id"] and row["data"]["custom_label"] == "Stored custom value"
+            page.reload()
+            expect(page.locator(".collection-detail").get_by_text(row_title, exact=True)).to_be_visible()
+            expect(page.locator(".collection-detail").get_by_text("Stored custom value", exact=True)).to_be_visible()
+            print("PASS UX24 CREATE-019 collection row persistence " + device)
+            visit("inbox", ".inbox-unified")
+            for record in reversed(linked_records):
+                current = core_call("get", {"id":record["id"]})["record"]
+                assert core_call("archive", {"id":current["id"],"expected_revision":current["revision"],"mutation_key":"ux24_cleanup_" + current["id"]})["status"] == "ok"
+
             for record in [task, *fixtures, saved_section, project_record]:
                 current = core_call("get", {"id": record["id"]})["record"]
                 assert core_call("archive", {"id":current["id"],"expected_revision":current["revision"],"mutation_key":"ux24_cleanup_" + current["id"]})["status"] == "ok"

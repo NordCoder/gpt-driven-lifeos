@@ -29,7 +29,7 @@ test('new child inherits relations, not unrelated task fields', () => {
   assert.deepEqual(childTaskDefaults(task('p', {
     subject_id: 'subject', section_id: 'section', section: 'legacy', due_date: '2026-12-07',
   }, { area_id: 'area', project_id: 'project' })), {
-    area_id: 'area', project_id: 'project',
+    preserveScope: true, area_id: 'area', project_id: 'project',
     data: { parent_id: 'p', subject_id: 'subject', section_id: 'section', section: 'legacy' },
   });
 });
@@ -41,4 +41,10 @@ test('study grouping excludes completed and cancelled tasks', () => {
     task('c', { subject_id: 's', status: 'cancelled' }), task('d')], [note]);
   assert.deepEqual(groups.taskMap.get('s'), [active]);
   assert.deepEqual(groups.noteMap.get('s'), [note]);
+});
+
+test('new child of an unscoped parent must not inherit the browsing route', () => {
+  assert.deepEqual(childTaskDefaults(task('parent')), {
+    preserveScope: true, data: { parent_id: 'parent' },
+  });
 });
