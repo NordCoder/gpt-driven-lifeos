@@ -1,0 +1,138 @@
+"""Focused touch acceptance on Playwright WebKit (not physical iOS)."""
+import os
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+
+url = sys.argv[1]
+output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
+output.mkdir(parents=True, exist_ok=True)
+
+with sync_playwright() as playwright:
+    browser = playwright.webkit.launch(headless=True)
+    context = browser.new_context(**playwright.devices["iPhone 13"])
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
+
+    def core(operation, args):
+        result = page.evaluate("""async ({operation, args}) => {
+            const response = await fetch('/api/lifeos/v1/' + operation, {
+                method: 'POST', credentials: 'same-origin',
+                headers: {'Content-Type': 'application/json', 'X-LifeOS-Client': '1'},
+                body: JSON.stringify(args)
+            });
+            return response.json();
+        }""", {"operation": operation, "args": args})
+        assert result["status"] == "ok", result
+        return result
+
+    def find(kind, title):
+        return next(item for item in core("list", {"kind":kind,"full":True,"limit":50})["items"] if item["title"] == title)
+
+    def check_width():
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+
+    try:
+        page.goto(url + "/lifeos#inbox")
+        expect(page.locator(".inbox-unified")).to_be_visible()
+        nav = page.locator(".mobile-nav")
+        add = nav.get_by_role("button", name="Add record", exact=True)
+        menu = page.get_by_role("dialog", name="Add record", exact=True)
+        add.tap()
+        expect(menu).to_be_visible()
+        expect(menu.get_by_text("Task", exact=True)).to_be_visible()
+        expect(menu.get_by_text("Project", exact=True)).to_be_visible()
+        menu.get_by_text("Project", exact=True).tap()
+        editor = page.get_by_role("dialog", name="Create projects", exact=True)
+        expect(editor.get_by_label("Title", exact=True)).to_be_focused()
+        editor.get_by_label("Title", exact=True).fill("WebKit mobile project")
+        editor.get_by_role("button", name="Create", exact=True).tap()
+        expect(editor).to_have_count(0)
+        project = find("Project", "WebKit mobile project")
+        nav.get_by_role("button", name="Browse", exact=True).tap()
+        browse = page.locator(".mobile-browse")
+        browse.get_by_text("Projects", exact=True).tap()
+        browse.get_by_role("button", name=project["title"], exact=True).tap()
+        expect(page.locator(".project-view")).to_be_visible()
+        expect(browse).to_have_count(0)
+        print("PASS WEBKIT CREATE-004/NAV-004 global create and discovery")
+
+        page.get_by_role("button", name="Add section", exact=True).tap()
+        form = page.get_by_role("form", name="Create section", exact=True)
+        form.get_by_label("Section name", exact=True).fill("WebKit section")
+        form.get_by_role("button", name="Save", exact=True).tap()
+        expect(form).to_have_count(0)
+        section = find("Section", "WebKit section")
+        assert section["data"]["scope_id"] == project["id"]
+        lane = page.locator('.task-section[data-section-key="' + section["id"] + '"]')
+        lane.get_by_role("button", name="Add task", exact=True).tap()
+        composer = lane.get_by_role("form", name="Quick add task", exact=True)
+        composer.get_by_role("textbox", name="Task name", exact=True).fill("WebKit linked task")
+        composer.get_by_role("button", name="Add task", exact=True).tap()
+        expect(composer).to_have_count(0)
+        task = find("Task", "WebKit linked task")
+        assert task["project_id"] == project["id"] and task["data"]["section_id"] == section["id"]
+
+        trigger = lane.get_by_role("button", name="Actions for section WebKit section", exact=True)
+        trigger.tap()
+        actions = page.get_by_role("group", name="Actions for section WebKit section", exact=True)
+        expect(actions).to_be_visible()
+        assert actions.evaluate("""el => {
+            const r=el.getBoundingClientRect(), v=visualViewport;
+            return r.left>=v.offsetLeft && r.top>=v.offsetTop &&
+                r.right<=v.offsetLeft+v.width+1 && r.bottom<=v.offsetTop+v.height+1;
+        }""")
+        actions.get_by_role("button", name="Rename section", exact=True).tap()
+        rename = lane.get_by_role("form", name="Rename section", exact=True)
+        expect(rename.get_by_label("Section name", exact=True)).to_have_value("WebKit section")
+        rename.get_by_label("Section name", exact=True).fill("WebKit renamed section")
+        rename.get_by_role("button", name="Save", exact=True).tap()
+        expect(rename).to_have_count(0)
+        persisted = core("get", {"id":section["id"]})["record"]
+        assert persisted["title"] == "WebKit renamed section"
+        assert core("get", {"id":task["id"]})["record"] == task
+        page.reload()
+        expect(lane.get_by_text("WebKit renamed section", exact=True)).to_be_visible()
+        expect(lane.get_by_text(task["title"], exact=True)).to_be_visible()
+        check_width()
+        page.screenshot(path=str(output / "webkit-renamed-section.png"))
+        print("PASS WEBKIT SEC-001/002/CREATE-013 section rename and task persistence")
+
+        add.tap()
+        menu.get_by_text("Task", exact=True).tap()
+        editor = page.get_by_role("dialog", name="Create task", exact=True)
+        title = editor.get_by_role("textbox", name="Task name", exact=True)
+        expect(title).to_be_focused()
+        title.fill("WebKit unsaved draft")
+        title.dispatch_event("keydown", {"key":"Enter","isComposing":True})
+        expect(editor).to_be_visible()
+        editor.get_by_role("button", name="Description", exact=True).tap()
+        description = editor.get_by_placeholder("Add details")
+        description.fill("WebKit draft details")
+        page.set_viewport_size({"width":360,"height":480})
+        expect(description).to_have_value("WebKit draft details")
+        footer = editor.get_by_role("button", name="Add task", exact=True)
+        footer.scroll_into_view_if_needed()
+        assert footer.evaluate("el => { const r=el.getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight+1; }")
+        check_width()
+        page.screenshot(path=str(output / "webkit-short-sheet.png"))
+        editor.get_by_role("button", name="Close Description options").tap()
+        page.set_viewport_size({"width":390,"height":844})
+        editor.get_by_role("button", name="Close quick add", exact=True).tap()
+        expect(editor).to_have_count(0)
+        add.tap()
+        menu.get_by_text("Task", exact=True).tap()
+        expect(title).to_have_value("WebKit unsaved draft")
+        editor.get_by_role("button", name="Close quick add", exact=True).tap()
+        expect(editor).to_have_count(0)
+        assert not any(item["title"] == "WebKit unsaved draft" for item in core("list", {"kind":"Task","full":True,"limit":50})["items"])
+        assert page.evaluate("!document.querySelector('.app-shell > main').inert")
+        print("PASS WEBKIT SHEET-002/004/005/009/010 emulated resize and draft")
+        assert not errors, errors
+    except Exception:
+        page.screenshot(path=str(output / "webkit-failure.png"))
+        raise
+    finally:
+        browser.close()

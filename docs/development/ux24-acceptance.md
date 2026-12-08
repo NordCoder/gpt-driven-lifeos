@@ -26,6 +26,10 @@ Linked creation and context menu acceptance: [2bae7e4](https://github.com/NordCo
 
 Catalog/creation and editor acceptance: [fa7743a](https://github.com/NordCoder/gpt-driven-lifeos/commit/fa7743a3ecb7625570072b071a21ec3c8ce2b59c), [CI 48074044654](https://github.com/NordCoder/gpt-driven-lifeos/actions/runs/48074044654): 260/260 tests, quality, runtime and both Chromium suites passed. Confirmed CREATE-020, NAV-015, SHEET-002/004/005/010 and synthetic IME (SHEET-009 partial). Prior desktop focus regression resolved. Touch viewport resize is not a real iOS software keyboard test.
 
+Final Chromium acceptance: [53c3f99](https://github.com/NordCoder/gpt-driven-lifeos/commit/53c3f9951452fc8350b1ea214e32430f6c6b6721), [CI 48075376360](https://github.com/NordCoder/gpt-driven-lifeos/actions/runs/48075376360): 262/262 tests and all quality/runtime/browser jobs passed. Confirmed MENU-002 four controlled viewport corners and visual-viewport unit geometry, CREATE-018 embedded dashboard unscoped/foreign area and persisted Core values, SHEET-007 a 19-field collection form, NAV-016 tablet 768×1024 and 1024×768 touch navigation. The previous dashboard test failed because navigating to the same hash did not refresh the external Core change; explicit reload plus persisted reference assertion resolved it.
+
+Stage I registry: desktop 52 Pass / 53 applicable, 1 Partial (synthetic IME); touch 58 Pass / 60 applicable, 1 Partial (synthetic IME), 1 Pending (physical iOS keyboard/safe areas). These are row-level counts, including scoped passes, not claims of exhaustive end-to-end coverage of every entity or device. A focused WebKit iPhone-emulated suite is added to CI; its first result is pending. Native iOS keyboard, browser chrome, safe-area behavior and native IME still require physical-device acceptance. No production deployment.
+
 ## Evidence and gate
 
 Every case has an ID, stage, priority, expected result and independent desktop/touch/Core/persistence status. **Pass** means the stated scope was verified in the linked run. **Partial** means only the named part was verified. **Added** means a new automated scenario exists but is not yet accepted. **Pending** means not yet accepted. U = unit/model test added; D = desktop browser; T = touch-emulated Chromium; C = actual fixture Core read/receipt; P = reload/persistence. Existing UX 2.3 smoke is a regression baseline, not evidence for untested UX 2.4 cases. P0 = core accessibility/data integrity; P1 = normal functional workflow; P2 = optional or design decision. A passing run records commit, run id, scenario evidence and remaining limitations. Actual iOS keyboard/Safari acceptance is separate from emulation. Read-only provider operations must not become arbitrary editable records. Every visible mutation requires confirmed persistence or explicit uncertainty, not merely a click or screenshot.
@@ -55,7 +59,7 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | CREATE-015 | P1 | Create task from Project; project_id and area context inherited | Pass (linked area) | Pass (linked area) | Pass | Pass | browser smoke UX24 CREATE-015 |
 | CREATE-016 | P1 | Create project from Goal; valid goal_id and area_id | Pass | Pass | Pass | Pass (linked hierarchy) | browser smoke UX24 CREATE-016 |
 | CREATE-017 | P1 | Create task/note from Subject; valid subject_id only on supported kinds | Pass (task/note) | Pass (task/note) | Pass (task/note) | Pass | browser smoke UX24 CREATE-017 |
-| CREATE-018 | P1 | Explicit null or foreign dashboard source scope not overwritten | Added | Added | Unit + Added | Added | browser smoke UX24 CREATE-018 |
+| CREATE-018 | P1 | Explicit null or foreign dashboard source scope not overwritten | Pass (embedded, unscoped/foreign area) | Pass (embedded, unscoped/foreign area) | Pass | Pass | CI 48075376360 |
 | CREATE-019 | P1 | Create from empty collection; row targets its collection | Pass | Pass | Pass | Pass | browser smoke UX24 CREATE-019 |
 | CREATE-020 | P1 | Double-tap global +; one overlay and one creation intent | Pass | Pass | Pass (no accidental writes) | N/A | CI 48074044654 |
 
@@ -64,7 +68,7 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | MENU-001 | P0 | Open section/task menu at lower viewport edge; all actions reachable | Pass | Pass | N/A | N/A | D,T |
-| MENU-002 | P1 | Open menu at top/left/right edges and resize; clamp without horizontal overflow | Added (controlled anchors) | Added (controlled anchors) | Unit | N/A | browser smoke UX24 MENU-002; popover-placement.test.mjs |
+| MENU-002 | P1 | Open menu at top/left/right edges and resize; clamp without horizontal overflow | Pass (controlled anchors) | Pass (controlled anchors) | Unit | N/A | CI 48075376360; popover-placement.test.mjs |
 | MENU-003 | P1 | Use menu inside scroller with native top layer and portal fallback | Pass (native) | Pass (fallback) | N/A | N/A | D,T |
 | MENU-004 | P1 | Tap outside menu; close without action | Pass | Pass | N/A | N/A | D,T |
 | MENU-005 | P1 | Escape closes menu; focus returns to trigger | Pass | Pass | N/A | N/A | D,T |
@@ -95,7 +99,7 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | NAV-013 | P1 | Mobile Browse open/close via backdrop, button and Escape | N/A | Pass | N/A | N/A | browser smoke UX24 NAV-013 |
 | NAV-014 | P1 | Back/forward while editor or dialog open; no inaccessible background | Pass (generic editor and Add menu) | Pass (generic editor and Add menu) | N/A | N/A | browser smoke UX24 NAV-014 |
 | NAV-015 | P1 | Catalog partial/error retains usable navigation and retry | Pass (cold failure/retry) | Pass (cold failure/retry) | Pass (unit/fixtures) | N/A | CI 48074044654 |
-| NAV-016 | P1 | Tablet portrait/landscape exposes every navigation item | N/A (tablet touch) | Added (768/1024) | N/A | N/A | browser smoke UX24 NAV-016 |
+| NAV-016 | P1 | Tablet portrait/landscape exposes every navigation item | N/A (tablet touch) | Pass (768/1024) | N/A | N/A | CI 48075376360 |
 | NAV-017 | P1 | Create independent Goal; discover it in ordinary navigation; reopen after reload | Pass | Pass | Pass | Pass | `workspace-navigation.test.mjs`, browser smoke UX24 NAV-017 |
 
 ## Stage I · SHEET
@@ -108,7 +112,7 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | SHEET-004 | P1 | Mobile sheet fits short 360×640 viewport | N/A | Pass (360x640 touch) | N/A | N/A | CI 48074044654 |
 | SHEET-005 | P1 | Resize visual viewport while text input focused; footer remains reachable | N/A | Pass (emulated resize, not OS keyboard) | N/A | N/A | CI 48074044654 |
 | SHEET-006 | P0 | Actual iOS software keyboard, safe areas and browser chrome | N/A | Pending (physical iOS) | N/A | N/A | physical device unavailable |
-| SHEET-007 | P1 | Scroll long form to required fields and Save/Cancel | Added | Added | Added | Added | browser smoke UX24 SHEET-007 |
+| SHEET-007 | P1 | Scroll long form to required fields and Save/Cancel | Pass (19-field collection) | Pass (19-field collection) | Pass | Pass | CI 48075376360 |
 | SHEET-008 | P1 | Required details visible for Event, Journal and money forms | Pass | Pass | N/A | N/A | D,T |
 | SHEET-009 | P1 | IME composition and Enter do not submit prematurely | Partial (synthetic IME, Project/Task) | Partial (synthetic IME, Project/Task) | Pending | N/A | CI 48074044654; native IME unverified |
 | SHEET-010 | P1 | Close/cancel unsaved editor; predictable draft policy | Pass (task retained, generic discarded) | Pass (task retained, generic discarded) | N/A | N/A | CI 48074044654 |

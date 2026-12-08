@@ -37,8 +37,12 @@ def run(script, url):
     subprocess.run([sys.executable, script, url], cwd=ROOT, check=True,
                    env={**os.environ, "BROWSER_ARTIFACTS": str(OUTPUT)})
 
-with fixture("scripts/browser-fixture.mjs") as url:
-    run("scripts/browser-smoke.py", url)
-with fixture("scripts/lifeos-ui-browser-fixture.mjs", "--active-ui") as url:
-    run("scripts/lifeos-browser-performance.py", url)
-    run("scripts/lifeos-browser-smoke.py", url)
+if "--webkit-only" in sys.argv:
+    with fixture("scripts/lifeos-ui-browser-fixture.mjs", "--active-ui") as url:
+        run("scripts/lifeos-webkit-smoke.py", url)
+else:
+    with fixture("scripts/browser-fixture.mjs") as url:
+        run("scripts/browser-smoke.py", url)
+    with fixture("scripts/lifeos-ui-browser-fixture.mjs", "--active-ui") as url:
+        run("scripts/lifeos-browser-performance.py", url)
+        run("scripts/lifeos-browser-smoke.py", url)
