@@ -1,4 +1,5 @@
 import { localDate } from '../../config.mjs';
+import { clockLabel } from '../../shared/lib/planning-dates.mjs';
 import { dueLabel, dueTone } from './dates.mjs';
 
 const labelColors = ['orange', 'purple', 'blue', 'green', 'pink', 'yellow', 'cyan'];
@@ -42,11 +43,13 @@ export function taskDates(data = {}, now = new Date()) {
   const scheduled = data.scheduled_at && localDate(data.scheduled_at);
   if (scheduled) {
     const tone = dueTone(scheduled, now);
+    const time = data.scheduled_has_time === true ? clockLabel(data.scheduled_at) : '';
     dates.push({
       key: 'scheduled',
       date: scheduled,
       title: 'Scheduled',
-      label: dueLabel(scheduled, now),
+      label: dueLabel(scheduled, now) + (time ? ' · ' + time : ''),
+      ...(time ? { time } : {}),
       tone: tone === 'overdue' ? 'far' : tone,
     });
   }

@@ -1,7 +1,7 @@
 import React, { useContext } from 'react';
 import { Plus } from 'lucide-react';
 import { InlineTaskContext } from '../../entities/task/contexts.mjs';
-import { Button } from '../../shared/ui/Button.jsx';
+import TaskEditor from './TaskEditor.jsx';
 
 export function InlineTaskAdd({
   slot,
@@ -14,7 +14,6 @@ export function InlineTaskAdd({
   const key = inline?.active + ':' + slot;
   const draft = inline?.drafts.get(key);
   const own = inline?.pending?.key === key;
-  const locked = Boolean(own && inline.pending);
   if (!draft) {
     return (
       <button
@@ -27,63 +26,22 @@ export function InlineTaskAdd({
       </button>
     );
   }
+  const unknown = own && inline.pending.phase === 'unknown';
   return (
-    <form
-      className="inline-task-add"
-      aria-label="Quick add task"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (own && inline.pending.phase === 'unknown') inline.retry();
-        else inline.submit(key);
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape' && !locked) {
-          event.preventDefault();
-          inline.clear(key);
-        }
-      }}
-    >
-      <input
-        autoFocus
-        aria-label="Task name"
-        placeholder="Task name"
-        value={draft.title}
-        disabled={locked}
-        onChange={(event) => inline.change(key, { ...draft, title: event.target.value, error: '' })}
-      />
-      <div className="inline-task-actions">
-        <Button
-          type="submit"
-          disabled={
-            !draft.title.trim() ||
-            Boolean(inline.pending && (!own || inline.pending.phase === 'saving'))
-          }
-        >
-          {own && inline.pending.phase === 'unknown' ? 'Retry request' : locked ? 'Saving…' : 'Add'}
-        </Button>
-        <Button
-          variant="ghost"
-          disabled={locked}
-          onClick={() =>
-            onAdd('Task', { ...draft.defaults, initialTitle: draft.title, inlineScope: key })
-          }
-        >
-          More options
-        </Button>
-        <Button variant="ghost" disabled={locked} onClick={() => inline.clear(key)}>
-          Cancel
-        </Button>
-      </div>
-      {draft.error && (
-        <p className="form-error" role="alert">
-          {draft.error}
-        </p>
-      )}
-      {own && inline.pending.phase === 'unknown' && (
-        <p className="form-error" role="alert">
-          Result unknown. Retry uses the same request.
-        </p>
-      )}
-    </form>
+    <TaskEditor
+      key={key}
+      inline
+      defaults={draft.defaults}
+      taskRecords={inline.taskRecords}
+      projects={inline.projects}
+      sections={inline.sections}
+      busy={Boolean(own && inline.pending.phase === 'saving')}
+      submitDisabled={Boolean(inline.pending && !own)}
+      error={unknown ? 'Result unknown. Retry uses the same request.' : draft.error}
+      onRetry={unknown ? inline.retry : undefined}
+      retryLabel={unknown ? 'Retry request' : 'Add task'}
+      onClose={() => inline.clear(key)}
+      onSubmit={(values) => inline.submit(key, values)}
+    />
   );
 }

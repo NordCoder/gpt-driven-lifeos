@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { DayPicker } from 'react-day-picker';
 import {
   AlignLeft,
@@ -17,7 +17,7 @@ import { draftCache, getDraftKey } from './model/draft-store.mjs';
 import { statusOptions, priorities } from './model/options.mjs';
 import { labelColor } from '../../entities/task/presentation.mjs';
 import { localDate, parseLocalDate, dateKey } from './model/date-utils.mjs';
-import { scheduleAtDay, shortDateLabel } from '../../shared/lib/planning-dates.mjs';
+import { clockLabel, scheduleAtDay, scheduleAtTime, shortDateLabel } from '../../shared/lib/planning-dates.mjs';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { OptionButton } from './ui/OptionButton.jsx';
 
@@ -37,15 +37,22 @@ export default function TaskEditor({
   busy = false,
   error = '',
   retryLabel = 'Retry request',
+  inline = false,
+  submitDisabled = false,
 }) {
   const initial = record?.data || defaults.data || {};
   const draftKey = getDraftKey(record, defaults);
   const cached = draftCache.get(draftKey);
+  const instanceId = useId();
+  const prefix = inline ? 'quick-add-' + instanceId : 'quick-add';
+  const titleId = inline ? prefix + '-title' : 'task-editor-title';
   const [title, setTitle] = useState(cached?.title ?? record?.title ?? defaults.initialTitle ?? '');
   const [description, setDescription] = useState(cached?.description ?? initial.description ?? '');
   const [manualDueDate, setManualDueDate] = useState(cached?.manualDueDate ?? null);
   const [scheduledAt, setScheduledAt] = useState(cached?.scheduledAt ?? initial.scheduled_at ?? '');
-  const [dateIntent, setDateIntent] = useState(cached?.dateIntent ?? true);
+  const [hasTime, setHasTime] = useState(cached?.hasTime ?? initial.scheduled_has_time === true);
+  const [timeError, setTimeError] = useState('');
+  const [dateIntent, setDateIntent] = useState(cached?.dateIntent ?? !inline);
   const [priority, setPriority] = useState(cached?.priority ?? initial.priority ?? 'normal');
   const [labels, setLabels] = useState(cached?.labels ?? String(initial.labels || ''));
   const [status, setStatus] = useState(cached?.status ?? initial.status ?? 'todo');
@@ -61,7 +68,7 @@ export default function TaskEditor({
   const [labelDraft, setLabelDraft] = useState('');
   const editorRef = useRef(null);
 
-  const repeatIntent = useMemo(() => parseRepeatIntent(title), [title]);
+  const repeatIntent = useMemo(() => inline ? '' : parseRepeatIntent(title), [title, inline]);
   const recognized = useMemo(
     () => parseDateIntent(repeatIntent ? title.replace(repeatIntent, ' ') : title),
     [title, repeatIntent],
@@ -107,7 +114,7 @@ export default function TaskEditor({
     ],
     [taskRecords],
   );
-  const atTail = /(?:^|\s)@([\p{L}\d_-]*)$/u.exec(title);
+  const atTail = inline ? null : /(?:^|\s)@([\p{L}\d_-]*)$/u.exec(title);
   const query = atTail?.[1] || '';
   const matchingStatuses = knownStatuses.filter(
     (value) => !query || value.toLocaleLowerCase().startsWith(query.toLocaleLowerCase()),
@@ -122,6 +129,7 @@ export default function TaskEditor({
       description,
       manualDueDate,
       scheduledAt,
+      hasTime,
       dateIntent,
       priority,
       labels,
@@ -134,9 +142,14 @@ export default function TaskEditor({
 
   function close() {
     if (busy || onRetry) return;
-    draftCache.set(draftKey, snapshot());
+    if (inline) draftCache.delete(draftKey);
+    else draftCache.set(draftKey, snapshot());
     onClose?.();
   }
+
+  useEffect(() => {
+    if (inline && !busy && !onRetry) draftCache.set(draftKey, snapshot());
+  });
 
   // The listeners must persist the latest draft, but they only branch on these
   // three values. Keeping `close` in a ref lets the effect register once instead
@@ -148,6 +161,7 @@ export default function TaskEditor({
 
   useEffect(() => {
     const handleKeyDown = (event) => {
+      if (inline && !editorRef.current?.contains(document.activeElement)) return;
       if (event.key === 'Escape' && activeOption) {
         setActiveOption(null);
       } else if (event.key === 'Escape' && !busy && !onRetry) {
@@ -156,7 +170,10 @@ export default function TaskEditor({
       }
     };
     const handlePointerDown = (event) => {
-      if (!editorRef.current?.contains(event.target) && !busy && !onRetry) closeRef.current();
+      if (!editorRef.current?.contains(event.target) && !busy && !onRetry) {
+        if (inline) setActiveOption(null);
+        else closeRef.current();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     document.addEventListener('pointerdown', handlePointerDown, true);
@@ -164,7 +181,7 @@ export default function TaskEditor({
       window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('pointerdown', handlePointerDown, true);
     };
-  }, [busy, onRetry, activeOption]);
+  }, [busy, onRetry, activeOption, inline]);
 
   function chooseDate(value) {
     setManualDueDate(value);
@@ -203,7 +220,7 @@ export default function TaskEditor({
 
   function submit(event) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || submitDisabled || timeError) return;
     if (error && onRetry) {
       onRetry();
       return;
@@ -211,7 +228,7 @@ export default function TaskEditor({
     if (!title.trim()) return;
 
     let cleanTitle = title.trim();
-    const titleLabels = [...cleanTitle.matchAll(/#([\p{L}\d_-]+)/gu)].map((match) => match[1]);
+    const titleLabels = inline ? [] : [...cleanTitle.matchAll(/#([\p{L}\d_-]+)/gu)].map((match) => match[1]);
     if (titleLabels.length)
       cleanTitle = cleanTitle
         .replace(/#[\p{L}\d_-]+/gu, ' ')
@@ -241,12 +258,13 @@ export default function TaskEditor({
       ...initial,
       description: description.trim() || null,
       due_date: dueDate || null,
-      ...(scheduledAt || initial.scheduled_at ? { scheduled_at: scheduledAt || null } : {}),
+      ...(scheduledAt || initial.scheduled_at ? { scheduled_at: scheduledAt || null, scheduled_has_time: Boolean(scheduledAt && hasTime) } : {}),
       priority,
       labels: allLabels || null,
       status,
       repeat: repeat || null,
       section_id: selectedSection || null,
+      ...(selectedSection || selectedProject !== (record?.project_id || defaults.project_id || '') ? { section: null } : {}),
     };
     draftCache.set(draftKey, snapshot());
     onSubmit?.({
@@ -257,7 +275,7 @@ export default function TaskEditor({
     });
   }
 
-  const mobile = useMobileSheet(editorRef, { initialFocus: '#task-editor-title' });
+  const mobile = useMobileSheet(editorRef, { initialFocus: '#task-editor-title', enabled: !inline });
   const statusValue = status && status !== 'todo' ? status : '';
   const priorityValue = priority !== 'normal' ? priority : '';
   const dateValue = dueDate ? shortDateLabel(dueDate) : '';
@@ -265,27 +283,27 @@ export default function TaskEditor({
   const sectionName = sections.find((section) => section.id === selectedSection)?.title;
   const projectName = projects.find((project) => project.id === selectedProject)?.title;
 
-  return (
-    <div className={'task-editor-backdrop' + (record ? ' task-inspector-backdrop' : '')}>
+  const form = (
       <form
         ref={editorRef}
-        className="task-editor quick-add"
+        className={'task-editor quick-add' + (inline ? ' inline-task-add unified-composer' : '')}
         onSubmit={submit}
-        role="dialog"
-        aria-modal={mobile}
-        aria-label={record ? 'Edit task' : 'Create task'}
+        role={inline ? undefined : 'dialog'}
+        aria-modal={inline ? undefined : mobile}
+        aria-label={inline ? 'Quick add task' : record ? 'Edit task' : 'Create task'}
       >
-        <div className={'mobile-task-heading' + (record ? ' inspector-heading' : '')}>
+        {!inline && <div className={'mobile-task-heading' + (record ? ' inspector-heading' : '')}>
           {record ? 'Edit task' : 'New task'}
-        </div>
+        </div>}
+        <fieldset className="composer-fields" disabled={busy || Boolean(onRetry)}>
         <div className="quick-add-title-wrap">
           <div className="quick-add-highlight" aria-hidden="true">
             {highlightedTitle}
             <br />
           </div>
           <textarea
-            id="task-editor-title"
-            autoFocus={!mobile}
+            id={titleId}
+            autoFocus={inline || !mobile}
             enterKeyHint="done"
             rows="1"
             value={title}
@@ -311,7 +329,8 @@ export default function TaskEditor({
                 event.currentTarget.form.requestSubmit();
               }
             }}
-            placeholder="What needs to get done?"
+            maxLength={300}
+            placeholder="Task name"
             aria-label="Task name"
           />
           <button
@@ -350,9 +369,9 @@ export default function TaskEditor({
               </button>
             ))}
             <div className="quick-add-custom-status">
-              <label htmlFor="quick-add-status">New status</label>
+              <label htmlFor={prefix + "-status"}>New status</label>
               <input
-                id="quick-add-status"
+                id={prefix + "-status"}
                 value={statusDraft}
                 onChange={(event) => setStatusDraft(event.target.value)}
                 placeholder="Type a status"
@@ -393,6 +412,7 @@ export default function TaskEditor({
             label="Deadline"
             value={dateValue}
             icon={CalendarDays}
+            prefix={prefix}
             activeOption={activeOption}
             setActiveOption={setActiveOption}
           >
@@ -441,8 +461,9 @@ export default function TaskEditor({
           <OptionButton
             id="schedule"
             label="Scheduled"
-            value={scheduledDay ? shortDateLabel(scheduledDay) : ''}
+            value={scheduledDay ? shortDateLabel(scheduledDay) + (hasTime ? " " + clockLabel(scheduledAt) : "") : ''}
             icon={Clock}
+            prefix={prefix}
             activeOption={activeOption}
             setActiveOption={setActiveOption}
           >
@@ -451,7 +472,31 @@ export default function TaskEditor({
               <input
                 type="date"
                 value={scheduledDay}
-                onChange={(event) => setScheduledAt(scheduleAtDay(event.target.value, scheduledAt))}
+                onChange={(event) => {
+                  setScheduledAt(scheduleAtDay(event.target.value, scheduledAt));
+                  setTimeError('');
+                  if (!event.target.value) setHasTime(false);
+                }}
+              />
+            </label>
+            <label className="quick-add-menu-label">
+              Time (optional)
+              <input aria-label="Scheduled time" type="time" disabled={!scheduledDay}
+                value={scheduledDay && hasTime ? clockLabel(scheduledAt) : ''}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (!value) {
+                    setScheduledAt(scheduleAtDay(scheduledDay));
+                    setHasTime(false);
+                    setTimeError('');
+                    return;
+                  }
+                  const next = scheduleAtTime(scheduledDay, value);
+                  if (!next) { setTimeError('This local time is unavailable. Choose another time.'); return; }
+                  setScheduledAt(next);
+                  setHasTime(true);
+                  setTimeError('');
+                }}
               />
             </label>
             <div className="quick-add-choice-row">
@@ -459,6 +504,7 @@ export default function TaskEditor({
                 type="button"
                 onClick={() => {
                   setScheduledAt(scheduleAtDay(localDate(), scheduledAt));
+                  setTimeError('');
                   setActiveOption(null);
                 }}
               >
@@ -468,6 +514,7 @@ export default function TaskEditor({
                 type="button"
                 onClick={() => {
                   setScheduledAt(scheduleAtDay(localDate(1), scheduledAt));
+                  setTimeError('');
                   setActiveOption(null);
                 }}
               >
@@ -477,6 +524,8 @@ export default function TaskEditor({
                 type="button"
                 onClick={() => {
                   setScheduledAt('');
+                  setHasTime(false);
+                  setTimeError('');
                   setActiveOption(null);
                 }}
               >
@@ -489,6 +538,7 @@ export default function TaskEditor({
             label="Priority"
             value={priorityValue}
             icon={Flag}
+            prefix={prefix}
             activeOption={activeOption}
             setActiveOption={setActiveOption}
           >
@@ -515,6 +565,7 @@ export default function TaskEditor({
             label="Project"
             value={projectName}
             icon={FolderKanban}
+            prefix={prefix}
             activeOption={activeOption}
             setActiveOption={setActiveOption}
           >
@@ -527,7 +578,8 @@ export default function TaskEditor({
                   setSelectedSection('');
                 }}
               >
-                <option value="">No project</option>
+                <option value="">Inbox</option>
+                {selectedProject && !projects.some((project) => project.id === selectedProject) && <option value={selectedProject}>Current project</option>}
                 {projects.map((project) => (
                   <option value={project.id} key={project.id}>
                     {project.title}
@@ -541,6 +593,7 @@ export default function TaskEditor({
             label="Section"
             value={sectionName}
             icon={ListTree}
+            prefix={prefix}
             activeOption={activeOption}
             setActiveOption={setActiveOption}
           >
@@ -552,6 +605,7 @@ export default function TaskEditor({
                   onChange={(event) => setSelectedSection(event.target.value)}
                 >
                   <option value="">No section</option>
+                  {selectedSection && !sections.some((section) => section.id === selectedSection) && <option value={selectedSection}>Current section</option>}
                   {sections
                     .filter(
                       (section) =>
@@ -572,18 +626,19 @@ export default function TaskEditor({
             label="Status"
             value={statusValue}
             icon={CircleDot}
+            prefix={prefix}
             activeOption={activeOption}
             setActiveOption={setActiveOption}
           >
             <label className="quick-add-menu-label">
               Status
               <input
-                list="quick-add-status-options"
+                list={prefix + "-status-options"}
                 value={status}
                 onChange={(event) => setStatus(event.target.value)}
                 placeholder="todo"
               />
-              <datalist id="quick-add-status-options">
+              <datalist id={prefix + "-status-options"}>
                 {knownStatuses.map((value) => (
                   <option key={value} value={value} />
                 ))}
@@ -595,6 +650,7 @@ export default function TaskEditor({
             label="Labels"
             value={labels}
             icon={Tags}
+            prefix={prefix}
             activeOption={activeOption}
             setActiveOption={setActiveOption}
           >
@@ -644,6 +700,7 @@ export default function TaskEditor({
             label="Repeat"
             value={repeat}
             icon={Repeat2}
+            prefix={prefix}
             activeOption={activeOption}
             setActiveOption={setActiveOption}
           >
@@ -673,6 +730,7 @@ export default function TaskEditor({
             label="Description"
             value={description ? 'Added' : ''}
             icon={AlignLeft}
+            prefix={prefix}
             activeOption={activeOption}
             setActiveOption={setActiveOption}
           >
@@ -687,18 +745,25 @@ export default function TaskEditor({
             </label>
           </OptionButton>
         </div>
+        </fieldset>
+        {timeError && <p className="task-editor-error" role="alert">{timeError}</p>}
         {error && (
           <p className="task-editor-error" role="alert">
             {error}
           </p>
         )}
         <div className="quick-add-footer">
-          <span>{record ? 'Edit task' : 'Quick add'}</span>
-          <button type="submit" disabled={busy || (!title.trim() && !onRetry)}>
+          <span>{projectName || 'Inbox'}</span>
+          {inline && <button className="composer-cancel" type="button" disabled={busy || Boolean(onRetry)} onClick={close}>Cancel</button>}
+          <button type="submit" disabled={busy || submitDisabled || Boolean(timeError) || (!title.trim() && !onRetry)}>
             {busy ? 'Saving…' : error ? retryLabel : record ? 'Save' : 'Add task'}
           </button>
         </div>
       </form>
+  );
+  return inline ? form : (
+    <div className={'task-editor-backdrop' + (record ? ' task-inspector-backdrop' : '')}>
+      {form}
     </div>
   );
 }

@@ -291,7 +291,7 @@ export function App() {
       <CompletionContext.Provider value={completionPhases}>
         <SectionsContext.Provider value={{ sections, scope: sectionScope, change: changeSection }}>
           <FilterPreferences.Provider value={filterPreferences}>
-            <InlineTaskContext.Provider value={inline}>
+            <InlineTaskContext.Provider value={{ ...inline, taskRecords: workspace.records.Task || [], projects: catalog.records.Project || [], sections: sections.filter((section) => section.data.scope_type === 'global' || section.data.scope_type === 'project' || (section.data.scope_type === sectionScope.scope_type && (section.data.scope_id || null) === (sectionScope.scope_id || null))) }}>
               <AppShell
                 active={active}
                 heading={workspaceHeading(workspace, catalog)}

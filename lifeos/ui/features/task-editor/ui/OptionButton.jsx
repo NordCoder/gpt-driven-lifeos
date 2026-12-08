@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
+import { placePopover } from './popover-placement.mjs';
 
 export function OptionButton({
   id,
+  prefix = 'quick-add',
   label,
   value,
   icon: Icon,
@@ -10,38 +12,76 @@ export function OptionButton({
   children,
 }) {
   const open = activeOption === id;
+  const anchor = useRef(null);
+  const panel = useRef(null);
+  const panelId = prefix + '-' + id + '-popover';
+
+  useLayoutEffect(() => {
+    if (!open || !panel.current) return;
+    const node = panel.current;
+    const button = anchor.current;
+    const mobile = window.matchMedia?.('(max-width: 760px)').matches;
+    if (mobile || typeof node.showPopover !== 'function') return;
+    node.setAttribute('popover', 'manual');
+    node.classList.add('is-floating');
+    node.showPopover();
+    const update = () => {
+      const viewport = window.visualViewport;
+      const bounds = {
+        left: viewport?.offsetLeft || 0,
+        top: viewport?.offsetTop || 0,
+        width: viewport?.width || window.innerWidth,
+        height: viewport?.height || window.innerHeight,
+      };
+      const box = placePopover(button.getBoundingClientRect(), {
+        width: node.offsetWidth, height: node.scrollHeight + 2,
+      }, bounds);
+      Object.assign(node.style, {
+        left: box.left + 'px', top: box.top + 'px', maxHeight: box.maxHeight + 'px',
+      });
+    };
+    update();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
+    observer?.observe(node);
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    window.visualViewport?.addEventListener('resize', update);
+    window.visualViewport?.addEventListener('scroll', update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', update, true);
+      window.visualViewport?.removeEventListener('resize', update);
+      window.visualViewport?.removeEventListener('scroll', update);
+      if (node.matches(':popover-open')) node.hidePopover();
+      node.removeAttribute('popover');
+      node.classList.remove('is-floating');
+    };
+  }, [open]);
+
   return (
     <div className="quick-add-option">
       <button
+        ref={anchor}
         type="button"
         className={'quick-add-tool' + (open ? ' is-open' : '') + (value ? ' has-value' : '')}
         aria-label={label}
-        title={value ? `${label}: ${value}` : label}
+        title={value ? label + ': ' + value : label}
         aria-expanded={open}
-        aria-controls={`quick-add-${id}-popover`}
+        aria-controls={open ? panelId : undefined}
         onClick={() => setActiveOption(open ? null : id)}
       >
-        <Icon size={17} aria-hidden="true" />
+        <Icon size={16} aria-hidden="true" />
         <span className="mobile-option-label">{label}</span>
         {value && <span className="quick-add-tool-value">{value}</span>}
       </button>
       {open && (
-        <div
-          id={`quick-add-${id}-popover`}
-          className={`quick-add-popover quick-add-popover-${id}`}
-          role="group"
-          aria-label={label}
-        >
+        <div ref={panel} id={panelId} className={'quick-add-popover quick-add-popover-' + id}
+          role="group" aria-label={label}>
           <div className="mobile-option-heading">
             <strong>{label}</strong>
-            <button
-              type="button"
-              className="ghost-button"
-              aria-label={'Close ' + label + ' options'}
-              onClick={() => setActiveOption(null)}
-            >
-              Done
-            </button>
+            <button type="button" className="ghost-button" aria-label={'Close ' + label + ' options'}
+              onClick={() => { setActiveOption(null); anchor.current?.focus(); }}>Done</button>
           </div>
           {children}
         </div>

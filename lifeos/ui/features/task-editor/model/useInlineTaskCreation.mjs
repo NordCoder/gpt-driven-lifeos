@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { api, isUnknownOutcome } from '../../../shared/api/client.mjs';
+import { clearTaskDraft } from './draft-store.mjs';
 import { inlineCreateRequest } from './inline-create.mjs';
 
 // Drafts and the immutable retry request belong to the app, not the current route.
@@ -21,8 +22,7 @@ export function useInlineTaskCreation({ active, resolve, applyRecords, refresh, 
     setDrafts((previous) => {
       if (previous.has(key)) return previous;
       return new Map(previous).set(key, {
-        title: '',
-        defaults: resolve(defaults),
+        defaults: { ...resolve(defaults), inlineScope: key },
         view: active,
       });
     });
@@ -40,6 +40,7 @@ export function useInlineTaskCreation({ active, resolve, applyRecords, refresh, 
       const result = await api('create', operation.args);
       journal.current = null;
       setPending(null);
+      clearTaskDraft(null, operation.draft.defaults);
       change(operation.key, null);
       applyRecords([result.record], operation.view);
       onNotice('Task added', 1800);
@@ -61,11 +62,15 @@ export function useInlineTaskCreation({ active, resolve, applyRecords, refresh, 
     }
   }
 
-  function submit(key) {
+  function submit(key, values) {
     if (journal.current) return;
     const draft = drafts.get(key);
     if (!draft) return;
-    const args = inlineCreateRequest(draft.title, draft.defaults);
+    if (['done', 'completed'].includes(String(values.data?.status || '').toLowerCase())) {
+      change(key, { ...draft, error: 'Complete the task using its circle.' });
+      return;
+    }
+    const args = inlineCreateRequest(values.title, { ...draft.defaults, ...values });
     if (!args) return;
     void send({ key, args, view: draft.view, draft });
   }

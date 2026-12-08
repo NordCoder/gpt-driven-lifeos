@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import TaskEditor, { clearTaskDraft } from './TaskEditor.jsx';
 import { api, mutationKey, isUnknownOutcome } from '../../shared/api/client.mjs';
+import { inlineCreateRequest } from './model/inline-create.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 
 export function TaskEditorBridge({ editor, records, sections, projects, onClose, onSaved }) {
@@ -54,14 +55,7 @@ export function TaskEditorBridge({ editor, records, sections, projects, onClose,
           data,
           project_id,
         }
-      : {
-          kind: 'Task',
-          title,
-          mutation_key: mutationKey(),
-          data,
-          ...(defaults.area_id ? { area_id: defaults.area_id } : {}),
-          ...(project_id ? { project_id } : {}),
-        };
+      : inlineCreateRequest(title, { ...defaults, data, project_id });
     pending.current = { op: record ? 'update' : 'create', args };
     void send(pending.current);
   };

@@ -1,3 +1,4 @@
+import { localNoon } from '../../shared/lib/planning-dates.mjs';
 import { calendarBounds } from '../../config.mjs';
 import { recordKindByView } from '../../shared/config/record-kinds.mjs';
 
@@ -46,7 +47,7 @@ export function resolveEditorContext({
     context.data = { ...(context.data || {}), subject_id: selectedSubject.id };
   }
   if (active === 'today' && inferred === 'Task') {
-    context.data = { scheduled_at: now.toISOString(), ...(context.data || {}) };
+    context.data = { scheduled_at: localNoon(calendarBounds(now).today), scheduled_has_time: false, ...(context.data || {}) };
   }
 
   return { kind: inferred, defaults: context };

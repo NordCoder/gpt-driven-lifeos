@@ -1,7 +1,7 @@
 import { mutationKey } from '../../../shared/api/client.mjs';
 
-// The inline composer deliberately treats the title as literal text.
-// The full editor remains the opt-in surface for natural-language intents.
+// Both task composer surfaces use this request builder for creation.
+// Title interpretation is performed in the shared editor.
 export function inlineCreateRequest(title, defaults = {}, key = mutationKey()) {
   const clean = title.trim();
   if (!clean) return null;

@@ -15,6 +15,7 @@ export function getDraftKey(record, defaults) {
     data.subject_id || '',
     data.parent_id || '',
     localDate(data.scheduled_at) || '',
+    data.scheduled_has_time ? data.scheduled_at : '',
     data.due_date || '',
     data.section_id || '',
     defaults.inlineScope || '',
