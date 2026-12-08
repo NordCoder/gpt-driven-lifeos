@@ -18,7 +18,15 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
   const active = filterIsActive(settings) || Boolean(props.query);
   const tasks = records.Task || [];
   const labels = [
-    ...new Set(tasks.filter(openTask).flatMap((task) => taskLabels(task.data?.labels))),
+    ...new Set(
+      tasks
+        .filter(
+          (task) =>
+            openTask(task) ||
+            (status === 'cancelled' && !task.archived_at && isTaskCancelled(task)),
+        )
+        .flatMap((task) => taskLabels(task.data?.labels)),
+    ),
   ].sort();
   const projects = (catalog?.records.Project || []).filter((item) => !item.archived_at);
   const statuses = [
@@ -29,7 +37,8 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
     ),
   ].sort();
   const filtered = filterTasks(tasks, { ...settings, today: todayKey() });
-  const missingProject = project && project !== 'inbox' && !projects.some((item) => item.id === project);
+  const missingProject =
+    project && project !== 'inbox' && !projects.some((item) => item.id === project);
   const missingLabel = label && !labels.includes(label);
   return (
     <section className="filters-page">
@@ -85,9 +94,7 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
           >
             <option value="">All projects</option>
             <option value="inbox">Inbox</option>
-            {missingProject && (
-              <option value={project}>Unavailable project</option>
-            )}
+            {missingProject && <option value={project}>Unavailable project</option>}
             {projects.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.title}
@@ -148,8 +155,8 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
       )}
       {active && (
         <p className="planning-caption">
-          New tasks use normal creation defaults and may not match these filters. Clear the criteria
-          and the header search to find them.
+          New tasks use normal creation defaults and may not match these filters. Clear the criteria and
+          the header search to find them.
         </p>
       )}
       <TaskListView

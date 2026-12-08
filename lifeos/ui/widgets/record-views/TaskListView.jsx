@@ -92,8 +92,13 @@ export function TaskListView({
     reorder && !partial && !disableOrder && !query && filter === 'all' && !inbox?.incomplete,
   );
   const orderEnabled =
-    orderAvailable && !ordering && !batchPending && !all.some((record) => pending.has(record.id));
-  const sectionBusy = saving || uncertain || batchPending || ordering || lifecyclePending?.size > 0;
+    orderAvailable &&
+    !ordering &&
+    !batchPending &&
+    !lifecyclePending?.size &&
+    !all.some((record) => pending.has(record.id));
+  const sectionBusy =
+    saving || uncertain || batchPending || ordering || lifecyclePending?.size > 0;
   const canChangeOrder = orderEnabled && !sectionBusy;
   const destinationKeys = new Set(
     [...grouped.values()].filter(canOrderSection).map((section) => section.key),
@@ -127,7 +132,14 @@ export function TaskListView({
       ...[...grouped.values()]
         .filter((target) => target.key !== section.key && destinationKeys.has(target.key))
         .map((target) => ({
-          label: 'Move to ' + (target.key === 'unsectioned' ? 'Unsectioned' : target.title),
+          label:
+            'Move to ' +
+            (target.key === 'unsectioned'
+              ? 'Unsectioned'
+              : target.title +
+                (sections.filter((item) => item.title === target.title).length > 1
+                  ? ' · ' + target.key.slice(-8)
+                  : '')),
           onSelect: () => move(row.id, target.key),
         })),
     ];
@@ -235,7 +247,7 @@ export function TaskListView({
   const addChild = (parent) => onAdd('Task', childTaskDefaults(parent));
   return (
     <section className={'data-view task-list-view' + (inbox ? ' inbox-unified' : '')}>
-      {!inbox && !hideStatusFilter && statuses.length > 0 && (
+      {!inbox && !hideStatusFilter && (statuses.length > 0 || filter !== 'all') && (
         <div className="view-toolbar task-list-filter">
           <div className="toolbar-actions">
             <select
@@ -256,7 +268,7 @@ export function TaskListView({
           </div>
         </div>
       )}
-      {!orderAvailable && (
+      {reorder && !orderAvailable && (
         <p className="planning-caption" role="status">
           {partial || inbox?.incomplete
             ? 'Ordering is unavailable with partial data.'

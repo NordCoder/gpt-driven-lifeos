@@ -30,6 +30,7 @@ export function TaskRow({ record, onOpen, onComplete, onAddSubtask, extraActions
   return (
     <div
       className={'task task-row' + (complete ? ' is-complete' : '') + (phase ? ' is-' + phase : '')}
+      data-task-id={record.id}
       data-completion-phase={phase}
     >
       <div className="task-row-inner">

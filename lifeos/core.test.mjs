@@ -181,3 +181,17 @@ test('completion and archive preserve terminal and separately archived descendan
  assert.equal(undo.status,'ok',JSON.stringify(undo));
  assert.deepEqual((await f.call('get',{id:archived.id})).record,childArchived);
 });
+
+test('imported missing section and parent links remain editable and can be repaired, but cannot be newly assigned',async()=>{
+ const f=fixture(),task=await f.create('Task','Imported'),other=await f.create('Task','Other'),missing='los_'+'0'.repeat(32);
+ f.sqlite.prepare("UPDATE lifeos_records SET data_json=json_set(data_json,'$.section_id',?,'$.parent_id',?) WHERE id=?").run(missing,missing,task.id);
+ const imported=(await f.call('get',{id:task.id})).record;
+ const edited=await f.update(imported,{title:'Edited historical record'});
+ assert.equal(edited.data.section_id,missing);assert.equal(edited.data.parent_id,missing);
+ for(const field of ['section_id','parent_id']){
+  expectError(await f.call('update',{id:other.id,expected_revision:other.revision,mutation_key:f.mutation(),data:{[field]:missing}}),'INVALID_REFERENCE');
+ }
+ const fixed=await f.update(edited,{data:{section_id:null,parent_id:null}});
+ assert.equal(fixed.data.section_id,null);assert.equal(fixed.data.parent_id,null);
+ assert.equal(fixed.title,'Edited historical record');
+});

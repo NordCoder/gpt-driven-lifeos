@@ -81,6 +81,7 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd 
                     {pinnedFilters.map((filter) => (
                       <button
                         key={filter.id}
+                        aria-label={'Open filter ' + filter.name}
                         onClick={() => {
                           close();
                           preferences.onApply(filter);

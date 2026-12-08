@@ -36,21 +36,30 @@ export function createSectionBatchJournal({ send, refresh, publish, onNotice, ma
         );
       } else {
         const count = operation.index;
-        operation = null;
-        emit();
         onNotice(
           (count ? count + ' section writes saved before failure. ' : 'Section change rejected. ') +
             (error.code || error.message || 'error'),
         );
       }
-      await refresh();
+      const unknown = operation.phase === 'unknown';
+      try {
+        await refresh();
+      } finally {
+        if (!unknown) {
+          operation = null;
+          emit();
+        }
+      }
       return false;
     }
     const message = operation.action === 'convert' ? 'Section saved' : 'Section order saved';
-    operation = null;
-    emit();
+    try {
+      await refresh();
+    } finally {
+      operation = null;
+      emit();
+    }
     onNotice(message, 2200);
-    await refresh();
     return true;
   }
 

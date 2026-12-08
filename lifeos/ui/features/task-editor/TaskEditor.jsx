@@ -307,14 +307,14 @@ export default function TaskEditor({
 
   function chooseStatus(value) {
     setStatus(value);
-    setTitle((current) => current.replace(/(?:^|\s)@[\p{L}\d_-]*$/u, '').trimEnd());
+    if (atTail) setTitle((current) => current.replace(/(?:^|\s)@[\p{L}\d_-]*$/u, '').trimEnd());
     setStatusDraft('');
     setActiveOption(null);
   }
 
   function chooseLabel(value) {
     addLabel(value);
-    setTitle((current) => current.replace(/(?:^|\s)@[\p{L}\d_-]*$/u, '').trimEnd());
+    if (atTail) setTitle((current) => current.replace(/(?:^|\s)@[\p{L}\d_-]*$/u, '').trimEnd());
     setStatusDraft('');
     setActiveOption(null);
   }

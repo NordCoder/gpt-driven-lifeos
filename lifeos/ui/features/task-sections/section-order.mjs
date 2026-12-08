@@ -23,7 +23,12 @@ export function planSectionMove(sections, id, direction) {
   const original = sortSections(sections);
   const index = original.findIndex((section) => section.id === id);
   const destination = index + direction;
-  if (index < 0 || ![-1, 1].includes(direction) || destination < 0 || destination >= original.length)
+  if (
+    index < 0 ||
+    ![-1, 1].includes(direction) ||
+    destination < 0 ||
+    destination >= original.length
+  )
     return [];
   const ordered = [...original];
   const [moved] = ordered.splice(index, 1);
