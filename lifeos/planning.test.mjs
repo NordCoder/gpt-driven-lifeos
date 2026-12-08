@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { localDate } from './ui/config.mjs';
 import { monthDays, monthAtOffset, weekRangeLabel, scheduleAtDay } from './ui/shared/lib/planning-dates.mjs';
-import { calendarEntries } from './ui/pages/calendar/calendar-model.mjs';
+import { calendarEntries, calendarWeek, navigateCalendar, calendarDaySchedule, calendarCreateDefaults } from './ui/pages/calendar/calendar-model.mjs';
 import { overviewTasks } from './ui/overview.mjs';
 import { getDraftKey } from './ui/features/task-editor/model/draft-store.mjs';
 
@@ -22,7 +22,7 @@ test('month grid uses 42 unique local days from Monday and handles year rollover
 test('calendar layers are independent and distinguish deadlines from planned dates', () => {
   const records = {
     Task: [
-      {id:'task',title:'Task',data:{due_date:'2026-12-09',scheduled_at:new Date(2026,11,7,9).toISOString()}},
+      {id:'task',title:'Task',data:{due_date:'2026-12-09',scheduled_at:new Date(2026,11,7,9).toISOString(),scheduled_has_time:true}},
       {id:'done',title:'Done',data:{status:'completed',due_date:'2026-12-09'}},
       {id:'cancelled',title:'Cancelled',data:{status:'Cancelled',due_date:'2026-12-09'}},
     ],
@@ -52,4 +52,30 @@ test('schedule preserves local time and day-specific draft identity', () => {
   assert.equal(after,new Date(2026,11,8,9,15,12).toISOString());
   assert.equal(scheduleAtDay('',before),'');
   assert.notEqual(getDraftKey(null,{data:{scheduled_at:before}}),getDraftKey(null,{data:{scheduled_at:after}}));
+});
+
+
+test('calendar period navigation preserves local dates across month and year boundaries',()=>{
+ const week=calendarWeek('2027-01-01');
+ assert.deepEqual(week,['2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03']);
+ assert.equal(navigateCalendar('2026-12-31','day',1),'2027-01-01');
+ assert.equal(navigateCalendar('2026-12-31','week',1),'2027-01-07');
+ assert.equal(navigateCalendar('2026-12-31','month',1),'2027-01-01');
+});
+test('all-day tasks and deadlines never appear at the noon storage anchor',()=>{
+ const day='2026-12-08';
+ const allDay=calendarCreateDefaults('scheduled',day);
+ const timed=calendarCreateDefaults('scheduled',day,'09:15');
+ const deadline=calendarCreateDefaults('deadlines',day);
+ assert.deepEqual(deadline,{kind:'Task',defaults:{data:{due_date:day}}});
+ assert.equal(allDay.defaults.data.scheduled_has_time,false);
+ assert.equal(timed.defaults.data.scheduled_has_time,true);
+ const rows=[allDay,timed,deadline].map(({defaults},i)=>({id:String(i),title:String(i),kind:'Task',data:defaults.data}));
+ const records={Task:[...rows,{id:'legacy',title:'Legacy',kind:'Task',data:{scheduled_at:allDay.defaults.data.scheduled_at}}]};
+ const schedule=calendarDaySchedule(calendarEntries(records,{deadlines:true,scheduled:true}).get(day));
+ assert.deepEqual(schedule.allDay.map(e=>e.record.id),['0','2','legacy']);
+ assert.deepEqual(schedule.hours[9].map(e=>e.record.id),['1']);
+ assert.equal(schedule.hours[12].length,0);
+ assert.equal(schedule.hours.length,24);
+ assert.equal(calendarCreateDefaults('scheduled',day,'24:00'),null);
 });
