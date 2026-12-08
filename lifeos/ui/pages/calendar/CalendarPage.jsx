@@ -12,12 +12,25 @@ import {
 } from '../../shared/lib/planning-dates.mjs';
 import { CalendarEntry, layerIcons } from './CalendarEntry.jsx';
 import { CalendarTimeline } from './CalendarTimeline.jsx';
-import { calendarEntries, calendarLayers, calendarWeek, navigateCalendar, calendarCreateDefaults } from './calendar-model.mjs';
+import {
+  calendarEntries,
+  calendarLayers,
+  calendarWeek,
+  navigateCalendar,
+  calendarCreateDefaults,
+} from './calendar-model.mjs';
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const modes = ['month', 'week', 'day'];
 
-export function CalendarPage({ records, onOpen, onAdd, loading = false, partial = {}, query = '' }) {
+export function CalendarPage({
+  records,
+  onOpen,
+  onAdd,
+  loading = false,
+  partial = {},
+  query = '',
+}) {
   const today = localDate(new Date().toISOString());
   const [mode, setMode] = useState('month');
   const [layers, setLayers] = useState({ events: true, deadlines: false, scheduled: false });
@@ -27,10 +40,20 @@ export function CalendarPage({ records, onOpen, onAdd, loading = false, partial 
   const days = monthDays(month);
   const week = calendarWeek(activeDay);
   const visibleDays = mode === 'week' ? week : [activeDay];
-  const byDay = calendarEntries({ Task: (records.Task || []).filter((row) => matchesRecord(row, query)), Event: (records.Event || []).filter((row) => matchesRecord(row, query)) }, layers);
+  const byDay = calendarEntries(
+    {
+      Task: (records.Task || []).filter((row) => matchesRecord(row, query)),
+      Event: (records.Event || []).filter((row) => matchesRecord(row, query)),
+    },
+    layers,
+  );
   const entries = byDay.get(activeDay) || [];
-  const title = mode === 'month' ? monthLabel(month) : mode === 'week'
-    ? weekRangeLabel(new Date(localNoon(week[0])), new Date(localNoon(week[6]))) : dayLabel(activeDay) + ' ' + month.getFullYear();
+  const title =
+    mode === 'month'
+      ? monthLabel(month)
+      : mode === 'week'
+        ? weekRangeLabel(new Date(localNoon(week[0])), new Date(localNoon(week[6])))
+        : dayLabel(activeDay) + ' ' + month.getFullYear();
   function create(type, day = activeDay, time = null) {
     const intent = calendarCreateDefaults(type, day, time);
     if (!intent) {
@@ -57,27 +80,40 @@ export function CalendarPage({ records, onOpen, onAdd, loading = false, partial 
         />
       </div>
       <div className="calendar-controls">
-      <div className="calendar-modes" role="group" aria-label="Calendar period">
-        {modes.map((item) => <button key={item} type="button" aria-pressed={mode === item} onClick={() => setMode(item)}>{item[0].toUpperCase() + item.slice(1)}</button>)}
-      </div>
-      <div className="calendar-layers" role="group" aria-label="Calendar view">
-        {calendarLayers.map(([key, label]) => {
-          const Glyph = layerIcons[key];
-          return (
+        <div className="calendar-modes" role="group" aria-label="Calendar period">
+          {modes.map((item) => (
             <button
+              key={item}
               type="button"
-              key={key}
-              className={'calendar-layer calendar-' + key}
-              aria-pressed={layers[key]}
-              onClick={() => setLayers((value) => ({ ...value, [key]: !value[key] }))}
+              aria-pressed={mode === item}
+              onClick={() => setMode(item)}
             >
-              <Glyph size={15} aria-hidden="true" /> {label}
+              {item[0].toUpperCase() + item.slice(1)}
             </button>
-          );
-        })}
+          ))}
+        </div>
+        <div className="calendar-layers" role="group" aria-label="Calendar view">
+          {calendarLayers.map(([key, label]) => {
+            const Glyph = layerIcons[key];
+            return (
+              <button
+                type="button"
+                key={key}
+                className={'calendar-layer calendar-' + key}
+                aria-pressed={layers[key]}
+                onClick={() => setLayers((value) => ({ ...value, [key]: !value[key] }))}
+              >
+                <Glyph size={15} aria-hidden="true" /> {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
-      </div>
-      {timeError && <p className="warning" role="alert">{timeError}</p>}
+      {timeError && (
+        <p className="warning" role="alert">
+          {timeError}
+        </p>
+      )}
       {loading && (
         <p className="calendar-loading" role="status">
           Loading calendar…
@@ -87,56 +123,67 @@ export function CalendarPage({ records, onOpen, onAdd, loading = false, partial 
         <p className="warning">Calendar data is partial (250 records per type).</p>
       )}
       <div className={'calendar-workspace calendar-mode-' + mode}>
-        {mode === 'month' ? <div className="month-scroll">
-          <div className="month-grid">
-            {weekdays.map((day) => (
-              <strong key={day}>{day}</strong>
-            ))}
-            {days.map(({ date, key, outside }) => {
-              const items = byDay.get(key) || [];
-              return (
-                <div
-                  key={key}
-                  className={
-                    'month-day' +
-                    (outside ? ' outside' : '') +
-                    (key === today ? ' current' : '') +
-                    (key === activeDay ? ' selected' : '')
-                  }
-                >
-                  <button
-                    type="button"
-                    className="calendar-day-select"
-                    aria-label={dayLabel(key) + ', ' + items.length + ' items'}
-                    aria-current={key === today ? 'date' : undefined}
-                    aria-pressed={key === activeDay}
-                    onClick={() => setSelected(key)}
+        {mode === 'month' ? (
+          <div className="month-scroll">
+            <div className="month-grid">
+              {weekdays.map((day) => (
+                <strong key={day}>{day}</strong>
+              ))}
+              {days.map(({ date, key, outside }) => {
+                const items = byDay.get(key) || [];
+                return (
+                  <div
+                    key={key}
+                    className={
+                      'month-day' +
+                      (outside ? ' outside' : '') +
+                      (key === today ? ' current' : '') +
+                      (key === activeDay ? ' selected' : '')
+                    }
                   >
-                    <time dateTime={key}>{date.getDate()}</time>
-                    <span className="calendar-day-markers" aria-hidden="true">
-                      {calendarLayers
-                        .filter(([layer]) => items.some((item) => item.type === layer))
-                        .map(([layer]) => (
-                          <i key={layer} className={'calendar-' + layer} />
-                        ))}
-                    </span>
-                  </button>
-                  <div className="calendar-day-entries">
-                    {items.slice(0, 3).map((entry) => (
-                      <CalendarEntry key={entry.key} entry={entry} onOpen={onOpen} />
-                    ))}
-                    {items.length > 3 && (
-                      <button className="calendar-more" onClick={() => setSelected(key)}>
-                        +{items.length - 3} more
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className="calendar-day-select"
+                      aria-label={dayLabel(key) + ', ' + items.length + ' items'}
+                      aria-current={key === today ? 'date' : undefined}
+                      aria-pressed={key === activeDay}
+                      onClick={() => setSelected(key)}
+                    >
+                      <time dateTime={key}>{date.getDate()}</time>
+                      <span className="calendar-day-markers" aria-hidden="true">
+                        {calendarLayers
+                          .filter(([layer]) => items.some((item) => item.type === layer))
+                          .map(([layer]) => (
+                            <i key={layer} className={'calendar-' + layer} />
+                          ))}
+                      </span>
+                    </button>
+                    <div className="calendar-day-entries">
+                      {items.slice(0, 3).map((entry) => (
+                        <CalendarEntry key={entry.key} entry={entry} onOpen={onOpen} />
+                      ))}
+                      {items.length > 3 && (
+                        <button className="calendar-more" onClick={() => setSelected(key)}>
+                          +{items.length - 3} more
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
-        </div>
-        : <CalendarTimeline days={visibleDays} byDay={byDay} today={today} activeDay={activeDay} onSelect={setSelected} onOpen={onOpen} onCreate={create} />}
+        ) : (
+          <CalendarTimeline
+            days={visibleDays}
+            byDay={byDay}
+            today={today}
+            activeDay={activeDay}
+            onSelect={setSelected}
+            onOpen={onOpen}
+            onCreate={create}
+          />
+        )}
         <section className="calendar-agenda" aria-label="Selected day">
           <div className="planning-toolbar">
             <h3>{dayLabel(activeDay)}</h3>

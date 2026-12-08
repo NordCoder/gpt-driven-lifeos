@@ -15,14 +15,26 @@ export function CalendarTimeline({ days, byDay, today, activeDay, onSelect, onOp
     if (scroller.current) scroller.current.scrollTop = 0;
   }, [firstDay, dayCount]);
   return (
-    <div className="calendar-timeline-scroll" ref={scroller} tabIndex={0} aria-label="Hourly schedule">
-      <div className={'calendar-timeline' + (days.length === 1 ? ' is-day' : '')}
-        style={{ '--calendar-days': days.length }}>
+    <div
+      className="calendar-timeline-scroll"
+      ref={scroller}
+      tabIndex={0}
+      aria-label="Hourly schedule"
+    >
+      <div
+        className={'calendar-timeline' + (days.length === 1 ? ' is-day' : '')}
+        style={{ '--calendar-days': days.length }}
+      >
         <div className="timeline-row timeline-head">
           <span className="timeline-hour-label" />
           {days.map((day) => (
-            <button type="button" className={'timeline-day-heading' + (day === today ? ' is-current' : '')}
-              key={day} aria-pressed={day === activeDay} onClick={() => onSelect(day)}>
+            <button
+              type="button"
+              className={'timeline-day-heading' + (day === today ? ' is-current' : '')}
+              key={day}
+              aria-pressed={day === activeDay}
+              onClick={() => onSelect(day)}
+            >
               {dayLabel(day)}
             </button>
           ))}
@@ -31,9 +43,17 @@ export function CalendarTimeline({ days, byDay, today, activeDay, onSelect, onOp
           <span className="timeline-hour-label">All day</span>
           {days.map((day, index) => (
             <div className="timeline-cell" key={day} data-day={day}>
-              {schedules[index].allDay.map((entry) => <CalendarEntry key={entry.key} entry={entry} onOpen={onOpen} timeline />)}
-              <button type="button" className="timeline-add" aria-label={'Add all-day task on ' + day}
-                onClick={() => onCreate('scheduled', day)}><Plus size={14} aria-hidden="true" /></button>
+              {schedules[index].allDay.map((entry) => (
+                <CalendarEntry key={entry.key} entry={entry} onOpen={onOpen} timeline />
+              ))}
+              <button
+                type="button"
+                className="timeline-add"
+                aria-label={'Add all-day task on ' + day}
+                onClick={() => onCreate('scheduled', day)}
+              >
+                <Plus size={14} aria-hidden="true" />
+              </button>
             </div>
           ))}
         </div>
@@ -44,9 +64,17 @@ export function CalendarTimeline({ days, byDay, today, activeDay, onSelect, onOp
               <span className="timeline-hour-label">{time}</span>
               {days.map((day, index) => (
                 <div className="timeline-cell" key={day} data-day={day}>
-                  {schedules[index].hours[hour].map((entry) => <CalendarEntry key={entry.key} entry={entry} onOpen={onOpen} timeline />)}
-                  <button type="button" className="timeline-add" aria-label={'Add task on ' + day + ' at ' + time}
-                    onClick={() => onCreate('scheduled', day, time)}><Plus size={14} aria-hidden="true" /></button>
+                  {schedules[index].hours[hour].map((entry) => (
+                    <CalendarEntry key={entry.key} entry={entry} onOpen={onOpen} timeline />
+                  ))}
+                  <button
+                    type="button"
+                    className="timeline-add"
+                    aria-label={'Add task on ' + day + ' at ' + time}
+                    onClick={() => onCreate('scheduled', day, time)}
+                  >
+                    <Plus size={14} aria-hidden="true" />
+                  </button>
                 </div>
               ))}
             </div>

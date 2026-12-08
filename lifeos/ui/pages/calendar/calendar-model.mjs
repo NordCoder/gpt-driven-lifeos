@@ -23,7 +23,9 @@ export function calendarWeek(day) {
 export function navigateCalendar(day, mode, direction) {
   if (mode === 'month') {
     const date = new Date(localNoon(day));
-    return localDate(new Date(date.getFullYear(), date.getMonth() + direction, 1, 12).toISOString());
+    return localDate(
+      new Date(date.getFullYear(), date.getMonth() + direction, 1, 12).toISOString(),
+    );
   }
   return shiftCalendarDay(day, direction * (mode === 'week' ? 7 : 1));
 }
@@ -33,7 +35,10 @@ export function calendarCreateDefaults(type, day, time = null) {
   const at = time === null ? localNoon(day) : scheduleAtTime(day, time);
   if (!at) return null;
   if (type === 'events') return { kind: 'Event', defaults: { data: { start: at } } };
-  return { kind: 'Task', defaults: { data: { scheduled_at: at, scheduled_has_time: time !== null } } };
+  return {
+    kind: 'Task',
+    defaults: { data: { scheduled_at: at, scheduled_has_time: time !== null } },
+  };
 }
 
 export function calendarEntries(records, layers) {
@@ -53,8 +58,12 @@ export function calendarEntries(records, layers) {
     if (!isOpenTask(record)) continue;
     if (layers.deadlines) add(record.data?.due_date, 'deadlines', record);
     if (layers.scheduled)
-      add(localDate(record.data?.scheduled_at), 'scheduled', record,
-        record.data?.scheduled_has_time === true ? record.data?.scheduled_at : null);
+      add(
+        localDate(record.data?.scheduled_at),
+        'scheduled',
+        record,
+        record.data?.scheduled_has_time === true ? record.data?.scheduled_at : null,
+      );
   }
   for (const entries of byDay.values()) {
     entries.sort(

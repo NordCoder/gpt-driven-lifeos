@@ -383,7 +383,10 @@
 
 .timeline-row {
   display: grid;
-  grid-template-columns: var(--calendar-hour-width) repeat(var(--calendar-days), minmax(var(--calendar-day-width), 1fr));
+  grid-template-columns: var(--calendar-hour-width) repeat(
+      var(--calendar-days),
+      minmax(var(--calendar-day-width), 1fr)
+    );
   min-width: calc(var(--calendar-hour-width) + var(--calendar-days) * var(--calendar-day-width));
   border-bottom: 1px solid var(--color-border-subtle);
 }

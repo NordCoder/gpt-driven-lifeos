@@ -9,8 +9,12 @@ const layerNames = { events: 'Event', deadlines: 'Deadline', scheduled: 'Schedul
 function entryTime(entry) {
   if (!entry.time) return entry.type === 'scheduled' ? 'All day' : layerNames[entry.type];
   const end = entry.type === 'events' ? entry.record.data?.end : null;
-  return clockLabel(entry.time) + (end && localDate(end) && Date.parse(end) > Date.parse(entry.time)
-    ? ' – ' + (localDate(end) !== entry.day ? localDate(end) + ' ' : '') + clockLabel(end) : '');
+  return (
+    clockLabel(entry.time) +
+    (end && localDate(end) && Date.parse(end) > Date.parse(entry.time)
+      ? ' – ' + (localDate(end) !== entry.day ? localDate(end) + ' ' : '') + clockLabel(end)
+      : '')
+  );
 }
 
 export function CalendarEntry({ entry, onOpen, detailed = false, timeline = false }) {
