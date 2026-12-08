@@ -1,5 +1,8 @@
-import React, { useLayoutEffect, useRef } from 'react';
+import React, { createContext, useContext, useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { placePopover } from './popover-placement.mjs';
+
+export const MobileTaskOptions = createContext(null);
 
 export function OptionButton({
   id,
@@ -11,13 +14,15 @@ export function OptionButton({
   setActiveOption,
   children,
 }) {
+  const mobile = useContext(MobileTaskOptions);
+  const mobileEnabled = Boolean(mobile);
   const open = activeOption === id;
   const anchor = useRef(null);
   const panel = useRef(null);
   const panelId = prefix + '-' + id + '-popover';
 
   useLayoutEffect(() => {
-    if (!open || !panel.current) return;
+    if (!open || !panel.current || mobileEnabled) return;
     const node = panel.current;
     const button = anchor.current;
     const media = window.matchMedia?.('(max-width: 760px)');
@@ -90,10 +95,36 @@ export function OptionButton({
       window.visualViewport?.removeEventListener('scroll', update);
       stopFloating();
     };
-  }, [open]);
+  }, [open, mobileEnabled]);
+
+  const content = open && (
+    <div
+      ref={panel}
+      id={panelId}
+      className={'quick-add-popover quick-add-popover-' + id}
+      role="group"
+      aria-label={label}
+    >
+      <div className="mobile-option-heading">
+        <strong>{label}</strong>
+        <button type="button" className="ghost-button" aria-label={'Close ' + label + ' options'}
+          onClick={() => {
+            if (mobile?.onDone) mobile.onDone();
+            else {
+              setActiveOption(null);
+              if (mobileEnabled) requestAnimationFrame(() => anchor.current?.focus({ preventScroll: true }));
+              else anchor.current?.focus();
+            }
+          }}>
+          Done
+        </button>
+      </div>
+      {children}
+    </div>
+  );
 
   return (
-    <div className="quick-add-option">
+    <div className="quick-add-option" data-task-option={id}>
       <button
         ref={anchor}
         type="button"
@@ -102,37 +133,16 @@ export function OptionButton({
         title={value ? label + ': ' + value : label}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        onClick={() => setActiveOption(open ? null : id)}
+        onClick={() => {
+          if (mobileEnabled) document.activeElement?.blur();
+          setActiveOption(open ? null : id);
+        }}
       >
         <Icon size={16} aria-hidden="true" />
         <span className="mobile-option-label">{label}</span>
         {value && <span className="quick-add-tool-value">{value}</span>}
       </button>
-      {open && (
-        <div
-          ref={panel}
-          id={panelId}
-          className={'quick-add-popover quick-add-popover-' + id}
-          role="group"
-          aria-label={label}
-        >
-          <div className="mobile-option-heading">
-            <strong>{label}</strong>
-            <button
-              type="button"
-              className="ghost-button"
-              aria-label={'Close ' + label + ' options'}
-              onClick={() => {
-                setActiveOption(null);
-                anchor.current?.focus();
-              }}
-            >
-              Done
-            </button>
-          </div>
-          {children}
-        </div>
-      )}
+      {mobileEnabled ? (mobile.host && content ? createPortal(content, mobile.host) : null) : content}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { DayPicker } from 'react-day-picker';
 import {
   AlignLeft,
+  ArrowUp,
   CalendarDays,
   CircleDot,
   Clock,
@@ -25,7 +26,8 @@ import {
   shortDateLabel,
 } from '../../shared/lib/planning-dates.mjs';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
-import { OptionButton } from './ui/OptionButton.jsx';
+import { OptionButton, MobileTaskOptions } from './ui/OptionButton.jsx';
+import { TaskChoiceSelect } from './ui/TaskChoiceSelect.jsx';
 import { ParentPicker } from './ui/ParentPicker.jsx';
 import { changedParentFields } from './model/parent-options.mjs';
 import { readAll } from '../../shared/api/pagination.mjs';
@@ -55,10 +57,12 @@ export default function TaskEditor({
   retryLabel = 'Retry request',
   inline = false,
   submitDisabled = false,
+  mobileMode = false,
+  mobileField = null,
 }) {
   const initial = record?.data || defaults.data || {};
   const draftKey = getDraftKey(record, defaults);
-  const cached = draftCache.get(draftKey);
+  const cached = mobileField ? null : draftCache.get(draftKey);
   const instanceId = useId();
   const prefix = inline ? 'quick-add-' + instanceId : 'quick-add';
   const titleId = inline ? prefix + '-title' : 'task-editor-title';
@@ -100,7 +104,17 @@ export default function TaskEditor({
         (selectedSection || null) !== (initial.section_id || null)),
   );
   const canMoveTree = Boolean(record && !initial.parent_id && !selectedParent && scopeChanged);
-  const [activeOption, setActiveOption] = useState(null);
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [optionHost, setOptionHost] = useState(null);
+  const [descriptionOpen, setDescriptionOpen] = useState(Boolean(cached?.description || initial.description));
+  const [allTools, setAllTools] = useState(false);
+  const activeOption = mobileField && mobileField !== 'title' ? mobileField : selectedOption;
+  const setActiveOption = (value) => {
+    if (!mobileField) setSelectedOption(value);
+  };
+  const compact = mobileMode && !inline;
+  const compactCreate = compact && !record;
+  const propertyEditor = compact && Boolean(mobileField);
   const [statusDraft, setStatusDraft] = useState('');
   const [labelDraft, setLabelDraft] = useState('');
   const editorRef = useRef(null);
@@ -224,7 +238,7 @@ export default function TaskEditor({
   function close() {
     if (busy || onRetry) return;
     if (inline) draftCache.delete(draftKey);
-    else draftCache.set(draftKey, snapshot());
+    else if (!mobileField) draftCache.set(draftKey, snapshot());
     onClose?.();
   }
 
@@ -244,8 +258,8 @@ export default function TaskEditor({
     const handleKeyDown = (event) => {
       if (event.defaultPrevented || event.isComposing) return;
       if (inline && !editorRef.current?.contains(document.activeElement)) return;
-      if (event.key === 'Escape' && activeOption) {
-        setActiveOption(null);
+      if (event.key === 'Escape' && activeOption && !mobileField) {
+        setSelectedOption(null);
       } else if (event.key === 'Escape' && !busy && !onRetry) {
         event.preventDefault();
         closeRef.current();
@@ -253,7 +267,8 @@ export default function TaskEditor({
     };
     const handlePointerDown = (event) => {
       if (!editorRef.current?.contains(event.target) && !busy && !onRetry) {
-        if (inline) setActiveOption(null);
+        if (inline) setSelectedOption(null);
+        else if (activeOption && !mobileField) setSelectedOption(null);
         else closeRef.current();
       }
     };
@@ -263,7 +278,7 @@ export default function TaskEditor({
       window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('pointerdown', handlePointerDown, true);
     };
-  }, [busy, onRetry, activeOption, inline]);
+  }, [busy, onRetry, activeOption, inline, mobileField]);
 
   function chooseSchedule(day) {
     if (!day) {
@@ -380,8 +395,8 @@ export default function TaskEditor({
         ? { section: null }
         : {}),
     };
-    draftCache.set(draftKey, snapshot());
-    setActiveOption(null);
+    if (!mobileField) draftCache.set(draftKey, snapshot());
+    setSelectedOption(null);
     onSubmit?.({
       title: cleanTitle,
       data,
@@ -393,38 +408,50 @@ export default function TaskEditor({
   }
 
   const mobile = useMobileSheet(editorRef, {
-    initialFocus: '#task-editor-title',
+    initialFocus: mobileField && mobileField !== 'title' ? '.mobile-field-cancel' : '#task-editor-title',
     enabled: !inline,
+    desktop: compact,
   });
   // Desktop quick add is intentionally nonmodal. Its autofocus can run before
   // the preceding Add menu releases focus, so finish the initial handoff here.
   useEffect(() => {
     const node = editorRef.current;
-    if (!inline && node && !node.contains(document.activeElement))
+    if (!inline && (!mobileField || mobileField === 'title') && node && !node.contains(document.activeElement))
       node.querySelector('#task-editor-title')?.focus({ preventScroll: true });
-  }, [inline]);
+  }, [inline, mobileField]);
   const statusValue = status && status !== 'todo' ? status : '';
   const priorityValue = priority !== 'normal' ? priority : '';
   const dateValue = dueDate ? shortDateLabel(dueDate) : '';
   const scheduledDay = scheduledAt ? dateKey(new Date(scheduledAt)) : '';
   const sectionName = sections.find((section) => section.id === selectedSection)?.title;
   const projectName = projects.find((project) => project.id === selectedProject)?.title;
+  const fieldLabel = { title: 'Task name', description: 'Description', date: 'Deadline', schedule: 'Scheduled', priority: 'Priority', project: 'Move to', section: 'Section', parent: 'Parent task', status: 'Status', labels: 'Labels', repeat: 'Repeat' }[mobileField];
+  const confirmOption = () => editorRef.current?.requestSubmit();
 
   const form = (
     <form
       ref={editorRef}
-      className={'task-editor quick-add' + (inline ? ' inline-task-add unified-composer' : '')}
+      className={'task-editor quick-add' + (inline ? ' inline-task-add unified-composer' : '') + (compact ? ' mobile-task-composer' : '') + (compactCreate ? ' mobile-quick-create' : '') + (propertyEditor ? ' mobile-task-field' : '') + (compact && activeOption ? ' mobile-option-open' : '')}
+      data-mobile-field={propertyEditor ? mobileField : undefined}
       onSubmit={submit}
       role={inline ? undefined : 'dialog'}
       aria-modal={inline ? undefined : mobile}
       aria-label={inline ? 'Quick add task' : record ? 'Edit task' : 'Create task'}
     >
-      {!inline && (
+      {compact && <div className="mobile-task-grabber" aria-hidden="true" />}
+      {propertyEditor && (
+        <div className="mobile-field-header">
+          <button type="button" className="mobile-field-cancel" disabled={busy || Boolean(onRetry)} onClick={close}>Cancel</button>
+          <strong>{fieldLabel}</strong>
+        </div>
+      )}
+      {!inline && !compact && (
         <div className={'mobile-task-heading' + (record ? ' inspector-heading' : '')}>
           {record ? 'Edit task' : 'New task'}
         </div>
       )}
       <fieldset className="composer-fields" disabled={busy || Boolean(onRetry)}>
+        <MobileTaskOptions.Provider value={compact ? { host: optionHost, onDone: propertyEditor ? confirmOption : null } : null}>
         <div className="quick-add-title-wrap">
           <div className="quick-add-highlight" aria-hidden="true">
             {highlightedTitle}
@@ -432,13 +459,13 @@ export default function TaskEditor({
           </div>
           <textarea
             id={titleId}
-            autoFocus={inline || !mobile}
+            autoFocus={(inline || !mobile) && (!mobileField || mobileField === 'title')}
             enterKeyHint="done"
             rows="1"
             value={title}
             onChange={(event) => {
               setTitle(event.target.value);
-              setActiveOption(null);
+              setSelectedOption(null);
             }}
             onKeyDown={(event) => {
               if (event.nativeEvent?.isComposing) return;
@@ -535,7 +562,19 @@ export default function TaskEditor({
             <span>{repeatIntent}</span>
           </div>
         )}
-        <div className="quick-add-toolbar">
+        {compactCreate && (
+          <div className="mobile-inline-description">
+            {descriptionOpen ? (
+              <textarea aria-label="Description" placeholder="Description" rows={2} value={description}
+                onChange={(event) => setDescription(event.target.value)} />
+            ) : (
+              <button type="button" className="mobile-description-toggle" onClick={() => setDescriptionOpen(true)}>
+                <AlignLeft size={16} aria-hidden="true" /> Description
+              </button>
+            )}
+          </div>
+        )}
+        <div className={'quick-add-toolbar' + (compactCreate && (title.trim() || allTools) ? ' mobile-tools-visible' : '') + (allTools ? ' mobile-tools-expanded' : '')}>
           <OptionButton
             id="date"
             label="Deadline"
@@ -713,10 +752,10 @@ export default function TaskEditor({
           >
             <label className="quick-add-menu-label">
               Project
-              <select
+              <TaskChoiceSelect mobile={compact}
                 aria-label="Project"
                 value={selectedProject}
-                onChange={(event) => changeScope('project_id', event.target.value)}
+                onValueChange={(value) => changeScope('project_id', value)}
               >
                 <option value="">Inbox</option>
                 {selectedProject && !projects.some((project) => project.id === selectedProject) && (
@@ -727,14 +766,14 @@ export default function TaskEditor({
                     {project.title}
                   </option>
                 ))}
-              </select>
+              </TaskChoiceSelect>
             </label>
             <label className="quick-add-menu-label">
               Area
-              <select
+              <TaskChoiceSelect mobile={compact}
                 aria-label="Area"
                 value={selectedArea}
-                onChange={(event) => changeScope('area_id', event.target.value)}
+                onValueChange={(value) => changeScope('area_id', value)}
               >
                 <option value="">No area</option>
                 {selectedArea && !(catalog.Area || []).some((area) => area.id === selectedArea) && (
@@ -747,14 +786,14 @@ export default function TaskEditor({
                       {area.title}
                     </option>
                   ))}
-              </select>
+              </TaskChoiceSelect>
             </label>
             <label className="quick-add-menu-label">
               Subject collection
-              <select
+              <TaskChoiceSelect mobile={compact}
                 aria-label="Subject collection"
                 value={subjectTable}
-                onChange={(event) => setSubjectTable(event.target.value)}
+                onValueChange={(value) => setSubjectTable(value)}
               >
                 <option value="">Choose subject collection</option>
                 {subjectTables.map((table) => (
@@ -765,14 +804,14 @@ export default function TaskEditor({
                       : ''}
                   </option>
                 ))}
-              </select>
+              </TaskChoiceSelect>
             </label>
             <label className="quick-add-menu-label">
               Subject
-              <select
+              <TaskChoiceSelect mobile={compact}
                 aria-label="Subject"
                 value={selectedSubject}
-                onChange={(event) => changeScope('subject_id', event.target.value)}
+                onValueChange={(value) => changeScope('subject_id', value)}
               >
                 <option value="">No subject</option>
                 {selectedSubject &&
@@ -786,7 +825,7 @@ export default function TaskEditor({
                       {row.title}
                     </option>
                   ))}
-              </select>
+              </TaskChoiceSelect>
             </label>
             {subjectTable && !currentSubjectRows && (
               <p className="planning-caption">Loading subjects…</p>
@@ -816,10 +855,10 @@ export default function TaskEditor({
             <div className="task-editor-fields">
               <label className="quick-add-menu-label">
                 Section
-                <select
-                  aria-label="Section"
+                <TaskChoiceSelect mobile={compact}
+                aria-label="Section"
                   value={selectedSection}
-                  onChange={(event) => setSelectedSection(event.target.value)}
+                  onValueChange={(value) => setSelectedSection(value)}
                 >
                   <option value="">No section</option>
                   {selectedSection &&
@@ -831,7 +870,7 @@ export default function TaskEditor({
                       {section.title}
                     </option>
                   ))}
-                </select>
+                </TaskChoiceSelect>
               </label>
             </div>
           </OptionButton>
@@ -905,7 +944,12 @@ export default function TaskEditor({
                   type="button"
                   key={label}
                   className={'label-' + labelColor(label)}
-                  onClick={() => addLabel(label)}
+                  aria-pressed={compact ? labels.split(',').map((item) => item.trim()).includes(label) : undefined}
+                  onClick={() => {
+                    const selected = labels.split(',').map((item) => item.trim()).filter(Boolean);
+                    if (compact && selected.includes(label)) setLabels(selected.filter((item) => item !== label).join(', '));
+                    else addLabel(label);
+                  }}
                 >
                   {label}
                 </button>
@@ -963,7 +1007,7 @@ export default function TaskEditor({
               </button>
             )}
           </OptionButton>
-          <OptionButton
+          {!compactCreate && <OptionButton
             id="description"
             label="Description"
             value={description ? 'Added' : ''}
@@ -981,8 +1025,9 @@ export default function TaskEditor({
                 placeholder="Add details"
               />
             </label>
-          </OptionButton>
+          </OptionButton>}
         </div>
+        {compact && <div className="mobile-option-host" ref={setOptionHost} />}
         {scopeChanged && (
           <div className="task-editor-fields">
             {canMoveTree && (
@@ -1002,6 +1047,7 @@ export default function TaskEditor({
             </p>
           </div>
         )}
+        </MobileTaskOptions.Provider>
       </fieldset>
       {(timeError || repeatError) && (
         <p className="task-editor-error" role="alert">
@@ -1014,6 +1060,12 @@ export default function TaskEditor({
         </p>
       )}
       <div className="quick-add-footer">
+        {compactCreate && (
+          <button type="button" className="mobile-more-tools" aria-label="More properties" aria-expanded={allTools}
+            disabled={busy || Boolean(onRetry)} onClick={() => setAllTools((value) => !value)}>
+            <span aria-hidden="true">···</span>
+          </button>
+        )}
         <span>{projectName || (selectedProject ? 'Project' : 'Inbox')}</span>
         {onArchive && (
           <button
@@ -1044,7 +1096,9 @@ export default function TaskEditor({
             (!title.trim() && !onRetry)
           }
         >
-          {busy ? 'Saving…' : error ? retryLabel : record ? 'Save' : 'Add task'}
+          {compactCreate && !busy && !onRetry ? (
+            <><ArrowUp size={21} aria-hidden="true" /><span className="mobile-visually-hidden">Add task</span></>
+          ) : busy ? 'Saving…' : error ? retryLabel : record ? (propertyEditor && mobileField !== 'title' ? 'Done' : 'Save') : 'Add task'}
         </button>
       </div>
     </form>
