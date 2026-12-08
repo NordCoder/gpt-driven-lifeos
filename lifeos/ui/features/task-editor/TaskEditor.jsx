@@ -750,7 +750,7 @@ export default function TaskEditor({
             activeOption={activeOption}
             setActiveOption={setActiveOption}
           >
-            <label className="quick-add-menu-label">
+            <div className="quick-add-menu-label">
               Project
               <TaskChoiceSelect mobile={compact}
                 aria-label="Project"
@@ -767,8 +767,8 @@ export default function TaskEditor({
                   </option>
                 ))}
               </TaskChoiceSelect>
-            </label>
-            <label className="quick-add-menu-label">
+            </div>
+            <div className="quick-add-menu-label">
               Area
               <TaskChoiceSelect mobile={compact}
                 aria-label="Area"
@@ -787,8 +787,8 @@ export default function TaskEditor({
                     </option>
                   ))}
               </TaskChoiceSelect>
-            </label>
-            <label className="quick-add-menu-label">
+            </div>
+            <div className="quick-add-menu-label">
               Subject collection
               <TaskChoiceSelect mobile={compact}
                 aria-label="Subject collection"
@@ -805,8 +805,8 @@ export default function TaskEditor({
                   </option>
                 ))}
               </TaskChoiceSelect>
-            </label>
-            <label className="quick-add-menu-label">
+            </div>
+            <div className="quick-add-menu-label">
               Subject
               <TaskChoiceSelect mobile={compact}
                 aria-label="Subject"
@@ -826,7 +826,7 @@ export default function TaskEditor({
                     </option>
                   ))}
               </TaskChoiceSelect>
-            </label>
+            </div>
             {subjectTable && !currentSubjectRows && (
               <p className="planning-caption">Loading subjects…</p>
             )}
@@ -853,7 +853,7 @@ export default function TaskEditor({
             setActiveOption={setActiveOption}
           >
             <div className="task-editor-fields">
-              <label className="quick-add-menu-label">
+              <div className="quick-add-menu-label">
                 Section
                 <TaskChoiceSelect mobile={compact}
                 aria-label="Section"
@@ -871,7 +871,7 @@ export default function TaskEditor({
                     </option>
                   ))}
                 </TaskChoiceSelect>
-              </label>
+              </div>
             </div>
           </OptionButton>
           {record && (
@@ -892,6 +892,7 @@ export default function TaskEditor({
                 record={record}
                 scope={scope}
                 knownRows={taskRecords}
+                mobile={compact}
                 value={selectedParent}
                 onChange={setSelectedParent}
               />

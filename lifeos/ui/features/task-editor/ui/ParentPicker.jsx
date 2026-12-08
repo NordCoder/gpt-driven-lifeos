@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { readAll } from '../../../shared/api/pagination.mjs';
 import { parentOptions } from '../model/parent-options.mjs';
+import { TaskChoiceSelect } from './TaskChoiceSelect.jsx';
 
-export function ParentPicker({ record, scope, knownRows, value, onChange }) {
+export function ParentPicker({ record, scope, knownRows, value, onChange, mobile = false }) {
   const { project_id, area_id, subject_id } = scope;
   const [draft, setDraft] = useState('');
   const [query, setQuery] = useState('');
@@ -69,13 +70,9 @@ export function ParentPicker({ record, scope, knownRows, value, onChange }) {
           Clear search
         </button>
       </div>
-      <label className="quick-add-menu-label">
+      <div className="quick-add-menu-label">
         Parent
-        <select
-          aria-label="Parent"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-        >
+        <TaskChoiceSelect mobile={mobile} aria-label="Parent" value={value} onValueChange={onChange}>
           <option value="">No parent (root task)</option>
           {value && !choices.some((row) => row.id === value) && (
             <option value={value}>{currentTitle || 'Current parent (not in results)'}</option>
@@ -88,8 +85,8 @@ export function ParentPicker({ record, scope, knownRows, value, onChange }) {
                 : ''}
             </option>
           ))}
-        </select>
-      </label>
+        </TaskChoiceSelect>
+      </div>
       {!current && <p role="status">Loading parent tasks…</p>}
       {current?.partial && (
         <p role="status">Only the first 250 matching tasks are loaded. Refine the title search.</p>

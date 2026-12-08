@@ -1,0 +1,777 @@
+/* Compact task surfaces. The bridge fixes presentation while a draft is open.
+   Desktop inspector and inline composer retain their existing styles. */
+.task-editor-backdrop.mobile-task-view-backdrop,
+.task-editor-backdrop:has(.mobile-task-composer) {
+  display: grid;
+  place-items: end center;
+  padding: env(safe-area-inset-top, 0px) 0 0;
+  background: var(--palette-alpha-000000bb);
+  pointer-events: auto;
+  backdrop-filter: none;
+}
+
+.task-editor.quick-add.mobile-task-composer,
+.mobile-task-view {
+  box-sizing: border-box;
+  width: min(100%, 620px);
+  max-width: 100%;
+  max-height: 94dvh;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--color-border);
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--color-surface-panel);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-editor);
+}
+
+.mobile-task-grabber {
+  width: 34px;
+  height: 4px;
+  margin: 0 auto 9px;
+  border-radius: 99px;
+  background: var(--color-text-muted);
+  opacity: 0.6;
+}
+
+.mobile-task-composer .quick-add-title-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: start;
+  min-height: 42px;
+  padding: 0;
+  outline: none;
+}
+
+.mobile-task-composer .quick-add-highlight,
+.mobile-task-composer .quick-add-title-wrap textarea {
+  grid-area: 1 / 1;
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mobile-task-composer .quick-add-title-wrap textarea {
+  position: relative;
+  inset: auto;
+  align-self: stretch;
+  resize: none;
+  overflow: hidden;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--color-text-primary);
+}
+
+.mobile-task-composer .quick-add-title-wrap textarea::placeholder {
+  color: var(--color-text-muted);
+  -webkit-text-fill-color: var(--color-text-muted);
+}
+
+.mobile-task-composer .quick-add-close {
+  position: static;
+  grid-area: 1 / 2;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--color-text-muted);
+}
+
+.mobile-inline-description {
+  margin-bottom: 6px;
+}
+
+.mobile-inline-description textarea {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  max-height: 160px;
+  padding: 5px 0;
+  resize: vertical;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.mobile-description-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.mobile-quick-create .quick-add-toolbar {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 5px 2px 6px;
+  border: 0;
+  scrollbar-width: none;
+  overscroll-behavior-inline: contain;
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 8px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 8px), transparent 100%);
+}
+
+.mobile-quick-create .quick-add-toolbar.mobile-tools-visible {
+  display: flex;
+  flex-wrap: nowrap;
+}
+
+.mobile-quick-create .quick-add-toolbar::-webkit-scrollbar {
+  display: none;
+}
+
+.mobile-quick-create .quick-add-option {
+  flex: 0 0 auto;
+}
+
+.mobile-quick-create .quick-add-option[data-task-option='schedule'] { order: -4; }
+.mobile-quick-create .quick-add-option[data-task-option='project'] { order: -3; }
+.mobile-quick-create .quick-add-option[data-task-option='priority'] { order: -2; }
+.mobile-quick-create .quick-add-option[data-task-option='date'] { order: -1; }
+
+.mobile-quick-create .quick-add-toolbar:not(.mobile-tools-expanded) .quick-add-option:is(
+  [data-task-option='section'], [data-task-option='status'], [data-task-option='labels'], [data-task-option='repeat']
+) {
+  display: none;
+}
+
+.mobile-task-composer .quick-add-tool {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  width: auto;
+  min-height: 38px;
+  max-width: 220px;
+  padding: 0 10px;
+  gap: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-strong);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.mobile-task-composer .quick-add-tool-value {
+  flex-basis: auto;
+  max-width: 145px;
+  padding: 0;
+  color: var(--color-text-primary);
+}
+
+.mobile-task-composer .quick-add-tool.has-value .mobile-option-label {
+  display: none;
+}
+
+.mobile-option-host:empty {
+  display: none;
+}
+
+.mobile-task-composer.mobile-option-open .quick-add-toolbar,
+.mobile-task-composer.mobile-option-open .quick-add-title-wrap,
+.mobile-task-composer.mobile-option-open .mobile-inline-description,
+.mobile-task-composer.mobile-option-open .quick-add-suggestions,
+.mobile-task-composer.mobile-option-open .composer-fields > .quick-add-intent,
+.mobile-task-composer.mobile-task-field .quick-add-toolbar,
+.mobile-task-composer.mobile-task-field[data-mobile-field='title'] .quick-add-close,
+.mobile-task-composer.mobile-quick-create.mobile-option-open .quick-add-footer {
+  display: none;
+}
+
+.mobile-task-composer .mobile-option-host .quick-add-popover {
+  position: static;
+  display: grid;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0 0 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.mobile-task-composer .mobile-option-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  background: var(--color-surface-panel);
+  border-bottom: 1px solid var(--color-border-subtle);
+  margin-bottom: 5px;
+}
+
+.mobile-task-composer .mobile-option-heading strong {
+  font-size: 17px;
+}
+
+.mobile-task-composer .mobile-option-heading button,
+.mobile-field-cancel {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.mobile-task-composer .quick-add-popover .rdp-root {
+  --rdp-day-width: 100%;
+  --rdp-day-height: 44px;
+}
+
+.mobile-task-composer .quick-add-popover .rdp-day_button {
+  width: 100%;
+  height: 42px;
+  border-radius: 50%;
+  font-size: 15px;
+}
+
+.mobile-task-composer .quick-add-menu-label {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.mobile-task-composer .quick-add-menu-label input,
+.mobile-task-composer .quick-add-menu-label textarea,
+.mobile-task-composer .quick-add-menu-label select,
+.mobile-task-composer .quick-add-inline-add input,
+.mobile-task-composer .quick-add-custom-status input {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.mobile-task-composer .quick-add-choice-row button,
+.mobile-task-composer .quick-add-priority-list button,
+.mobile-task-composer .quick-add-chips button,
+.mobile-task-composer .quick-add-intent-choice {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.mobile-task-composer .quick-add-chips button[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-surface-hover);
+}
+
+.mobile-task-composer .quick-add-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 9px;
+  position: sticky;
+  bottom: calc(-1 * (10px + env(safe-area-inset-bottom, 0px)));
+  margin-top: 5px;
+  padding: 7px 0 calc(7px + env(safe-area-inset-bottom, 0px));
+  background: var(--color-surface-panel);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.mobile-task-composer .quick-add-footer > span {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.mobile-task-composer .quick-add-footer button {
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-accent);
+  color: var(--color-white);
+  font-size: 15px;
+}
+
+.mobile-task-composer .quick-add-footer button[type='submit']:has(.mobile-visually-hidden) {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.mobile-task-composer .quick-add-footer .mobile-more-tools {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
+  font-size: 25px;
+  line-height: 1;
+}
+
+.mobile-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.mobile-field-header {
+  display: grid;
+  grid-template-columns: minmax(66px, 1fr) minmax(0, 2fr) minmax(66px, 1fr);
+  align-items: center;
+  min-height: 48px;
+  border-bottom: 1px solid var(--color-border-subtle);
+  margin-bottom: 8px;
+}
+
+.mobile-field-header strong {
+  text-align: center;
+  font-size: 17px;
+}
+
+.mobile-field-cancel {
+  padding: 0;
+  text-align: left;
+}
+
+.mobile-task-composer.mobile-task-field .mobile-option-heading,
+.mobile-task-composer.mobile-task-field .quick-add-footer > span {
+  display: none;
+}
+
+.mobile-task-composer.mobile-task-field .quick-add-footer {
+  justify-content: flex-end;
+}
+
+.mobile-task-choice {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.mobile-task-choice-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--color-surface-control);
+  color: var(--color-text-muted);
+}
+
+.mobile-task-composer .mobile-task-choice-search input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  outline-offset: -2px;
+  color: var(--color-text-primary);
+  font-size: 16px;
+}
+
+.mobile-task-choice-list {
+  display: grid;
+  max-height: 220px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.mobile-task-choice-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 6px;
+  border: 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: transparent;
+  color: var(--color-text-primary);
+  text-align: left;
+  font: inherit;
+  font-size: 15px;
+}
+
+.mobile-task-choice-list button span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mobile-task-choice-list button[aria-selected='true'] svg {
+  color: var(--color-accent);
+  flex: none;
+}
+
+/* Read view: a substantial sheet, not a pre-filled create form. */
+.mobile-task-view {
+  display: flex;
+  flex-direction: column;
+  height: min(92dvh, 800px);
+  overflow: hidden;
+  padding: 0;
+}
+
+.mobile-task-grabber-area {
+  flex: none;
+  padding: 9px 0 0;
+  touch-action: none;
+}
+
+.mobile-task-view-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px 6px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.mobile-task-icon,
+.mobile-task-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.mobile-task-icon {
+  flex: none;
+  width: 44px;
+  justify-content: center;
+  padding: 0;
+}
+
+.mobile-task-breadcrumb {
+  flex: 1;
+  padding: 0 6px;
+}
+
+.mobile-task-breadcrumb span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-task-breadcrumb:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.mobile-task-view-scroll {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 17px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+}
+
+.mobile-task-view-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.mobile-task-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.mobile-task-check span {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border: 1.6px solid currentColor;
+  border-radius: 50%;
+}
+
+.mobile-task-check.priority-urgent { color: var(--color-danger-text); }
+.mobile-task-check.priority-high { color: var(--color-label-orange); }
+.mobile-task-check.priority-low { color: var(--color-label-blue); }
+
+.mobile-task-check.is-done span {
+  background: var(--color-success-text);
+  border-color: var(--color-success-text);
+  color: var(--color-canvas);
+}
+
+.mobile-task-name,
+.mobile-task-description,
+.mobile-task-property,
+.mobile-subtask-row > button:not(.mobile-task-check),
+.mobile-subtasks-heading,
+.mobile-task-text-button,
+.mobile-task-add-child,
+.mobile-task-more button {
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mobile-task-name {
+  flex: 1;
+  min-height: 44px;
+  padding: 7px 0;
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mobile-task-name.is-done,
+.mobile-subtask-row .is-done:not(.mobile-task-check) {
+  text-decoration: line-through;
+  color: var(--color-text-muted);
+}
+
+.mobile-task-description {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  width: 100%;
+  min-height: 44px;
+  margin: 7px 0 12px;
+  padding: 9px 5px;
+  color: var(--color-text-muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.mobile-task-description.has-value span {
+  color: var(--color-text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mobile-task-description svg,
+.mobile-task-property svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.mobile-task-properties {
+  display: grid;
+  margin: 5px 0 8px;
+}
+
+.mobile-task-property {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  width: 100%;
+  padding: 8px 5px;
+  font-size: 15px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.mobile-task-property span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mobile-task-property small {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.mobile-task-property.tone-today { color: var(--color-date-today); }
+.mobile-task-property.tone-tomorrow { color: var(--color-date-tomorrow); }
+.mobile-task-property.tone-overdue,
+.mobile-task-property.tone-priority-urgent { color: var(--color-danger-text); }
+.mobile-task-property.tone-priority-high { color: var(--color-label-orange); }
+
+.mobile-task-empty-properties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 10px 0 22px;
+}
+
+.mobile-task-empty-properties .mobile-task-property {
+  width: auto;
+  min-height: 38px;
+  padding: 7px 10px;
+  gap: 7px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.mobile-subtasks {
+  border-top: 1px solid var(--color-border);
+  padding-top: 5px;
+}
+
+.mobile-subtasks-heading,
+.mobile-task-add-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 7px 3px;
+  font-size: 15px;
+}
+
+.mobile-subtasks-heading small {
+  color: var(--color-text-muted);
+}
+
+.mobile-subtasks-heading .is-folded {
+  transform: rotate(-90deg);
+}
+
+.mobile-subtask-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 46px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.mobile-subtask-row > button:not(.mobile-task-check) {
+  flex: 1;
+  min-height: 44px;
+  padding: 7px 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.mobile-subtask-row > svg {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.mobile-task-add-child,
+.mobile-task-text-button {
+  color: var(--color-accent);
+}
+
+.mobile-task-text-button {
+  min-height: 44px;
+  padding: 5px;
+  font-size: 13px;
+}
+
+.mobile-task-more {
+  display: grid;
+  flex: none;
+  padding: 4px 16px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-control);
+}
+
+.mobile-task-more button {
+  min-height: 44px;
+  padding: 8px;
+  font-size: 15px;
+}
+
+.mobile-task-more .mobile-task-danger { color: var(--color-danger-text); }
+
+.mobile-task-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 9px;
+  color: var(--color-warning-text);
+  font-size: 13px;
+}
+
+.mobile-task-warning button {
+  min-height: 36px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.mobile-task-view button:disabled:not(.mobile-task-breadcrumb) {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.mobile-task-view button,
+.mobile-task-composer button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-task-view button:active:not(:disabled),
+.mobile-task-composer .quick-add-tool:active:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-task-view,
+  .task-editor.mobile-task-composer {
+    animation: mobile-task-enter 180ms ease-out both;
+  }
+}
+
+@keyframes mobile-task-enter {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}

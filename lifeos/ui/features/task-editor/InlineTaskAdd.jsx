@@ -20,7 +20,12 @@ export function InlineTaskAdd({
         type="button"
         className={className}
         aria-label={label}
-        onClick={() => (inline ? inline.open(key, defaults) : onAdd('Task', defaults))}
+        onClick={() => {
+          if (window.matchMedia?.('(max-width: 760px)').matches && onAdd) {
+            onAdd('Task', { ...defaults, inlineScope: key });
+          } else if (inline) inline.open(key, defaults);
+          else onAdd('Task', defaults);
+        }}
       >
         <Plus size={15} aria-hidden="true" /> Add task
       </button>

@@ -74,7 +74,7 @@ export function MobileTaskView({
     Promise.allSettled([api('get', { id }), readAll({ kind: 'Task' })]).then(([task, rows]) => {
       if (!current) return;
       if (task.status === 'fulfilled' && task.value.record?.kind === 'Task')
-        onRecord(task.value.record);
+        onRecord((previous) => previous.id === id && previous.revision > task.value.record.revision ? previous : task.value.record);
       setSnapshot({
         items: rows.status === 'fulfilled' ? rows.value.items : [],
         partial: rows.status === 'fulfilled' ? rows.value.partial : true,
