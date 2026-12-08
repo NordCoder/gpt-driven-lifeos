@@ -54,6 +54,9 @@ jobs:
         run: |
           python -m pip install -r scripts/requirements-browser.txt
           python -m playwright install --with-deps chromium webkit
+      - name: Mobile task experience acceptance
+        if: always() && steps.browsers.outcome == 'success'
+        run: python scripts/run-browser-tests.py --mobile-task-only
       - name: Browser acceptance
         if: always() && steps.browsers.outcome == 'success'
         run: npm run test:browser

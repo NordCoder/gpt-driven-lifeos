@@ -1,0 +1,188 @@
+"""Mobile task UX acceptance against synthetic Core; never a deployed workspace."""
+from pathlib import Path
+import os
+import sys
+import uuid
+from playwright.sync_api import sync_playwright, expect
+
+url = sys.argv[1]
+output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
+output.mkdir(parents=True, exist_ok=True)
+
+with sync_playwright() as pw:
+    for engine in ("chromium", "webkit"):
+        browser = (pw.chromium.launch(headless=True, executable_path=os.environ.get("CHROMIUM_PATH"), args=["--no-sandbox"])
+                   if engine == "chromium" else pw.webkit.launch(headless=True))
+        context = browser.new_context(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True, timezone_id="UTC")
+        page = context.new_page()
+        page.set_default_timeout(12000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(url + "/lifeos#tasks")
+
+        def core(op, args):
+            result = page.evaluate("""async ({op,args})=>{
+                const response=await fetch('/api/lifeos/v1/'+op,{method:'POST',credentials:'same-origin',
+                    headers:{'Content-Type':'application/json','X-LifeOS-Client':'1'},body:JSON.stringify(args)});
+                return response.json();
+            }""", {"op":op,"args":args})
+            assert result["status"]=="ok",result
+            return result
+
+        prefix="Mobile UX "+engine+" "+uuid.uuid4().hex[:6]
+        def create(kind, suffix, data, **scope):
+            return core("create",{"kind":kind,"title":prefix+" "+suffix,"data":data,
+                                  "mutation_key":uuid.uuid4().hex,**scope})["record"]
+        def read(row):
+            return core("get",{"id":row["id"]})["record"]
+        def view():
+            return page.locator(".mobile-task-view")
+        def field(name):
+            return page.locator('.mobile-task-field[data-mobile-field="'+name+'"]')
+        def check_width():
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+
+        try:
+            project=create("Project","project",{})
+            section=create("Section","section",{"scope_type":"project","scope_id":project["id"],"position":1000})
+            parent=create("Task","parent",{
+                "description":"Preserve description","priority":"high","labels":"alpha",
+                "status":"doing","due_date":"2027-01-03","section_id":section["id"],
+                "scheduled_at":"2027-01-02T09:30:00.000Z","scheduled_has_time":True,
+            },project_id=project["id"])
+            child=create("Task","existing child",{"parent_id":parent["id"],"section_id":section["id"]},project_id=project["id"])
+            page.goto(url+"/lifeos#project:"+project["id"])
+            expect(page.locator(".project-view")).to_be_visible()
+            page.locator('.task-row[data-task-id="'+parent["id"]+'"]').get_by_role("button",name=parent["title"],exact=True).tap()
+            expect(view()).to_be_visible()
+            expect(view().get_by_role("textbox")).to_have_count(0)
+            expect(view().get_by_role("button",name=child["title"],exact=True)).to_be_visible()
+            expect(view().get_by_role("button",name="Edit task name",exact=True)).to_contain_text(parent["title"])
+            check_width()
+            print("PASS mobile task read view "+engine,flush=True)
+
+            view().get_by_role("button",name="Priority",exact=True).tap()
+            priority=field("priority")
+            expect(priority).to_be_visible()
+            priority.get_by_role("button",name="Urgent",exact=True).tap()
+            with page.expect_response(lambda r:r.url.endswith("/api/lifeos/v1/update") and r.request.post_data_json.get("id")==parent["id"]) as saved:
+                priority.get_by_role("button",name="Done",exact=True).tap()
+            assert saved.value.request.post_data_json["data"]=={"priority":"urgent"}
+            assert "title" not in saved.value.request.post_data_json
+            expect(view()).to_be_visible()
+            changed=read(parent)
+            assert changed["data"]=={**parent["data"],"priority":"urgent"} and changed["revision"]==parent["revision"]+1
+            expect(view().get_by_role("button",name="Priority",exact=True)).to_contain_text("urgent")
+            print("PASS mobile isolated priority patch "+engine,flush=True)
+
+            view().get_by_role("button",name="Edit task name",exact=True).tap()
+            name=field("title")
+            renamed=prefix+" renamed parent"
+            name.get_by_role("textbox",name="Task name",exact=True).fill(renamed)
+            name.get_by_role("button",name="Save",exact=True).tap()
+            expect(view().get_by_role("button",name="Edit task name",exact=True)).to_have_text(renamed)
+            assert read(parent)["data"]==changed["data"]
+            view().get_by_role("button",name="Edit description",exact=True).tap()
+            description=field("description")
+            description.get_by_placeholder("Add details").fill("Unsaved replacement")
+            description.get_by_role("button",name="Cancel",exact=True).tap()
+            expect(view().get_by_role("button",name="Edit description",exact=True)).to_contain_text("Preserve description")
+            assert read(parent)["data"]["description"]=="Preserve description"
+            print("PASS mobile title edit and cancelled description "+engine,flush=True)
+
+            view().get_by_role("button",name="Add subtask",exact=True).tap()
+            form=page.get_by_role("dialog",name="Create task",exact=True)
+            title=form.get_by_role("textbox",name="Task name",exact=True)
+            child_title=prefix+" new child"
+            title.fill(child_title)
+            with page.expect_response(lambda r:r.url.endswith("/api/lifeos/v1/create") and r.request.post_data_json.get("title")==child_title) as made:
+                form.get_by_role("button",name="Add task",exact=True).tap()
+            made_child=made.value.json()["record"]
+            assert made_child["data"]["parent_id"]==parent["id"]
+            assert made_child["project_id"]==project["id"] and made_child["data"]["section_id"]==section["id"]
+            assert not made_child["data"].get("due_date") and not made_child["data"].get("scheduled_at")
+            expect(view().get_by_role("button",name=child_title,exact=True)).to_be_visible()
+            view().get_by_role("button",name=child_title,exact=True).tap()
+            expect(view().get_by_role("button",name="Edit task name",exact=True)).to_have_text(child_title)
+            view().get_by_role("button",name="Back to parent task",exact=True).tap()
+            expect(view().get_by_role("button",name="Edit task name",exact=True)).to_have_text(renamed)
+            expect(view().get_by_role("button",name="Complete "+child_title,exact=True)).to_be_visible()
+            view().get_by_role("button",name="Complete "+child_title,exact=True).tap()
+            expect(view().get_by_role("button",name="Reopen "+child_title,exact=True)).to_be_visible(timeout=15000)
+            assert read(made_child)["data"]["status"] in ("done","completed")
+            view().get_by_role("button",name="Hide completed",exact=True).tap()
+            expect(view().get_by_role("button",name=child_title,exact=True)).to_have_count(0)
+            view().get_by_role("button",name="Show completed",exact=True).tap()
+            expect(view().get_by_role("button",name=child_title,exact=True)).to_be_visible()
+            view().get_by_role("button",name="Close task",exact=True).tap()
+            expect(view()).to_have_count(0)
+            print("PASS mobile subtask creation, navigation and completion "+engine,flush=True)
+
+            # A section add uses the same compact sheet, preserving the section.
+            lane=page.locator('.task-section[data-section-key="'+section["id"]+'"]')
+            expect(lane).to_be_visible()
+            lane.get_by_role("button",name="Add task",exact=True).tap()
+            form=page.get_by_role("dialog",name="Create task",exact=True)
+            expect(form.locator(".quick-add-toolbar")).not_to_be_visible()
+            expect(form.get_by_role("button",name="Add task",exact=True)).to_be_disabled()
+            quick_title=prefix+" compact creation"
+            title=form.get_by_role("textbox",name="Task name",exact=True)
+            title.fill(quick_title)
+            expect(form.locator(".quick-add-toolbar")).to_be_visible()
+            form.get_by_role("button",name="Description",exact=True).tap()
+            form.get_by_role("textbox",name="Description",exact=True).fill("Quick add description")
+            form.get_by_role("button",name="Project",exact=True).tap()
+            project_panel=form.get_by_role("group",name="Project",exact=True)
+            expect(project_panel).to_be_visible()
+            project_panel.get_by_role("textbox",name="Search project",exact=True).fill(project["title"])
+            expect(project_panel.get_by_role("option",name=project["title"],exact=True)).to_have_attribute("aria-selected","true")
+            # Searching must not implicitly submit the form.
+            project_panel.get_by_role("textbox",name="Search project",exact=True).press("Enter")
+            expect(project_panel).to_be_visible()
+            page.set_viewport_size({"width":844,"height":390})
+            expect(project_panel).to_be_visible()
+            expect(title).to_have_value(quick_title)
+            page.set_viewport_size({"width":390,"height":844})
+            project_panel.get_by_role("button",name="Close Project options",exact=True).tap()
+            expect(form.get_by_role("textbox",name="Description",exact=True)).to_have_value("Quick add description")
+            form.get_by_role("button",name="Priority",exact=True).tap()
+            form.get_by_role("group",name="Priority",exact=True).get_by_role("button",name="High",exact=True).tap()
+            expect(form.get_by_role("button",name="Priority",exact=True)).to_be_visible()
+            check_width()
+
+            # Simulate a committed creation whose response is lost, then exact replay.
+            requests=[]
+            def lose(route):
+                args=route.request.post_data_json
+                if args.get("title")!=quick_title:
+                    route.continue_()
+                    return
+                requests.append(args)
+                if len(requests)==1:
+                    assert route.fetch().json()["status"]=="ok"
+                    route.fulfill(status=200,json={"unexpected":True})
+                else:
+                    route.continue_()
+            page.route("**/api/lifeos/v1/create",lose)
+            form.get_by_role("button",name="Add task",exact=True).tap()
+            retry=form.get_by_role("button",name="Retry request",exact=True)
+            expect(retry).to_be_visible()
+            expect(title).to_be_disabled()
+            retry.tap()
+            expect(form).to_have_count(0)
+            page.unroute("**/api/lifeos/v1/create",lose)
+            assert len(requests)==2 and requests[0]==requests[1]
+            rows=[row for row in core("list",{"kind":"Task","query":quick_title,"full":True,"limit":50})["items"] if row["title"]==quick_title]
+            assert len(rows)==1 and rows[0]["revision"]==1
+            assert rows[0]["project_id"]==project["id"] and rows[0]["data"]["section_id"]==section["id"]
+            assert rows[0]["data"]["priority"]=="high" and rows[0]["data"]["description"]=="Quick add description"
+            assert page.evaluate("!document.querySelector('.app-shell > main').inert")
+            assert not errors,errors
+            print("PASS mobile compact creation, rotation, scope and exact replay "+engine,flush=True)
+        except Exception:
+            if engine=="chromium":
+                page.screenshot(path=str(output/"mobile-task-chromium-failure.png"))
+            raise
+        finally:
+            context.close()
+            browser.close()
