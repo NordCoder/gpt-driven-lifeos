@@ -63,6 +63,7 @@ export const kindLabels = {
   Expense: 'Expenses',
   Income: 'Income',
   Metric: 'Metrics',
+  Routine: 'Routines',
   Review: 'Reviews',
   Decision: 'Decisions',
   Capture: 'Inbox',

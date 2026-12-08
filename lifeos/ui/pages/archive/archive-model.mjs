@@ -24,7 +24,7 @@ export const archiveKinds = [
 
 export async function queryArchive(list) {
   const results = await Promise.allSettled(
-    archiveKinds.map((kind) => list({ kind, archived_only: true })),
+    archiveKinds.map((kind) => Promise.resolve().then(() => list({ kind, archived_only: true }))),
   );
   if (results.every((result) => result.status === 'rejected')) throw results[0].reason;
   const records = {};

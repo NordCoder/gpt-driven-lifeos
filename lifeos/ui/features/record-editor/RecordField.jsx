@@ -4,7 +4,7 @@ import { datetimeInputValue, parseDatetimeInput } from '../../shared/lib/plannin
 import { labels } from '../../shared/config/record-labels.mjs';
 import { statusText } from '../../entities/record/presentation.mjs';
 
-function RelationField({ label, target, value, onChange }) {
+function RelationField({ label, target, value, onChange, multiple = false }) {
   const [snapshot, setSnapshot] = useState(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -17,18 +17,36 @@ function RelationField({ label, target, value, onChange }) {
     return () => { current = false; };
   }, [target, attempt]);
   const records = (snapshot?.items || []).filter((row) => !row.archived_at);
+  const selected = multiple && Array.isArray(value) ? value : [];
   return (
     <div className="field-label">
       <label className="field-label">
         {label}
-        <select value={value || ''} onChange={(event) => onChange(event.target.value || null)}>
-          <option value="">No relation</option>
-          {value && !records.some((row) => row.id === value) && (
+        <select
+          value={multiple ? '' : value || ''}
+          onChange={(event) => {
+            const id = event.target.value;
+            if (multiple) {
+              if (id && !selected.includes(id)) onChange([...selected, id]);
+            } else onChange(id || null);
+          }}
+        >
+          <option value="">{multiple ? 'Add linked record' : 'No relation'}</option>
+          {!multiple && value && !records.some((row) => row.id === value) && (
             <option value={value}>Current reference (not loaded)</option>
           )}
-          {records.map((row) => <option key={row.id} value={row.id}>{row.title}</option>)}
+          {records.filter((row) => !selected.includes(row.id)).map((row) => (
+            <option key={row.id} value={row.id}>{row.title}</option>
+          ))}
         </select>
       </label>
+      {multiple && selected.map((id) => (
+        <div className="relation-selected" key={id}>
+          <span>{records.find((row) => row.id === id)?.title || 'Unavailable record: ' + id}</span>
+          <button type="button" className="ghost-button" aria-label={'Remove relation ' + id}
+            onClick={() => onChange(selected.filter((item) => item !== id))}>Remove</button>
+        </div>
+      ))}
       {!snapshot && <span role="status">Loading related records…</span>}
       {snapshot?.partial && <small>Only the first 250 records are available here.</small>}
       {snapshot?.error && <button type="button" className="ghost-button" onClick={() => setAttempt((n) => n + 1)}>Retry relations</button>}
@@ -93,15 +111,7 @@ export function RecordField({ name, definition, value, onChange, custom = false 
       </label>
     );
   if (type === 'relations')
-    return (
-      <label className="field-label">
-        {label}
-        <textarea
-          value={Array.isArray(value) ? value.join('\n') : ''}
-          onChange={(event) => onChange(event.target.value.split(/\s+/).filter(Boolean))}
-        />
-      </label>
-    );
+    return <RelationField multiple label={label} target={definition.target} value={value} onChange={onChange} />;
   if (type === 'rating' || type === 'number' || type === 'integer')
     return (
       <label className="field-label">

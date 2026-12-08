@@ -8,6 +8,7 @@ import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { RecordField as Field } from './RecordField.jsx';
 import { CollectionFieldsEditor } from './CollectionFieldsEditor.jsx';
 import { checkedFields } from '../../pages/collections/collection-model.mjs';
+import { readOnlyRecordKinds } from '../../shared/config/record-kinds.mjs';
 import { isInvalidDatetimeDraft } from '../../shared/lib/planning-dates.mjs';
 
 export function RecordEditor({
@@ -39,6 +40,7 @@ export function RecordEditor({
         )
       : schema?.system?.[kind] || {};
   const initial = record?.data ?? defaults.data ?? {};
+  const readOnly = readOnlyRecordKinds.has(kind);
   const hasArea = [
     'Project',
     'Goal',
@@ -51,6 +53,9 @@ export function RecordEditor({
   ].includes(kind);
   const initialArea = record?.area_id ?? defaults.area_id ?? '';
   const [areaId, setAreaId] = useState(initialArea);
+  const hasProject = ['JournalEntry', 'Event', 'Expense', 'Income'].includes(kind);
+  const initialProject = record?.project_id ?? defaults.project_id ?? '';
+  const [projectId, setProjectId] = useState(initialProject);
   const [title, setTitle] = useState(record?.title || '');
   const [data, setData] = useState({ ...initial });
   const [fieldsText, setFieldsText] = useState(
@@ -69,6 +74,12 @@ export function RecordEditor({
         'Expense',
         'Income',
         'CollectionRecord',
+        'Metric',
+        'Routine',
+        'DailyPlan',
+        'WeeklyPlan',
+        'Review',
+        'Decision',
       ].includes(kind),
   );
   const [error, setError] = useState('');
@@ -82,13 +93,17 @@ export function RecordEditor({
   }, [retry, saving]);
   useMobileSheet(modal, {
     desktop: true,
-    initialFocus: record?.archived_at ? '.danger-button' : '.record-editor-fields input, .record-editor-fields textarea',
+    initialFocus: readOnly
+      ? '.modal-close'
+      : record?.archived_at
+        ? '.danger-button'
+        : '.record-editor-fields input, .record-editor-fields textarea',
     onEscape: () => {
       if (!saving && !retry) onClose();
     },
   });
   async function submit(op, args) {
-    if (saving || (pending.current && pending.current.op !== op)) return;
+    if (readOnly || saving || (pending.current && pending.current.op !== op)) return;
     const request = pending.current ?? { op, args };
     pending.current = request;
     setSaving(true);
@@ -133,7 +148,7 @@ export function RecordEditor({
       void submit(pending.current.op, pending.current.args);
       return;
     }
-    if (record?.archived_at) return;
+    if (readOnly || record?.archived_at) return;
     if (!title.trim() && kind !== 'Capture') {
       setError('A title is required');
       return;
@@ -149,6 +164,12 @@ export function RecordEditor({
       (!data.start || (data.end && Date.parse(data.end) <= Date.parse(data.start)))
     ) {
       setError('Enter a start time and an end time after the start.');
+      return;
+    }
+    if (isStudySubject && ['points', 'maximum'].some((key) =>
+      data[key] !== initial[key] && typeof data[key] === 'number' && data[key] < 0
+    )) {
+      setError('Points and maximum cannot be negative.');
       return;
     }
     const payload = {};
@@ -211,7 +232,8 @@ export function RecordEditor({
       record &&
       name === record.title &&
       !Object.keys(payload).length &&
-      (!hasArea || areaId === initialArea)
+      (!hasArea || areaId === initialArea) &&
+      (!hasProject || projectId === initialProject)
     ) {
       onClose();
       return;
@@ -224,6 +246,7 @@ export function RecordEditor({
           title: name,
           data: payload,
           ...(hasArea && areaId !== initialArea ? { area_id: areaId || null } : {}),
+          ...(hasProject && projectId !== initialProject ? { project_id: projectId || null } : {}),
         }
       : {
           kind,
@@ -237,7 +260,7 @@ export function RecordEditor({
             : defaults.area_id
               ? { area_id: defaults.area_id }
               : {}),
-          ...(defaults.project_id ? { project_id: defaults.project_id } : {}),
+          ...(hasProject && projectId ? { project_id: projectId } : {}),
           ...(kind === 'CollectionRecord' ? { collection_id: collection.id } : {}),
         };
     void submit(record ? 'update' : 'create', args);
@@ -283,6 +306,7 @@ export function RecordEditor({
   const archive = () => {
     if (
       !record ||
+      readOnly ||
       saving ||
       retry ||
       !confirm(
@@ -307,7 +331,7 @@ export function RecordEditor({
         aria-modal="true"
         tabIndex={-1}
         aria-label={
-          (record?.archived_at ? 'Restore ' : record ? 'Edit ' : 'Create ') +
+          (readOnly ? 'View ' : record?.archived_at ? 'Restore ' : record ? 'Edit ' : 'Create ') +
           (kind === 'WorkspacePage' ? 'page' : (kindLabels[kind] || kind).toLowerCase())
         }
         onClick={(event) => event.stopPropagation()}
@@ -320,7 +344,7 @@ export function RecordEditor({
         >
           ×
         </button>
-        <span className="kicker">{record ? 'EDIT RECORD' : 'NEW RECORD'}</span>
+        <span className="kicker">{readOnly ? 'READ ONLY' : record ? 'EDIT RECORD' : 'NEW RECORD'}</span>
         <h2>{kindLabels[kind] || kind}</h2>
         {record?.archived_at && (
           <p className="planning-caption">
@@ -328,8 +352,9 @@ export function RecordEditor({
             collection before restoring its rows.
           </p>
         )}
-        {!record?.archived_at && (
-        <fieldset className="record-editor-fields" disabled={saving || retry}>
+        {readOnly && <p className="planning-caption">This record reports integration or automation state. It cannot be changed here.</p>}
+        {(!record?.archived_at || readOnly) && (
+        <fieldset className="record-editor-fields" disabled={saving || retry || readOnly}>
           <label className="field-label">
             Title
             {kind === 'Task' ? (
@@ -434,6 +459,24 @@ export function RecordEditor({
               </select>
             </label>
           )}
+          {hasProject && (
+            <label className="field-label">
+              Project
+              <select aria-label="Project" value={projectId} onChange={(event) => setProjectId(event.target.value)}>
+                <option value="">No project</option>
+                {projectId && !(catalog?.Project || []).some((item) => item.id === projectId) && (
+                  <option value={projectId}>Current project (unavailable)</option>
+                )}
+                {(catalog?.Project || []).filter((item) => !item.archived_at).map((item) => (
+                  <option key={item.id} value={item.id}>{item.title}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {kind === 'Project' && areaId && data.goal_id &&
+            (catalog?.Goal || []).some((goal) => goal.id === data.goal_id && goal.area_id && goal.area_id !== areaId) && (
+              <p className="warning">This goal belongs to another area. The project keeps its own area and goal links; existing tasks are not moved.</p>
+            )}
           {kind === 'Collection' && (
             <CollectionFieldsEditor value={fieldsText} onChange={setFieldsText}
               original={initial.fields || []} types={schema?.custom_types || []} kinds={layoutKinds} />
@@ -565,7 +608,7 @@ export function RecordEditor({
         )}
         <div className="modal-footer">
           <div>
-            {record && (
+            {record && !readOnly && (
               <button className="danger-button" disabled={saving || retry} onClick={archive}>
                 {record.archived_at ? 'Restore' : 'Archive'}
               </button>
@@ -581,9 +624,9 @@ export function RecordEditor({
                 </button>
               )}
             <button className="cancel" disabled={saving || retry} onClick={onClose}>
-              Cancel
+              {readOnly ? 'Close' : 'Cancel'}
             </button>
-            {(!record?.archived_at || retry) && (
+            {!readOnly && (!record?.archived_at || retry) && (
               <button ref={saveButton} className="add" disabled={saving} onClick={save}>
                 {saving ? 'Saving…' : retry ? 'Retry request' : record ? 'Save changes' : 'Create'}
               </button>

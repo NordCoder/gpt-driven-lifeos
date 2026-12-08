@@ -32,6 +32,7 @@ import {
 import { isSubjectCollection } from '../pages/areas/area-model.mjs';
 import { SUBJECT_FIELDS } from '../presets.mjs';
 import { api } from '../shared/api/client.mjs';
+import { readOnlyRecordKinds } from '../shared/config/record-kinds.mjs';
 
 export function App() {
   const [query, setQuery] = useState('');
@@ -220,6 +221,10 @@ export function App() {
       selectedSubject,
       selectedCollection,
     });
+    if (readOnlyRecordKinds.has(inferred)) {
+      setNotice('This record type is managed by integrations.');
+      return;
+    }
     if (inferred === 'Task' && context.data?.parent_id) {
       context.data = {
         ...context.data,
@@ -319,7 +324,9 @@ export function App() {
     if (editor?.defaults?.inlineScope) inline.clear(editor.defaults.inlineScope);
     setEditor(null);
     setNotice('Changes saved', 2200);
-    if (record?.kind === 'WorkspacePage') {
+    if (record?.archived_at && editor?.origin === active && active.endsWith(':' + record.id)) {
+      select('archive');
+    } else if (record?.kind === 'WorkspacePage') {
       if (record.archived_at && active !== 'archive') select('pages');
       else if (!editor?.record && !record.archived_at) select('page:' + record.id);
     }
@@ -329,7 +336,12 @@ export function App() {
   const openActivityRecord = async (kind, record) => {
     try {
       const result = await api('get', { id: record.id });
-      open(kind, result.record);
+      if (result.record.archived_at && ['Task', 'Section'].includes(kind)) {
+        select('archive');
+        setQuery(result.record.title);
+      } else if (result.record.archived_at && !editor) {
+        setEditor({ origin: active, kind, record: result.record });
+      } else open(kind, result.record);
     } catch (error) {
       setNotice(error.code || 'Could not load record');
     }

@@ -138,6 +138,7 @@ export function AreaPage({
           onOpen={onOpen}
           onAdd={(kind) => onAdd(kind, { area_id: area.id })}
           query={query}
+          partial={partial}
         />
       )}
       <SpaceLinks
