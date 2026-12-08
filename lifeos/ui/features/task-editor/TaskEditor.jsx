@@ -312,6 +312,13 @@ export default function TaskEditor({
     initialFocus: '#task-editor-title',
     enabled: !inline,
   });
+  // Desktop quick add is intentionally nonmodal. Its autofocus can run before
+  // the preceding Add menu releases focus, so finish the initial handoff here.
+  useEffect(() => {
+    const node = editorRef.current;
+    if (!inline && node && !node.contains(document.activeElement))
+      node.querySelector('#task-editor-title')?.focus({ preventScroll: true });
+  }, [inline]);
   const statusValue = status && status !== 'todo' ? status : '';
   const priorityValue = priority !== 'normal' ? priority : '';
   const dateValue = dueDate ? shortDateLabel(dueDate) : '';

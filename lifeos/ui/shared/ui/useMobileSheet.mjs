@@ -117,6 +117,11 @@ export function useMobileSheet(
       // it still owns the draft and should retain focus.
       if (node.isConnected && node.getClientRects().length && node.contains(document.activeElement))
         return;
+      // A replacement editor may already have taken focus during the same commit.
+      // Do not move focus back to the old opener in that handoff.
+      const current = document.activeElement;
+      if (current && !node.contains(current) && current.closest('[role="dialog"], dialog[open]'))
+        return;
       if (
         previous?.isConnected &&
         !node.contains(previous) &&

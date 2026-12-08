@@ -1117,6 +1117,7 @@ with sync_playwright() as playwright:
                 save.scroll_into_view_if_needed()
                 assert save.evaluate("el => { const r=el.getBoundingClientRect(); return r.top>=0 && r.bottom<=innerHeight+1; }")
                 expect(description).to_have_value("Long draft on short screen")
+                description.fill("")
                 task_draft.get_by_role("button", name="Close Description options").tap()
                 page.set_viewport_size({"width":390,"height":844})
                 print("PASS UX24 SHEET-004/005 short touch viewport and focused resize")
