@@ -243,7 +243,7 @@ export function useWorkspaceData({ onNotice }) {
         }
       }
     },
-    [onNotice],
+    [],
   );
 
   const invalidateViews = useCallback(() => {
