@@ -1594,6 +1594,67 @@ with sync_playwright() as playwright:
             expect(page.locator(".collection-detail").get_by_text("Stored custom value", exact=True)).to_be_visible()
             print("PASS UX24 CREATE-019 collection row persistence " + device)
             visit("inbox", ".inbox-unified")
+
+            # Search must remain dismissible while waiting for a read-only selection.
+            def open_search():
+                if touch:
+                    activate(primary.get_by_role("button", name="Browse", exact=True))
+                    activate(page.locator(".mobile-browse").get_by_role("button", name="Search", exact=True))
+                else:
+                    activate(primary.get_by_role("button", name="Search", exact=True))
+                expect(page.get_by_role("dialog", name="Command palette", exact=True)).to_be_visible()
+
+            open_search()
+            palette = page.get_by_role("dialog", name="Command palette", exact=True)
+            search = palette.get_by_role("textbox", name="Search all records", exact=True)
+            expect(search).to_be_focused()
+            page.keyboard.press("Escape")
+            expect(palette).to_have_count(0)
+            expect(primary.get_by_role("button", name="Browse" if touch else "Search", exact=True)).to_be_focused()
+            open_search()
+            search.fill("new project")
+            expect(palette.get_by_role("button", name="New project Create", exact=True)).to_be_visible()
+            search.press("Enter")
+            form = page.get_by_role("dialog", name="Create projects", exact=True)
+            expect(form).to_be_visible()
+            activate(form.get_by_role("button", name="Cancel", exact=True))
+            expect(form).to_have_count(0)
+
+            open_search()
+            search.fill(row_title)
+            hit = palette.locator(".command-result").filter(has_text=row_title)
+            expect(hit).to_be_visible()
+            delayed = []
+            response_payload = core_call("get", {"id": table["id"]})
+            def delay_collection_read(route):
+                if route.request.post_data_json.get("id") == table["id"]:
+                    delayed.append(route)
+                else:
+                    route.continue_()
+            page.route("**/api/lifeos/v1/get", delay_collection_read)
+            activate(hit)
+            expect(palette.get_by_text("Loading collection…", exact=True)).to_be_visible()
+            expect(search).to_be_disabled()
+            assert len(delayed) == 1
+            activate(palette.get_by_role("button", name="Close command palette", exact=True))
+            expect(palette).to_have_count(0)
+            expect(primary.get_by_role("button", name="Browse" if touch else "Search", exact=True)).to_be_focused()
+            with page.expect_response(lambda response: response.url.endswith("/api/lifeos/v1/get") and response.request.post_data_json.get("id") == table["id"]):
+                delayed[0].fulfill(status=200, json=response_payload)
+            page.unroute("**/api/lifeos/v1/get", delay_collection_read)
+            page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+            expect(page.locator(".editor-modal")).to_have_count(0)
+            expect(page.locator(".inbox-unified")).to_be_visible()
+            open_search()
+            search.fill(row_title)
+            activate(palette.locator(".command-result").filter(has_text=row_title))
+            expect(palette).to_have_count(0)
+            form = page.get_by_role("dialog", name="Edit rows", exact=True)
+            expect(form.get_by_label("Title", exact=True)).to_have_value(row_title)
+            activate(form.get_by_role("button", name="Cancel", exact=True))
+            expect(form).to_have_count(0)
+            print("PASS UX24 NAV-008 search commands, records, focus and cancelled read " + device)
+
             for record in reversed(linked_records):
                 current = core_call("get", {"id":record["id"]})["record"]
                 assert core_call("archive", {"id":current["id"],"expected_revision":current["revision"],"mutation_key":"ux24_cleanup_" + current["id"]})["status"] == "ok"

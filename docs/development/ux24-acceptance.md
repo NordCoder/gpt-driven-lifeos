@@ -22,6 +22,8 @@ Navigation and mobile dialog acceptance: [4a1f2e3](https://github.com/NordCoder/
 
 Editor and keyboard acceptance: [99f3d61](https://github.com/NordCoder/gpt-driven-lifeos/commit/99f3d6125c125d04a4fb7dc79db89eb99d39558c), [CI 48066381214](https://github.com/NordCoder/gpt-driven-lifeos/actions/runs/48066381214), 255/255 tests and both Chromium suites passed. Confirmed generic frozen retry, history with editor/menu, section cancel focus, keyboard navigation (single enabled action), local filter isolation, emulated rotation with both editor types. Synthetic IME on Project is partial; native IME and WebKit remain unverified.
 
+Linked creation and context menu acceptance: [2bae7e4](https://github.com/NordCoder/gpt-driven-lifeos/commit/2bae7e4faf41a26a52f188cfa565788ef551551c), [CI 48071835123](https://github.com/NordCoder/gpt-driven-lifeos/actions/runs/48071835123): 258/258 tests; quality, runtime and both Chromium suites passed. Confirmed CREATE-013/014/015/016/017/019, NAV-005/006, MENU-006/007/009/012, keyboard and disclosure behavior with 18 additional project sections. Baseline also verifies desktop compact rail persistence and a 360x640 mouse-emulated task editor. Previous run stopped on an ambiguous subject New task selector; exact header-action selector resolved it. Physical device and full keyboard/viewport coverage remain open.
+
 ## Evidence and gate
 
 Every case has an ID, stage, priority, expected result and independent desktop/touch/Core/persistence status. **Pass** means the stated scope was verified in the linked run. **Partial** means only the named part was verified. **Added** means a new automated scenario exists but is not yet accepted. **Pending** means not yet accepted. U = unit/model test added; D = desktop browser; T = touch-emulated Chromium; C = actual fixture Core read/receipt; P = reload/persistence. Existing UX 2.3 smoke is a regression baseline, not evidence for untested UX 2.4 cases. P0 = core accessibility/data integrity; P1 = normal functional workflow; P2 = optional or design decision. A passing run records commit, run id, scenario evidence and remaining limitations. Actual iOS keyboard/Safari acceptance is separate from emulation. Read-only provider operations must not become arbitrary editable records. Every visible mutation requires confirmed persistence or explicit uncertainty, not merely a click or screenshot.
@@ -46,13 +48,13 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | CREATE-010 | P1 | Choose Collection; field definitions accessible | Pass (fields) | Pass (fields) | Pending | Pending | D,T |
 | CREATE-011 | P1 | Choose Page; builder accessible | Pass (editor) | Pass (editor) | Pending | Pending | D,T |
 | CREATE-012 | P1 | Cancel each editor; no write, original route restored | Pass | Pass | Pass (no create requests) | Pending | D,T |
-| CREATE-013 | P1 | Local Add task bypasses universal menu and retains scope | Added | Added | Added | Pending | browser smoke UX24 CREATE-013 |
-| CREATE-014 | P1 | Create from Area; compatible area_id inherited | Added | Added | Added | Pending | browser smoke UX24 CREATE-014 |
-| CREATE-015 | P1 | Create task from Project; project_id and area context inherited | Added (linked area) | Added (linked area) | Added | Added | browser smoke UX24 CREATE-015 |
-| CREATE-016 | P1 | Create project from Goal; valid goal_id and area_id | Added | Added | Added | Pending | browser smoke UX24 CREATE-016 |
-| CREATE-017 | P1 | Create task/note from Subject; valid subject_id only on supported kinds | Added | Added | Added | Added | browser smoke UX24 CREATE-017 |
+| CREATE-013 | P1 | Local Add task bypasses universal menu and retains scope | Pass (project section and subject) | Pass (project section and subject) | Pass | Pass | browser smoke UX24 CREATE-013 |
+| CREATE-014 | P1 | Create from Area; compatible area_id inherited | Pass (Goal) | Pass (Goal) | Pass (Goal) | Pass (linked hierarchy) | browser smoke UX24 CREATE-014 |
+| CREATE-015 | P1 | Create task from Project; project_id and area context inherited | Pass (linked area) | Pass (linked area) | Pass | Pass | browser smoke UX24 CREATE-015 |
+| CREATE-016 | P1 | Create project from Goal; valid goal_id and area_id | Pass | Pass | Pass | Pass (linked hierarchy) | browser smoke UX24 CREATE-016 |
+| CREATE-017 | P1 | Create task/note from Subject; valid subject_id only on supported kinds | Pass (task/note) | Pass (task/note) | Pass (task/note) | Pass | browser smoke UX24 CREATE-017 |
 | CREATE-018 | P1 | Explicit null or foreign dashboard source scope not overwritten | Pending | Pending | Unit | Pending | U |
-| CREATE-019 | P1 | Create from empty collection; row targets its collection | Added | Added | Added | Added | browser smoke UX24 CREATE-019 |
+| CREATE-019 | P1 | Create from empty collection; row targets its collection | Pass | Pass | Pass | Pass | browser smoke UX24 CREATE-019 |
 | CREATE-020 | P1 | Double-tap global +; one overlay and one creation intent | Pending | Pending | Pending | Pending | Not yet assigned |
 
 ## Stage I · MENU
@@ -63,14 +65,14 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | MENU-002 | P1 | Open menu at top/left/right edges and resize; clamp without horizontal overflow | Pending | Pending | Pending | Pending | Not yet assigned |
 | MENU-003 | P1 | Use menu inside scroller with native top layer and portal fallback | Pass (native) | Pass (fallback) | N/A | N/A | D,T |
 | MENU-004 | P1 | Tap outside menu; close without action | Pass | Pass | N/A | N/A | D,T |
-| MENU-005 | P1 | Escape closes menu; focus returns to trigger | Pass | Pass (close; focus not asserted) | N/A | N/A | D,T |
-| MENU-006 | P1 | Keyboard ArrowUp/Down/Home/End and Tab; disabled actions skipped | Pass (single enabled action) | Pass (single enabled action) | N/A | N/A | browser smoke UX24 MENU-006 |
-| MENU-007 | P1 | Long menu scrolls; final action reachable | Added | Added | N/A | N/A | browser smoke UX24 MENU-007 |
+| MENU-005 | P1 | Escape closes menu; focus returns to trigger | Pass | Pass | N/A | N/A | D,T |
+| MENU-006 | P1 | Keyboard ArrowUp/Down/Home/End and Tab; disabled actions skipped | Pass | Pass | N/A | N/A | browser smoke UX24 MENU-006 |
+| MENU-007 | P1 | Long menu scrolls; final action reachable | Pass | Pass | N/A | N/A | browser smoke UX24 MENU-007 |
 | MENU-008 | P0 | Touch without hover; persistent discoverable trigger | Pending | Pass (no hover) | N/A | N/A | T |
-| MENU-009 | P1 | Menu in expanded/collapsed disclosure; no clipping or ghost target | Added | Added | N/A | N/A | browser smoke UX24 MENU-009 |
+| MENU-009 | P1 | Menu in expanded/collapsed disclosure; no clipping or ghost target | Pass | Pass | N/A | N/A | browser smoke UX24 MENU-009 |
 | MENU-010 | P1 | Choose menu action and open correct editor without accidental dismissal | Pass | Pass | N/A | N/A | D,T |
 | MENU-011 | P1 | Cancel editor from menu; focus returns sensibly | Pass (section) | Pass (section) | N/A | N/A | browser smoke UX24 MENU-011 |
-| MENU-012 | P1 | Rotate tablet/phone with menu open; no stranded overlay | N/A | Added (emulated resize) | N/A | N/A | browser smoke UX24 MENU-012 |
+| MENU-012 | P1 | Rotate tablet/phone with menu open; no stranded overlay | N/A | Pass (emulated resize) | N/A | N/A | browser smoke UX24 MENU-012 |
 
 ## Stage I · NAV
 
@@ -80,14 +82,14 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | NAV-002 | P1 | Reach Calendar, Overview, Filters via sidebar/Browse | Pass | Pass | N/A | N/A | browser smoke UX24 NAV-002 |
 | NAV-003 | P1 | Reach Archive, Completed, Activity, Journal, Finance, Collections, Pages, Integrations, Automations | Pass | Pass | N/A | N/A | browser smoke UX24 NAV-003 |
 | NAV-004 | P1 | Discover newly created project via sidebar/Browse without direct URL | Pass | Pass | Pass | Pending | D,T,C |
-| NAV-005 | P1 | Open independent and area/goal-linked projects | Added | Added | Added | Pending | browser smoke UX24 NAV-005 |
-| NAV-006 | P1 | Open area with and without children; no fake expansion | Added | Added | N/A | N/A | browser smoke UX24 NAV-006 |
+| NAV-005 | P1 | Open independent and area/goal-linked projects | Pass | Pass | Pass | Pass (linked hierarchy) | browser smoke UX24 NAV-005 |
+| NAV-006 | P1 | Open area with and without children; no fake expansion | Pass | Pass | N/A | N/A | browser smoke UX24 NAV-006 |
 | NAV-007 | P1 | Pin/unpin favorite and open it from both navigation surfaces | Pass (Goal) | Pass (Goal) | Pass (Goal) | Pending | browser smoke UX24 NAV-007 |
-| NAV-008 | P1 | Search records and commands; close and restore focus | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-008 | P1 | Search records and commands; close and restore focus | Added (baseline desktop search passed) | Added | N/A | N/A | browser smoke UX24 NAV-008 |
 | NAV-009 | P1 | Reload direct valid link; invalid route fallback; missing/archived record recovery | Pass (tested routes) | Pass (tested routes) | Pass (archived Goal, missing/wrong kind) | Pass (Goal reload) | view-queries.test.mjs, browser smoke UX24 NAV-009 |
 | NAV-010 | P1 | Calendar view filter actually available and changes results | Pass | Pass | N/A | N/A | D,T,U |
 | NAV-011 | P1 | Navigate while local filter set; no filter leaks to next view | Pass | Pass | N/A | N/A | browser smoke UX24 NAV-011 |
-| NAV-012 | P1 | Compact rail expands and persists preference | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-012 | P1 | Compact rail expands and persists preference | Pass | N/A (phone) | N/A | Pass (local preference) | baseline browser smoke (CI 48071835123) |
 | NAV-013 | P1 | Mobile Browse open/close via backdrop, button and Escape | N/A | Pass | N/A | N/A | browser smoke UX24 NAV-013 |
 | NAV-014 | P1 | Back/forward while editor or dialog open; no inaccessible background | Pass (generic editor and Add menu) | Pass (generic editor and Add menu) | N/A | N/A | browser smoke UX24 NAV-014 |
 | NAV-015 | P1 | Catalog partial/error retains usable navigation and retry | Pending | Pending | Pending | Pending | Not yet assigned |
@@ -101,7 +103,7 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | SHEET-001 | P1 | Open and dismiss generic editor with focus trap | Pass (Project) | Pass (Project) | N/A | N/A | browser smoke UX24 SHEET-001 |
 | SHEET-002 | P1 | Open and dismiss task editor; keyboard and pointer | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-003 | P1 | Open and dismiss global creation menu; focus trap and return | Pass | Pass | N/A | N/A | browser smoke UX24 SHEET-003 |
-| SHEET-004 | P1 | Mobile sheet fits short 360×640 viewport | Pending | Pending | Pending | Pending | Not yet assigned |
+| SHEET-004 | P1 | Mobile sheet fits short 360×640 viewport | N/A | Partial (360x640, mouse emulation) | N/A | N/A | baseline browser smoke (CI 48071835123) |
 | SHEET-005 | P1 | Resize visual viewport while text input focused; footer remains reachable | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-006 | P0 | Actual iOS software keyboard, safe areas and browser chrome | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-007 | P1 | Scroll long form to required fields and Save/Cancel | Pending | Pending | Pending | Pending | Not yet assigned |

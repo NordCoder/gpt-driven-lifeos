@@ -7,6 +7,7 @@ import { FilterPreferences } from '../task-filters/useFilterPreferences.mjs';
 export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) {
   const dialog = useRef(null);
   const input = useRef(null);
+  const selection = useRef(null);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
   const [started, setStarted] = useState(false);
@@ -34,9 +35,24 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) 
 
   useEffect(() => {
     const node = dialog.current;
+    const previous = document.activeElement;
     node.showModal();
     input.current?.focus();
-    return () => node.close();
+    return () => {
+      selection.current = null;
+      node.close();
+      if (document.activeElement !== document.body && !node.contains(document.activeElement))
+        return;
+      const fallback = [
+        previous,
+        document.querySelector('.mobile-nav button[aria-expanded]'),
+        document.querySelector('.sidebar button[aria-label="Search"]'),
+      ].find(
+        (element) =>
+          element?.isConnected && element.getClientRects().length && !element.closest('[inert]'),
+      );
+      fallback?.focus({ preventScroll: true });
+    };
   }, []);
 
   useEffect(() => {
@@ -50,8 +66,15 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) 
     };
   }, [started]);
 
+  function close() {
+    selection.current = null;
+    onClose();
+  }
+
   async function choose(entry) {
-    if (!entry || locked) return;
+    if (!entry || selection.current) return;
+    const token = {};
+    selection.current = token;
     let collection;
     if (entry.record?.kind === 'CollectionRecord') {
       setLocked(true);
@@ -59,13 +82,15 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) 
         collection = (await api('get', { id: entry.record.collection_id })).record;
         if (collection?.kind !== 'Collection' || collection.archived_at) throw Error();
       } catch {
+        if (selection.current !== token || !dialog.current?.isConnected) return;
+        selection.current = null;
         setError('Could not load the collection. Try again.');
         setLocked(false);
         return;
       }
     }
-    if (!dialog.current?.isConnected) return;
-    onClose();
+    if (selection.current !== token || !dialog.current?.isConnected) return;
+    close();
     if (entry.filter) preferences.onApply(entry.filter);
     else if (entry.route) onNavigate(entry.route);
     else if (entry.record) onOpen(entry.record.kind, entry.record, collection);
@@ -86,10 +111,10 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) 
       aria-label="Command palette"
       onCancel={(event) => {
         event.preventDefault();
-        if (!locked) onClose();
+        close();
       }}
       onClick={(event) => {
-        if (event.target === dialog.current && !locked) {
+        if (event.target === dialog.current) {
           const bounds = dialog.current.getBoundingClientRect();
           if (
             event.clientX < bounds.left ||
@@ -97,7 +122,7 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) 
             event.clientY < bounds.top ||
             event.clientY > bounds.bottom
           )
-            onClose();
+            close();
         }
       }}
     >
@@ -106,7 +131,6 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) 
           <Search size={20} aria-hidden="true" />
           <input
             ref={input}
-            autoFocus
             aria-label="Search all records"
             placeholder="Search or run a command…"
             value={query}
@@ -118,10 +142,11 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) 
               if (event.target.value.trim()) setStarted(true);
             }}
             onKeyDown={(event) => {
+              if (event.nativeEvent?.isComposing) return;
               if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                 event.preventDefault();
                 move(event.key === 'ArrowDown' ? 1 : -1);
-              } else if (event.key === 'Enter' && !event.nativeEvent?.isComposing) {
+              } else if (event.key === 'Enter') {
                 event.preventDefault();
                 void choose(results[Math.min(selected, results.length - 1)]);
               }
@@ -132,12 +157,16 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) 
           type="button"
           className="ghost-button"
           aria-label="Close command palette"
-          disabled={locked}
-          onClick={onClose}
+          onClick={close}
         >
           <X size={18} aria-hidden="true" />
         </button>
       </div>
+      {locked && (
+        <p className="command-hint" role="status">
+          Loading collection…
+        </p>
+      )}
       {error && (
         <p className="form-error" role="alert">
           {error}
