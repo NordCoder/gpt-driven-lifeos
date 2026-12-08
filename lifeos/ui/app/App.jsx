@@ -410,6 +410,7 @@ export function App() {
               <InlineTaskContext.Provider
                 value={{
                   ...inline,
+                  openField: (record, field) => open('Task', record, null, field),
                   taskRecords: workspace.records.Task || [],
                   projects: catalog.records.Project || [],
                   sections,

@@ -59,8 +59,13 @@ function DesktopPropertyPopover({ children }) {
     window.addEventListener('resize', position);
     window.addEventListener('scroll', position, true);
     window.visualViewport?.addEventListener('resize', position);
-    node.querySelector('input:not([type="checkbox"]), textarea, button')?.focus({ preventScroll: true });
+    const frame = requestAnimationFrame(() => {
+      if (!node.contains(document.activeElement)) {
+        [...node.querySelectorAll('input, textarea, button:not(:disabled)')].find((item) => item.getClientRects().length)?.focus({ preventScroll: true });
+      }
+    });
     return () => {
+      cancelAnimationFrame(frame);
       observer?.disconnect();
       window.removeEventListener('resize', position);
       window.removeEventListener('scroll', position, true);
@@ -426,6 +431,7 @@ export function MobileTaskView({
               type="button"
               className="mobile-subtasks-heading"
               aria-expanded={expanded}
+              disabled={Boolean(editingField)}
               onClick={() => setExpanded((value) => !value)}
             >
               <ChevronDown size={17} className={expanded ? '' : 'is-folded'} aria-hidden="true" />
@@ -441,6 +447,7 @@ export function MobileTaskView({
                   <button
                     type="button"
                     className="mobile-task-text-button"
+                    disabled={Boolean(editingField)}
                     onClick={() => setShowDone((value) => !value)}
                   >
                     {showDone ? 'Hide completed' : 'Show completed'}

@@ -444,6 +444,15 @@ export default function TaskEditor({
   const scheduledDay = scheduledAt ? dateKey(new Date(scheduledAt)) : '';
   const sectionName = sections.find((section) => section.id === selectedSection)?.title;
   const projectName = projects.find((project) => project.id === selectedProject)?.title;
+  useEffect(() => {
+    if (!embedded || !desktopField || mobileField === 'title') return;
+    const frame = requestAnimationFrame(() => {
+      const node = editorRef.current;
+      const fields = [...(node?.querySelectorAll('.mobile-option-host textarea, .mobile-option-host input:not([type="checkbox"]), .mobile-option-host button:not(:disabled)') || [])];
+      fields.find((element) => element.getClientRects().length)?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [embedded, desktopField, mobileField, optionHost]);
   const fieldLabel = {
     title: 'Task name',
     description: 'Description',
@@ -847,7 +856,7 @@ export default function TaskEditor({
                       setActiveOption(null);
                     }}
                   >
-                    {compact ? <Flag size={19} aria-hidden="true" /> : <i />}
+                    {compact || desktopMode ? <Flag size={17} aria-hidden="true" /> : <i />}
                     <span>{item.label}</span>
                     {priority === item.value && <b>✓</b>}
                   </button>
@@ -857,7 +866,7 @@ export default function TaskEditor({
             <OptionButton
               id="project"
               label="Project"
-              value={projectName}
+              value={projectName || (desktopComposer ? (selectedProject ? 'Project' : 'Inbox') : '')}
               icon={FolderKanban}
               prefix={prefix}
               activeOption={activeOption}

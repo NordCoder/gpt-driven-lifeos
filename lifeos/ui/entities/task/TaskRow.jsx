@@ -115,7 +115,7 @@ export function TaskRow({ record, onOpen, onComplete, onAddSubtask, extraActions
         {desktopEdit && (
           <div className="task-row-desktop-actions">
             <button type="button" className="ghost-button" aria-label={'Edit inline ' + record.title} title="Edit inline (Alt+click)" disabled={pending || Boolean(inline.pending)} onClick={startEdit}><Pencil size={15} /></button>
-            <button type="button" className="ghost-button" aria-label={'Edit scheduled date of ' + record.title} title="Scheduled date" disabled={pending} onClick={() => onOpen('Task', record, null, 'schedule')}><CalendarDays size={15} /></button>
+            <button type="button" className="ghost-button" aria-label={'Edit scheduled date of ' + record.title} title="Scheduled date" disabled={pending} onClick={() => inline.openField?.(record, 'schedule')}><CalendarDays size={15} /></button>
           </div>
         )}
         <ActionMenu label={`Actions for ${record.title}`} actions={actions} disabled={pending} />

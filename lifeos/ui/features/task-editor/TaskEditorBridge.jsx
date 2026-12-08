@@ -26,7 +26,7 @@ export function TaskEditorBridge({
   const [mobile] = useState(() => window.matchMedia?.('(max-width: 760px)').matches ?? false);
   const [detailRecord, setDetailRecord] = useState(editor.record);
   const [trail, setTrail] = useState([]);
-  const [field, setField] = useState(null);
+  const [field, setField] = useState(editor.record ? editor.taskField || null : null);
   const detail = Boolean(editor.record);
   const creatingChild = detail && field === 'subtask';
   const record = detail ? (creatingChild ? null : detailRecord) : editor.record;
