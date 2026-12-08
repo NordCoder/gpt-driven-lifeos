@@ -6,6 +6,8 @@ import { validateLayout, majorToMinor, minorToMajorInput } from '../../config.mj
 import { parseTaskIntent } from '../../task-intent.mjs';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { RecordField as Field } from './RecordField.jsx';
+import { CollectionFieldsEditor } from './CollectionFieldsEditor.jsx';
+import { checkedFields } from '../../pages/collections/collection-model.mjs';
 import { isInvalidDatetimeDraft } from '../../shared/lib/planning-dates.mjs';
 
 export function RecordEditor({
@@ -80,7 +82,7 @@ export function RecordEditor({
   }, [retry, saving]);
   useMobileSheet(modal, {
     desktop: true,
-    initialFocus: '.record-editor-fields input, .record-editor-fields textarea',
+    initialFocus: record?.archived_at ? '.danger-button' : '.record-editor-fields input, .record-editor-fields textarea',
     onEscape: () => {
       if (!saving && !retry) onClose();
     },
@@ -119,7 +121,7 @@ export function RecordEditor({
   const fields = Object.entries(definition).filter(
     ([key]) =>
       !(
-        ['layout', 'fields'].includes(key) ||
+        (kind !== 'CollectionRecord' && ['layout', 'fields'].includes(key)) ||
         (kind === 'Task' && ['routine_id', 'routine_date'].includes(key)) ||
         (kind === 'Capture' && key === 'status') ||
         (kind === 'AutomationRun' && key === 'finished_at')
@@ -178,12 +180,13 @@ export function RecordEditor({
     if (kind === 'Capture' && !record) payload.status = 'new';
     if (kind === 'Collection')
       try {
-        const parsed = JSON.parse(fieldsText);
-        if (!Array.isArray(parsed) || !parsed.length) throw Error();
+        const parsed = checkedFields(fieldsText, initial.fields || []);
         if (!record || JSON.stringify(parsed) !== JSON.stringify(initial.fields))
           payload.fields = parsed;
-      } catch {
-        setError('Fields must be a valid non-empty JSON array');
+      } catch (caught) {
+        setError(caught.lifeosCode === 'SCHEMA_CONFLICT'
+          ? 'Existing field keys, types and options cannot be removed or changed. Add a new field instead.'
+          : 'Invalid field definitions. Check keys, labels, types, targets and options.');
         return;
       }
     if (kind === 'WorkspacePage') {
@@ -325,7 +328,8 @@ export function RecordEditor({
             collection before restoring its rows.
           </p>
         )}
-        <fieldset className="record-editor-fields" hidden={Boolean(record?.archived_at)} disabled={saving || retry || Boolean(record?.archived_at)}>
+        {!record?.archived_at && (
+        <fieldset className="record-editor-fields" disabled={saving || retry}>
           <label className="field-label">
             Title
             {kind === 'Task' ? (
@@ -431,14 +435,8 @@ export function RecordEditor({
             </label>
           )}
           {kind === 'Collection' && (
-            <label className="field-label">
-              Field definitions
-              <textarea
-                value={fieldsText}
-                onChange={(event) => setFieldsText(event.target.value)}
-                spellCheck="false"
-              />
-            </label>
+            <CollectionFieldsEditor value={fieldsText} onChange={setFieldsText}
+              original={initial.fields || []} types={schema?.custom_types || []} kinds={layoutKinds} />
           )}
           {kind === 'WorkspacePage' && (
             <LayoutEditor
@@ -550,6 +548,7 @@ export function RecordEditor({
                     key={key}
                     name={key}
                     definition={definition}
+                    custom={kind === 'CollectionRecord'}
                     value={data[key]}
                     onChange={(value) => setField(key, value)}
                   />
@@ -558,6 +557,7 @@ export function RecordEditor({
             </div>
           )}
         </fieldset>
+        )}
         {error && (
           <p className="form-error" role="alert">
             {error}

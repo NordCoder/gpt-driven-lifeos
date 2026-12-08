@@ -1,18 +1,25 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { collectionRows } from './collection-model.mjs';
 import { EmptyState as Empty } from '../../shared/ui/EmptyState.jsx';
 import { SpaceHeader } from '../../shared/ui/SpaceHeader.jsx';
 import { Button } from '../../shared/ui/Button.jsx';
 import { display } from '../../entities/record/presentation.mjs';
 
-export function CollectionPage({ collection, rows, onOpen, onAdd }) {
+export function CollectionPage({ collection, rows, onOpen, onAdd, onEdit, query, partial }) {
   const fields = collection?.data?.fields || [];
+  const [sortKey, setSortKey] = useState('title');
+  const [descending, setDescending] = useState(false);
+  const sort = fields.some((field) => field.key === sortKey) ? sortKey : 'title';
+  const visible = collectionRows(rows, query, sort, descending);
+  const columns = ['minmax(180px,1.3fr)', ...fields.map(() => 'minmax(100px,1fr)'), '42px'].join(' ');
   return (
     <section className="collection-detail">
       <SpaceHeader
         kind="Collection"
         record={collection}
+        onEdit={onEdit}
         description={
-          collection?.data?.description || `${rows.length} rows · ${fields.length} fields`
+          collection?.data?.description || `${rows.length}${partial ? '+' : ''} rows · ${fields.length} fields`
         }
         actions={
           <Button onClick={() => onAdd('CollectionRecord')}>
@@ -20,12 +27,27 @@ export function CollectionPage({ collection, rows, onOpen, onAdd }) {
           </Button>
         }
       />
-      {rows.length ? (
+      <div className="collection-sort-controls">
+        <label className="field-label">
+          Sort by
+          <select value={sort} onChange={(event) => setSortKey(event.target.value)}>
+            <option value="title">Record title</option>
+            {fields.map((field) => (
+              <option key={field.key} value={field.key}>{field.label || field.key}</option>
+            ))}
+          </select>
+        </label>
+        <button type="button" className="ghost-button" onClick={() => setDescending((value) => !value)}>
+          {descending ? 'Descending' : 'Ascending'}
+        </button>
+      </div>
+      {partial && <p className="warning">Sorting and search cover loaded rows only.</p>}
+      {visible.length ? (
         <div className="records-table">
           <div
             className="table-head"
             style={{
-              gridTemplateColumns: `minmax(180px,1.3fr) repeat(${fields.length},minmax(100px,1fr)) 42px`,
+              gridTemplateColumns: columns,
             }}
           >
             <span>Record</span>
@@ -34,12 +56,12 @@ export function CollectionPage({ collection, rows, onOpen, onAdd }) {
             ))}
             <span />
           </div>
-          {rows.map((row) => (
+          {visible.map((row) => (
             <div
               className="record-row"
               key={row.id}
               style={{
-                gridTemplateColumns: `minmax(180px,1.3fr) repeat(${fields.length},minmax(100px,1fr)) 42px`,
+                gridTemplateColumns: columns,
               }}
             >
               <button className="record-title" onClick={() => onOpen('CollectionRecord', row)}>
@@ -76,8 +98,8 @@ export function CollectionPage({ collection, rows, onOpen, onAdd }) {
         </div>
       ) : (
         <Empty
-          title="This table is empty"
-          detail="Add the first row to start using your collection."
+          title={partial ? 'No matching loaded rows' : query ? 'No matching rows' : 'This table is empty'}
+          detail={query || partial ? 'Clear the filter or refresh the table.' : 'Add the first row to start using your collection.'}
           onAdd={() => onAdd('CollectionRecord')}
         />
       )}

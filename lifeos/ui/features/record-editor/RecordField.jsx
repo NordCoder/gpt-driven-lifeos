@@ -1,11 +1,68 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { readAll } from '../../shared/api/pagination.mjs';
 import { datetimeInputValue, parseDatetimeInput } from '../../shared/lib/planning-dates.mjs';
 import { labels } from '../../shared/config/record-labels.mjs';
 import { statusText } from '../../entities/record/presentation.mjs';
 
-export function RecordField({ name, definition, value, onChange }) {
+function RelationField({ label, target, value, onChange }) {
+  const [snapshot, setSnapshot] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let current = true;
+    setSnapshot(null);
+    readAll({ kind: target }).then(
+      (result) => { if (current) setSnapshot(result); },
+      () => { if (current) setSnapshot({ items: [], error: true }); },
+    );
+    return () => { current = false; };
+  }, [target, attempt]);
+  const records = (snapshot?.items || []).filter((row) => !row.archived_at);
+  return (
+    <div className="field-label">
+      <label className="field-label">
+        {label}
+        <select value={value || ''} onChange={(event) => onChange(event.target.value || null)}>
+          <option value="">No relation</option>
+          {value && !records.some((row) => row.id === value) && (
+            <option value={value}>Current reference (not loaded)</option>
+          )}
+          {records.map((row) => <option key={row.id} value={row.id}>{row.title}</option>)}
+        </select>
+      </label>
+      {!snapshot && <span role="status">Loading related records…</span>}
+      {snapshot?.partial && <small>Only the first 250 records are available here.</small>}
+      {snapshot?.error && <button type="button" className="ghost-button" onClick={() => setAttempt((n) => n + 1)}>Retry relations</button>}
+    </div>
+  );
+}
+
+export function RecordField({ name, definition, value, onChange, custom = false }) {
   const label = definition.label || labels[name] || name.replaceAll('_', ' ');
   const type = definition.type;
+  if (type === 'relation' && custom)
+    return <RelationField label={label} target={definition.target} value={value} onChange={onChange} />;
+  if (type === 'multi_select') {
+    const selected = Array.isArray(value) ? value : [];
+    return (
+      <fieldset className="field-label">
+        <legend>{label}</legend>
+        {(definition.options || []).map((option) => (
+          <label className="checkbox-field" key={option}>
+            <input type="checkbox" checked={selected.includes(option)}
+              onChange={(event) => onChange(event.target.checked ? [...selected, option] : selected.filter((item) => item !== option))} />
+            {option}
+          </label>
+        ))}
+      </fieldset>
+    );
+  }
+  if (type === 'url' && custom)
+    return (
+      <label className="field-label">
+        {label}
+        <input type="url" value={value ?? ''} onChange={(event) => onChange(event.target.value || null)} />
+      </label>
+    );
   if (type === 'select' || type === 'status')
     return (
       <label className="field-label">
@@ -51,6 +108,9 @@ export function RecordField({ name, definition, value, onChange }) {
         {label}
         <input
           type="number"
+          min={type === 'rating' ? 1 : definition.min}
+          max={type === 'rating' ? 10 : definition.max}
+          step={type === 'number' ? 'any' : 1}
           value={value ?? ''}
           onChange={(event) =>
             onChange(event.target.value === '' ? null : Number(event.target.value))

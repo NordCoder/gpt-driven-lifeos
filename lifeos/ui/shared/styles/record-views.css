@@ -506,3 +506,44 @@ button.day.selected {
     flex-wrap: wrap;
   }
 }
+
+.collection-schema-editor {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.collection-schema-field {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-8);
+  padding: var(--space-3);
+}
+
+.collection-schema-field > .field-label:has(textarea) {
+  grid-column: 1 / -1;
+}
+
+.collection-sort-controls {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.collection-sort-controls .field-label {
+  margin-bottom: 0;
+}
+
+.field-label .checkbox-field input {
+  width: auto;
+}
+
+@media (max-width: 760px) {
+  .collection-schema-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
