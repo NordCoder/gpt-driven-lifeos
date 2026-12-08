@@ -109,7 +109,9 @@ with sync_playwright() as playwright:
         page.mouse.move(target["x"] + target["width"] / 2, target["y"] + target["height"] / 2, steps=20)
         page.mouse.up()
         expect(canvas.locator(".builder-canvas-block").first).to_contain_text("Daily note")
-        editor.get_by_role("button", name="Move block 2 up", exact=True).click()
+        # dnd-kit suppresses pointer clicks briefly after a drag. Exercise the
+        # keyboard reorder action independently of that pointer event.
+        editor.get_by_role("button", name="Move block 2 up", exact=True).press("Enter")
         expect(canvas.locator(".builder-canvas-block").first).to_contain_text("Task count")
         editor.get_by_role("button", name="Preview", exact=True).click()
         preview = editor.locator(".builder-preview")
@@ -412,6 +414,7 @@ with sync_playwright() as playwright:
         archived_row.get_by_role("button", name="Restore Browser acceptance task").click()
         expect(page.get_by_text("Task restored", exact=True)).to_be_visible()
         expect(archived_row).to_have_count(0)
+        expect(page.get_by_role("button", name="Undo", exact=True)).to_have_count(0)
         visit("completed", ".completed-group")
         expect(page.get_by_text("Browser acceptance task", exact=True)).to_be_visible()
         # Row action archive can be undone using the confirmed revision.

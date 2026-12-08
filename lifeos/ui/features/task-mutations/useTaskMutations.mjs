@@ -181,6 +181,9 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
   }
 
   function begin(id) {
+    if (undoJournal.current?.phase === 'available' && undoJournal.current.ids.includes(id)) {
+      publishUndo(null);
+    }
     finishing.current.add(id);
     setPendingTasks((previous) => new Set(previous).add(id));
     setRetry(id, null);
@@ -200,9 +203,15 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
     void refresh({ background: true });
   }
 
+  function undoPending(id) {
+    const operation = undoJournal.current;
+    return operation && operation.phase !== 'available' && operation.ids.includes(id);
+  }
+
   function conflicts(ids) {
     return ids.some(
       (id) =>
+        undoPending(id) ||
         finishing.current.has(id) ||
         moveJournal.current.has(id) ||
         [...completionJournal.current.values()].some(
@@ -319,6 +328,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
 
   async function moveTaskDate(record, day) {
     if (
+      undoPending(record.id) ||
       finishing.current.has(record.id) ||
       [...completionJournal.current.values()].some(
         (operation) =>
@@ -396,6 +406,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
     pendingTasks: new Set([
       ...pendingTasks,
       ...moves.keys(),
+      ...(undo && undo.phase !== 'available' ? undo.ids : []),
       ...[...completionJournal.current.values()]
         .filter((operation) => !operation.blocked)
         .flatMap((operation) => operation.targets.map((target) => target.id)),

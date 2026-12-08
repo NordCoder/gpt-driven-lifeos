@@ -65,7 +65,7 @@ export function AppShell({
           <div className="notice" role="status">
             <span>
               {notice ||
-                (retryInline || retries.size
+                (retryInline || retries.size || undo?.phase === 'unknown'
                   ? 'Task changes not confirmed.'
                   : undo?.op === 'restore'
                     ? 'Task archived'
