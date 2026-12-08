@@ -97,8 +97,7 @@ export function TaskListView({
     !batchPending &&
     !lifecyclePending?.size &&
     !all.some((record) => pending.has(record.id));
-  const sectionBusy =
-    saving || uncertain || batchPending || ordering || lifecyclePending?.size > 0;
+  const sectionBusy = saving || uncertain || batchPending || ordering || lifecyclePending?.size > 0;
   const canChangeOrder = orderEnabled && !sectionBusy;
   const destinationKeys = new Set(
     [...grouped.values()].filter(canOrderSection).map((section) => section.key),
@@ -370,7 +369,8 @@ export function TaskListView({
                           {
                             label: 'Move down',
                             disabled:
-                              !canChangeOrder || sections.indexOf(section.record) === sections.length - 1,
+                              !canChangeOrder ||
+                              sections.indexOf(section.record) === sections.length - 1,
                             onSelect: () =>
                               void change('move', {
                                 record: section.record,

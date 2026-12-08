@@ -7,8 +7,7 @@ const valid = (value) => Number.isInteger(value) && value >= 0 && value <= MAX_R
 export function sortSections(sections) {
   return [...sections].sort(
     (a, b) =>
-      (valid(rank(a)) ? rank(a) : MAX_RANK + 1) -
-        (valid(rank(b)) ? rank(b) : MAX_RANK + 1) ||
+      (valid(rank(a)) ? rank(a) : MAX_RANK + 1) - (valid(rank(b)) ? rank(b) : MAX_RANK + 1) ||
       a.title.localeCompare(b.title) ||
       a.id.localeCompare(b.id),
   );

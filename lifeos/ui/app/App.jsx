@@ -405,7 +405,9 @@ export function App() {
                   query={query}
                   onQueryChange={setQuery}
                   notice={notice}
-                  retries={new Map([...retries, ...sectionLifecycle.retries, ...sectionBatch.retries])}
+                  retries={
+                    new Map([...retries, ...sectionLifecycle.retries, ...sectionBatch.retries])
+                  }
                   undo={undo}
                   onUndo={undoCompletion}
                   retryInline={inline.pending?.phase === 'unknown' ? inline.retry : null}

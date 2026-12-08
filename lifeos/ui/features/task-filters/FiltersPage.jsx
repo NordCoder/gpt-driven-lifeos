@@ -155,8 +155,8 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
       )}
       {active && (
         <p className="planning-caption">
-          New tasks use normal creation defaults and may not match these filters. Clear the criteria and
-          the header search to find them.
+          New tasks use normal creation defaults and may not match these filters. Clear the criteria
+          and the header search to find them.
         </p>
       )}
       <TaskListView

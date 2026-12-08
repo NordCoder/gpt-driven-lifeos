@@ -439,10 +439,10 @@ export function useTaskMutations({
         onNotice(
           operation.index
             ? 'Task order partially saved (' +
-              operation.index +
-              '/' +
-              operation.steps.length +
-              ' writes confirmed). Refreshed confirmed order.'
+                operation.index +
+                '/' +
+                operation.steps.length +
+                ' writes confirmed). Refreshed confirmed order.'
             : 'Could not move task (' + (caught.code || 'error') + ').',
         );
       }

@@ -7,7 +7,16 @@ export const defaultFilter = Object.freeze({
   priority: '',
   query: '',
 });
-const modes = new Set(['all', 'overdue', 'undated', 'waiting', 'quick', 'today', 'scheduled', 'deadline']);
+const modes = new Set([
+  'all',
+  'overdue',
+  'undated',
+  'waiting',
+  'quick',
+  'today',
+  'scheduled',
+  'deadline',
+]);
 const priorities = new Set(['', 'urgent', 'high', 'normal', 'low']);
 
 export function normalizeFilter(value = {}) {
