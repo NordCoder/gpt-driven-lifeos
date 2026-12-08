@@ -1,5 +1,5 @@
 import React from 'react';
-import { localDate as dateKey } from '../../config.mjs';
+import { datetimeInputValue, parseDatetimeInput } from '../../shared/lib/planning-dates.mjs';
 import { labels } from '../../shared/config/record-labels.mjs';
 import { statusText } from '../../entities/record/presentation.mjs';
 
@@ -75,16 +75,8 @@ export function RecordField({ name, definition, value, onChange }) {
         {label}
         <input
           type="datetime-local"
-          value={
-            value
-              ? dateKey(value) +
-                'T' +
-                new Date(value).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-              : ''
-          }
-          onChange={(event) =>
-            onChange(event.target.value ? new Date(event.target.value).toISOString() : null)
-          }
+          value={datetimeInputValue(value)}
+          onChange={(event) => onChange(parseDatetimeInput(event.target.value))}
         />
       </label>
     );

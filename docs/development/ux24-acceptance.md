@@ -233,35 +233,47 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | FILTER-009 | P1 | Show truthful empty and partial results | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-009; full CI pending |
 | FILTER-010 | P1 | Filter persistence across reload; disclose local-only scope | Added | Added | Added (as applicable) | Added | browser smoke UX24 FILTER-010; saved-filters.test.mjs / section-batch.test.mjs as applicable |
 
+## Stage II — owner decision (2026-12-08)
+
+CI 48143480260 on ca51b5c: all desktop scenarios reached the final marker, 309/309 unit/integration, production build, Worker validation, quality, and baseline WebKit passed. Touch reached SEC-010, where the drag overlay was not visible; later touch cases did not execute. Owner explicitly approved proceeding to Stage III and completing remaining Stage II checks manually. This is a scope/gate decision, not a PASS for unexecuted cases. The original automated acceptance remains enabled. Physical iOS and native touch drag remain manual checks.
+
+## Stage III — implementation decisions
+
+- Today shows each due/planned task once; only past deadlines count as overdue. Multi-day events are visible on every intersecting local day, with exclusive midnight end. Partial empty results are labeled as loaded-record results.
+- Week and Calendar share the existing revision-checked schedule mutation, optimistic projection, rejection rollback and exact-key receipt retry. Explicit time survives a move. A nonexistent destination wall time is rejected; an ambiguous fall-back time uses the earlier instant (ECMAScript local-time disambiguation). No date mutation changes the deadline. The existing recurrence cadence is not changed in this stage.
+- Calendar scheduled entries have a dedicated drag handle and a date-picker Move action in the selected-day agenda. Drag to a date cell or timeline day heading; deadlines and events are edited in their inspectors, never silently rescheduled. Touch drag is deliberate (hold handle); ordinary scrolling remains available. Calendar move uses the same durable record identity and existing in-memory retry journal.
+- Generic datetime fields retain invalid wall-time drafts and reject them before sending the write; Event start/end are checked before submit. Multi-day expansion is restricted to visible calendar dates, avoiding unbounded work.
+- Separate Stage III browser suite runs even if the earlier Stage II suite stops. Added unit and browser cases are not claimed PASS before CI results. Real devices, full DST-browser/physical keyboard coverage and any unexecuted scenarios remain manual/pending.
+
 ## Stage III · TODAY
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TODAY-001 | P1 | Due today only | Pending | Pending | Pending | Pending | Not yet assigned |
-| TODAY-002 | P1 | Scheduled today only | Pending | Pending | Pending | Pending | Not yet assigned |
-| TODAY-003 | P1 | Both due and scheduled today without duplicate task | Pending | Pending | Pending | Pending | Not yet assigned |
-| TODAY-004 | P1 | Overdue deadline | Pending | Pending | Pending | Pending | Not yet assigned |
-| TODAY-005 | P1 | Past scheduled day with no deadline | Pending | Pending | Pending | Pending | Not yet assigned |
-| TODAY-006 | P1 | Today's events and empty day | Pending | Pending | Pending | Pending | Not yet assigned |
-| TODAY-007 | P1 | Create Today task with selected default date | Pending | Pending | Pending | Pending | Not yet assigned |
-| TODAY-008 | P1 | Reschedule out of Today; correct disappearance | Pending | Pending | Pending | Pending | Not yet assigned |
-| TODAY-009 | P1 | Complete/archive/reopen/undo and refresh | Pending | Pending | Pending | Pending | Not yet assigned |
+| TODAY-001 | P1 | Due today only | Pending | Pending | Pending | Pending | Added: date model and Stage III browser |
+| TODAY-002 | P1 | Scheduled today only | Pending | Pending | Pending | Pending | Added: date model and Stage III browser |
+| TODAY-003 | P1 | Both due and scheduled today without duplicate task | Pending | Pending | Pending | Pending | Added: date model and Stage III browser |
+| TODAY-004 | P1 | Overdue deadline | Pending | Pending | Pending | Pending | Added: date model and Stage III browser |
+| TODAY-005 | P1 | Past scheduled day with no deadline | Pending | Pending | Pending | Pending | Added: date model and Stage III browser |
+| TODAY-006 | P1 | Today's events and empty day | Pending | Pending | Pending | Pending | Added: event segment and Stage III browser |
+| TODAY-007 | P1 | Create Today task with selected default date | Pending | Pending | Pending | Pending | Existing CI 105 desktop TASK-001 creation evidence |
+| TODAY-008 | P1 | Reschedule out of Today; correct disappearance | Pending | Pending | Pending | Pending | Added: calendar schedule move preserving due date; Today membership model |
+| TODAY-009 | P1 | Complete/archive/reopen/undo and refresh | Pending | Pending | Pending | Pending | Existing CI 105 desktop TASK-016/017/019/020/021/022 |
 | TODAY-010 | P1 | Filter tasks/events and clear | Pending | Pending | Pending | Pending | Not yet assigned |
 
 ## Stage III · WEEK
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| WEEK-001 | P1 | Previous/current/next week and year boundary | Pending | Pending | Pending | Pending | Not yet assigned |
-| WEEK-002 | P1 | Create task in each of seven days | Pending | Pending | Pending | Pending | Not yet assigned |
-| WEEK-003 | P1 | Move between days via pointer and touch | Pending | Pending | Pending | Pending | Not yet assigned |
-| WEEK-004 | P1 | Move to Unscheduled and back | Pending | Pending | Pending | Pending | Not yet assigned |
-| WEEK-005 | P1 | Preserve explicit time, deadline, project and labels | Pending | Pending | Pending | Pending | Not yet assigned |
-| WEEK-006 | P1 | Group/search unscheduled by project | Pending | Pending | Pending | Pending | Not yet assigned |
+| WEEK-001 | P1 | Previous/current/next week and year boundary | Pending | Pending | Pending | Pending | Added: local week/year/DST date model |
+| WEEK-002 | P1 | Create task in each of seven days | Pending | Pending | Pending | Pending | Added: Stage III browser all seven dates |
+| WEEK-003 | P1 | Move between days via pointer and touch | Pending | Pending | Pending | Pending | Mouse and touch sensors; native touch drag requires manual verification |
+| WEEK-004 | P1 | Move to Unscheduled and back | Pending | Pending | Pending | Pending | Added: Stage III browser unschedule and return |
+| WEEK-005 | P1 | Preserve explicit time, deadline, project and labels | Pending | Pending | Pending | Pending | Added: Stage III browser and checked local-time model |
+| WEEK-006 | P1 | Group/search unscheduled by project | Pending | Pending | Pending | Pending | Added: Stage III browser pool project/search; existing model tests |
 | WEEK-007 | P1 | Other dates visible and movable | Pending | Pending | Pending | Pending | Not yet assigned |
 | WEEK-008 | P1 | Multi-select and batch schedule; mixed failures reported | Pending | Pending | Pending | Pending | Not yet assigned |
-| WEEK-009 | P1 | Day/Week toggle on phone and seven-day desktop layout | Pending | Pending | Pending | Pending | Not yet assigned |
-| WEEK-010 | P1 | Scroll to last day and access Add task | Pending | Pending | Pending | Pending | Not yet assigned |
+| WEEK-009 | P1 | Day/Week toggle on phone and seven-day desktop layout | Pending | Pending | Pending | Pending | Added: Stage III browser Week/Day and seven lanes |
+| WEEK-010 | P1 | Scroll to last day and access Add task | Pending | Pending | Pending | Pending | Added: Stage III browser last-day create / contained scroll |
 | WEEK-011 | P1 | Move during slow response; optimistic projection without Saving label | Pending | Pending | Pending | Pending | Not yet assigned |
 | WEEK-012 | P1 | Revision conflict restores last confirmed date | Pending | Pending | Pending | Pending | Not yet assigned |
 | WEEK-013 | P1 | Unknown response retries same request | Pending | Pending | Pending | Pending | Not yet assigned |
@@ -272,25 +284,25 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| CAL-001 | P1 | Month/Week/Day retain selected date | Pending | Pending | Pending | Pending | Not yet assigned |
-| CAL-002 | P1 | Navigate across month/year boundaries | Pending | Pending | Pending | Pending | Not yet assigned |
-| CAL-003 | P1 | Toggle independent Event/Deadline/Scheduled layers | Pending | Pending | Pending | Pending | Not yet assigned |
-| CAL-004 | P1 | Create all-day task from selected day | Pending | Pending | Pending | Pending | Not yet assigned |
-| CAL-005 | P1 | Create timed task from hour slot | Pending | Pending | Pending | Pending | Not yet assigned |
-| CAL-006 | P1 | Create deadline-only task; no scheduled_at | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-001 | P1 | Month/Week/Day retain selected date | Pending | Pending | Pending | Pending | Added: Stage III browser mode anchor |
+| CAL-002 | P1 | Navigate across month/year boundaries | Pending | Pending | Pending | Pending | Added: month/week/year model |
+| CAL-003 | P1 | Toggle independent Event/Deadline/Scheduled layers | Pending | Pending | Pending | Pending | Added: Stage III browser separate layers |
+| CAL-004 | P1 | Create all-day task from selected day | Pending | Pending | Pending | Pending | Existing CI 105 desktop TASK-001; date model |
+| CAL-005 | P1 | Create timed task from hour slot | Pending | Pending | Pending | Pending | Existing calendar slot; date model |
+| CAL-006 | P1 | Create deadline-only task; no scheduled_at | Pending | Pending | Pending | Pending | Added: independent deadline defaults test |
 | CAL-007 | P1 | Edit or clear deadline | Pending | Pending | Pending | Pending | Not yet assigned |
-| CAL-008 | P1 | Edit planned time; no implicit deadline change | Pending | Pending | Pending | Pending | Not yet assigned |
-| CAL-009 | P1 | Create event with start/end | Pending | Pending | Pending | Pending | Not yet assigned |
-| CAL-010 | P1 | Edit, move and archive event | Pending | Pending | Pending | Pending | Not yet assigned |
-| CAL-011 | P1 | Multi-day event display and midnight boundary | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-008 | P1 | Edit planned time; no implicit deadline change | Pending | Pending | Pending | Pending | Added: Stage III browser date move and exact deadline/time retention |
+| CAL-009 | P1 | Create event with start/end | Pending | Pending | Pending | Pending | Added: Event start/end and wall-time validation |
+| CAL-010 | P1 | Edit, move and archive event | Pending | Pending | Pending | Pending | Existing inspector; new wall-time/end validation |
+| CAL-011 | P1 | Multi-day event display and midnight boundary | Pending | Pending | Pending | Pending | Added: bounded multi-day segments and Stage III browser |
 | CAL-012 | P1 | Several overlapping events/tasks remain readable | Pending | Pending | Pending | Pending | Not yet assigned |
 | CAL-013 | P1 | Complete/archive task from calendar entry or inspector | Pending | Pending | Pending | Pending | Not yet assigned |
-| CAL-014 | P1 | Move task/day via calendar with accessible alternative | Pending | Pending | Pending | Pending | Not yet assigned |
-| CAL-015 | P1 | Time-zone/DST transitions and unavailable wall times | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-014 | P1 | Move task/day via calendar with accessible alternative | Pending | Pending | Pending | Pending | Added: accessible date form and native date-cell/header drag; touch drag manual |
+| CAL-015 | P1 | Time-zone/DST transitions and unavailable wall times | Pending | Pending | Pending | Pending | Added: Helsinki DST subprocess tests; explicit earlier repeated hour |
 | CAL-016 | P1 | All-day remains visible when hourly grid scrolls | Pending | Pending | Pending | Pending | Not yet assigned |
-| CAL-017 | P1 | Month overflow/agenda and mobile horizontal scroll contained | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-017 | P1 | Month overflow/agenda and mobile horizontal scroll contained | Pending | Pending | Pending | Pending | Existing mobile agenda; Stage III scroll checks |
 | CAL-018 | P1 | Filter applied to all three modes | Pending | Pending | Pending | Pending | Not yet assigned |
-| CAL-019 | P1 | Change date through MCP then refresh calendar | Pending | Pending | Pending | Pending | Not yet assigned |
+| CAL-019 | P1 | Change date through MCP then refresh calendar | Pending | Pending | Pending | Pending | Existing cache test; remaining external-edit acceptance pending |
 
 ## Stage IV · SPACE
 

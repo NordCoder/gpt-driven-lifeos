@@ -4,7 +4,7 @@ import { completionUndoRequest } from './undo-request.mjs';
 import { api, isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 import { nextRepeatDate } from '../../task-intent.mjs';
-import { scheduleAtDay } from '../../shared/lib/planning-dates.mjs';
+import { checkedScheduleAtDay } from '../../shared/lib/planning-dates.mjs';
 import { repeatDates } from './model/repeat-dates.mjs';
 import { inheritedActiveSection } from '../task-editor/model/task-scope.mjs';
 import { completionExitDelay } from './completion-motion.mjs';
@@ -64,6 +64,8 @@ function completionRequest(record, sections, sectionLookupComplete) {
 }
 
 function moveRequest(record, day) {
+  const scheduledAt = checkedScheduleAtDay(day, record.data?.scheduled_at);
+  if (day && !scheduledAt) return null;
   return {
     record,
     day,
@@ -72,7 +74,7 @@ function moveRequest(record, day) {
       expected_revision: record.revision,
       mutation_key: mutationKey(),
       data: {
-        scheduled_at: scheduleAtDay(day, record.data?.scheduled_at) || null,
+        scheduled_at: scheduledAt || null,
         scheduled_has_time: Boolean(day && record.data?.scheduled_has_time === true),
       },
     },
@@ -353,6 +355,12 @@ export function useTaskMutations({
     }
     if (!operation) {
       operation = moveRequest(record, day);
+      if (!operation) {
+        onNotice(
+          'This local time is unavailable on the destination day. Edit the scheduled time first.',
+        );
+        return 'rejected';
+      }
       moveJournal.current.set(record.id, operation);
     }
 

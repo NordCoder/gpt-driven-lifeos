@@ -22,6 +22,7 @@ import { DataView } from '../widgets/record-views/DataView.jsx';
 import { MultiKindView } from '../widgets/record-views/MultiKindView.jsx';
 import { recordKindByView } from '../shared/config/record-kinds.mjs';
 import { isOpenTask } from '../entities/task/status.mjs';
+import { matchesRecord } from '../entities/task/query.mjs';
 import { ErrorState, LoadingState } from '../shared/ui/FeedbackState.jsx';
 
 export function WorkspaceRoutes(props) {
@@ -202,7 +203,9 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
     case 'week':
       return (
         <WeekView
-          tasks={(records.Task ?? []).filter(isOpenTask)}
+          tasks={(records.Task ?? []).filter(
+            (task) => isOpenTask(task) && matchesRecord(task, query),
+          )}
           onAdd={add}
           onOpen={open}
           onComplete={complete}
@@ -217,7 +220,16 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
       );
     case 'calendar':
       return (
-        <CalendarPage records={records} partial={partial} onOpen={open} onAdd={add} query={query} />
+        <CalendarPage
+          records={records}
+          partial={partial}
+          onOpen={open}
+          onAdd={add}
+          query={query}
+          onMoveDate={moveTaskDate}
+          moves={actions.moves}
+          pending={pendingTasks}
+        />
       );
     case 'inbox':
       return <InboxPage {...common} partial={partial} />;

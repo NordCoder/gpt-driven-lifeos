@@ -1,6 +1,6 @@
 import { localDate } from '../../config.mjs';
 import { isOpenTask } from '../../entities/task/status.mjs';
-import { localNoon, scheduleAtTime } from '../../shared/lib/planning-dates.mjs';
+import { eventDaySegment, localNoon, scheduleAtTime } from '../../shared/lib/planning-dates.mjs';
 
 export const calendarLayers = [
   ['events', 'Events'],
@@ -41,17 +41,21 @@ export function calendarCreateDefaults(type, day, time = null) {
   };
 }
 
-export function calendarEntries(records, layers) {
+export function calendarEntries(records, layers, visibleDays = null) {
   const byDay = new Map();
-  const add = (day, type, record, time = null) => {
+  const add = (day, type, record, time = null, segment = {}) => {
     if (!day) return;
     if (!byDay.has(day)) byDay.set(day, []);
-    byDay.get(day).push({ day, type, record, time, key: type + ':' + record.id });
+    byDay.get(day).push({ day, type, record, time, ...segment, key: type + ':' + record.id });
   };
   if (layers.events) {
     for (const record of records.Event || []) {
-      if (!record.archived_at)
-        add(localDate(record.data?.start), 'events', record, record.data?.start);
+      // Only expand the visible grid, never an arbitrarily long imported event.
+      const days = visibleDays || [localDate(record.data?.start)];
+      for (const day of days) {
+        const segment = day && eventDaySegment(record, day);
+        if (segment) add(day, 'events', record, segment.time, segment);
+      }
     }
   }
   for (const record of records.Task || []) {

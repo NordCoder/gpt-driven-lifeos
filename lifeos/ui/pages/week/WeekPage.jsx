@@ -3,7 +3,8 @@ import {
   DndContext,
   DragOverlay,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   pointerWithin,
   rectIntersection,
   useDroppable,
@@ -217,7 +218,8 @@ function WeekPage({
   const [dragging, setDragging] = useState(null);
   const [choosing, setChoosing] = useState(null);
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
     useSensor(KeyboardSensor),
   );
   const today = calendarBounds().today;
@@ -301,7 +303,11 @@ function WeekPage({
           </button>
         </div>
       </header>
-      {partial && <p className="warning">Only the first 250 tasks are shown.</p>}
+      {partial && (
+        <p className="warning">
+          Only the first 250 tasks are shown. Counts and empty days may be incomplete.
+        </p>
+      )}
       <div className="week-mobile-modes" role="group" aria-label="Week layout">
         <button
           type="button"

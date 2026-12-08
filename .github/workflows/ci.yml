@@ -57,6 +57,9 @@ jobs:
       - name: Browser acceptance
         if: always() && steps.browsers.outcome == 'success'
         run: npm run test:browser
+      - name: UX24 Stage III planning acceptance
+        if: always() && steps.browsers.outcome == 'success'
+        run: python scripts/run-browser-tests.py --stage3-only
       - name: WebKit mobile acceptance
         if: always() && steps.browsers.outcome == 'success'
         run: python scripts/run-browser-tests.py --webkit-only

@@ -6,6 +6,7 @@ import { validateLayout, majorToMinor, minorToMajorInput } from '../../config.mj
 import { parseTaskIntent } from '../../task-intent.mjs';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { RecordField as Field } from './RecordField.jsx';
+import { isInvalidDatetimeDraft } from '../../shared/lib/planning-dates.mjs';
 
 export function RecordEditor({
   kind,
@@ -132,6 +133,19 @@ export function RecordEditor({
     }
     if (!title.trim() && kind !== 'Capture') {
       setError('A title is required');
+      return;
+    }
+    if (
+      fields.some(([key, field]) => field.type === 'datetime' && isInvalidDatetimeDraft(data[key]))
+    ) {
+      setError('This local time is unavailable. Choose another time.');
+      return;
+    }
+    if (
+      kind === 'Event' &&
+      (!data.start || (data.end && Date.parse(data.end) <= Date.parse(data.start)))
+    ) {
+      setError('Enter a start time and an end time after the start.');
       return;
     }
     const payload = {};

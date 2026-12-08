@@ -76,3 +76,60 @@ export function scheduleAtTime(day, time) {
     return null;
   return date.toISOString();
 }
+
+// Moves must not silently normalize a nonexistent local wall time during DST.
+export function checkedScheduleAtDay(day, existing = '') {
+  if (!day) return '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const noon = new Date(day + 'T12:00:00');
+  if (!Number.isFinite(+noon) || localDate(noon.toISOString()) !== day) return null;
+  const previous = new Date(existing);
+  if (!existing || !Number.isFinite(+previous)) return noon.toISOString();
+  const next = new Date(scheduleAtDay(day, existing));
+  if (
+    localDate(next.toISOString()) !== day ||
+    next.getHours() !== previous.getHours() ||
+    next.getMinutes() !== previous.getMinutes() ||
+    next.getSeconds() !== previous.getSeconds()
+  )
+    return null;
+  return next.toISOString();
+}
+
+// An end instant belongs to the preceding day when it falls exactly at midnight.
+export function eventDaySegment(record, day) {
+  if (record.archived_at || !record.data?.start) return null;
+  const start = Date.parse(record.data.start);
+  const end = Date.parse(record.data.end);
+  const from = new Date(day + 'T00:00:00');
+  const until = new Date(from);
+  until.setDate(until.getDate() + 1);
+  until.setHours(0, 0, 0, 0);
+  if (!Number.isFinite(start) || !Number.isFinite(+from) || start >= +until) return null;
+  const spans = Number.isFinite(end) && end > start;
+  if (start < +from && (!spans || end <= +from)) return null;
+  return {
+    time: start < +from ? null : record.data.start,
+    continuesFromPrevious: start < +from,
+    continuesIntoNext: spans && end > +until,
+    end: spans && end <= +until ? record.data.end : null,
+  };
+}
+
+// Keep invalid wall-clock input as an editable draft, not a normalized instant.
+export function datetimeInputValue(value) {
+  if (!value) return '';
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return value;
+  const date = new Date(value);
+  return Number.isFinite(+date) ? localDate(value) + 'T' + clockLabel(value) : '';
+}
+
+export function parseDatetimeInput(value) {
+  if (!value) return null;
+  const [day, time] = value.split('T');
+  return scheduleAtTime(day || '', time || '') || value;
+}
+
+export function isInvalidDatetimeDraft(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value);
+}

@@ -1,5 +1,18 @@
 import React, { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { CalendarDays, Plus } from 'lucide-react';
+import {
+  DndContext,
+  DragOverlay,
+  MouseSensor,
+  TouchSensor,
+  KeyboardSensor,
+  useSensor,
+  useSensors,
+  pointerWithin,
+  rectIntersection,
+} from '@dnd-kit/core';
+import { projectWeekTasks } from '../week/week-model.mjs';
+import { CalendarDayTarget } from './CalendarDayTarget.jsx';
 import { localDate } from '../../config.mjs';
 import { matchesRecord } from '../../entities/task/query.mjs';
 import { DateNavigation } from '../../shared/ui/DateNavigation.jsx';
@@ -22,6 +35,8 @@ import {
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const modes = ['month', 'week', 'day'];
+const collision = (args) =>
+  args.pointerCoordinates ? pointerWithin(args) : rectIntersection(args);
 
 export function CalendarPage({
   records,
@@ -30,22 +45,33 @@ export function CalendarPage({
   loading = false,
   partial = {},
   query = '',
+  onMoveDate,
+  moves,
+  pending,
 }) {
   const today = localDate(new Date().toISOString());
   const [mode, setMode] = useState('month');
   const [layers, setLayers] = useState({ events: true, deadlines: false, scheduled: false });
   const [activeDay, setSelected] = useState(today);
   const [timeError, setTimeError] = useState('');
+  const [dragging, setDragging] = useState(null);
+  const [moveDraft, setMoveDraft] = useState(null);
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
+    useSensor(KeyboardSensor),
+  );
   const month = new Date(localNoon(activeDay));
   const days = monthDays(month);
   const week = calendarWeek(activeDay);
   const visibleDays = mode === 'week' ? week : [activeDay];
   const byDay = calendarEntries(
     {
-      Task: (records.Task || []).filter((row) => matchesRecord(row, query)),
+      Task: projectWeekTasks(records.Task || [], moves).filter((row) => matchesRecord(row, query)),
       Event: (records.Event || []).filter((row) => matchesRecord(row, query)),
     },
     layers,
+    mode === 'month' ? days.map(({ key }) => key) : visibleDays,
   );
   const entries = byDay.get(activeDay) || [];
   const title =
@@ -54,6 +80,23 @@ export function CalendarPage({
       : mode === 'week'
         ? weekRangeLabel(new Date(localNoon(week[0])), new Date(localNoon(week[6])))
         : dayLabel(activeDay) + ' ' + month.getFullYear();
+  const isBusy = (record) => pending?.has(record.id) || moves?.has(record.id);
+  const entryProps = (entry) => ({
+    dragEnabled: Boolean(onMoveDate),
+    busy: entry.record.kind === 'Task' && isBusy(entry.record),
+    unconfirmed: moves?.get(entry.record.id)?.status === 'unknown',
+  });
+  function selectDay(day) {
+    setSelected(day);
+    setMoveDraft(null);
+  }
+  async function moveScheduled(id, day) {
+    const record = (records.Task || []).find((item) => item.id === id);
+    if (!record || !day || !onMoveDate || isBusy(record)) return 'skipped';
+    if (localDate(record.data?.scheduled_at) === day) return 'skipped';
+    // The existing journal owns the mutation, projection and exact retry key.
+    return onMoveDate(record, day);
+  }
   function create(type, day = activeDay, time = null) {
     const intent = calendarCreateDefaults(type, day, time);
     if (!intent) {
@@ -61,7 +104,7 @@ export function CalendarPage({
       return;
     }
     setTimeError('');
-    setSelected(day);
+    selectDay(day);
     setLayers((value) => ({ ...value, [type]: true }));
     onAdd(intent.kind, intent.defaults);
   }
@@ -74,9 +117,9 @@ export function CalendarPage({
         <DateNavigation
           unit={mode}
           currentLabel={mode === 'month' ? 'This month' : mode === 'week' ? 'This week' : 'Today'}
-          onPrevious={() => setSelected(navigateCalendar(activeDay, mode, -1))}
-          onCurrent={() => setSelected(today)}
-          onNext={() => setSelected(navigateCalendar(activeDay, mode, 1))}
+          onPrevious={() => selectDay(navigateCalendar(activeDay, mode, -1))}
+          onCurrent={() => selectDay(today)}
+          onNext={() => selectDay(navigateCalendar(activeDay, mode, 1))}
         />
       </div>
       <div className="calendar-controls">
@@ -122,92 +165,196 @@ export function CalendarPage({
       {(partial.Event || partial.Task) && (
         <p className="warning">Calendar data is partial (250 records per type).</p>
       )}
-      <div className={'calendar-workspace calendar-mode-' + mode}>
-        {mode === 'month' ? (
-          <div className="month-scroll">
-            <div className="month-grid">
-              {weekdays.map((day) => (
-                <strong key={day}>{day}</strong>
-              ))}
-              {days.map(({ date, key, outside }) => {
-                const items = byDay.get(key) || [];
-                return (
-                  <div
-                    key={key}
-                    className={
-                      'month-day' +
-                      (outside ? ' outside' : '') +
-                      (key === today ? ' current' : '') +
-                      (key === activeDay ? ' selected' : '')
-                    }
-                  >
-                    <button
-                      type="button"
-                      className="calendar-day-select"
-                      aria-label={dayLabel(key) + ', ' + items.length + ' items'}
-                      aria-current={key === today ? 'date' : undefined}
-                      aria-pressed={key === activeDay}
-                      onClick={() => setSelected(key)}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={collision}
+        onDragStart={({ active }) => setDragging(active.data.current?.record || null)}
+        onDragCancel={() => setDragging(null)}
+        onDragEnd={({ active, over }) => {
+          setDragging(null);
+          const day = over?.data.current?.day;
+          const record = active.data.current?.record;
+          if (record && day) void moveScheduled(record.id, day);
+        }}
+      >
+        <div className={'calendar-workspace calendar-mode-' + mode}>
+          {mode === 'month' ? (
+            <div className="month-scroll">
+              <div className="month-grid">
+                {weekdays.map((day) => (
+                  <strong key={day}>{day}</strong>
+                ))}
+                {days.map(({ date, key, outside }) => {
+                  const items = byDay.get(key) || [];
+                  return (
+                    <CalendarDayTarget
+                      key={key}
+                      day={key}
+                      className={
+                        'month-day' +
+                        (outside ? ' outside' : '') +
+                        (key === today ? ' current' : '') +
+                        (key === activeDay ? ' selected' : '')
+                      }
                     >
-                      <time dateTime={key}>{date.getDate()}</time>
-                      <span className="calendar-day-markers" aria-hidden="true">
-                        {calendarLayers
-                          .filter(([layer]) => items.some((item) => item.type === layer))
-                          .map(([layer]) => (
-                            <i key={layer} className={'calendar-' + layer} />
-                          ))}
-                      </span>
-                    </button>
-                    <div className="calendar-day-entries">
-                      {items.slice(0, 3).map((entry) => (
-                        <CalendarEntry key={entry.key} entry={entry} onOpen={onOpen} />
-                      ))}
-                      {items.length > 3 && (
-                        <button className="calendar-more" onClick={() => setSelected(key)}>
-                          +{items.length - 3} more
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+                      <button
+                        type="button"
+                        className="calendar-day-select"
+                        aria-label={
+                          dayLabel(key) +
+                          ', ' +
+                          items.length +
+                          ' items' +
+                          (partial.Event || partial.Task ? ' in loaded records' : '')
+                        }
+                        aria-current={key === today ? 'date' : undefined}
+                        aria-pressed={key === activeDay}
+                        onClick={() => selectDay(key)}
+                      >
+                        <time dateTime={key}>{date.getDate()}</time>
+                        <span className="calendar-day-markers" aria-hidden="true">
+                          {calendarLayers
+                            .filter(([layer]) => items.some((item) => item.type === layer))
+                            .map(([layer]) => (
+                              <i key={layer} className={'calendar-' + layer} />
+                            ))}
+                        </span>
+                      </button>
+                      <div className="calendar-day-entries">
+                        {items.slice(0, 3).map((entry) => (
+                          <CalendarEntry
+                            key={entry.key}
+                            entry={entry}
+                            onOpen={onOpen}
+                            {...entryProps(entry)}
+                          />
+                        ))}
+                        {items.length > 3 && (
+                          <button className="calendar-more" onClick={() => selectDay(key)}>
+                            +{items.length - 3} more
+                          </button>
+                        )}
+                      </div>
+                    </CalendarDayTarget>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ) : (
-          <CalendarTimeline
-            days={visibleDays}
-            byDay={byDay}
-            today={today}
-            activeDay={activeDay}
-            onSelect={setSelected}
-            onOpen={onOpen}
-            onCreate={create}
-          />
-        )}
-        <section className="calendar-agenda" aria-label="Selected day">
-          <div className="planning-toolbar">
-            <h3>{dayLabel(activeDay)}</h3>
-            <div className="calendar-agenda-actions">
-              <button className="ghost-button" onClick={() => create('events')}>
-                <Plus size={16} aria-hidden="true" /> Event
-              </button>
-              <button className="ghost-button" onClick={() => create('scheduled')}>
-                <Plus size={16} aria-hidden="true" /> Task
-              </button>
-              <button className="ghost-button" onClick={() => create('deadlines')}>
-                <Plus size={16} aria-hidden="true" /> Deadline
-              </button>
-            </div>
-          </div>
-          {entries.length ? (
-            entries.map((entry) => (
-              <CalendarEntry key={entry.key} entry={entry} onOpen={onOpen} detailed />
-            ))
           ) : (
-            <p className="planning-empty">No items in the selected layers.</p>
+            <CalendarTimeline
+              days={visibleDays}
+              byDay={byDay}
+              today={today}
+              activeDay={activeDay}
+              onSelect={selectDay}
+              onOpen={onOpen}
+              onCreate={create}
+              entryProps={entryProps}
+            />
           )}
-        </section>
-      </div>
+          <section className="calendar-agenda" aria-label="Selected day">
+            <div className="planning-toolbar">
+              <h3>{dayLabel(activeDay)}</h3>
+              <div className="calendar-agenda-actions">
+                <button className="ghost-button" onClick={() => create('events')}>
+                  <Plus size={16} aria-hidden="true" /> Event
+                </button>
+                <button className="ghost-button" onClick={() => create('scheduled')}>
+                  <Plus size={16} aria-hidden="true" /> Task
+                </button>
+                <button className="ghost-button" onClick={() => create('deadlines')}>
+                  <Plus size={16} aria-hidden="true" /> Deadline
+                </button>
+              </div>
+            </div>
+            {entries.length ? (
+              entries.map((entry) => (
+                <div key={entry.key}>
+                  <div className="calendar-agenda-row">
+                    <CalendarEntry
+                      entry={entry}
+                      onOpen={onOpen}
+                      detailed
+                      {...entryProps(entry)}
+                      dragEnabled={false}
+                    />
+                    {onMoveDate && entry.type === 'scheduled' && (
+                      <button
+                        className="ghost-button calendar-move-action"
+                        type="button"
+                        disabled={isBusy(entry.record)}
+                        aria-expanded={moveDraft?.id === entry.record.id}
+                        aria-label={'Move scheduled task ' + entry.record.title}
+                        onClick={() =>
+                          setMoveDraft((value) =>
+                            value?.id === entry.record.id
+                              ? null
+                              : { id: entry.record.id, day: activeDay },
+                          )
+                        }
+                      >
+                        <CalendarDays size={16} aria-hidden="true" /> Move
+                      </button>
+                    )}
+                  </div>
+                  {entry.type === 'scheduled' && moveDraft?.id === entry.record.id && (
+                    <form
+                      className="calendar-move-form"
+                      aria-label={'Move scheduled task ' + entry.record.title}
+                      onSubmit={async (event) => {
+                        event.preventDefault();
+                        const draft = moveDraft;
+                        const outcome = await moveScheduled(entry.record.id, draft.day);
+                        if (outcome === 'saved' || outcome === 'unknown')
+                          setMoveDraft((value) => (value === draft ? null : value));
+                      }}
+                    >
+                      <label>
+                        Move planned day
+                        <input
+                          type="date"
+                          aria-label="Destination day"
+                          required
+                          disabled={isBusy(entry.record)}
+                          value={moveDraft.day}
+                          onChange={(event) =>
+                            setMoveDraft((value) => ({ ...value, day: event.target.value }))
+                          }
+                        />
+                      </label>
+                      <button type="button" className="cancel" onClick={() => setMoveDraft(null)}>
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="add"
+                        disabled={
+                          !moveDraft.day || moveDraft.day === activeDay || isBusy(entry.record)
+                        }
+                      >
+                        Move task
+                      </button>
+                    </form>
+                  )}
+                </div>
+              ))
+            ) : (
+              <p className="planning-empty">
+                {partial.Task || partial.Event
+                  ? 'No items in the loaded records.'
+                  : 'No items in the selected layers.'}
+              </p>
+            )}
+          </section>
+        </div>
+        <DragOverlay dropAnimation={null}>
+          {dragging && (
+            <div className="calendar-entry calendar-drag-overlay" aria-hidden="true">
+              {dragging.title}
+            </div>
+          )}
+        </DragOverlay>
+      </DndContext>
     </section>
   );
 }

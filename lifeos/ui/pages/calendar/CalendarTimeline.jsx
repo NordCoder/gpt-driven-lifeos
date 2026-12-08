@@ -3,8 +3,18 @@ import { Plus } from 'lucide-react';
 import { dayLabel } from '../../shared/lib/planning-dates.mjs';
 import { calendarDaySchedule } from './calendar-model.mjs';
 import { CalendarEntry } from './CalendarEntry.jsx';
+import { CalendarDayTarget } from './CalendarDayTarget.jsx';
 
-export function CalendarTimeline({ days, byDay, today, activeDay, onSelect, onOpen, onCreate }) {
+export function CalendarTimeline({
+  days,
+  byDay,
+  today,
+  activeDay,
+  onSelect,
+  onOpen,
+  onCreate,
+  entryProps,
+}) {
   const schedules = days.map((day) => calendarDaySchedule(byDay.get(day) || []));
   const scroller = useRef(null);
   const firstDay = days[0];
@@ -32,15 +42,16 @@ export function CalendarTimeline({ days, byDay, today, activeDay, onSelect, onOp
           <div className="timeline-row timeline-head">
             <span className="timeline-hour-label" />
             {days.map((day) => (
-              <button
-                type="button"
-                className={'timeline-day-heading' + (day === today ? ' is-current' : '')}
-                key={day}
-                aria-pressed={day === activeDay}
-                onClick={() => onSelect(day)}
-              >
-                {dayLabel(day)}
-              </button>
+              <CalendarDayTarget key={day} day={day} className="timeline-day-target">
+                <button
+                  type="button"
+                  className={'timeline-day-heading' + (day === today ? ' is-current' : '')}
+                  aria-pressed={day === activeDay}
+                  onClick={() => onSelect(day)}
+                >
+                  {dayLabel(day)}
+                </button>
+              </CalendarDayTarget>
             ))}
           </div>
           <div className="timeline-row timeline-all-day">
@@ -48,7 +59,13 @@ export function CalendarTimeline({ days, byDay, today, activeDay, onSelect, onOp
             {days.map((day, index) => (
               <div className="timeline-cell" key={day} data-day={day}>
                 {schedules[index].allDay.map((entry) => (
-                  <CalendarEntry key={entry.key} entry={entry} onOpen={onOpen} timeline />
+                  <CalendarEntry
+                    key={entry.key}
+                    entry={entry}
+                    onOpen={onOpen}
+                    timeline
+                    {...entryProps(entry)}
+                  />
                 ))}
                 <button
                   type="button"
@@ -70,7 +87,13 @@ export function CalendarTimeline({ days, byDay, today, activeDay, onSelect, onOp
               {days.map((day, index) => (
                 <div className="timeline-cell" key={day} data-day={day}>
                   {schedules[index].hours[hour].map((entry) => (
-                    <CalendarEntry key={entry.key} entry={entry} onOpen={onOpen} timeline />
+                    <CalendarEntry
+                      key={entry.key}
+                      entry={entry}
+                      onOpen={onOpen}
+                      timeline
+                      {...entryProps(entry)}
+                    />
                   ))}
                   <button
                     type="button"

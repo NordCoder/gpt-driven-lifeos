@@ -6,15 +6,17 @@ import { overviewTasks } from '../../overview.mjs';
 import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { TaskRow } from '../../entities/task/TaskRow.jsx';
 import { childTaskDefaults } from '../../entities/task/tree.mjs';
-import { clockLabel, dayLabel } from '../../shared/lib/planning-dates.mjs';
+import { clockLabel, dayLabel, eventDaySegment, localNoon } from '../../shared/lib/planning-dates.mjs';
 
 export function TodayPage({ records, partial, onOpen, onComplete, onAdd, query }) {
   const today = localDate(new Date().toISOString());
   const matches = (record) => matchesRecord(record, query);
   const { overdue, due } = overviewTasks((records.Task || []).filter(matches), today, localDate);
   const events = (records.Event || [])
-    .filter((record) => localDate(record.data?.start) === today && matches(record))
-    .sort((a, b) => Date.parse(a.data.start) - Date.parse(b.data.start));
+    .filter(matches)
+    .map((record) => ({ record, segment: eventDaySegment(record, today) }))
+    .filter(({ segment }) => segment)
+    .sort((a, b) => Date.parse(a.record.data.start) - Date.parse(b.record.data.start));
   const add = () => onAdd('Task');
   const row = (task) => (
     <TaskRow
@@ -50,23 +52,46 @@ export function TodayPage({ records, partial, onOpen, onComplete, onAdd, query }
           due.map(row)
         ) : (
           <p className="planning-empty">
-            {query ? 'No matching tasks.' : 'Nothing scheduled or due today.'}
+            {partial.Task
+              ? 'No matching tasks in loaded records.'
+              : query
+                ? 'No matching tasks.'
+                : 'Nothing scheduled or due today.'}
           </p>
         )}
         <InlineTaskAdd slot="today" onAdd={onAdd} />
       </section>
       <section className="today-group">
-        <h3>Events</h3>
+        <div className="planning-toolbar">
+          <h3>Events</h3>
+          <button
+            className="ghost-button"
+            type="button"
+            onClick={() => onAdd('Event', { data: { start: localNoon(today) } })}
+          >
+            <Plus size={16} aria-hidden="true" /> Add event
+          </button>
+        </div>
         {events.length ? (
-          events.map((record) => (
+          events.map(({ record, segment }) => (
             <button key={record.id} className="today-event" onClick={() => onOpen('Event', record)}>
-              <time dateTime={record.data.start}>{clockLabel(record.data.start)}</time>
+              {segment.time ? (
+                <time dateTime={segment.time}>{clockLabel(segment.time)}</time>
+              ) : (
+                <span>Continues</span>
+              )}
               <CalendarDays size={16} aria-hidden="true" />
               <span>{record.title}</span>
             </button>
           ))
         ) : (
-          <p className="planning-empty">No events today.</p>
+          <p className="planning-empty">
+            {partial.Event
+              ? 'No matching events in loaded records.'
+              : query
+                ? 'No matching events.'
+                : 'No events today.'}
+          </p>
         )}
       </section>
     </section>
