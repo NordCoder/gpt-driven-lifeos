@@ -873,7 +873,8 @@ with sync_playwright() as playwright:
         page.get_by_role("button", name="Close filter", exact=True).click()
         expect(mobile_filter).not_to_be_visible()
         mobile_nav = page.locator(".mobile-nav")
-        mobile_nav.get_by_role("button", name="Add task", exact=True).click()
+        mobile_nav.get_by_role("button", name="Add record", exact=True).click()
+        page.get_by_role("dialog", name="Add record").get_by_text("Task", exact=True).click()
         sheet = page.get_by_role("dialog", name="Create task")
         expect(sheet).to_be_visible()
         expect(sheet).to_have_attribute("aria-modal", "true")
@@ -889,7 +890,7 @@ with sync_playwright() as playwright:
             }""")
             panel.get_by_role("button", name="Close " + option + " options").click()
             expect(panel).to_have_count(0)
-        # Direct Add task from Today should already have the planned date.
+        # Global create menu Task from Today should already have the planned date.
         expect(sheet.get_by_role("button", name="Scheduled", exact=True)).to_have_class(__import__("re").compile(r"has-value"))
         page.screenshot(path=str(output / "task-editor-mobile.png"))
         sheet.get_by_role("button", name="Add task", exact=True).click()
@@ -928,8 +929,184 @@ with sync_playwright() as playwright:
         page.emulate_media(reduced_motion="reduce")
         assert page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches")
         assert page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--motion-normal').trim() === '0ms'")
+        # UX 2.4 stage I: independently exercise the global create menu and section
+        # interaction on desktop and a real touch-emulated browser context.
+        desktop_page = page
+        for touch in (False, True):
+            device = "touch" if touch else "desktop"
+            if touch:
+                page = browser.new_page(viewport={"width": 390, "height": 844},
+                    is_mobile=True, has_touch=True, device_scale_factor=3)
+                page.on("pageerror", lambda error: errors.append(str(error)))
+                page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
+                assert page.evaluate("matchMedia('(hover: none)').matches && navigator.maxTouchPoints > 0")
+            else:
+                page = desktop_page
+                page.set_viewport_size({"width": 1360, "height": 900})
+                page.emulate_media(reduced_motion="no-preference")
+            def activate(locator):
+                locator.tap() if touch else locator.click()
+            visit("inbox", ".inbox-unified")
+            global_add = page.locator(".mobile-nav" if touch else ".header").get_by_role("button", name="Add record", exact=True)
+            create_menu = page.get_by_role("dialog", name="Add record", exact=True)
+            for option, dialog_name in (
+                ("Task", "Create task"), ("Event", "Create events"),
+                ("Journal entry", "Create journal"), ("Project", "Create projects"),
+                ("Goal", "Create goals"), ("Expense", "Create expenses"),
+                ("Income", "Create income"), ("Area", "Create areas"),
+                ("Collection", "Create collections"), ("Page", "Create page"),
+            ):
+                activate(global_add)
+                expect(create_menu).to_be_visible()
+                expect(create_menu).to_have_attribute("aria-modal", "true")
+                activate(create_menu.get_by_text(option, exact=True))
+                editor = page.get_by_role("dialog", name=dialog_name, exact=True)
+                expect(editor).to_be_visible()
+                expect(create_menu).to_have_count(0)
+                activate(editor.get_by_role("button", name="Close quick add" if option == "Task" else "Cancel", exact=True))
+                expect(editor).to_have_count(0)
+                assert page.evaluate("!document.querySelector('.app-shell > main').inert")
+            print("PASS UX24 CREATE-001..011 menu reachability " + device)
+
+            # Create an actual project through the global plus; discover it
+            # through the ordinary navigation, not by opening its URL directly.
+            project_title = "UX24 " + device + " project"
+            activate(global_add)
+            activate(create_menu.get_by_text("Project", exact=True))
+            editor = page.get_by_role("dialog", name="Create projects", exact=True)
+            editor.get_by_label("Title", exact=True).fill(project_title)
+            activate(editor.get_by_role("button", name="Create", exact=True))
+            expect(editor).to_have_count(0)
+            project_record = next(row for row in core_call("list", {"kind": "Project", "full": True, "limit": 50})["items"] if row["title"] == project_title)
+            if touch:
+                activate(page.locator(".mobile-nav").get_by_role("button", name="Browse", exact=True))
+                browse = page.locator(".mobile-browse")
+                activate(browse.get_by_text("Projects", exact=True))
+                activate(browse.get_by_role("button", name=project_title, exact=True))
+                expect(browse).to_have_count(0)
+            else:
+                sidebar = page.locator(".sidebar")
+                projects = sidebar.get_by_role("button", name="Projects", exact=True)
+                if projects.get_attribute("aria-expanded") != "true":
+                    activate(projects)
+                activate(sidebar.get_by_role("button", name=project_title, exact=True))
+            expect(page.locator(".header h1")).to_have_text(project_title)
+            expect(page.locator(".project-view")).to_be_visible()
+            print("PASS UX24 CREATE-004, NAV-004 project persistence and discovery " + device)
+
+            # The rename editor belongs to its section, including in a long list.
+            fixtures = []
+            for index in range(12):
+                fixtures.append(core_call("create", {"kind":"Task","title":"UX24 filler " + device + " " + str(index),
+                    "project_id":project_record["id"], "mutation_key":"ux24_filler_" + device + "_" + str(index),
+                    "data": {"status":"todo"}})["record"])
+            activate(page.get_by_role("button", name="Refresh workspace", exact=True))
+            expect(page.get_by_text("UX24 filler " + device + " 11", exact=True)).to_be_visible()
+            section_title = "UX24 " + device + " section"
+            activate(page.get_by_role("button", name="Add section", exact=True))
+            form = page.get_by_role("form", name="Create section", exact=True)
+            form.get_by_label("Section name", exact=True).fill(section_title)
+            activate(form.get_by_role("button", name="Save", exact=True))
+            expect(form).to_have_count(0)
+            section_record = next(row for row in core_call("list", {"kind":"Section","full":True,"limit":50})["items"] if row["title"] == section_title)
+            assert section_record["data"]["scope_id"] == project_record["id"]
+            lane = page.locator('.task-section[data-section-key="' + section_record["id"] + '"]')
+            expect(lane).to_be_visible()
+            activate(lane.get_by_role("button", name="Add task", exact=True))
+            composer = lane.get_by_role("form", name="Quick add task", exact=True)
+            task_title = "UX24 " + device + " linked task"
+            composer.get_by_role("textbox", name="Task name").fill(task_title)
+            activate(composer.get_by_role("button", name="Add task", exact=True))
+            expect(composer).to_have_count(0)
+            task = next(row for row in core_call("list", {"kind":"Task","project_id":project_record["id"],"full":True,"limit":50})["items"] if row["title"] == task_title)
+            assert task["project_id"] == project_record["id"] and task["data"]["section_id"] == section_record["id"]
+            trigger = lane.get_by_role("button", name="Actions for section " + section_title, exact=True)
+            trigger.scroll_into_view_if_needed()
+            # Test portal fallback on touch as well as native top-layer placement.
+            if touch:
+                page.evaluate("window.__originalPopover = HTMLElement.prototype.showPopover; HTMLElement.prototype.showPopover = undefined")
+            activate(trigger)
+            menu = page.get_by_role("group", name="Actions for section " + section_title, exact=True)
+            expect(menu).to_be_visible()
+            assert menu.evaluate("""el => {
+                const r = el.getBoundingClientRect(), v = visualViewport;
+                return r.left >= v.offsetLeft - 1 && r.top >= v.offsetTop - 1 &&
+                  r.right <= v.offsetLeft + v.width + 1 && r.bottom <= v.offsetTop + v.height + 1;
+            }""")
+            page.screenshot(path=str(output / ("ux24-menu-" + device + ".png")))
+            activate(menu.get_by_role("button", name="Rename section", exact=True))
+            form = lane.get_by_role("form", name="Rename section", exact=True)
+            expect(form).to_be_visible()
+            expect(form.get_by_label("Section name", exact=True)).to_have_value(section_title)
+            new_title = section_title + " renamed"
+            form.get_by_label("Section name", exact=True).fill(new_title)
+            received = []
+            if touch:
+                # The first update reaches Core, but the client loses its receipt.
+                # A retry must reuse the exact mutation key and expected revision.
+                def lose_rename_receipt(route):
+                    args = route.request.post_data_json
+                    if args.get("id") != section_record["id"]:
+                        route.continue_()
+                        return
+                    received.append(args)
+                    if len(received) == 1:
+                        result = route.fetch().json()
+                        assert result["status"] == "ok", result
+                        route.fulfill(status=200, json={"unexpected": True})
+                    else:
+                        route.continue_()
+                page.route("**/api/lifeos/v1/update", lose_rename_receipt)
+            page.screenshot(path=str(output / ("ux24-rename-" + device + ".png")))
+            activate(form.get_by_role("button", name="Save", exact=True))
+            if touch:
+                expect(form.get_by_role("button", name="Retry request", exact=True)).to_be_visible()
+                expect(form.get_by_label("Section name", exact=True)).to_be_disabled()
+                activate(form.get_by_role("button", name="Retry request", exact=True))
+                expect(form).to_have_count(0)
+                assert len(received) == 2 and received[0] == received[1], received
+                page.unroute("**/api/lifeos/v1/update", lose_rename_receipt)
+                page.evaluate("HTMLElement.prototype.showPopover = window.__originalPopover; delete window.__originalPopover")
+            expect(form).to_have_count(0)
+            expect(lane.get_by_text(new_title, exact=True)).to_be_visible()
+            saved_section = core_call("get", {"id":section_record["id"]})["record"]
+            assert saved_section["title"] == new_title and saved_section["revision"] == section_record["revision"] + 1
+            assert core_call("get", {"id":task["id"]})["record"] == task
+            page.reload()
+            expect(lane.get_by_text(new_title, exact=True)).to_be_visible()
+            expect(lane.get_by_text(task_title, exact=True)).to_be_visible()
+            print("PASS UX24 SEC-001, SEC-002, MENU-001, MENU-003, SAVE-002 " + device)
+
+            # Cancel, Escape, and outside dismissal do not change a section.
+            trigger = lane.get_by_role("button", name="Actions for section " + new_title, exact=True)
+            activate(trigger)
+            menu = page.get_by_role("group", name="Actions for section " + new_title, exact=True)
+            activate(menu.get_by_role("button", name="Rename section", exact=True))
+            form.get_by_label("Section name", exact=True).fill("Discard this change")
+            activate(form.get_by_role("button", name="Cancel", exact=True))
+            expect(form).to_have_count(0)
+            activate(trigger)
+            page.keyboard.press("Escape")
+            expect(menu).to_have_count(0)
+            activate(trigger)
+            activate(lane.get_by_role("button", name=new_title, exact=True))
+            expect(menu).to_have_count(0)
+            assert core_call("get", {"id":section_record["id"]})["record"]["title"] == new_title
+            # Verify the filter is exposed and functional, not just implemented internally.
+            visit("calendar", ".calendar-view")
+            if touch:
+                activate(page.get_by_role("button", name="Filter this view", exact=True))
+            page.get_by_role("textbox", name="Filter this view", exact=True).fill("UX24 no matches")
+            expect(page.locator(".calendar-view").get_by_text("Synthetic calendar event", exact=True)).to_have_count(0)
+            print("PASS UX24 MENU-004, MENU-005, SEC-003, NAV-010 " + device)
+            for record in [task, *fixtures, saved_section, project_record]:
+                current = core_call("get", {"id": record["id"]})["record"]
+                assert core_call("archive", {"id":current["id"],"expected_revision":current["revision"],"mutation_key":"ux24_cleanup_" + current["id"]})["status"] == "ok"
+            if touch:
+                page.close()
+                page = desktop_page
         assert not errors, errors
-        print("PASS: active React UI, task create/complete/undo, week scheduling, calendar, adaptive areas, visual builder, stale revision, collection escaping, mobile layout, reduced motion")
+        print("PASS: active React UI, task create/complete/undo, week scheduling, calendar, adaptive areas, visual builder, stale revision, collection escaping, mobile layout, reduced motion, UX24 touch creation and sections")
     except Exception:
         page.screenshot(path=str(output / "failure.png"))
         raise
