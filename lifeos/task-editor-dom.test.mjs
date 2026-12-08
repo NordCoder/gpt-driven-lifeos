@@ -177,9 +177,38 @@ test('editor keeps the deadline while editing and clearing the scheduled day', a
   document.querySelector('button[type="submit"]').click();
   assert.equal(submitted[0].data.due_date,'2027-01-10');
   assert.equal(submitted[0].data.scheduled_at,new Date(2027,0,5,9,15).toISOString());
+  await tick();
+  document.querySelector('button[aria-label="Scheduled"]').click();
+  await tick();
   [...document.querySelectorAll('#quick-add-schedule-popover button')].find(button=>button.textContent.trim()==='Clear').click();
   await tick();
   document.querySelector('button[type="submit"]').click();
   assert.equal(submitted[1].data.scheduled_at,null);
   assert.equal(submitted[1].data.due_date,'2027-01-10');
+});
+
+
+test('inline editor creates a timed task with explicit metadata without opening a dialog', async () => {
+  const window = setup();
+  const document = window.document;
+  const submitted = [];
+  mount(window, {inline:true, defaults:{inlineScope:'test-time',data:{subject_id:'subject',section_id:'section'}}, onSubmit:value=>submitted.push(value)});
+  await tick();
+  const form=document.querySelector('form[aria-label="Quick add task"]');
+  assert.ok(form);
+  assert.equal(form.getAttribute('role'),null);
+  type(window,form.querySelector('[aria-label="Task name"]'),'Read tomorrow #docs');
+  form.querySelector('button[aria-label="Scheduled"]').click();
+  await tick();
+  type(window,form.querySelector('[aria-label="Planned day"]'),'2027-01-05');
+  await tick();
+  type(window,form.querySelector('[aria-label="Scheduled time"]'),'09:15');
+  await tick();
+  form.querySelector('button[type="submit"]').click();
+  assert.equal(submitted[0].title,'Read tomorrow #docs');
+  assert.equal(submitted[0].data.scheduled_at,new Date(2027,0,5,9,15).toISOString());
+  assert.equal(submitted[0].data.scheduled_has_time,true);
+  assert.equal(submitted[0].data.due_date,null);
+  assert.equal(submitted[0].data.subject_id,'subject');
+  assert.equal(submitted[0].data.section_id,'section');
 });

@@ -183,6 +183,22 @@ export default function TaskEditor({
     };
   }, [busy, onRetry, activeOption, inline]);
 
+  function chooseSchedule(day) {
+    if (!day) {
+      setScheduledAt('');
+      setHasTime(false);
+      setTimeError('');
+      return;
+    }
+    const next = hasTime && scheduledAt ? scheduleAtTime(day, clockLabel(scheduledAt)) : scheduleAtDay(day, scheduledAt);
+    if (!next) {
+      setTimeError('This local time is unavailable. Choose another time.');
+      return;
+    }
+    setScheduledAt(next);
+    setTimeError('');
+  }
+
   function chooseDate(value) {
     setManualDueDate(value);
     setActiveOption(null);
@@ -258,7 +274,7 @@ export default function TaskEditor({
       ...initial,
       description: description.trim() || null,
       due_date: dueDate || null,
-      ...(scheduledAt || initial.scheduled_at ? { scheduled_at: scheduledAt || null, scheduled_has_time: Boolean(scheduledAt && hasTime) } : {}),
+      ...(scheduledAt || initial.scheduled_at || initial.scheduled_has_time ? { scheduled_at: scheduledAt || null, scheduled_has_time: Boolean(scheduledAt && hasTime) } : {}),
       priority,
       labels: allLabels || null,
       status,
@@ -267,6 +283,7 @@ export default function TaskEditor({
       ...(selectedSection || selectedProject !== (record?.project_id || defaults.project_id || '') ? { section: null } : {}),
     };
     draftCache.set(draftKey, snapshot());
+    setActiveOption(null);
     onSubmit?.({
       title: cleanTitle,
       data,
@@ -432,6 +449,7 @@ export default function TaskEditor({
               Due date
               <input
                 type="date"
+                aria-label="Due date"
                 value={dueDate}
                 onChange={(event) => setManualDueDate(event.target.value)}
               />
@@ -467,16 +485,22 @@ export default function TaskEditor({
             activeOption={activeOption}
             setActiveOption={setActiveOption}
           >
+            <DayPicker
+              mode="single"
+              selected={parseLocalDate(scheduledDay)}
+              defaultMonth={parseLocalDate(scheduledDay) || parseLocalDate(localDate())}
+              onSelect={(date) => chooseSchedule(date ? dateKey(date) : '')}
+              showOutsideDays
+              fixedWeeks
+              aria-label="Choose scheduled date"
+            />
             <label className="quick-add-menu-label">
               Planned day
               <input
                 type="date"
                 value={scheduledDay}
-                onChange={(event) => {
-                  setScheduledAt(scheduleAtDay(event.target.value, scheduledAt));
-                  setTimeError('');
-                  if (!event.target.value) setHasTime(false);
-                }}
+                aria-label="Planned day"
+                onChange={(event) => chooseSchedule(event.target.value)}
               />
             </label>
             <label className="quick-add-menu-label">
@@ -503,9 +527,7 @@ export default function TaskEditor({
               <button
                 type="button"
                 onClick={() => {
-                  setScheduledAt(scheduleAtDay(localDate(), scheduledAt));
-                  setTimeError('');
-                  setActiveOption(null);
+                  chooseSchedule(localDate());
                 }}
               >
                 Today
@@ -513,9 +535,7 @@ export default function TaskEditor({
               <button
                 type="button"
                 onClick={() => {
-                  setScheduledAt(scheduleAtDay(localDate(1), scheduledAt));
-                  setTimeError('');
-                  setActiveOption(null);
+                  chooseSchedule(localDate(1));
                 }}
               >
                 Tomorrow
@@ -753,7 +773,7 @@ export default function TaskEditor({
           </p>
         )}
         <div className="quick-add-footer">
-          <span>{projectName || 'Inbox'}</span>
+          <span>{projectName || (selectedProject ? 'Project' : 'Inbox')}</span>
           {inline && <button className="composer-cancel" type="button" disabled={busy || Boolean(onRetry)} onClick={close}>Cancel</button>}
           <button type="submit" disabled={busy || submitDisabled || Boolean(timeError) || (!title.trim() && !onRetry)}>
             {busy ? 'Saving…' : error ? retryLabel : record ? 'Save' : 'Add task'}

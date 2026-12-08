@@ -4,7 +4,8 @@ import { commandResults, loadCommandIndex } from './ui/features/workspace-search
 
 test('command results use immediate navigation and replace stale catalog kinds with loaded search data', () => {
   const catalog = { Project: [{ id: 'p', kind: 'Project', title: 'Old project', data: {} }] };
-  assert.ok(commandResults('quick capture').some((entry) => entry.action === 'capture'));
+  assert.equal(commandResults('quick capture').length, 0);
+  assert.ok(commandResults('new task').some((entry) => entry.kind === 'Task'));
   assert.ok(commandResults('calendar').some((entry) => entry.route === 'calendar'));
   assert.ok(commandResults('old project', catalog).some((entry) => entry.record?.id === 'p'));
   assert.equal(commandResults('old project', catalog, { records: { Project: [] } }).length, 0);

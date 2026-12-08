@@ -119,7 +119,7 @@ test('Calendar paints immediately, caches loaded data, rejects stale fetches, an
     move.click();
     await waitFor(()=>requests.some(request=>request.op==='update'&&request.args.id==='los_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'));
     const moveRequest=requests.find(request=>request.op==='update'&&request.args.id==='los_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
-    assert.deepEqual(moveRequest.args.data,{scheduled_at:expectedSchedule});
+    assert.deepEqual(moveRequest.args.data,{scheduled_at:expectedSchedule,scheduled_has_time:false});
     assert.equal(records.Task[0].data.due_date,today,'mocked server merge retains the original deadline');
     assert.equal(localDate(records.Task[0].data.scheduled_at),destination);
     assert.deepEqual(errors,[]);

@@ -3,6 +3,7 @@ import { BookOpen, ChevronRight, Pencil, Plus } from 'lucide-react';
 import { childTaskDefaults } from '../../entities/task/tree.mjs';
 import { statusTone } from './subject-status.mjs';
 import { groupSubjectRecords } from './subject-groups.mjs';
+import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { TaskItem } from './StudyTaskItem.jsx';
 import { SubjectSummary } from './SubjectSummary.jsx';
 import { NoteItem } from './StudyNoteItem.jsx';
@@ -107,14 +108,6 @@ export default function StudyAccordion({
               </div>
               <div className="study-content-heading">
                 <h3>Tasks</h3>
-                <button
-                  type="button"
-                  aria-label={`Add task to ${subject.title}`}
-                  title="Add task"
-                  onClick={() => onAdd?.('Task', { data: { subject_id: subject.id } })}
-                >
-                  <Plus size={16} aria-hidden="true" />
-                </button>
               </div>
               {subjectTasks.length ? (
                 subjectTasks.map((task) => (
@@ -131,6 +124,14 @@ export default function StudyAccordion({
                   {taskPartial ? 'No tasks in loaded records' : 'No tasks'}
                 </p>
               ) : null}
+              {onAdd && open && (
+                <InlineTaskAdd
+                  slot={'subject:' + subject.id}
+                  label={'Add task to ' + subject.title}
+                  defaults={{ data: { subject_id: subject.id } }}
+                  onAdd={onAdd}
+                />
+              )}
               {taskPartial && <p className="study-partial">Some tasks may not be shown.</p>}
               <div className="study-content-heading study-notes-heading">
                 <h3>

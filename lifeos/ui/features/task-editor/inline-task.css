@@ -266,6 +266,12 @@
 
   .unified-composer .quick-add-title-wrap textarea {
     font-size: var(--font-size-16);
+    min-height: var(--control-touch);
+  }
+
+  .unified-composer .quick-add-title-wrap {
+    min-height: var(--control-touch);
+    padding-right: 0;
   }
 
   .unified-composer .quick-add-footer button {

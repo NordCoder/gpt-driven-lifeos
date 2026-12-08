@@ -113,23 +113,21 @@ test('mounted task editor creates a task without React runtime errors',async t=>
     assert.equal(sectionToggle.getAttribute('aria-expanded'),'false');
     newTaskButton().click();
     await waitFor(()=>window.document.querySelector('.inline-task-add'));
-    [...window.document.querySelectorAll('.inline-task-add button')].find(button=>button.textContent.trim()==='More options').click();
-    await waitFor(()=>window.document.querySelector('form[aria-label="Create task"]'));
-    assert.ok(window.document.querySelector('.task-editor'), 'the task editor mounted');
-    assert.ok(window.document.querySelector('[aria-label="Section"]'),'section menu control rendered');
+    assert.equal(window.document.querySelector('form[aria-label="Create task"]'),null,'no separate create dialog');
+    assert.ok(window.document.querySelector('.inline-task-add [aria-label="Section"]'),'section menu control rendered in place');
 
-    const title=window.document.querySelector('#task-editor-title');
+    const title=window.document.querySelector('.inline-task-add [aria-label="Task name"]');
     const setter=Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype,'value').set;
     setter.call(title,'Prepare weekly review');
     title.dispatchEvent(new window.Event('input',{bubbles:true}));
-    window.document.querySelector('form[aria-label="Create task"] button[type="submit"]').click();
+    window.document.querySelector('.inline-task-add button[type="submit"]').click();
 
     await waitFor(()=>created.length===1);
     assert.equal(created[0].kind,'Task');
     assert.equal(created[0].title,'Prepare weekly review');
     assert.equal(created[0].data.status,'todo');
     assert.equal(created[0].data.section_id,null);
-    await waitFor(()=>!window.document.querySelector('form[aria-label="Create task"]'));
+    await waitFor(()=>!window.document.querySelector('.inline-task-add'));
     await waitFor(()=>window.document.body.textContent.includes('Prepare weekly review'));
     await waitFor(()=>unsectioned().querySelectorAll('.task-row').length===1);
     assert.ok(window.document.querySelector('.task-sections'),'task list and section remain mounted after create');
