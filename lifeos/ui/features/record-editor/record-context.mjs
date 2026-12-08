@@ -24,27 +24,33 @@ export function resolveEditorContext({
           : recordKindByView[active] || 'Task');
 
   const context = { ...defaults };
-  const supportsArea = ['Task', 'JournalEntry', 'Goal', 'Project', 'WorkspacePage'].includes(
-    inferred,
-  );
-  if (supportsArea && active.startsWith('subject:') && selectedCollection?.area_id) {
-    context.area_id = selectedCollection.area_id;
-  }
-  if (!defaults.preserveScope && supportsArea && active.startsWith('area:') && selectedArea) {
-    context.area_id = selectedArea.id;
-  }
-  if (inferred === 'Project' && active.startsWith('goal:') && selectedGoal) {
-    context.data = { ...(context.data || {}), goal_id: selectedGoal.id };
-    if (selectedGoal.area_id) context.area_id = selectedGoal.area_id;
-  }
-  if (inferred === 'Task' && active.startsWith('project:') && selectedProject) {
-    context.project_id = selectedProject.id;
+  const supportsArea = ['Task', 'JournalEntry', 'Goal', 'Project', 'WorkspacePage', 'Collection', 'Expense', 'Income', 'Event'].includes(inferred);
+  const supportsProject = ['Task', 'JournalEntry', 'Event', 'Expense', 'Income'].includes(inferred);
+  const supportsSubject = ['Task', 'JournalEntry'].includes(inferred);
+  // Context fills absent defaults; explicit null is an intentional choice.
+  const inheritArea = (areaId) => {
+    if (supportsArea && areaId && !Object.hasOwn(context, 'area_id')) context.area_id = areaId;
+  };
+  if (!defaults.preserveScope) {
+    if (active.startsWith('area:') && selectedArea) inheritArea(selectedArea.id);
+    if (active.startsWith('subject:')) {
+      inheritArea(selectedCollection?.area_id);
+      if (supportsSubject && selectedSubject && !Object.hasOwn(context.data || {}, 'subject_id'))
+        context.data = { ...(context.data || {}), subject_id: selectedSubject.id };
+    }
+    if (inferred === 'Project' && active.startsWith('goal:') && selectedGoal) {
+      if (!Object.hasOwn(context.data || {}, 'goal_id')) {
+        context.data = { ...(context.data || {}), goal_id: selectedGoal.id };
+      }
+      if (context.data.goal_id === selectedGoal.id) inheritArea(selectedGoal.area_id);
+    }
+    if (supportsProject && active.startsWith('project:') && selectedProject) {
+      if (!Object.hasOwn(context, 'project_id')) context.project_id = selectedProject.id;
+      if (context.project_id === selectedProject.id) inheritArea(selectedProject.area_id);
+    }
   }
   if (inferred === 'JournalEntry' && !defaults.data?.date) {
     context.data = { ...(context.data || {}), date: calendarBounds(now).today };
-  }
-  if (supportsArea && active.startsWith('subject:') && selectedSubject) {
-    context.data = { ...(context.data || {}), subject_id: selectedSubject.id };
   }
   if (active === 'today' && inferred === 'Task') {
     context.data = {

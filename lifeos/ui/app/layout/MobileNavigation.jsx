@@ -95,7 +95,7 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd 
                       <Icon name="areas" />
                       <span>Areas</span>
                     </summary>
-                    {tree.areas.map((area) => (
+                    {tree.areas.map((area) => area.projects.length + area.goals.length === 0 ? recordEntry(area) : (
                       <details key={area.id} className="mobile-browse-area">
                         <summary>
                           <Icon name="areas" />

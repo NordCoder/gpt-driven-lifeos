@@ -61,6 +61,7 @@ export function getRouteTitle(route) {
 
 const filterableViews = new Set([
   'today',
+  'calendar',
   'tasks',
   'inbox',
   'archive',

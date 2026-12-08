@@ -21,10 +21,11 @@ test('retired and malformed routes return home rather than redirecting to the re
 });
 
 test('local filter is available only on views which consume query state', () => {
+  assert.equal(viewSupportsFilter('calendar'),true);
   for (const route of ['today', 'tasks', 'inbox', 'projects', 'journal', 'finance', 'integrations', 'automations', 'project:example', 'subject:example']) {
     assert.equal(viewSupportsFilter(route), true, route);
   }
-  for (const route of ['home', 'week', 'calendar', 'areas', 'collections', 'completed', 'activity', 'area:example', 'collection:example']) {
+  for (const route of ['home', 'week', 'areas', 'collections', 'completed', 'activity', 'area:example', 'collection:example']) {
     assert.equal(viewSupportsFilter(route), false, route);
   }
 });

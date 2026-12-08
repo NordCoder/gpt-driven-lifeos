@@ -36,7 +36,7 @@ export function RecordEditor({
         )
       : schema?.system?.[kind] || {};
   const initial = record?.data ?? defaults.data ?? {};
-  const hasArea = ['Project', 'Goal', 'WorkspacePage', 'Collection'].includes(kind);
+  const hasArea = ['Project', 'Goal', 'WorkspacePage', 'Collection', 'JournalEntry', 'Expense', 'Income', 'Event'].includes(kind);
   const initialArea = record?.area_id ?? defaults.area_id ?? '';
   const [areaId, setAreaId] = useState(initialArea);
   const [title, setTitle] = useState(record?.title || '');
@@ -48,7 +48,7 @@ export function RecordEditor({
   const layoutKinds = useMemo(() => Object.keys(schema?.system || {}), [schema]);
   const [saving, setSaving] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(
-    Boolean(record) || kind === 'Event' || kind === 'WorkspacePage' || kind === 'Area',
+    Boolean(record) || ['Event', 'WorkspacePage', 'Area', 'JournalEntry', 'Expense', 'Income'].includes(kind),
   );
   const [error, setError] = useState('');
   const [intentOpen, setIntentOpen] = useState(false);

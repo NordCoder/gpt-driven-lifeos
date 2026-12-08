@@ -24,6 +24,24 @@ export function useMobileSheet(
     if ((!mobile && !desktop) || !enabled || !panel.current) return;
     const node = panel.current;
     const previous = document.activeElement;
+    const backdrop = mobile ? node.parentElement : null;
+    const viewport = window.visualViewport;
+    const fitsViewport = backdrop?.matches('.modal-backdrop, .task-editor-backdrop, .mobile-browse-backdrop') && viewport;
+    const backdropStyle = backdrop?.getAttribute('style');
+    const panelStyle = node.getAttribute('style');
+    const fit = () => {
+      if (!fitsViewport) return;
+      Object.assign(backdrop.style, {
+        top: viewport.offsetTop + 'px', bottom: 'auto', height: viewport.height + 'px',
+      });
+      const ratio = node.classList.contains('mobile-browse') ? 0.86 : 0.94;
+      node.style.maxHeight = Math.max(1, Math.min(viewport.height * ratio, viewport.height - 8)) + 'px';
+    };
+    if (fitsViewport) {
+      fit();
+      viewport.addEventListener('resize', fit);
+      viewport.addEventListener('scroll', fit);
+    }
     const background = [
       ...document.querySelectorAll(
         '.app-shell > main, .app-shell > .sidebar, .app-shell > .mobile-nav',
@@ -65,6 +83,14 @@ export function useMobileSheet(
     document.addEventListener('keydown', keydown);
     return () => {
       document.removeEventListener('keydown', keydown);
+      if (fitsViewport) {
+        viewport.removeEventListener('resize', fit);
+        viewport.removeEventListener('scroll', fit);
+        if (backdropStyle === null) backdrop.removeAttribute('style');
+        else backdrop.setAttribute('style', backdropStyle);
+        if (panelStyle === null) node.removeAttribute('style');
+        else node.setAttribute('style', panelStyle);
+      }
       background.forEach((element, index) => {
         element.inert = prior[index];
       });

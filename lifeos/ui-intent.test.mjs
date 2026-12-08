@@ -68,3 +68,17 @@ test('recurrence is recognized independently of a one-off date',()=>{assert.equa
 
 test('overview selects today and overdue without completed or unrelated tasks',()=>{const task=(id,data)=>({id,data});const items=[task('old',{due_date:'2026-12-05'}),task('today',{due_date:'2026-12-06'}),task('later',{due_date:'2026-12-07'}),task('done',{due_date:'2026-12-01',status:'done'}),task('scheduled',{scheduled_at:'2026-12-06T12:00:00Z'})];const result=overviewTasks(items,'2026-12-06',value=>value?.slice(0,10));assert.deepEqual(result.overdue.map(x=>x.id),['old']);assert.deepEqual(result.due.map(x=>x.id),['today','scheduled'])});
 test('greetings vary by local time and include several phrases per period',()=>{const at=(day,h)=>greeting(new Date(2026,11,day,h));assert.match(at(1,6),/morning|start|today/i);assert.match(at(1,13),/afternoon|progress|momentum|hello/i);assert.match(at(1,18),/evening|space|pace/i);assert.notEqual(at(1,6),at(2,6));assert.notEqual(at(1,6),at(1,23))});
+
+
+test('creation inherits a compatible active scope without overriding explicit choices',()=>{
+  const area={id:'area'};
+  for (const kind of ['Project','Goal','Task','Collection','Expense','Income','JournalEntry','Event','WorkspacePage'])
+    assert.equal(resolveEditorContext({kind,active:'area:area',selectedArea:area}).defaults.area_id,'area');
+  const project={id:'project',area_id:'area'};
+  assert.deepEqual(resolveEditorContext({kind:'Task',active:'project:project',selectedProject:project}).defaults,{project_id:'project',area_id:'area'});
+  assert.deepEqual(resolveEditorContext({kind:'Task',active:'project:project',selectedProject:project,defaults:{project_id:null}}).defaults,{project_id:null});
+  const subject={active:'subject:s',selectedSubject:{id:'s'},selectedCollection:{area_id:'area'}};
+  assert.deepEqual(resolveEditorContext({...subject,kind:'Project'}).defaults,{area_id:'area'});
+  assert.deepEqual(resolveEditorContext({...subject,kind:'Task',defaults:{preserveScope:true,area_id:'other'}}).defaults,{preserveScope:true,area_id:'other'});
+  assert.equal(resolveEditorContext({kind:'Project',active:'goal:g',selectedGoal:{id:'g',area_id:'area'},defaults:{data:{goal_id:null}}}).defaults.data.goal_id,null);
+});
