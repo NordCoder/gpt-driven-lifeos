@@ -1876,6 +1876,52 @@ with sync_playwright() as playwright:
             assert core_call("get",{"id":subject_task["id"]})["record"]==moved
             print("PASS UX24 TASK-011/012/013/014/015 task scope and compatible section persistence "+device)
 
+            # Reparent an existing child, then promote it without rewriting its descendants.
+            def make_tree_task(suffix, data):
+                row=core_call("create",{"kind":"Task","title":prefix+" tree "+suffix,
+                    "area_id":linked_area["id"],"project_id":linked_project["id"],
+                    "mutation_key":"ux24_parent_"+suffix+"_"+device,"data":data})["record"]
+                linked_records.append(row)
+                return row
+            other_parent=make_tree_task("other",{})
+            child=make_tree_task("child",{"parent_id":linked_task["id"],"position":1024})
+            grandchild=make_tree_task("grandchild",{"parent_id":child["id"]})
+            visit("project:"+linked_project["id"],".project-view")
+            activate(page.locator(".project-view").get_by_role("button",name=child["title"],exact=True))
+            parent_panel=option("Parent task")
+            parent_field=parent_panel.get_by_label("Parent",exact=True)
+            expect(parent_field.locator("option[value='"+other_parent["id"]+"']")).to_have_count(1)
+            expect(parent_field).to_have_value(linked_task["id"])
+            for prohibited in (child,grandchild):
+                expect(parent_field.locator("option[value='"+prohibited["id"]+"']")).to_have_count(0)
+            parent_panel.get_by_label("Search parent tasks",exact=True).fill(other_parent["title"])
+            activate(parent_panel.get_by_role("button",name="Find tasks",exact=True))
+            expect(parent_field.locator("option[value='"+other_parent["id"]+"']")).to_have_count(1)
+            parent_field.select_option(other_parent["id"])
+            activate(parent_panel.get_by_role("button",name="Close Parent task options",exact=True))
+            activate(edit_form.get_by_role("button",name="Save",exact=True))
+            expect(edit_form).to_have_count(0)
+            moved_child=core_call("get",{"id":child["id"]})["record"]
+            assert moved_child["data"]["parent_id"]==other_parent["id"] and moved_child["data"].get("position") is None
+            assert moved_child["area_id"]==linked_area["id"] and moved_child["project_id"]==linked_project["id"]
+            assert core_call("get",{"id":grandchild["id"]})["record"]==grandchild
+            page.reload()
+            activate(page.locator(".project-view").get_by_role("button",name=child["title"],exact=True))
+            parent_panel=option("Parent task")
+            expect(parent_panel.get_by_label("Parent",exact=True)).to_have_value(other_parent["id"])
+            parent_panel.get_by_label("Parent",exact=True).select_option("")
+            activate(parent_panel.get_by_role("button",name="Close Parent task options",exact=True))
+            activate(edit_form.get_by_role("button",name="Save",exact=True))
+            expect(edit_form).to_have_count(0)
+            promoted=core_call("get",{"id":child["id"]})["record"]
+            assert promoted["data"]["parent_id"] is None and promoted["data"]["position"] is None
+            assert promoted["project_id"]==child["project_id"] and promoted["area_id"]==child["area_id"]
+            assert core_call("get",{"id":grandchild["id"]})["record"]==grandchild
+            page.reload()
+            expect(page.locator(".project-view").get_by_role("button",name=child["title"],exact=True)).to_be_visible()
+            print("PASS UX24 SUB-009/010 reparent and promote, preserve descendants "+device)
+
+
 
             # An empty collection's contextual action must target that exact table.
             table = core_call("create", {"kind":"Collection","title":prefix + " table","area_id":linked_area["id"],

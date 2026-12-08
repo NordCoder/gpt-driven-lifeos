@@ -7,6 +7,7 @@ import {
   Clock,
   Flag,
   FolderKanban,
+  GitBranch,
   ListTree,
   Repeat2,
   Tags,
@@ -25,6 +26,8 @@ import {
 } from '../../shared/lib/planning-dates.mjs';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { OptionButton } from './ui/OptionButton.jsx';
+import { ParentPicker } from './ui/ParentPicker.jsx';
+import { changedParentFields } from './model/parent-options.mjs';
 import { readAll } from '../../shared/api/pagination.mjs';
 import {
   sectionMatchesTaskScope,
@@ -82,6 +85,9 @@ export default function TaskEditor({
   const [subjectTable, setSubjectTable] = useState('');
   const [subjectRows, setSubjectRows] = useState(null);
   const [subjectAttempt, setSubjectAttempt] = useState(0);
+  const [selectedParent, setSelectedParent] = useState(
+    cached?.selectedParent ?? initial.parent_id ?? '',
+  );
   const [selectedSection, setSelectedSection] = useState(
     cached?.selectedSection ?? initial.section_id ?? defaults.section_id ?? sectionId ?? '',
   );
@@ -200,6 +206,7 @@ export default function TaskEditor({
       selectedProject,
       selectedArea,
       selectedSubject,
+      selectedParent,
       selectedSection,
     };
   }
@@ -343,6 +350,7 @@ export default function TaskEditor({
     ].join(', ');
     const data = {
       ...initial,
+      ...changedParentFields(initial, selectedParent),
       description: description.trim() || null,
       due_date: dueDate || null,
       ...(scheduledAt || initial.scheduled_at || initial.scheduled_has_time
@@ -816,6 +824,29 @@ export default function TaskEditor({
               </label>
             </div>
           </OptionButton>
+          {record && (
+            <OptionButton
+              id="parent"
+              label="Parent task"
+              value={
+                selectedParent
+                  ? taskRecords.find((row) => row.id === selectedParent)?.title || 'Linked'
+                  : ''
+              }
+              icon={GitBranch}
+              prefix={prefix}
+              activeOption={activeOption}
+              setActiveOption={setActiveOption}
+            >
+              <ParentPicker
+                record={record}
+                scope={scope}
+                knownRows={taskRecords}
+                value={selectedParent}
+                onChange={setSelectedParent}
+              />
+            </OptionButton>
+          )}
           <OptionButton
             id="status"
             label="Status"

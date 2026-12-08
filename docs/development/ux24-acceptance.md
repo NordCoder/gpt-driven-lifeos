@@ -213,8 +213,8 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | SUB-006 | P1 | Reopen or undo completion tree | Pending | Pending | Pending | Pending | Not yet assigned |
 | SUB-007 | P1 | Archive parent without orphan data loss | Pending | Pending | Pending | Pending | Not yet assigned |
 | SUB-008 | P1 | Restore archived parent | Pending | Pending | Pending | Pending | Not yet assigned |
-| SUB-009 | P1 | Move child to other parent; reject cycles | Pending | Pending | Pending | Pending | Not yet assigned |
-| SUB-010 | P1 | Promote child to root; correct scope and rank | Pending | Pending | Pending | Pending | Not yet assigned |
+| SUB-009 | P1 | Move child to other parent; reject cycles | Added | Added | Unit/Core added | Added | task-parent.test.mjs; task-parent-options.test.mjs; UX24 SUB-009/010 |
+| SUB-010 | P1 | Promote child to root; correct scope and rank | Added | Added | Unit/Core added | Added | task-parent.test.mjs; task-parent-options.test.mjs; UX24 SUB-009/010 |
 | SUB-011 | P1 | Move parent between projects/sections with descendants; explicit scope semantics | Pending | Pending | Pending | Pending | Not yet assigned |
 | SUB-012 | P1 | Handle orphan/cyclic imported records without silently dropping tasks | Pending | Pending | Pending | Pending | Not yet assigned |
 
@@ -443,3 +443,5 @@ New children and repeated occurrences skip an archived historical section when t
 Section lifecycle retry ownership moved to an application-level in-memory journal. Unknown archive/restore outcomes retain the exact id, revision and mutation key across route changes, even when a confirmed read removes the original row. Conflicting section actions are disabled while the journal is pending. Added journal unit tests and lost-receipt scenarios for both archive and restore; full reload persistence remains outside this in-memory guarantee. Acceptance pending.
 
 Stage II SUB-009/SUB-012 candidate: reject new parent links that reach the moving task, an existing cyclic chain, a dangling ancestor or a wrong-kind ancestor. Validate before mutation and repeat the same ancestry check in the guarded SQL write to prevent races. Unchanged imported links remain editable and can be detached to repair a cycle. Standalone SQLite checks passed locally (5/5); Core integration and browser controls not yet accepted. Reparenting controls and cross-scope subtree semantics remain pending.
+
+Parent task picker: existing tasks can select another open task with identical project, area and subject, or become a root. Bounded reads offer title search and disclose partial/error states. Known descendants and cyclic chains are excluded; Core validates unknown ancestors at write time. Reparenting changes the explicit parent link only and clears rank, retaining the child's own section and all descendant records. It does not silently migrate cross-scope subtrees (SUB-011 pending). New browser acceptance and unit cases are added, not yet Pass.
