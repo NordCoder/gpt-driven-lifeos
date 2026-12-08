@@ -315,6 +315,11 @@ with sync_playwright() as playwright:
             const r = el.getBoundingClientRect();
             return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1;
         }""")
+        assert popup.evaluate("""el => {
+            const caption = el.querySelector('.rdp-month_caption').getBoundingClientRect();
+            const weekdays = el.querySelector('.rdp-weekdays').getBoundingClientRect();
+            return caption.bottom <= weekdays.top + 1;
+        }""")
         page.screenshot(path=str(output / "unified-composer-desktop.png"))
         popup.get_by_role("button", name="Close Deadline options").click()
         inline.get_by_role("textbox", name="Task name").press("Enter")

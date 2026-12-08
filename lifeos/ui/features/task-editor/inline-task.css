@@ -283,3 +283,19 @@
 .unified-composer .quick-add-option:has(.quick-add-popover:not(.is-floating)) {
   flex-basis: 100%;
 }
+
+.unified-composer .quick-add-title-wrap textarea {
+  resize: none;
+}
+
+@media (min-width: 761px) {
+  .quick-add-popover-date,
+  .quick-add-popover-schedule {
+    gap: var(--space-2);
+    padding: var(--space-2);
+  }
+
+  .quick-add-popover .mobile-option-heading .ghost-button {
+    min-height: 28px;
+  }
+}

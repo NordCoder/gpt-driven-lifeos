@@ -373,15 +373,15 @@
   font-size: var(--font-size-12);
   --rdp-accent-color: var(--color-editor-accent);
   --rdp-accent-background-color: var(--palette-red-56302f);
-  --rdp-day-height: 34px;
-  --rdp-day-width: 34px;
+  --rdp-day-height: 30px;
+  --rdp-day-width: 30px;
 }
 
 .quick-add-popover .rdp-months {
   position: relative;
   display: flex;
   justify-content: center;
-  padding-top: 38px;
+  padding-top: 0;
 }
 
 .quick-add-popover .rdp-month {
@@ -416,12 +416,11 @@
 }
 
 .quick-add-popover .rdp-month_caption {
-  position: absolute;
-  top: 0;
-  left: 0;
   display: flex;
   align-items: center;
-  height: 30px;
+  min-height: 30px;
+  padding-right: 68px;
+  margin-bottom: var(--space-1);
   color: var(--color-text-high);
   font-size: var(--font-size-13);
   font-weight: var(--font-weight-650);
@@ -430,6 +429,7 @@
 .quick-add-popover .rdp-month_grid {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
 }
 
 .quick-add-popover .rdp-weekdays {
@@ -445,7 +445,7 @@
 }
 
 .quick-add-popover .rdp-day {
-  height: 34px;
+  height: 30px;
   padding: 1px;
   text-align: center;
 }
@@ -453,8 +453,8 @@
 .quick-add-popover .rdp-day_button {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   margin: auto;
   border: 0;
   border-radius: var(--radius-5);
