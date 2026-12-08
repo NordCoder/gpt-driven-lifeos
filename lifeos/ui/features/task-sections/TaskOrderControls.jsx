@@ -6,7 +6,9 @@ export function orderCollision(args) {
   const hits = pointerWithin(args);
   const candidates = hits.length ? hits : rectIntersection(args);
   const row = candidates.find((hit) => String(hit.id).startsWith('before:') && hit.id !== 'before:' + args.active.id);
-  return row ? [row] : candidates.filter((hit) => String(hit.id).startsWith('section:'));
+  if (row) return [row];
+  if (hits.some((hit) => hit.id === 'before:' + args.active.id)) return [];
+  return candidates.filter((hit) => String(hit.id).startsWith('section:'));
 }
 
 export function SectionDrop({ section, enabled, children }) {

@@ -2,7 +2,7 @@ import React, { useContext, useState } from 'react';
 import { DndContext, DragOverlay, PointerSensor, KeyboardSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
 import { OrderRoot, SectionDrop, orderCollision } from '../../features/task-sections/TaskOrderControls.jsx';
-import { canOrderRoot, planTaskOrder, projectTaskOrder, sectionRoots } from '../../features/task-sections/order-model.mjs';
+import { canOrderRoot, canOrderSection, planTaskOrder, projectTaskOrder, sectionRoots } from '../../features/task-sections/order-model.mjs';
 import { ChevronRight } from 'lucide-react';
 import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
@@ -49,7 +49,9 @@ export function TaskListView({
       matchesRecord(record, query) && (inbox || filter === 'all' || record.data?.status === filter),
   );
   const grouped = groupTasksBySection(filtered, sections);
-  const orderEnabled = Boolean(reorder && !partial && !ordering && !disableOrder && !query && filter === 'all' && !inbox?.incomplete && !all.some((record) => pending.has(record.id)));
+  const orderAvailable = Boolean(reorder && !partial && !disableOrder && !query && filter === 'all' && !inbox?.incomplete);
+  const orderEnabled = orderAvailable && !ordering && !all.some((record) => pending.has(record.id));
+  const destinationKeys = new Set([...grouped.values()].filter(canOrderSection).map((section) => section.key));
   const move = (id, destination, before = null) => {
     if (!orderEnabled) return;
     const plan = planTaskOrder(grouped, id, destination, before);
@@ -62,7 +64,7 @@ export function TaskListView({
     return [
       ...(index > 0 ? [{label: 'Move task up', onSelect: () => move(row.id, section.key, roots[index - 1].id)}] : []),
       ...(index < roots.length - 1 ? [{label: 'Move task down', onSelect: () => move(row.id, section.key, roots[index + 2]?.id || null)}] : []),
-      ...[...grouped.values()].filter((target) => target.key !== section.key && planTaskOrder(grouped, row.id, target.key)?.length).map((target) => ({label: 'Move to ' + (target.key === 'unsectioned' ? 'Unsectioned' : target.title), onSelect: () => move(row.id, target.key)})),
+      ...[...grouped.values()].filter((target) => target.key !== section.key && destinationKeys.has(target.key)).map((target) => ({label: 'Move to ' + (target.key === 'unsectioned' ? 'Unsectioned' : target.title), onSelect: () => move(row.id, target.key)})),
     ];
   };
   const saveSection = async (event) => {
@@ -117,7 +119,7 @@ export function TaskListView({
           const unsectioned = section.key === 'unsectioned';
           const isCollapsed = !unsectioned && Boolean(collapsed[section.key]);
           return (
-            <SectionDrop section={section} key={section.key} enabled={orderEnabled && !section.key.startsWith('legacy:')}>
+            <SectionDrop section={section} key={section.key} enabled={orderEnabled && destinationKeys.has(section.key)}>
               {!unsectioned && (
                 <div className="section-header-row">
                   <button
@@ -193,7 +195,7 @@ export function TaskListView({
                     onComplete={onComplete}
                     onAddSubtask={addChild}
                     rootActions={(row) => actionsFor(row, section)}
-                    wrapRoot={(row, node) => orderEnabled && canOrderRoot(row, section) ? <OrderRoot key={row.id} record={row} section={section} disabled={isCollapsed}>{node}</OrderRoot> : node}
+                    wrapRoot={(row, node) => orderAvailable && canOrderRoot(row, section) ? <OrderRoot key={row.id} record={row} section={section} disabled={!orderEnabled || isCollapsed}>{node}</OrderRoot> : node}
                   />
                 </div>
               {unsectioned && inbox?.empty && (

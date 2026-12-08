@@ -314,3 +314,12 @@
     transition: none;
   }
 }
+
+.animated-disclosure:not(.is-open) {
+  pointer-events: none;
+}
+
+.sidebar-disclosure > .animated-disclosure > .animated-disclosure-inner,
+.sidebar nav > .animated-disclosure > .animated-disclosure-inner {
+  overflow: visible;
+}

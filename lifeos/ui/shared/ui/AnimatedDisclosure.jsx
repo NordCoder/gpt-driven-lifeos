@@ -9,6 +9,10 @@ export function AnimatedDisclosure({ open, children, className = '', id }) {
       setSettled(false);
       return;
     }
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setSettled(true);
+      return;
+    }
     const timer = setTimeout(() => setSettled(true), 180);
     return () => clearTimeout(timer);
   }, [open]);

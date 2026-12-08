@@ -8,6 +8,10 @@ function belongs(task, section) {
     (task.data?.section_id || null) === (section.record?.id || null);
 }
 
+export function canOrderSection(section) {
+  return !legacy(section.key) && sectionRoots(section).every((task) => belongs(task, section));
+}
+
 export function canOrderRoot(task, section) {
   return Boolean(task && section && !legacy(section.key) && belongs(task, section));
 }
@@ -17,7 +21,7 @@ export function canOrderRoot(task, section) {
 // remain untouched. Rebalancing is explicitly a sequential operation.
 export function planTaskOrder(groups, id, destination, before = null) {
   const target = groups.get(destination);
-  if (!target || legacy(destination)) return null;
+  if (!target || !canOrderSection(target)) return null;
   let source, task;
   for (const section of groups.values()) {
     const found = sectionRoots(section).find((row) => row.id === id);
@@ -25,7 +29,6 @@ export function planTaskOrder(groups, id, destination, before = null) {
   }
   if (!canOrderRoot(task, source) || before === id) return null;
   const roots = sectionRoots(target);
-  if (roots.some((row) => !belongs(row, target))) return null;
   const ordered = roots.filter((row) => row.id !== id);
   const index = before === null ? ordered.length : ordered.findIndex((row) => row.id === before);
   if (index < 0) return null;

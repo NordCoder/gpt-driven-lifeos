@@ -1,0 +1,31 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { groupTasksBySection, buildTaskTree } from './ui/entities/task/tree.mjs';
+import { planTaskOrder, projectTaskOrder } from './ui/features/task-sections/order-model.mjs';
+
+const section={id:'s',title:'Section',data:{}};
+const row=(id,data={})=>({id,revision:1,kind:'Task',data});
+test('move root into a ranked section with one write and preserve its subtree',()=>{
+ const a=row('a',{due_date:'2027-01-01'}), b=row('b',{section_id:'s',position:100}), c=row('c',{section_id:'s',position:200}), child=row('child',{parent_id:'a'});
+ const rows=[a,b,c,child];
+ const plan=planTaskOrder(groupTasksBySection(rows,[section]),'a','s','c');
+ assert.equal(plan.length,1);
+ assert.deepEqual(plan[0].data,{section_id:'s',section:null,position:150});
+ const projected=projectTaskOrder(rows,new Map(plan.map(({record,data})=>[record.id,{revision:record.revision,data}])));
+ const grouped=groupTasksBySection(projected,[section]);
+ assert.deepEqual(buildTaskTree(grouped.get('s').rows).roots.map(r=>r.id),['b','a','c']);
+ assert.equal(projected.find(r=>r.id==='child'),child);
+ assert.equal(projected[0].data.due_date,a.data.due_date);
+ assert.equal(rows[0],a);
+});
+test('rebalance equal or missing ranks and reject unsupported legacy/orphan moves',()=>{
+ const a=row('a',{section_id:'s'}), b=row('b',{section_id:'s'}), c=row('c',{section_id:'s'}), orphan=row('orphan',{parent_id:'missing'}), legacy=row('legacy',{section:'Old'});
+ const rows=[a,b,c,orphan,legacy];
+ const groups=groupTasksBySection(rows,[section]);
+ const plan=planTaskOrder(groups,'c','s','a');
+ assert.deepEqual(plan.map(({record,data})=>[record.id,data.position]),[['c',1024],['a',2048],['b',3072]]);
+ assert.equal(planTaskOrder(groups,'a','s','b').length,0);
+ assert.equal(planTaskOrder(groups,'orphan','s'),null);
+ assert.equal(planTaskOrder(groups,'legacy','s'),null);
+ assert.equal(planTaskOrder(groups,'a','unsectioned'),null);
+});

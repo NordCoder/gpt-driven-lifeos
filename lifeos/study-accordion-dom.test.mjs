@@ -59,7 +59,7 @@ test('StudyAccordion expands in place, shows state color and wires task and note
 
   try{
     window.eval(bundle);
-    const subject={id:'subject-1',title:'Mathematics',data:{state:'В процессе'}};
+    const subject={id:'subject-1',title:'Mathematics',data:{state:'В процессе',points:42,maximum:100,teacher:'Teacher'}};
     const task={id:'task-1',title:'Review integrals',data:{subject_id:subject.id,status:'doing'}};
     const doneTask={id:'task-2',title:'Finished integral',data:{subject_id:subject.id,status:'done'}};
     const cancelledTask={id:'task-3',title:'Dropped integral',data:{subject_id:subject.id,status:'cancelled'}};
@@ -113,6 +113,8 @@ test('StudyAccordion expands in place, shows state color and wires task and note
     await waitFor(()=>toggle.getAttribute('aria-expanded')==='true'&&secondToggle.getAttribute('aria-expanded')==='true');
     assert.deepEqual(toggles,[[subject.id,true],[second.id,true],[subject.id,false],[second.id,false],[subject.id,true],[second.id,true]]);
     assert.equal(window.document.querySelectorAll('.subject-detail-actions').length,0);
+    assert.equal(window.document.querySelectorAll('.subject-score').length,1);
+    assert.equal(window.document.querySelectorAll('.study-subject-content .subject-score').length,0);
     assert.deepEqual(errors,[]);
   }finally{
     window.document.getElementById('root').replaceChildren();

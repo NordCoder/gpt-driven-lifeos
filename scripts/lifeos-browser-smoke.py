@@ -426,6 +426,48 @@ with sync_playwright() as playwright:
         expect(page.get_by_text("Task restored", exact=True)).to_be_visible()
         expect(page.get_by_text("Browser acceptance task", exact=True)).to_be_visible()
 
+        # Create dedicated reorder fixtures without modifying the original week task.
+        visit("inbox", ".inbox-unified")
+        section = core_call("create", {"kind": "Section", "title": "Browser reorder section",
+            "mutation_key": "browser_reorder_section", "data": {"scope_type": "global", "position": 100}})["record"]
+        order_a = core_call("create", {"kind": "Task", "title": "Browser reorder A",
+            "mutation_key": "browser_reorder_a", "data": {"position": 100, "section_id": section["id"]}})["record"]
+        order_b = core_call("create", {"kind": "Task", "title": "Browser reorder B",
+            "mutation_key": "browser_reorder_b", "data": {"position": 200, "section_id": section["id"]}})["record"]
+        order_child = core_call("create", {"kind": "Task", "title": "Browser reorder child",
+            "mutation_key": "browser_reorder_child", "data": {"parent_id": order_a["id"]}})["record"]
+        page.get_by_role("button", name="Refresh workspace", exact=True).click()
+        lane = page.locator('.task-section[data-section-key="' + section["id"] + '"]')
+        expect(lane.get_by_text("Browser reorder A", exact=True)).to_be_visible()
+        expect(lane.get_by_text("Browser reorder B", exact=True)).to_be_visible()
+        a_row = lane.locator(".task-row").filter(has_text="Browser reorder A")
+        a_row.get_by_role("button", name="Actions for Browser reorder A").click()
+        page.get_by_role("button", name="Move task down", exact=True).click()
+        expect(page.get_by_text("Task order saved", exact=True)).to_be_visible()
+        expect(lane.locator(".task-order-root").first).to_contain_text("Browser reorder B")
+        page.reload()
+        expect(lane.locator(".task-order-root").first).to_contain_text("Browser reorder B")
+        a_handle = lane.get_by_role("button", name="Drag Browser reorder A", exact=True)
+        a_handle.scroll_into_view_if_needed()
+        source = a_handle.bounding_box()
+        target = page.locator('.task-section[data-section-key="unsectioned"] [aria-label="New task"]').bounding_box()
+        page.mouse.move(source["x"] + source["width"] / 2, source["y"] + source["height"] / 2)
+        page.mouse.down()
+        page.mouse.move(target["x"] + target["width"] / 2, target["y"] + target["height"] / 2, steps=20)
+        page.mouse.up()
+        expect(page.get_by_text("Task order saved", exact=True)).to_be_visible()
+        plain = page.locator('.task-section[data-section-key="unsectioned"]')
+        expect(plain.get_by_text("Browser reorder A", exact=True)).to_be_visible()
+        expect(plain.get_by_text("Browser reorder child", exact=True)).to_be_visible()
+        saved_a = core_call("get", {"id": order_a["id"]})["record"]
+        saved_child = core_call("get", {"id": order_child["id"]})["record"]
+        assert saved_a["data"].get("section_id") is None
+        assert saved_child["data"]["parent_id"] == order_a["id"] and saved_child["revision"] == order_child["revision"]
+        for fixture in (order_a, order_b, order_child, section):
+            current = core_call("get", {"id": fixture["id"]})["record"]
+            assert core_call("archive", {"id": current["id"], "expected_revision": current["revision"],
+                "mutation_key": "browser_reorder_cleanup_" + current["id"]})["status"] == "ok"
+
         visit("today", ".today-page")
         previous_url = page.url
         page.keyboard.press("Control+k")
@@ -603,6 +645,8 @@ with sync_playwright() as playwright:
         expect(page.get_by_text("Synthetic study note", exact=True)).to_be_visible()
         expect(page.locator(".study-task .task-row").get_by_text("Synthetic study task", exact=True)).to_be_visible()
         expect(page.locator(".study-subject-state")).to_have_css("color", "rgb(240, 203, 127)")
+        expect(page.get_by_role("button", name="Open subject", exact=True)).to_have_count(0)
+        expect(page.locator(".study-subject-content .subject-score")).to_have_count(0)
         page.screenshot(path=str(output / "study-desktop.png"))
 
         # Configure an existing area's native mode and reuse the exact same

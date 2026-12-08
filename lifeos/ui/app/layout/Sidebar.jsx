@@ -66,11 +66,9 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
         <span>{label}</span>
         <ChevronRight size={14} className={group === id ? 'is-expanded' : ''} />
       </button>
-      {group === id && (
-        <div className="sidebar-disclosure-content" id={'sidebar-group-' + id}>
-          {children}
-        </div>
-      )}
+      <AnimatedDisclosure open={group === id} id={'sidebar-group-' + id}>
+        <div className="sidebar-disclosure-content">{children}</div>
+      </AnimatedDisclosure>
     </div>
   );
 
@@ -193,7 +191,7 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
           <Icon name="more" />
           <span>More</span>
         </button>
-        {more && (
+        <AnimatedDisclosure open={more}>
           <div className="sidebar-more" aria-label="More navigation">
             {[...secondaryNavigation, ['finance', 'Finance', 'finance']].map(
               ([id, label, icon]) => (
@@ -208,7 +206,7 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
               Telegram settings
             </a>
           </div>
-        )}
+        </AnimatedDisclosure>
       </nav>
       <SidebarDate />
     </aside>
