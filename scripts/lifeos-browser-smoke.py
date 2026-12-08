@@ -369,19 +369,57 @@ with sync_playwright() as playwright:
         with page.expect_request("**/api/lifeos/v1/complete_tree"):
             page.get_by_role("button", name="Complete Browser acceptance task").click()
         row = page.locator(".task-row").filter(has_text="Browser acceptance task")
-        expect(row).to_have_attribute("data-completion-phase", "checking")
-        expect(row.get_by_role("button", name="Complete Browser acceptance task")).to_be_disabled()
+        # The request is held indefinitely; the exit must finish without a server response.
         assert len(completion_requests) == 1
+        expect(row).to_have_count(0, timeout=1500)
+        expect(page.get_by_text("Task completed", exact=True)).to_have_count(0)
         completion_requests[0].continue_()
-        expect(page.get_by_text("Browser acceptance task", exact=True)).to_have_count(0)
+        expect(page.get_by_text("Task completed", exact=True)).to_be_visible()
         page.unroute("**/api/lifeos/v1/**", hold_completion)
         expect(page.get_by_role("button", name="Undo", exact=True)).to_be_visible()
         with page.expect_request("**/api/lifeos/v1/restore_tree"):
             page.get_by_role("button", name="Undo", exact=True).click()
         expect(page.get_by_text("Browser acceptance task", exact=True)).to_be_visible()
         page.get_by_role("button", name="Complete Browser acceptance task").click()
+        expect(page.get_by_text("Task completed", exact=True)).to_be_visible()
         expect(page.get_by_text("Browser acceptance task", exact=True)).to_have_count(0)
         visit("completed", ".completed-group")
+        expect(page.get_by_text("Browser acceptance task", exact=True)).to_be_visible()
+
+        # Archive an existing completed task through the inspector and verify undo and restore.
+        page.get_by_role("button", name="Browser acceptance task", exact=True).click()
+        inspector = page.get_by_role("dialog", name="Edit task")
+        expect(inspector.get_by_role("button", name="Archive task", exact=True)).to_be_visible()
+        archive_requests = []
+        def hold_archive(route):
+            archive_requests.append(route)
+        page.route("**/api/lifeos/v1/archive", hold_archive)
+        with page.expect_request("**/api/lifeos/v1/archive"):
+            inspector.get_by_role("button", name="Archive task", exact=True).click()
+        expect(inspector).to_have_count(0)
+        expect(page.get_by_text("Browser acceptance task", exact=True)).to_have_count(0, timeout=1500)
+        expect(page.get_by_text("Task archived", exact=True)).to_have_count(0)
+        assert len(archive_requests) == 1
+        archive_requests[0].continue_()
+        expect(page.get_by_text("Task archived", exact=True)).to_be_visible()
+        page.unroute("**/api/lifeos/v1/archive", hold_archive)
+        visit("archive", ".archive-page")
+        archived_row = page.locator(".archive-task").filter(has_text="Browser acceptance task")
+        expect(archived_row).to_be_visible()
+        page.get_by_role("textbox", name="Filter this view").fill("Browser acceptance task")
+        expect(archived_row).to_be_visible()
+        page.screenshot(path=str(output / "archive-desktop.png"))
+        archived_row.get_by_role("button", name="Restore Browser acceptance task").click()
+        expect(page.get_by_text("Task restored", exact=True)).to_be_visible()
+        expect(archived_row).to_have_count(0)
+        visit("completed", ".completed-group")
+        expect(page.get_by_text("Browser acceptance task", exact=True)).to_be_visible()
+        # Row action archive can be undone using the confirmed revision.
+        page.locator(".task-row").filter(has_text="Browser acceptance task").get_by_role("button", name="Actions for Browser acceptance task").click()
+        page.get_by_role("button", name="Archive task", exact=True).click()
+        expect(page.get_by_text("Task archived", exact=True)).to_be_visible()
+        page.get_by_role("button", name="Undo", exact=True).click()
+        expect(page.get_by_text("Task restored", exact=True)).to_be_visible()
         expect(page.get_by_text("Browser acceptance task", exact=True)).to_be_visible()
 
         visit("today", ".today-page")
@@ -451,7 +489,7 @@ with sync_playwright() as playwright:
         with page.expect_request("**/api/lifeos/v1/update"):
             drag_card(root_card, target_lane)
         expect(target_lane.get_by_text("Synthetic root task", exact=True)).to_be_visible()
-        expect(target_lane.locator(".week-move-state")).to_have_text("Saving…")
+        expect(target_lane.locator(".week-move-state")).to_have_count(0)
         take_move().continue_()
         expect(page.get_by_text("Scheduled for " + target, exact=True)).to_be_visible()
         expect(target_lane.locator(".week-move-state")).to_have_count(0)

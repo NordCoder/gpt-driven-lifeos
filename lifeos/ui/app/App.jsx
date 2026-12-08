@@ -14,7 +14,7 @@ import { useInlineTaskCreation } from '../features/task-editor/model/useInlineTa
 import { useNotice } from './model/useNotice.mjs';
 import { useWorkspaceData } from './model/useWorkspaceData.mjs';
 import { workspaceHeading } from './model/workspace-heading.mjs';
-import { visibleWorkspace } from '../features/task-mutations/optimistic-exit.mjs';
+import { visiblePhases, visibleWorkspace } from '../features/task-mutations/optimistic-exit.mjs';
 import { useTaskMutations } from '../features/task-mutations/useTaskMutations.mjs';
 import { useEditorProjects } from '../features/record-editor/useEditorProjects.mjs';
 import { resolveEditorContext } from '../features/record-editor/record-context.mjs';
@@ -90,6 +90,7 @@ export function App() {
     },
   });
   const projects = useEditorProjects(editor);
+  const taskRecords = [...new Map([...(workspace.records.Task || []), ...(workspace.dashboard?.blocks || []).flatMap(({result}) => result.items.filter((item) => item.kind === 'Task'))].map((item) => [item.id, item])).values()];
   const {
     complete,
     moveTaskDate,
@@ -104,7 +105,7 @@ export function App() {
     undoCompletion,
   } = useTaskMutations({
     applyRecords,
-    taskRecords: [...new Map([...(workspace.records.Task || []), ...(workspace.dashboard?.blocks || []).flatMap(({result}) => result.items.filter((item) => item.kind === 'Task'))].map((item) => [item.id, item])).values()],
+    taskRecords,
     refresh: load,
     onNotice: setNotice,
   });
@@ -295,7 +296,7 @@ export function App() {
 
   return (
     <PendingContext.Provider value={pendingTasks}>
-      <CompletionContext.Provider value={completionPhases}>
+      <CompletionContext.Provider value={visiblePhases(taskRecords, exits, completionPhases)}>
         <ArchiveContext.Provider value={archiveTask}>
         <SectionsContext.Provider value={{ sections, scope: sectionScope, change: changeSection }}>
           <FilterPreferences.Provider value={filterPreferences}>

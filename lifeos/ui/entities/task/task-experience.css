@@ -187,11 +187,13 @@
   opacity: 0.72;
 }
 
-.task-row.is-leaving {
+.task-row.is-leaving,
+.task-row.is-archiving {
   animation: task-row-exit var(--motion-normal) var(--motion-ease) both;
 }
 
-.task-row.is-leaving .task-row-inner {
+.task-row.is-leaving .task-row-inner,
+.task-row.is-archiving .task-row-inner {
   overflow: hidden;
   pointer-events: none;
 }
@@ -199,7 +201,7 @@
 @keyframes task-row-exit {
   from {
     grid-template-rows: 1fr;
-    opacity: 0.72;
+    opacity: 1;
   }
 
   to {

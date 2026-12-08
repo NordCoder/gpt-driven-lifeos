@@ -299,3 +299,15 @@
     min-height: 28px;
   }
 }
+
+.quick-add-footer .task-archive-action {
+  margin-right: auto;
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-danger-text);
+}
+
+.quick-add-footer .task-archive-action:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-danger-text);
+}

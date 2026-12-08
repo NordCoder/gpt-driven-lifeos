@@ -39,3 +39,11 @@ export function visibleWorkspace(workspace, exits) {
     } : workspace.dashboard,
   };
 }
+
+export function visiblePhases(records, exits, phases) {
+  const result = new Map();
+  for (const row of records) {
+    if (exits.get(row.id)?.revision === row.revision && phases.has(row.id)) result.set(row.id, phases.get(row.id));
+  }
+  return result;
+}
