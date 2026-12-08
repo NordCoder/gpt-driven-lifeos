@@ -26,3 +26,8 @@ test('new mobile subtask inherits parent scope, not the parent dates, labels or 
  assert.deepEqual(mobileSubtaskDefaults(record,[{id:'s'}]),{project_id:'p',area_id:'a',preserveScope:true,data:{parent_id:'parent',subject_id:'subject',section_id:'s'}});
  assert.deepEqual(mobileSubtaskDefaults(record,[{id:'s',archived_at:'yesterday'}]).data,{parent_id:'parent',subject_id:'subject'});
 });
+test('accepting an unchanged default in a property sheet does not increment a revision',()=>{
+ const empty={id:'task',title:'Task',data:{}};
+ const defaults={title:'Task',data:{priority:'normal',status:'todo',scheduled_has_time:false}};
+ for(const field of ['priority','status','schedule']) assert.deepEqual(mobileTaskPatch(empty,field,defaults),{});
+});

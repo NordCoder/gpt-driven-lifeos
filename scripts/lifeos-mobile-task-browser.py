@@ -92,7 +92,7 @@ with sync_playwright() as pw:
 
             view().get_by_role("button",name="Add subtask",exact=True).tap()
             form=page.get_by_role("dialog",name="Create task",exact=True)
-            title=form.get_by_role("textbox",name="Task name",exact=True)
+            title=form.locator("#task-editor-title")
             child_title=prefix+" new child"
             title.fill(child_title)
             with page.expect_response(lambda r:r.url.endswith("/api/lifeos/v1/create") and r.request.post_data_json.get("title")==child_title) as made:
@@ -126,7 +126,7 @@ with sync_playwright() as pw:
             expect(form.locator(".quick-add-toolbar")).not_to_be_visible()
             expect(form.get_by_role("button",name="Add task",exact=True)).to_be_disabled()
             quick_title=prefix+" compact creation"
-            title=form.get_by_role("textbox",name="Task name",exact=True)
+            title=form.locator("#task-editor-title")
             title.fill(quick_title)
             expect(form.locator(".quick-add-toolbar")).to_be_visible()
             form.get_by_role("button",name="Description",exact=True).tap()

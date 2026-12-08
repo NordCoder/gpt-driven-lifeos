@@ -5,7 +5,11 @@ export function mobileTaskPatch(record, field, values) {
   const patch = {};
   const same = (left, right) => (left ?? null) === (right ?? null);
   const copy = (key) => {
-    if (Object.hasOwn(values.data, key) && !same(initial[key], values.data[key]))
+    const fallback = { priority: 'normal', status: 'todo', scheduled_has_time: false }[key] ?? null;
+    if (
+      Object.hasOwn(values.data, key) &&
+      !same(initial[key] ?? fallback, values.data[key] ?? fallback)
+    )
       data[key] = values.data[key];
   };
   if (field === 'title' && values.title !== record.title) patch.title = values.title;

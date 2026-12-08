@@ -881,7 +881,8 @@ with sync_playwright() as playwright:
         expect(sheet).to_have_attribute("aria-modal", "true")
         assert page.evaluate("document.querySelector('.app-shell > main').inert")
         sheet.get_by_role("textbox", name="Task name").fill("Mobile acceptance task")
-        for option in ("Deadline", "Scheduled", "Labels", "Description"):
+        sheet.get_by_role("button", name="More properties", exact=True).click()
+        for option in ("Deadline", "Scheduled", "Labels"):
             sheet.get_by_role("button", name=option, exact=True).click()
             panel = sheet.locator(".quick-add-popover")
             expect(panel).to_be_visible()
@@ -891,6 +892,10 @@ with sync_playwright() as playwright:
             }""")
             panel.get_by_role("button", name="Close " + option + " options").click()
             expect(panel).to_have_count(0)
+        sheet.get_by_role("button", name="Description", exact=True).click()
+        description = sheet.get_by_role("textbox", name="Description", exact=True)
+        expect(description).to_be_visible()
+        assert description.evaluate("el => el.getBoundingClientRect().right <= innerWidth + 1")
         # Global create menu Task from Today should already have the planned date.
         expect(sheet.get_by_role("button", name="Scheduled", exact=True)).to_have_class(__import__("re").compile(r"has-value"))
         page.screenshot(path=str(output / "task-editor-mobile.png"))
@@ -1194,7 +1199,7 @@ with sync_playwright() as playwright:
                 activate(global_add)
                 activate(create_menu.get_by_text("Task", exact=True))
                 rotating_task = page.get_by_role("dialog", name="Create task", exact=True)
-                task_name = rotating_task.get_by_role("textbox", name="Task name", exact=True)
+                task_name = rotating_task.locator("#task-editor-title")
                 task_name.fill("Unsaved rotating task")
                 activate(rotating_task.get_by_role("button", name="Deadline", exact=True))
                 option = rotating_task.locator(".quick-add-popover-date")
