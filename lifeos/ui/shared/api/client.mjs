@@ -48,7 +48,20 @@ export async function api(operation, args) {
     throw new LifeOSApiError('NETWORK_UNKNOWN');
   }
 
+  if (response.status === 401 || response.status === 403) {
+    if (marker?.prior) throw new LifeOSApiError('OUTCOME_UNKNOWN');
+    if (marker) settleMutation(marker.key);
+    throw new LifeOSApiError(response.status === 401 ? 'AUTH_REQUIRED' : 'ACCESS_DENIED');
+  }
+
   if (response.ok && payload?.status === 'ok') {
+    if (['create', 'update', 'archive', 'restore'].includes(operation)) {
+      if (typeof payload.record?.id !== 'string')
+        throw new LifeOSApiError('NETWORK_UNKNOWN');
+    } else if (['complete_tree', 'restore_tree', 'move_tree'].includes(operation)) {
+      if (!Array.isArray(payload.records) || !payload.records.length)
+        throw new LifeOSApiError('NETWORK_UNKNOWN');
+    }
     if (marker) settleMutation(marker.key);
     return payload;
   }

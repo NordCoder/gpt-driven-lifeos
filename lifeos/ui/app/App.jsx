@@ -457,6 +457,10 @@ export function App() {
                         catalog={catalog.records}
                         onClose={() => setEditor(null)}
                         onSaved={saved}
+                        onRefresh={() => {
+                          void catalog.refresh();
+                          void load({ background: true });
+                        }}
                         addMenu={addMenu}
                         onCloseAdd={() => setAddMenu(false)}
                         onAdd={add}

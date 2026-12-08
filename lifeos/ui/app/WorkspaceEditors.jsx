@@ -11,6 +11,7 @@ export function WorkspaceEditors({
   catalog,
   onClose,
   onSaved,
+  onRefresh,
   addMenu,
   onCloseAdd,
   onAdd,
@@ -31,6 +32,7 @@ export function WorkspaceEditors({
               catalog={catalog}
               onClose={onClose}
               onSaved={onSaved}
+              onRefresh={onRefresh}
             />
           ) : (
             <RecordEditor
@@ -44,6 +46,7 @@ export function WorkspaceEditors({
               isStudySubject={isStudySubject}
               onClose={onClose}
               onSaved={onSaved}
+              onRefresh={onRefresh}
             />
           )}
         </EditorBoundary>

@@ -94,6 +94,7 @@ function browserStorage() {
 }
 
 const markers = createMutationMarkers(browserStorage());
+/** @type {Set<string>} */
 const live = new Set();
 function warnBeforeUnload(/** @type {BeforeUnloadEvent} */ event) {
   if (!live.size) return;
@@ -120,3 +121,10 @@ export function settleMutation(key) {
 }
 
 export const interruptedMutations = () => markers.list().filter((entry) => !live.has(entry.key));
+
+/** @param {string} key */
+export function acknowledgeInterruptedMutation(key) {
+  if (live.has(key)) return false;
+  settleMutation(key);
+  return true;
+}

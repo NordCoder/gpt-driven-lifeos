@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { interruptedMutations, settleMutation } from '../../shared/api/mutation-markers.mjs';
+import { interruptedMutations, acknowledgeInterruptedMutation } from '../../shared/api/mutation-markers.mjs';
 
 export function RecoveryNotice({ onActivity }) {
   const [interrupted, setInterrupted] = useState(interruptedMutations);
@@ -28,8 +28,8 @@ export function RecoveryNotice({ onActivity }) {
               onClick={() => {
                 if (!window.confirm('Have you checked the record and Activity for this request?'))
                   return;
-                settleMutation(entry.key);
-                setInterrupted((items) => items.filter((item) => item.key !== entry.key));
+                if (acknowledgeInterruptedMutation(entry.key))
+                  setInterrupted((items) => items.filter((item) => item.key !== entry.key));
               }}
             >
               Mark checked

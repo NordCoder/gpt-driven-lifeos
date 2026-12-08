@@ -13,6 +13,7 @@ export function TaskEditorBridge({
   catalog,
   onClose,
   onSaved,
+  onRefresh,
 }) {
   const archive = useContext(ArchiveContext);
   const taskPending = useContext(PendingContext).has(editor.record?.id);
@@ -36,6 +37,7 @@ export function TaskEditorBridge({
     } catch (caught) {
       const unknown = isUnknownOutcome(caught);
       if (!unknown) pending.current = null;
+      if (caught.code === 'REVISION_CONFLICT') onRefresh?.();
       setUncertain(unknown);
       setError(
         unknown
@@ -94,6 +96,7 @@ export function TaskEditorBridge({
       onArchive={
         editor.record && archive && !uncertain
           ? () => {
+              if (inFlight.current || pending.current || taskPending) return;
               if (archive(editor.record)) {
                 clearTaskDraft(editor.record, editor.defaults);
                 onClose();

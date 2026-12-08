@@ -22,6 +22,7 @@ export function RecordEditor({
   isStudySubject = false,
   onClose,
   onSaved,
+  onRefresh,
 }) {
   const definition =
     kind === 'CollectionRecord'
@@ -118,6 +119,7 @@ export function RecordEditor({
     } catch (error) {
       const uncertain = isUnknownOutcome(error);
       if (!uncertain) pending.current = null;
+      if (error.code === 'REVISION_CONFLICT') onRefresh?.();
       setRetry(uncertain);
       setError(
         uncertain
@@ -152,6 +154,10 @@ export function RecordEditor({
   const setField = (key, value) => setData((current) => ({ ...current, [key]: value }));
   const save = () => {
     if (inFlight.current) return;
+    if (pending.current?.op === 'capture_transfer') {
+      void transfer();
+      return;
+    }
     if (pending.current) {
       void submit(pending.current.op, pending.current.args);
       return;
@@ -290,35 +296,62 @@ export function RecordEditor({
       !record ||
       record.archived_at ||
       record.data.status === 'processed' ||
-      saving ||
-      retry
+      inFlight.current ||
+      (pending.current && pending.current.op !== 'capture_transfer')
     )
       return;
+    if (!pending.current) {
+      const body = record.data.body;
+      pending.current = {
+        op: 'capture_transfer',
+        createArgs: {
+          kind: 'Task',
+          title: record.title,
+          mutation_key: 'capture_task_' + record.id,
+          area_id: record.area_id,
+          project_id: record.project_id,
+          data: {
+            status: 'todo',
+            description: body.slice(0, 8000),
+            ...(body.length > 8000 ? { notes: body.slice(8000) } : {}),
+          },
+        },
+        archiveArgs: {
+          id: record.id,
+          expected_revision: record.revision,
+          mutation_key: 'capture_archive_' + record.id + '_' + record.revision,
+        },
+        created: null,
+      };
+    }
+    const request = pending.current;
+    inFlight.current = true;
     setSaving(true);
     setError('');
-    const body = record.data.body;
     try {
-      await api('create', {
-        kind: 'Task',
-        title: record.title,
-        mutation_key: 'capture_task_' + record.id,
-        area_id: record.area_id,
-        project_id: record.project_id,
-        data: {
-          status: 'todo',
-          description: body.slice(0, 8000),
-          ...(body.length > 8000 ? { notes: body.slice(8000) } : {}),
-        },
-      });
-      await api('archive', {
-        id: record.id,
-        expected_revision: record.revision,
-        mutation_key: 'capture_archive_' + record.id + '_' + record.revision,
-      });
-      onSaved(record);
-    } catch {
-      setError('Could not confirm transfer. Use Move to tasks again to retry the same operation.');
+      if (!request.created) {
+        const created = await api('create', request.createArgs);
+        request.created = created.record;
+      }
+      const archived = await api('archive', request.archiveArgs);
+      pending.current = null;
+      setRetry(false);
+      onSaved(archived.record, [request.created, archived.record]);
+    } catch (caught) {
+      const unknown = isUnknownOutcome(caught);
+      if (!unknown) pending.current = null;
+      setRetry(unknown);
+      setError(
+        request.created
+          ? 'Task created; capture archive ' +
+              (unknown ? 'not confirmed. Retry the original archive request.' : 'failed (' + (caught.code || 'error') + '). Review both records.')
+          : unknown
+            ? 'Task creation not confirmed. Retry the original request.'
+            : caught.code || 'Could not transfer capture',
+      );
+      onRefresh?.();
     } finally {
+      inFlight.current = false;
       setSaving(false);
     }
   };
@@ -668,7 +701,11 @@ export function RecordEditor({
                   Move to tasks
                 </button>
               )}
-            <button className="cancel" disabled={saving || retry} onClick={onClose}>
+            <button
+              className="cancel"
+              disabled={saving || retry}
+              onClick={() => !inFlight.current && !pending.current && onClose()}
+            >
               {readOnly ? 'Close' : 'Cancel'}
             </button>
             {!readOnly && (!record?.archived_at || retry) && (
