@@ -171,80 +171,75 @@ export function useWorkspaceData({ onNotice }) {
     [switchView],
   );
 
-  const toggleSubject = useCallback(
-    async (subject, open) => {
-      const id = subject.id;
-      // Use unique tokens rather than per-subject counters that can be reset on navigation.
-      const token = Symbol(id);
-      subjectRequests.current.set(id, token);
-      if (!open) {
-        expandedSubjects.current.delete(id);
+  const toggleSubject = useCallback(async (subject, open) => {
+    const id = subject.id;
+    // Use unique tokens rather than per-subject counters that can be reset on navigation.
+    const token = Symbol(id);
+    subjectRequests.current.set(id, token);
+    if (!open) {
+      expandedSubjects.current.delete(id);
+      setSubjectLoading((previous) => {
+        const next = new Set(previous);
+        next.delete(id);
+        return next;
+      });
+      return;
+    }
+
+    expandedSubjects.current.add(id);
+    recordsVersion.current++;
+    setSubjectLoading((previous) => new Set(previous).add(id));
+    const view = activeRef.current;
+    const version = subjectMutationVersion.current;
+    const current = () => activeRef.current === view && subjectRequests.current.get(id) === token;
+    const valid = () =>
+      current() && version === subjectMutationVersion.current && expandedSubjects.current.has(id);
+
+    try {
+      const { tasks, notes } = await querySubject(id);
+      if (!valid()) return;
+      setState((previous) => ({
+        ...previous,
+        subjectErrors: Object.fromEntries(
+          Object.entries(previous.subjectErrors || {}).filter(([key]) => key !== id),
+        ),
+        records: {
+          ...previous.records,
+          Task: [
+            ...(previous.records.Task || []).filter((item) => item.data?.subject_id !== id),
+            ...tasks.items,
+          ],
+          JournalEntry: [
+            ...(previous.records.JournalEntry || []).filter((item) => item.data?.subject_id !== id),
+            ...notes.items,
+          ],
+        },
+        partial: {
+          ...previous.partial,
+          Task: previous.partial.Task || tasks.partial,
+          JournalEntry: previous.partial.JournalEntry || notes.partial,
+        },
+      }));
+    } catch (caught) {
+      if (valid()) {
+        setState((previous) => ({
+          ...previous,
+          subjectErrors: {
+            ...previous.subjectErrors,
+            [id]: caught.code || 'Could not load subject',
+          },
+        }));
+      }
+    } finally {
+      if (current()) {
         setSubjectLoading((previous) => {
           const next = new Set(previous);
           next.delete(id);
           return next;
         });
-        return;
       }
-
-      expandedSubjects.current.add(id);
-      recordsVersion.current++;
-      setSubjectLoading((previous) => new Set(previous).add(id));
-      const view = activeRef.current;
-      const version = subjectMutationVersion.current;
-      const current = () => activeRef.current === view && subjectRequests.current.get(id) === token;
-      const valid = () =>
-        current() && version === subjectMutationVersion.current && expandedSubjects.current.has(id);
-
-      try {
-        const { tasks, notes } = await querySubject(id);
-        if (!valid()) return;
-        setState((previous) => ({
-          ...previous,
-          subjectErrors: Object.fromEntries(
-            Object.entries(previous.subjectErrors || {}).filter(([key]) => key !== id),
-          ),
-          records: {
-            ...previous.records,
-            Task: [
-              ...(previous.records.Task || []).filter((item) => item.data?.subject_id !== id),
-              ...tasks.items,
-            ],
-            JournalEntry: [
-              ...(previous.records.JournalEntry || []).filter(
-                (item) => item.data?.subject_id !== id,
-              ),
-              ...notes.items,
-            ],
-          },
-          partial: {
-            ...previous.partial,
-            Task: previous.partial.Task || tasks.partial,
-            JournalEntry: previous.partial.JournalEntry || notes.partial,
-          },
-        }));
-      } catch (caught) {
-        if (valid()) {
-          setState((previous) => ({
-            ...previous,
-            subjectErrors: {
-              ...previous.subjectErrors,
-              [id]: caught.code || 'Could not load subject',
-            },
-          }));
-        }
-      } finally {
-        if (current()) {
-          setSubjectLoading((previous) => {
-            const next = new Set(previous);
-            next.delete(id);
-            return next;
-          });
-        }
-      }
-    },
-    [],
-  );
+    }
+  }, []);
 
   const invalidateViews = useCallback(() => {
     cache.current.clear();
