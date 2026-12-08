@@ -58,7 +58,10 @@ with sync_playwright() as playwright:
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
 
     try:
-        page.goto(url + "/lifeos#inbox")
+        response = page.goto(url + "/lifeos#inbox")
+        assert response is not None
+        csp = response.headers["content-security-policy"]
+        assert "style-src 'self'" in csp and "'unsafe-inline'" not in csp
         expect(page.locator(".inbox-unified")).to_be_visible()
         nav = page.locator(".mobile-nav")
         add = nav.get_by_role("button", name="Add record", exact=True)
@@ -120,7 +123,6 @@ with sync_playwright() as playwright:
         expect(lane.get_by_text("WebKit renamed section", exact=True)).to_be_visible()
         expect(lane.get_by_text(task["title"], exact=True)).to_be_visible()
         check_width()
-        page.screenshot(path=str(output / "webkit-renamed-section.png"))
         print("PASS WEBKIT SEC-001/002/CREATE-013 section rename and task persistence")
 
         add.tap()
@@ -140,7 +142,6 @@ with sync_playwright() as playwright:
         footer.scroll_into_view_if_needed()
         assert footer.evaluate("el => { const r=el.getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight+1; }")
         check_width()
-        page.screenshot(path=str(output / "webkit-short-sheet.png"))
         editor.get_by_role("button", name="Close Description options").tap()
         page.set_viewport_size({"width":390,"height":844})
         editor.get_by_role("button", name="Close quick add", exact=True).tap()
@@ -153,10 +154,39 @@ with sync_playwright() as playwright:
         assert not any(item["title"] == "WebKit unsaved draft" for item in core("list", {"kind":"Task","full":True,"limit":50})["items"])
         assert page.evaluate("!document.querySelector('.app-shell > main').inert")
         print("PASS WEBKIT SHEET-002/004/005/009/010 emulated resize and draft")
+        # No screenshots before this gate: WebKit's Playwright 1.56
+        # screenshotter injects a temporary inline <style> to sync animations.
+        # Keep the application console and CSP gate entirely unfiltered.
+        page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
         assert not csp_violations, csp_violations
         assert not errors, errors
+        print("PASS WEBKIT application console and strict CSP (without screenshot instrumentation)", flush=True)
+
+        # Reproduce the screenshot diagnostic on a separate page containing
+        # no application code at all, with the exact same response CSP.
+        # This is diagnostic only; it cannot change the application gate above.
+        control = context.new_page()
+        control_errors = []
+        control.on("console", lambda message: control_errors.append(message.text) if message.type == "error" else None)
+        control_url = url + "/__webkit_screenshot_csp_control"
+        control.route(control_url, lambda route: route.fulfill(
+            status=200, headers={"content-type":"text/html; charset=utf-8",
+                                "content-security-policy":csp},
+            body="<!doctype html><title>CSP control</title><p>Screenshot control without app scripts</p>"))
+        control.goto(control_url)
+        expect(control.get_by_text("Screenshot control without app scripts", exact=True)).to_be_visible()
+        assert not control_errors, control_errors
+        control.screenshot(path=str(output / "webkit-screenshot-csp-control.png"), caret="initial")
+        control.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+        print("WEBKIT screenshot-only control diagnostics: " + repr(control_errors), flush=True)
+        control.close()
     except Exception:
-        page.screenshot(path=str(output / "webkit-failure.png"))
+        # Diagnostic screenshots can themselves produce CSP errors in WebKit;
+        # capture only after an acceptance failure has already been established.
+        try:
+            page.screenshot(path=str(output / "webkit-failure.png"), caret="initial")
+        except Exception as diagnostic_error:
+            print("Screenshot unavailable: " + str(diagnostic_error), flush=True)
         raise
     finally:
         browser.close()
