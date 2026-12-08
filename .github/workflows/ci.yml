@@ -63,6 +63,9 @@ jobs:
       - name: UX24 Stage IV workspace acceptance
         if: always() && steps.browsers.outcome == 'success'
         run: python scripts/run-browser-tests.py --stage4-only
+      - name: UX24 Stage V persistence and sync acceptance
+        if: always() && steps.browsers.outcome == 'success'
+        run: python scripts/run-browser-tests.py --stage5-only
       - name: WebKit mobile acceptance
         if: always() && steps.browsers.outcome == 'success'
         run: python scripts/run-browser-tests.py --webkit-only

@@ -37,7 +37,10 @@ def run(script, url):
     subprocess.run([sys.executable, script, url], cwd=ROOT, check=True,
                    env={**os.environ, "BROWSER_ARTIFACTS": str(OUTPUT)})
 
-if "--stage4-only" in sys.argv:
+if "--stage5-only" in sys.argv:
+    with fixture("scripts/lifeos-ui-browser-fixture.mjs", "--active-ui") as url:
+        run("scripts/lifeos-stage5-browser.py", url)
+elif "--stage4-only" in sys.argv:
     with fixture("scripts/lifeos-ui-browser-fixture.mjs", "--active-ui", "--integrations", "--automations") as url:
         run("scripts/lifeos-stage4-browser.py", url)
 elif "--stage3-only" in sys.argv:
