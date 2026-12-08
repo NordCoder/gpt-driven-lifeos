@@ -2382,7 +2382,8 @@ with sync_playwright() as playwright:
 
             for record in reversed(linked_records):
                 current = core_call("get", {"id":record["id"]})["record"]
-                assert core_call("archive", {"id":current["id"],"expected_revision":current["revision"],"mutation_key":"ux24_cleanup_" + current["id"]})["status"] == "ok"
+                if not current["archived_at"]:
+                    assert core_call("archive", {"id":current["id"],"expected_revision":current["revision"],"mutation_key":"ux24_cleanup_" + current["id"]})["status"] == "ok"
 
             for record in [task, *fixtures, saved_section, project_record]:
                 current = core_call("get", {"id": record["id"]})["record"]
