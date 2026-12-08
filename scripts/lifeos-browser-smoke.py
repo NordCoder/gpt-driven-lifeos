@@ -2056,7 +2056,34 @@ with sync_playwright() as playwright:
             linked_records.append(empty_section)
             page.reload()
 
-            def archive_section(record):
+            def lose_section_receipt(operation, record):
+                requests=[]
+                def handler(route):
+                    args=route.request.post_data_json
+                    if args.get("id")!=record["id"]:
+                        route.continue_()
+                        return
+                    requests.append(args)
+                    if len(requests)==1:
+                        committed=route.fetch().json()
+                        assert committed["status"]=="ok",committed
+                        route.fulfill(status=200,json={"unexpected":True})
+                    else:
+                        route.continue_()
+                pattern="**/api/lifeos/v1/"+operation
+                page.route(pattern,handler)
+                return pattern,handler,requests
+
+            def replay_section_receipt(record, fault):
+                pattern,handler,requests=fault
+                retry=page.locator(".notice button").filter(has_text="Retry")
+                expect(retry).to_be_visible()
+                activate(retry)
+                expect(retry).to_have_count(0)
+                page.unroute(pattern,handler)
+                assert len(requests)==2 and requests[0]==requests[1],requests
+
+            def archive_section(record, lose=False):
                 label="Actions for section "+record["title"]
                 section_lane=page.locator('.task-section[data-section-key="'+record["id"]+'"]')
                 activate(section_lane.get_by_role("button",name=label,exact=True))
@@ -2068,14 +2095,20 @@ with sync_playwright() as playwright:
                 assert core_call("get",{"id":record["id"]})["record"]==record
                 activate(section_lane.get_by_role("button",name=label,exact=True))
                 activate(page.get_by_role("group",name=label,exact=True).get_by_role("button",name="Archive section",exact=True))
+                fault=lose_section_receipt("archive",record) if lose else None
                 activate(confirmation.get_by_role("button",name="Archive section",exact=True))
                 expect(section_lane).to_have_count(0)
+                if fault:
+                    visit("archive",".archive-page")
+                    expect(page.get_by_role("button",name="Restore section "+record["title"],exact=True)).to_be_disabled()
+                    replay_section_receipt(record,fault)
+                    visit("project:"+project_record["id"],".project-view")
                 archived=core_call("get",{"id":record["id"]})["record"]
                 assert archived["archived_at"] and archived["revision"]==record["revision"]+1
 
             member_before=core_call("get",{"id":task["id"]})["record"]
             saved_section=core_call("get",{"id":saved_section["id"]})["record"]
-            archive_section(empty_section)
+            archive_section(empty_section,lose=True)
             archive_section(saved_section)
             expect(page.locator(".project-view").get_by_role("button",name=task_title,exact=True)).to_be_visible()
             assert core_call("get",{"id":task["id"]})["record"]==member_before
@@ -2094,8 +2127,15 @@ with sync_playwright() as playwright:
             for archived_section in [empty_section,saved_section]:
                 restore_button=page.get_by_role("button",name="Restore section "+archived_section["title"],exact=True)
                 expect(restore_button).to_be_visible()
+                fault=lose_section_receipt("restore",archived_section) if archived_section["id"]==empty_section["id"] else None
                 activate(restore_button)
                 expect(restore_button).to_have_count(0)
+                if fault:
+                    visit("project:"+project_record["id"],".project-view")
+                    restored_lane=page.locator('.task-section[data-section-key="'+archived_section["id"]+'"]')
+                    expect(restored_lane.get_by_role("button",name="Actions for section "+archived_section["title"],exact=True)).to_be_disabled()
+                    replay_section_receipt(archived_section,fault)
+                    visit("archive",".archive-page")
                 assert not core_call("get",{"id":archived_section["id"]})["record"]["archived_at"]
             visit("project:"+project_record["id"],".project-view")
             expect(lane.get_by_role("button",name=task_title,exact=True)).to_be_visible()

@@ -1,11 +1,10 @@
-import React, { useContext, useRef, useState } from 'react';
+import React, { useContext, useState } from 'react';
 import { ArchiveRestore } from 'lucide-react';
 import {
   CompletionContext,
   PendingContext,
   SectionsContext,
 } from '../../entities/task/contexts.mjs';
-import { isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
 import { matchesRecord } from '../../entities/task/query.mjs';
 import { EmptyState } from '../../shared/ui/EmptyState.jsx';
 
@@ -37,27 +36,16 @@ function ArchivedTask({ task, onRestore }) {
 }
 
 function ArchivedSection({ section }) {
-  const { change } = useContext(SectionsContext);
-  const request = useRef(null);
-  const [busy, setBusy] = useState(false);
+  const { change, lifecyclePending } = useContext(SectionsContext);
+  const busy = lifecyclePending?.has(section.id);
   const [error, setError] = useState('');
   async function restore() {
     if (busy) return;
-    request.current ||= { record: section, mutation_key: mutationKey() };
-    setBusy(true);
     setError('');
     try {
-      await change('restore', request.current);
-      request.current = null;
+      await change('restore', { record: section });
     } catch (caught) {
-      if (!isUnknownOutcome(caught)) request.current = null;
-      setError(
-        isUnknownOutcome(caught)
-          ? 'Result unknown. Retry the original request.'
-          : caught.code || caught.message || 'Could not restore section',
-      );
-    } finally {
-      setBusy(false);
+      setError(caught.code || caught.message || 'Could not restore section');
     }
   }
   return (
@@ -78,7 +66,7 @@ function ArchivedSection({ section }) {
           onClick={restore}
         >
           <ArchiveRestore size={16} aria-hidden="true" />{' '}
-          {error && request.current ? 'Retry request' : 'Restore'}
+          Restore
         </button>
       </div>
     </div>

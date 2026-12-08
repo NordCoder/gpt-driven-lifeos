@@ -20,6 +20,7 @@ import { useEditorProjects } from '../features/record-editor/useEditorProjects.m
 import { resolveEditorContext } from '../features/record-editor/record-context.mjs';
 import { inheritedActiveSection } from '../features/task-editor/model/task-scope.mjs';
 import { getSectionScope, changeTaskSection } from '../features/task-sections/section-actions.mjs';
+import { useSectionLifecycle } from '../features/task-sections/useSectionLifecycle.mjs';
 import {
   CompletionContext,
   ArchiveContext,
@@ -129,6 +130,11 @@ export function App() {
     sections,
     sectionLookupComplete: !sectionPartial && workspace.loadedView === active,
     refresh: load,
+    onNotice: setNotice,
+  });
+  const sectionLifecycle = useSectionLifecycle({
+    refresh: load,
+    invalidateViews,
     onNotice: setNotice,
   });
   const sectionScope = getSectionScope(active);
@@ -281,6 +287,9 @@ export function App() {
   };
 
   const changeSection = async (action, options) => {
+    if (action === 'archive' || action === 'restore') {
+      return sectionLifecycle.change(action, options);
+    }
     try {
       const changed = await changeTaskSection(action, options, {
         sectionPartial,
@@ -349,6 +358,7 @@ export function App() {
               sections,
               scope: sectionScope,
               change: changeSection,
+              lifecyclePending: sectionLifecycle.pending,
               reorder: reorderTasks,
               ordering,
               partial: sectionPartial || partial.Task,
@@ -386,7 +396,7 @@ export function App() {
                   query={query}
                   onQueryChange={setQuery}
                   notice={notice}
-                  retries={retries}
+                  retries={new Map([...retries, ...sectionLifecycle.retries])}
                   undo={undo}
                   onUndo={undoCompletion}
                   retryInline={inline.pending?.phase === 'unknown' ? inline.retry : null}

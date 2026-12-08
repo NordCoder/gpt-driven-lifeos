@@ -55,6 +55,7 @@ export function TaskListView({
     sections: allSections,
     scope,
     change,
+    lifecyclePending,
     reorder,
     partial,
     ordering,
@@ -300,6 +301,7 @@ export function TaskListView({
                     {section.record && (
                       <ActionMenu
                         label={`Actions for section ${section.title}`}
+                        disabled={lifecyclePending?.has(section.record.id)}
                         actions={[
                           {
                             label: 'Rename section',
