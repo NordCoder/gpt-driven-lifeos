@@ -79,11 +79,25 @@ async function queryArea(areaId, expandedSubjects, request, list) {
       : { records: {}, partial: {} };
   choice = resolveAreaView(area, tables, finance.records);
   const collection = choice.collection;
+  let subjectRowsError = '';
   const rows = collection
-    ? await list({ kind: 'CollectionRecord', collection_id: collection.id })
+    ? await list({ kind: 'CollectionRecord', collection_id: collection.id }).catch((caught) => {
+        subjectRowsError = caught.code || 'Could not load subject collection';
+        return { items: [], partial: true };
+      })
     : { items: [], partial: false };
   const ids = [...expandedSubjects()].filter((id) => rows.items.some((row) => row.id === id));
-  const details = await Promise.all(ids.map((id) => querySubject(id, list)));
+  const outcomes = await Promise.allSettled(ids.map((id) => querySubject(id, list)));
+  const details = outcomes.flatMap((outcome) =>
+    outcome.status === 'fulfilled' ? [outcome.value] : [],
+  );
+  const subjectErrors = Object.fromEntries(
+    outcomes.flatMap((outcome, index) =>
+      outcome.status === 'rejected'
+        ? [[ids[index], outcome.reason?.code || 'Could not load subject']]
+        : [],
+    ),
+  );
   const taskMap = new Map(tasks.items.map((row) => [row.id, row]));
   for (const detail of details) {
     for (const row of detail.tasks.items) {
@@ -108,7 +122,8 @@ async function queryArea(areaId, expandedSubjects, request, list) {
     area,
     collection,
     areaMode: choice.mode,
-    areaIssue: choice.issue,
+    areaIssue: choice.issue || subjectRowsError,
+    subjectErrors,
     areaDashboardError,
     dashboard,
     records: {

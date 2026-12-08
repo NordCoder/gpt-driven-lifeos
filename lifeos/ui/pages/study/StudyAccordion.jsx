@@ -21,6 +21,7 @@ export default function StudyAccordion({
   partial = {},
   onToggle,
   loading = new Set(),
+  errors = {},
 }) {
   const [expanded, setExpanded] = useState(() => new Set());
   const groups = useMemo(() => groupSubjectRecords(tasks, notes), [tasks, notes]);
@@ -30,7 +31,7 @@ export default function StudyAccordion({
   if (!subjects.length)
     return (
       <div className="study-empty">
-        <span>No subjects yet</span>
+        <span>{partial?.CollectionRecord ? 'No subjects in loaded records' : 'No subjects yet'}</span>
         {showEmptyAdd && (
           <button
             type="button"
@@ -71,6 +72,7 @@ export default function StudyAccordion({
         const open = expanded.has(subject.id);
         const subjectTasks = groups.taskMap.get(subject.id) || [];
         const subjectNotes = groups.noteMap.get(subject.id) || [];
+        const failed = errors[subject.id];
         const state = subject.data?.state || subject.data?.status || 'active';
         return (
           <section className={`study-subject${open ? ' is-expanded' : ''}`} key={subject.id}>
@@ -106,6 +108,18 @@ export default function StudyAccordion({
                     Loading…
                   </p>
                 )}
+                {failed && !loading.has(subject.id) && (
+                  <div className="study-partial" role="alert">
+                    Subject data could not be refreshed: {failed}.
+                    <button
+                      type="button"
+                      className="ghost-button"
+                      onClick={() => onToggle?.(subject, true)}
+                    >
+                      Retry {subject.title}
+                    </button>
+                  </div>
+                )}
                 <SubjectSummary subject={subject} details detailsOnly />
                 <div className="study-content-heading">
                   <h3>Tasks</h3>
@@ -120,7 +134,7 @@ export default function StudyAccordion({
                       onAddSubtask={(parent) => onAdd?.('Task', childTaskDefaults(parent))}
                     />
                   ))
-                ) : !loading.has(subject.id) ? (
+                ) : !loading.has(subject.id) && !failed ? (
                   <p className="study-empty-line">
                     {taskPartial ? 'No tasks in loaded records' : 'No tasks'}
                   </p>
@@ -150,7 +164,7 @@ export default function StudyAccordion({
                 </div>
                 {subjectNotes.length ? (
                   subjectNotes.map((note) => <NoteItem key={note.id} note={note} onOpen={onOpen} />)
-                ) : !loading.has(subject.id) ? (
+                ) : !loading.has(subject.id) && !failed ? (
                   <p className="study-empty-line">
                     {notePartial ? 'No notes in loaded records' : 'No notes'}
                   </p>

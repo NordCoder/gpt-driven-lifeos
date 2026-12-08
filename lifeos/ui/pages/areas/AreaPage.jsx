@@ -28,6 +28,8 @@ export function AreaPage({
   pending,
   onSubjectToggle,
   subjectLoading,
+  subjectErrors,
+  onRefresh,
 }) {
   if (!area) return <p>Area unavailable</p>;
   const space = organizeArea(area.id, catalog?.records);
@@ -102,10 +104,13 @@ export function AreaPage({
             </button>
           </div>
           {issue ? (
-            <p className="warning" role="alert">
+            <div className="warning" role="alert">
               Subject collection requires attention: {issue}. Select the correct collection in Edit
-              area.
-            </p>
+              area or refresh.
+              <button type="button" className="ghost-button" onClick={onRefresh}>
+                Retry subjects
+              </button>
+            </div>
           ) : (
             <StudyAccordion
               subjects={subjects}
@@ -120,6 +125,7 @@ export function AreaPage({
               pending={pending}
               onToggle={onSubjectToggle}
               loading={subjectLoading}
+              errors={subjectErrors}
             />
           )}
         </>
@@ -131,7 +137,7 @@ export function AreaPage({
           records={records}
           onOpen={onOpen}
           onAdd={(kind) => onAdd(kind, { area_id: area.id })}
-          query=""
+          query={query}
         />
       )}
       <SpaceLinks

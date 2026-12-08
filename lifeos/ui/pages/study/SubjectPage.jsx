@@ -4,7 +4,7 @@ import { SubjectSummary } from './SubjectSummary.jsx';
 import { Button } from '../../shared/ui/Button.jsx';
 import { DataView } from '../../widgets/record-views/DataView.jsx';
 
-export function SubjectPage({ subject, records, onOpen, onAdd, onComplete, query }) {
+export function SubjectPage({ subject, records, onOpen, onAdd, onComplete, query, onEdit }) {
   const tasks = (records.Task || []).filter((record) => record.data?.subject_id === subject?.id);
   const notes = (records.JournalEntry || []).filter(
     (record) => record.data?.subject_id === subject?.id,
@@ -13,6 +13,8 @@ export function SubjectPage({ subject, records, onOpen, onAdd, onComplete, query
     <section className="subject-view">
       <SpaceHeader
         kind="Subject"
+        record={subject}
+        onEdit={onEdit}
         actions={
           <Button onClick={() => onAdd('Task', { data: { subject_id: subject.id } })}>
             <span>+</span> New task

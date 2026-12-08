@@ -124,6 +124,8 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
         pending={pendingTasks}
         onSubjectToggle={toggleSubject}
         subjectLoading={subjectLoading}
+        subjectErrors={workspace.subjectErrors}
+        onRefresh={() => void refresh()}
       />
     );
   }

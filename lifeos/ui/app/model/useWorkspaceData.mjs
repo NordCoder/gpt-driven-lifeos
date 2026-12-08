@@ -201,6 +201,9 @@ export function useWorkspaceData({ onNotice }) {
         if (!valid()) return;
         setState((previous) => ({
           ...previous,
+          subjectErrors: Object.fromEntries(
+            Object.entries(previous.subjectErrors || {}).filter(([key]) => key !== id),
+          ),
           records: {
             ...previous.records,
             Task: [
@@ -221,7 +224,15 @@ export function useWorkspaceData({ onNotice }) {
           },
         }));
       } catch (caught) {
-        if (valid()) onNotice(caught.code || 'Could not load subject');
+        if (valid()) {
+          setState((previous) => ({
+            ...previous,
+            subjectErrors: {
+              ...previous.subjectErrors,
+              [id]: caught.code || 'Could not load subject',
+            },
+          }));
+        }
       } finally {
         if (current()) {
           setSubjectLoading((previous) => {
@@ -305,6 +316,8 @@ export function useWorkspaceData({ onNotice }) {
     dashboard: state.dashboard,
     homeChoice: state.homeChoice,
     partial: state.partial,
+    archiveErrors: state.archiveErrors || {},
+    subjectErrors: state.subjectErrors || {},
     areas,
     collections,
     sections,
