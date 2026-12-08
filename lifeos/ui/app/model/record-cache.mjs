@@ -28,3 +28,18 @@ export function mergeConfirmedRecords(current, items, view) {
   }
   return next;
 }
+
+// A second edit immediately after a confirmed write must use its new revision,
+// even before the background route query finishes.
+export function mergeSelectedRecords(state, items) {
+  const next = {};
+  for (const key of ['area', 'project', 'goal', 'subject', 'collection']) {
+    const current = state[key];
+    if (!current) continue;
+    const updated = items.find(
+      (item) => item?.id === current.id && item.kind === current.kind,
+    );
+    if (updated && updated.revision >= current.revision) next[key] = updated;
+  }
+  return next;
+}

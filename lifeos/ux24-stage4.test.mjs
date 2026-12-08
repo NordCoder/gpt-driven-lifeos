@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { fixture, expectError } from './test-fixture.mjs';
 import { archiveKinds, queryArchive } from './ui/pages/archive/archive-model.mjs';
 import { queryView } from './ui/app/model/view-queries.mjs';
-import { mergeConfirmedRecords } from './ui/app/model/record-cache.mjs';
+import { mergeConfirmedRecords, mergeSelectedRecords } from './ui/app/model/record-cache.mjs';
 import { checkedFields, addField, changeFieldType, collectionRows } from './ui/pages/collections/collection-model.mjs';
 import { formulaInUse, nextFormula } from './ui/features/dynamic-workspace/formula-model.mjs';
 import { queryDashboard } from './ui/features/dynamic-workspace/query-dashboard.mjs';
@@ -135,4 +135,13 @@ test('additional personal records are reachable and use local date defaults',()=
     if(kind==='Review')assert.equal(resolved.defaults.data.period_start,'2026-12-08');
   }
   assert.ok(readOnlyRecordKinds.has('AutomationRun'));
+});
+
+test('confirmed selected record updates use new revisions before refresh',()=>{
+  const selected={id:'table',kind:'Collection',revision:2,data:{fields:[]}};
+  const state={collection:selected};
+  const next={...selected,revision:3,title:'Renamed'};
+  assert.deepEqual(mergeSelectedRecords(state,[next]),{collection:next});
+  assert.deepEqual(mergeSelectedRecords(state,[{...selected,revision:1}]),{});
+  assert.deepEqual(mergeSelectedRecords(state,[{...next,id:'other'}]),{});
 });

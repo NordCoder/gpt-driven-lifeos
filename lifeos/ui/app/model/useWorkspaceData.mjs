@@ -4,7 +4,7 @@ import { readAll } from '../../shared/api/pagination.mjs';
 import { normalizeRoute } from '../navigation.mjs';
 import { querySubject, queryView } from './view-queries.mjs';
 import { mergeDashboard } from '../../features/dynamic-workspace/query-dashboard.mjs';
-import { mergeConfirmedRecords } from './record-cache.mjs';
+import { mergeConfirmedRecords, mergeSelectedRecords } from './record-cache.mjs';
 
 const EMPTY_VIEW = { records: {}, partial: {} };
 
@@ -259,6 +259,7 @@ export function useWorkspaceData({ onNotice }) {
       if (expectedView !== view || loadedViewRef.current !== view) return;
       setState((previous) => ({
         ...previous,
+        ...mergeSelectedRecords(previous, items),
         records: mergeConfirmedRecords(previous.records, items, view),
         dashboard: mergeDashboard(previous.dashboard, items),
       }));

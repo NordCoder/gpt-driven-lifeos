@@ -86,8 +86,12 @@ export async function queryDashboard(
 export function mergeDashboard(dashboard, records) {
   if (!dashboard) return dashboard;
   const incoming = new Map(records.filter(Boolean).map((record) => [record.id, record]));
+  const page = incoming.get(dashboard.page.id);
   return {
     ...dashboard,
+    page: page?.kind === 'WorkspacePage' && page.revision >= dashboard.page.revision
+      ? page
+      : dashboard.page,
     blocks: dashboard.blocks.map(({ block, result }) => ({
       block,
       result: {
