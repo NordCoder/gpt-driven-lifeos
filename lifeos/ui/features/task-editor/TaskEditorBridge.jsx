@@ -20,8 +20,10 @@ export function TaskEditorBridge({
     [error, setError] = useState(''),
     [uncertain, setUncertain] = useState(false);
   const pending = useRef(null);
+  const inFlight = useRef(false);
   const send = async (request) => {
-    if (saving) return;
+    if (!request || inFlight.current) return;
+    inFlight.current = true;
     setSaving(true);
     setError('');
     try {
@@ -38,13 +40,17 @@ export function TaskEditorBridge({
       setError(
         unknown
           ? 'Result unknown. Retry will use the same request.'
-          : caught.code || caught.message || 'Could not save task',
+          : caught.code === 'REVISION_CONFLICT'
+            ? 'REVISION_CONFLICT: This task changed elsewhere. Review your draft, then reopen the latest revision.'
+            : caught.code || caught.message || 'Could not save task',
       );
     } finally {
+      inFlight.current = false;
       setSaving(false);
     }
   };
   const submit = ({ title, data, project_id, area_id, moveTree }) => {
+    if (inFlight.current || pending.current || taskPending) return;
     if (!title.trim()) {
       setError('Enter a task name');
       return;
@@ -80,7 +86,9 @@ export function TaskEditorBridge({
       projects={projects}
       sections={sections}
       catalog={catalog}
-      onClose={uncertain ? () => {} : onClose}
+      onClose={() => {
+        if (!inFlight.current && !pending.current) onClose();
+      }}
       onSubmit={submit}
       busy={saving || taskPending}
       onArchive={

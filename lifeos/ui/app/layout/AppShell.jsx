@@ -3,6 +3,7 @@ import { readSidebarPreference, writeSidebarPreference } from './sidebar-prefere
 import { Header } from './Header.jsx';
 import { Sidebar } from './Sidebar.jsx';
 import { MobileNavigation } from './MobileNavigation.jsx';
+import { RecoveryNotice } from './RecoveryNotice.jsx';
 
 export function AppShell({
   active,
@@ -100,6 +101,7 @@ export function AppShell({
           </div>
         )}
         <div className={'main-scroll' + layoutClass}>
+          <RecoveryNotice onActivity={() => onNavigate('activity')} />
           {sectionPartial && <p className="warning">Only the first 250 sections are shown.</p>}
           {children}
         </div>

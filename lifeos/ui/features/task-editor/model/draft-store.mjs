@@ -3,10 +3,14 @@ import { localDate } from '../../../config.mjs';
 export const draftCache = new Map();
 export function clearTaskDraft(record, defaults = {}) {
   draftCache.delete(getDraftKey(record, defaults));
+  if (record?.id) {
+    for (const key of draftCache.keys())
+      if (key.startsWith('record:' + record.id + ':')) draftCache.delete(key);
+  }
 }
 
 export function getDraftKey(record, defaults) {
-  if (record?.id) return `record:${record.id}`;
+  if (record?.id) return `record:${record.id}:${record.revision ?? 'unknown'}`;
   const data = defaults.data || {};
   return JSON.stringify([
     'new',

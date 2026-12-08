@@ -5,6 +5,7 @@ import {
 } from '../features/task-filters/useFilterPreferences.mjs';
 import { CommandPalette } from '../features/workspace-search/CommandPalette.jsx';
 import { AppShell } from './layout/AppShell.jsx';
+import { normalizeRoute } from './navigation.mjs';
 import { WorkspaceRoutes } from './WorkspaceRoutes.jsx';
 import { WorkspaceEditors } from './WorkspaceEditors.jsx';
 import { useSpaceFavorite } from '../features/workspace-navigation/useSpaceFavorite.mjs';
@@ -325,11 +326,16 @@ export function App() {
     if (editor?.defaults?.inlineScope) inline.clear(editor.defaults.inlineScope);
     setEditor(null);
     setNotice('Changes saved', 2200);
-    if (record?.archived_at && editor?.origin === active && active.endsWith(':' + record.id)) {
-      select('archive');
-    } else if (record?.kind === 'WorkspacePage') {
-      if (record.archived_at && active !== 'archive') select('pages');
-      else if (!editor?.record && !record.archived_at) select('page:' + record.id);
+    const currentRoute = normalizeRoute(location.hash);
+    // The receipt belongs to the editor origin, not whichever route the user
+    // navigated to while the request was in flight.
+    if (editor?.origin === currentRoute) {
+      if (record?.archived_at && currentRoute.endsWith(':' + record.id)) {
+        select('archive');
+      } else if (record?.kind === 'WorkspacePage') {
+        if (record.archived_at && currentRoute !== 'archive') select('pages');
+        else if (!editor?.record && !record.archived_at) select('page:' + record.id);
+      }
     }
     if (CATALOG_KINDS.includes(record?.kind)) void catalog.refresh();
     void load({ background: true });

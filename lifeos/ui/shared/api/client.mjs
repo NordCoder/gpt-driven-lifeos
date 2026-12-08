@@ -1,5 +1,7 @@
 /** @typedef {import('./contracts.ts').ApiOperation} ApiOperation */
 
+import { beginMutation, settleMutation } from './mutation-markers.mjs';
+
 const API_PREFIX = '/api/lifeos/v1/';
 
 export class LifeOSApiError extends Error {
@@ -25,9 +27,11 @@ export class LifeOSApiError extends Error {
  * @returns {Promise<import('./contracts.ts').ApiResult<Op>>}
  */
 export async function api(operation, args) {
+  const marker = beginMutation(operation, args);
   let payload;
+  let response;
   try {
-    const response = await fetch(API_PREFIX + operation, {
+    response = await fetch(API_PREFIX + operation, {
       method: 'POST',
       credentials: 'same-origin',
       cache: 'no-store',
@@ -36,15 +40,31 @@ export async function api(operation, args) {
     });
     payload = await response.json();
   } catch {
+    if (response?.status === 401 || response?.status === 403) {
+      if (marker?.prior) throw new LifeOSApiError('OUTCOME_UNKNOWN');
+      if (marker) settleMutation(marker.key);
+      throw new LifeOSApiError(response.status === 401 ? 'AUTH_REQUIRED' : 'ACCESS_DENIED');
+    }
     throw new LifeOSApiError('NETWORK_UNKNOWN');
   }
 
-  if (payload?.status === 'ok') {
+  if (response.ok && payload?.status === 'ok') {
+    if (marker) settleMutation(marker.key);
     return payload;
   }
 
   if (payload?.status === 'error' && typeof payload.error?.code === 'string') {
-    throw new LifeOSApiError(payload.error.code, {
+    const code = payload.error.code;
+    // A rejection before receipt lookup cannot resolve an earlier lost response.
+    if (
+      marker?.prior &&
+      ['AUTH_REQUIRED', 'ACCESS_DENIED', 'NOT_CONFIGURED', 'AUDIT_UNAVAILABLE',
+        'DATABASE_UNAVAILABLE', 'IDEMPOTENCY_CONFLICT'].includes(code)
+    )
+      throw new LifeOSApiError('OUTCOME_UNKNOWN', { requestId: payload.request_id });
+    if (marker && code !== 'OUTCOME_UNKNOWN' && code !== 'NETWORK_UNKNOWN')
+      settleMutation(marker.key);
+    throw new LifeOSApiError(code, {
       field: payload.error.field,
       requestId: payload.request_id,
     });

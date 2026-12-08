@@ -29,6 +29,7 @@ function RelationField({ label, target, value, onChange, multiple = false }) {
       <label className="field-label">
         {label}
         <select
+          aria-label={label}
           value={multiple ? '' : value || ''}
           onChange={(event) => {
             const id = event.target.value;

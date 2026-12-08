@@ -86,6 +86,7 @@ export function RecordEditor({
   const [intentOpen, setIntentOpen] = useState(false);
   const [retry, setRetry] = useState(false);
   const pending = useRef(null);
+  const inFlight = useRef(false);
   const modal = useRef(null);
   const saveButton = useRef(null);
   useEffect(() => {
@@ -99,11 +100,12 @@ export function RecordEditor({
         ? '.danger-button'
         : '.record-editor-fields input, .record-editor-fields textarea',
     onEscape: () => {
-      if (!saving && !retry) onClose();
+      if (!inFlight.current && !pending.current) onClose();
     },
   });
   async function submit(op, args) {
-    if (readOnly || saving || (pending.current && pending.current.op !== op)) return;
+    if (readOnly || inFlight.current || (pending.current && pending.current.op !== op)) return;
+    inFlight.current = true;
     const request = pending.current ?? { op, args };
     pending.current = request;
     setSaving(true);
@@ -118,9 +120,14 @@ export function RecordEditor({
       if (!uncertain) pending.current = null;
       setRetry(uncertain);
       setError(
-        uncertain ? 'Result unknown. Retry sends the same request.' : (error.code ?? error.message),
+        uncertain
+          ? 'Result unknown. Retry sends the same request.'
+          : error.code === 'REVISION_CONFLICT'
+            ? 'REVISION_CONFLICT: This record changed elsewhere. Review your draft, then reopen the latest revision.'
+            : (error.code ?? error.message),
       );
     } finally {
+      inFlight.current = false;
       setSaving(false);
     }
   }
@@ -144,6 +151,7 @@ export function RecordEditor({
   );
   const setField = (key, value) => setData((current) => ({ ...current, [key]: value }));
   const save = () => {
+    if (inFlight.current) return;
     if (pending.current) {
       void submit(pending.current.op, pending.current.args);
       return;
@@ -318,8 +326,8 @@ export function RecordEditor({
     if (
       !record ||
       readOnly ||
-      saving ||
-      retry ||
+      inFlight.current ||
+      pending.current ||
       !confirm(
         record.archived_at
           ? 'Restore this record? Related records are unchanged.'
@@ -334,7 +342,7 @@ export function RecordEditor({
     });
   };
   return (
-    <div className="modal-backdrop" onClick={() => !saving && !retry && onClose()}>
+    <div className="modal-backdrop" onClick={() => !inFlight.current && !pending.current && onClose()}>
       <div
         ref={modal}
         className={'editor-modal' + (kind === 'WorkspacePage' ? ' page-editor-modal' : '')}
@@ -351,7 +359,7 @@ export function RecordEditor({
           className="modal-close"
           aria-label="Close"
           disabled={saving || retry}
-          onClick={() => !saving && !retry && onClose()}
+          onClick={() => !inFlight.current && !pending.current && onClose()}
         >
           ×
         </button>
