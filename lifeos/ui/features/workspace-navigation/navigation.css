@@ -336,7 +336,10 @@
   }
 }
 
-.app-shell.is-sidebar-collapsed .sidebar-disclosure > .animated-disclosure > .animated-disclosure-inner,
+.app-shell.is-sidebar-collapsed
+  .sidebar-disclosure
+  > .animated-disclosure
+  > .animated-disclosure-inner,
 .app-shell.is-sidebar-collapsed .sidebar nav > .animated-disclosure > .animated-disclosure-inner {
   overflow: visible;
 }
