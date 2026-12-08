@@ -64,13 +64,13 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | MENU-001 | P0 | Open section/task menu at lower viewport edge; all actions reachable | Pass | Pass | N/A | N/A | D,T |
-| MENU-002 | P1 | Open menu at top/left/right edges and resize; clamp without horizontal overflow | Pending | Pending | Pending | Pending | Not yet assigned |
+| MENU-002 | P1 | Open menu at top/left/right edges and resize; clamp without horizontal overflow | Added (controlled anchors) | Added (controlled anchors) | Unit | N/A | browser smoke UX24 MENU-002; popover-placement.test.mjs |
 | MENU-003 | P1 | Use menu inside scroller with native top layer and portal fallback | Pass (native) | Pass (fallback) | N/A | N/A | D,T |
 | MENU-004 | P1 | Tap outside menu; close without action | Pass | Pass | N/A | N/A | D,T |
 | MENU-005 | P1 | Escape closes menu; focus returns to trigger | Pass | Pass | N/A | N/A | D,T |
 | MENU-006 | P1 | Keyboard ArrowUp/Down/Home/End and Tab; disabled actions skipped | Pass | Pass | N/A | N/A | browser smoke UX24 MENU-006 |
 | MENU-007 | P1 | Long menu scrolls; final action reachable | Pass | Pass | N/A | N/A | browser smoke UX24 MENU-007 |
-| MENU-008 | P0 | Touch without hover; persistent discoverable trigger | Pending | Pass (no hover) | N/A | N/A | T |
+| MENU-008 | P0 | Touch without hover; persistent discoverable trigger | N/A (touch-specific) | Pass (no hover) | N/A | N/A | T |
 | MENU-009 | P1 | Menu in expanded/collapsed disclosure; no clipping or ghost target | Pass | Pass | N/A | N/A | browser smoke UX24 MENU-009 |
 | MENU-010 | P1 | Choose menu action and open correct editor without accidental dismissal | Pass | Pass | N/A | N/A | D,T |
 | MENU-011 | P1 | Cancel editor from menu; focus returns sensibly | Pass (section) | Pass (section) | N/A | N/A | browser smoke UX24 MENU-011 |

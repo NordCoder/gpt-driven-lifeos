@@ -1520,6 +1520,32 @@ with sync_playwright() as playwright:
             page.keyboard.press("Escape")
             expect(task_menu).to_have_count(0)
             print("PASS UX24 MENU-009 disclosure invalidates portaled action menu " + device)
+
+            # Exercise the actual portaled menu at controlled viewport corners.
+            # Test-only fixed anchor coordinates isolate placement from page layout.
+            original_style = trigger.get_attribute("style")
+            for corner in ("top-left","top-right","bottom-left","bottom-right"):
+                trigger.evaluate("""(el, corner) => {
+                    Object.assign(el.style, {position:'fixed', zIndex:'9999', top:'auto',
+                        right:'auto', bottom:'auto', left:'auto',
+                        [corner.startsWith('top')?'top':'bottom']:'8px',
+                        [corner.endsWith('left')?'left':'right']:'8px'});
+                }""",corner)
+                box = trigger.bounding_box()
+                assert box, corner
+                assert box["x"] < 20 if corner.endswith("left") else box["x"]+box["width"] > page.viewport_size["width"]-20
+                assert box["y"] < 20 if corner.startswith("top") else box["y"]+box["height"] > page.viewport_size["height"]-20
+                trigger.evaluate("el => el.click()")
+                expect(menu).to_be_visible()
+                assert menu.evaluate("""el => {
+                    const r=el.getBoundingClientRect();
+                    return r.left>=0 && r.top>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1;
+                }"""), corner
+                page.keyboard.press("Escape")
+                expect(menu).to_have_count(0)
+            trigger.evaluate("(el, style) => style===null ? el.removeAttribute('style') : el.setAttribute('style',style)",original_style)
+            print("PASS UX24 MENU-002 controlled anchors at four viewport corners " + device)
+
             for record in extra_sections:
                 assert core_call("archive", {"id":record["id"],"expected_revision":record["revision"],
                     "mutation_key":"ux24_cleanup_" + record["id"]})["status"] == "ok"
@@ -1620,7 +1646,9 @@ with sync_playwright() as playwright:
             current_area = core_call("get", {"id":linked_area["id"]})["record"]
             linked_area = core_call("update", {"id":current_area["id"],"expected_revision":current_area["revision"],
                 "mutation_key":"ux24_scope_area_page_" + device,"data":{"workspace_page_id":scoped_page["id"]}})["record"]
-            visit("area:" + linked_area["id"], ".area-detail")
+            assert core_call("get", {"id":linked_area["id"]})["record"]["data"]["workspace_page_id"] == scoped_page["id"]
+            page.reload()
+            expect(page.locator(".area-detail")).to_be_visible()
             scoped_dashboard = page.locator(".area-detail .dashboard-page")
             expect(scoped_dashboard).to_be_visible()
             for block_title, expected_area in (("Unscoped tasks", None), ("Foreign tasks", area_id)):
