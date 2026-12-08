@@ -12,6 +12,10 @@ export function WorkspaceEditors({
   onClose,
   onSaved,
   onRefresh,
+  onPatched,
+  onComplete,
+  onNavigate,
+  retries,
   addMenu,
   onCloseAdd,
   onAdd,
@@ -33,6 +37,10 @@ export function WorkspaceEditors({
               onClose={onClose}
               onSaved={onSaved}
               onRefresh={onRefresh}
+              onPatched={onPatched}
+              onComplete={onComplete}
+              onNavigate={onNavigate}
+              retries={retries}
             />
           ) : (
             <RecordEditor

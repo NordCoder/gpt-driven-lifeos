@@ -457,6 +457,13 @@ export function App() {
                         catalog={catalog.records}
                         onClose={() => setEditor(null)}
                         onSaved={saved}
+                        onPatched={(record, changedRecords) => {
+                          applyRecords(changedRecords || [record]);
+                          void load({ background: true });
+                        }}
+                        onComplete={complete}
+                        onNavigate={select}
+                        retries={retries}
                         onRefresh={() => {
                           void catalog.refresh();
                           void load({ background: true });
