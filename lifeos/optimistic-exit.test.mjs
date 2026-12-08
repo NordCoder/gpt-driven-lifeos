@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { completionTargets, visibleWorkspace, visiblePhases } from './ui/features/task-mutations/optimistic-exit.mjs';
 import { mergeConfirmedRecords } from './ui/app/model/record-cache.mjs';
+import { archiveKinds } from './ui/pages/archive/archive-model.mjs';
 import { queryView } from './ui/app/model/view-queries.mjs';
 
 const root={id:'root',kind:'Task',revision:1,data:{status:'todo'}};
@@ -31,9 +32,9 @@ test('archive route only merges archived revisions and uses archived-only server
  assert.deepEqual(mergeConfirmedRecords({Task:[archived]},[restored],'archive').Task,[]);
  const section={id:'section',kind:'Section',revision:2,archived_at:'2026-12-08T12:00:00Z',data:{scope_type:'global'}};
  const calls=[];
- const result=await queryView('archive',{list:async args=>{calls.push(args);return {items:[args.kind==='Section'?section:archived],partial:args.kind==='Section'};}});
- assert.deepEqual(calls,[{kind:'Task',archived_only:true},{kind:'Section',archived_only:true}]);
- assert.deepEqual(result.records,{Task:[archived],Section:[section]});
- assert.deepEqual(result.partial,{Task:false,Section:true});
+ const result=await queryView('archive',{list:async args=>{calls.push(args);return {items:args.kind==='Section'?[section]:args.kind==='Task'?[archived]:[],partial:args.kind==='Section'};}});
+ assert.deepEqual(calls,archiveKinds.map(kind=>({kind,archived_only:true})));
+ assert.deepEqual(result.records,Object.fromEntries(archiveKinds.map(kind=>[kind,kind==='Task'?[archived]:kind==='Section'?[section]:[]])));
+ assert.deepEqual(result.partial,Object.fromEntries(archiveKinds.map(kind=>[kind,kind==='Section'])));
  assert.deepEqual(mergeConfirmedRecords(result.records,[{...section,revision:3,archived_at:null}],'archive').Section,[]);
 });

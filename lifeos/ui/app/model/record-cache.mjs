@@ -36,9 +36,7 @@ export function mergeSelectedRecords(state, items) {
   for (const key of ['area', 'project', 'goal', 'subject', 'collection']) {
     const current = state[key];
     if (!current) continue;
-    const updated = items.find(
-      (item) => item?.id === current.id && item.kind === current.kind,
-    );
+    const updated = items.find((item) => item?.id === current.id && item.kind === current.kind);
     if (updated && updated.revision >= current.revision) next[key] = updated;
   }
   return next;

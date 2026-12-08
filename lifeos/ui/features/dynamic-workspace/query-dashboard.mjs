@@ -89,9 +89,10 @@ export function mergeDashboard(dashboard, records) {
   const page = incoming.get(dashboard.page.id);
   return {
     ...dashboard,
-    page: page?.kind === 'WorkspacePage' && page.revision >= dashboard.page.revision
-      ? page
-      : dashboard.page,
+    page:
+      page?.kind === 'WorkspacePage' && page.revision >= dashboard.page.revision
+        ? page
+        : dashboard.page,
     blocks: dashboard.blocks.map(({ block, result }) => ({
       block,
       result: {

@@ -114,6 +114,7 @@ export function CollectionFieldsEditor({ value, onChange, original = [], types, 
       <label className="field-label">
         Field definitions
         <textarea
+          aria-label="Field definitions"
           value={value}
           onChange={(event) => onChange(event.target.value)}
           spellCheck={false}
