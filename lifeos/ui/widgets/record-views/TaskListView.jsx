@@ -3,7 +3,6 @@ import { ChevronRight } from 'lucide-react';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
-import { EmptyState as Empty } from '../../shared/ui/EmptyState.jsx';
 import { statusText } from '../../entities/record/presentation.mjs';
 import { matchesRecord } from '../../entities/task/query.mjs';
 import { isOpenTask } from '../../entities/task/status.mjs';
@@ -65,18 +64,9 @@ export function TaskListView({
   const addChild = (parent) => onAdd('Task', childTaskDefaults(parent));
   return (
     <section className={'data-view task-list-view' + (inbox ? ' inbox-unified' : '')}>
-      <div className="view-toolbar">
-        <div>
-          <h2 className="list-summary">
-            {inbox
-              ? inbox.visibleCount +
-                (inbox.incomplete ? '+' : '') +
-                (inbox.visibleCount === 1 ? ' item' : ' items')
-              : filtered.length + (filtered.length === 1 ? ' task' : ' tasks')}
-          </h2>
-        </div>
-        <div className="toolbar-actions">
-          {!inbox && !hideStatusFilter && statuses.length > 0 && (
+      {!inbox && !hideStatusFilter && statuses.length > 0 && (
+        <div className="view-toolbar task-list-filter">
+          <div className="toolbar-actions">
             <select
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
@@ -89,135 +79,130 @@ export function TaskListView({
                 </option>
               ))}
             </select>
-          )}
+          </div>
         </div>
-      </div>
-      {grouped.size > 0 || inbox?.captureRows.length > 0 ? (
-        <div className={'task-sections' + (inbox ? ' inbox-list' : '')}>
-          {[...grouped.values()].map((section) => {
-            const isCollapsed = Boolean(collapsed[section.key]);
-            return (
-              <section className="task-section" key={section.key}>
-                {(!inbox || section.key !== 'unsectioned') && (
-                  <div className="section-header-row">
-                    <button
-                      className="section-head"
-                      aria-expanded={!isCollapsed}
-                      onClick={() =>
-                        setCollapsed((value) => ({ ...value, [section.key]: !value[section.key] }))
-                      }
-                    >
-                      <span className={'section-chevron' + (isCollapsed ? ' collapsed' : '')}>
-                        <ChevronRight size={17} />
-                      </span>
-                      <span className="section-title">
-                        <b>{section.title}</b>
-                      </span>
-                      <span className="section-count">{section.rows.length}</span>
-                    </button>
-                    {section.key.startsWith('legacy:') && (
-                      <div className="section-tools">
-                        <button
-                          onClick={() =>
-                            void change('convert', {
-                              title: section.title,
-                              tasks: section.rows,
-                              scope,
-                              sections,
-                            }).catch(() => {})
-                          }
-                        >
-                          Save section
-                        </button>
-                      </div>
-                    )}
-                    {section.record && (
-                      <ActionMenu
-                        label={`Actions for section ${section.title}`}
-                        actions={[
-                          {
-                            label: 'Rename section',
-                            onSelect: () =>
-                              setForm({ record: section.record, title: section.title }),
-                          },
-                          {
-                            label: 'Move up',
-                            disabled: sections.indexOf(section.record) === 0,
-                            onSelect: () =>
-                              void change('move', {
-                                record: section.record,
-                                direction: -1,
-                                sections,
-                              }).catch(() => {}),
-                          },
-                          {
-                            label: 'Move down',
-                            disabled: sections.indexOf(section.record) === sections.length - 1,
-                            onSelect: () =>
-                              void change('move', {
-                                record: section.record,
-                                direction: 1,
-                                sections,
-                              }).catch(() => {}),
-                          },
-                        ]}
-                      />
-                    )}
-                  </div>
-                )}
-                {(!isCollapsed || (inbox && section.key === 'unsectioned')) && (
-                  <div className="section-rows">
-                    <TaskTree
-                      rows={section.rows}
-                      folded={folded}
-                      onToggle={(id) => setFolded((value) => ({ ...value, [id]: !value[id] }))}
-                      onOpen={onOpen}
-                      onComplete={onComplete}
-                      onAddSubtask={addChild}
-                    />
-                  </div>
-                )}
-                {(!inbox || section.key !== 'unsectioned') && (
-                  <InlineTaskAdd
-                    slot={'section:' + section.key}
-                    defaults={{
-                      data: section.record
-                        ? { section_id: section.record.id }
-                        : section.key.startsWith('legacy:')
-                          ? { section: section.title }
-                          : {},
-                    }}
-                    onAdd={onAdd}
-                  />
-                )}
-              </section>
-            );
-          })}
-          {inbox?.captureRows}
-        </div>
-      ) : !inbox ? (
-        <Empty
-          title={query ? 'No matches' : 'Nothing here yet'}
-          detail={query ? 'Try a different search.' : 'Create a task or add a section.'}
-          onAdd={() => onAdd('Task')}
-        />
-      ) : null}
-      {inbox?.empty && (
-        <p className="planning-empty inbox-empty" role="status">
-          {inbox.empty === 'partial'
-            ? 'No matching items in the loaded records.'
-            : inbox.empty === 'filtered'
-              ? 'No matching items.'
-              : 'Your inbox is clear.'}
-        </p>
       )}
+      <div className={'task-sections' + (inbox ? ' inbox-list' : '')}>
+        {[...grouped.values()].map((section) => {
+          const unsectioned = section.key === 'unsectioned';
+          const isCollapsed = !unsectioned && Boolean(collapsed[section.key]);
+          return (
+            <section className="task-section" key={section.key} data-section-key={section.key}>
+              {!unsectioned && (
+                <div className="section-header-row">
+                  <button
+                    className="section-head"
+                    aria-expanded={!isCollapsed}
+                    onClick={() =>
+                      setCollapsed((value) => ({ ...value, [section.key]: !value[section.key] }))
+                    }
+                  >
+                    <span className={'section-chevron' + (isCollapsed ? ' collapsed' : '')}>
+                      <ChevronRight size={17} />
+                    </span>
+                    <span className="section-title">
+                      <b>{section.title}</b>
+                    </span>
+                  </button>
+                  {section.key.startsWith('legacy:') && (
+                    <div className="section-tools">
+                      <button
+                        onClick={() =>
+                          void change('convert', {
+                            title: section.title,
+                            tasks: section.rows,
+                            scope,
+                            sections,
+                          }).catch(() => {})
+                        }
+                      >
+                        Save section
+                      </button>
+                    </div>
+                  )}
+                  {section.record && (
+                    <ActionMenu
+                      label={`Actions for section ${section.title}`}
+                      actions={[
+                        {
+                          label: 'Rename section',
+                          onSelect: () =>
+                            setForm({ record: section.record, title: section.title }),
+                        },
+                        {
+                          label: 'Move up',
+                          disabled: sections.indexOf(section.record) === 0,
+                          onSelect: () =>
+                            void change('move', {
+                              record: section.record,
+                              direction: -1,
+                              sections,
+                            }).catch(() => {}),
+                        },
+                        {
+                          label: 'Move down',
+                          disabled: sections.indexOf(section.record) === sections.length - 1,
+                          onSelect: () =>
+                            void change('move', {
+                              record: section.record,
+                              direction: 1,
+                              sections,
+                            }).catch(() => {}),
+                        },
+                      ]}
+                    />
+                  )}
+                </div>
+              )}
+              {!isCollapsed && (
+                <div className="section-rows">
+                  <TaskTree
+                    rows={section.rows}
+                    folded={folded}
+                    onToggle={(id) => setFolded((value) => ({ ...value, [id]: !value[id] }))}
+                    onOpen={onOpen}
+                    onComplete={onComplete}
+                    onAddSubtask={addChild}
+                  />
+                </div>
+              )}
+              {unsectioned && inbox?.captureRows}
+              {unsectioned && inbox?.empty && (
+                <p className="planning-empty inbox-empty" role="status">
+                  {inbox.empty === 'partial'
+                    ? 'No matching items in the loaded records.'
+                    : inbox.empty === 'filtered'
+                      ? 'No matching items.'
+                      : 'Your inbox is clear.'}
+                </p>
+              )}
+              {unsectioned && !inbox && !filtered.length && query && (
+                <p className="planning-empty">No matches.</p>
+              )}
+              {!isCollapsed && (
+                <InlineTaskAdd
+                  slot={unsectioned ? 'list' : 'section:' + section.key}
+                  label={unsectioned ? 'New task' : 'Add task'}
+                  defaults={{
+                    data: section.record
+                      ? { section_id: section.record.id }
+                      : section.key.startsWith('legacy:')
+                        ? { section: section.title }
+                        : {},
+                  }}
+                  onAdd={onAdd}
+                />
+              )}
+              {unsectioned && inbox && (
+                <button className="section-add" onClick={() => onAdd('Capture')}>
+                  <Icon name="plus" /> Add capture
+                </button>
+              )}
+            </section>
+          );
+        })}
+      </div>
       <div className="task-list-additions">
-        <InlineTaskAdd slot="list" label="New task" onAdd={onAdd} />
-        {inbox && (
-          <button className="section-add" onClick={() => onAdd('Capture')}>
-            <Icon name="plus" /> Add capture
-          </button>
-        )}
         <button
           className="add-section-inline"
           onClick={() => {

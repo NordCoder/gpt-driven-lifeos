@@ -94,24 +94,24 @@
 .week-view-day-tasks {
   display: grid;
   align-content: start;
-  gap: var(--space-2);
+  gap: 0;
   min-height: 100px;
-  padding-top: var(--space-2);
+  padding-top: var(--space-1);
 }
 
 .week-view-task {
   min-width: 0;
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-8);
-  background: var(--color-surface-card);
+  padding: var(--space-1) 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: transparent;
   transition:
     border-color var(--motion-fast),
     opacity var(--motion-fast);
 }
 
 .week-view-task:hover {
-  border-color: var(--color-text-muted);
+  background: var(--color-surface-hover);
 }
 
 .week-view-task.is-dragging {
@@ -131,8 +131,8 @@
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 22px;
-  height: 28px;
+  width: 20px;
+  height: 26px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-5);
@@ -141,7 +141,7 @@
 }
 
 .week-view-drag {
-  width: 14px;
+  width: 12px;
   touch-action: none;
   cursor: grab;
 }
@@ -179,7 +179,7 @@
 .week-view-task-meta {
   display: grid;
   gap: var(--space-1);
-  margin: var(--space-1) 0 0 18px;
+  margin: 0 0 0 36px;
   color: var(--color-text-muted);
   font-size: var(--font-size-11);
 }
@@ -304,7 +304,7 @@
   }
 
   .week-view-task {
-    padding: var(--space-1);
+    padding: var(--space-1) 0;
   }
 
   .week-view-task-meta {
@@ -397,8 +397,11 @@
 
 .week-drag-overlay {
   cursor: grabbing;
+  padding: var(--space-2);
+  border: 1px solid var(--color-focus);
+  border-radius: var(--radius-8);
+  background: var(--color-surface-panel);
   box-shadow: var(--shadow-menu);
-  border-color: var(--color-focus);
   pointer-events: none;
 }
 
@@ -417,8 +420,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 24px;
-  min-height: 28px;
+  width: 20px;
+  min-height: 26px;
   padding: 0;
   border: 0;
   background: transparent;

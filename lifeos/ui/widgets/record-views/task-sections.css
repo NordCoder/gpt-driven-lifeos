@@ -1,6 +1,6 @@
 .task-list-view .task-sections {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-4);
   overflow: visible;
   border: 0;
   border-radius: 0;
@@ -17,23 +17,35 @@
 }
 
 .task-list-view .section-head {
-  min-height: var(--control-touch);
-  gap: var(--space-2);
-  padding: var(--space-2) 0;
+  min-height: 32px;
+  gap: var(--space-1);
+  padding: var(--space-1) 0;
   background: transparent;
 }
 
 .task-list-view .section-title b {
   color: var(--color-text-primary);
-  font-size: var(--font-size-16);
-  font-weight: var(--font-weight-650);
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-600);
   overflow-wrap: anywhere;
 }
 
-.task-list-view .section-count {
+.task-list-view .section-chevron {
+  display: grid;
+  place-items: center;
+  width: 16px;
   color: var(--color-text-muted);
-  font-size: var(--type-caption);
-  background: transparent;
+  transform: rotate(90deg);
+  transition: transform var(--motion-fast);
+}
+
+.task-list-view .section-chevron.collapsed {
+  transform: rotate(0);
+}
+
+.task-list-view .task-list-filter {
+  justify-content: flex-end;
+  margin-bottom: var(--space-2);
 }
 
 .task-list-view .section-rows {
@@ -41,24 +53,25 @@
 }
 
 .task-list-view .section-add {
-  min-height: 36px;
-  padding: var(--space-2) 0;
+  min-height: 32px;
+  padding: var(--space-1) 0;
   color: var(--color-text-muted);
-  font-size: var(--font-size-14);
+  font-size: var(--font-size-13);
 }
 
 .task-list-view .section-add:hover {
   color: var(--color-text-primary);
 }
 
+.task-list-view .section-add > svg,
 .task-list-view .section-add .icon {
   color: var(--color-accent);
 }
 
 .task-list-additions {
   display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
+  gap: var(--space-1);
+  margin-top: var(--space-2);
 }
 
 .add-section-inline {
@@ -88,17 +101,22 @@
 }
 
 .task-list-view .task-tree-children {
-  padding-left: var(--space-4);
+  padding-left: var(--space-3);
   border-color: var(--color-border-subtle);
 }
 
 .task-list-view .task-tree-toggle {
   align-self: flex-start;
-  min-height: 36px;
-  margin-top: var(--space-2);
+  display: grid;
+  place-items: center;
+  width: 18px;
+  min-height: 38px;
+  margin-top: 0;
+  padding: 0;
 }
 
 @media (max-width: 760px) {
+  .task-list-view .section-head,
   .task-list-view .section-add {
     min-height: var(--control-touch);
   }
@@ -119,4 +137,12 @@
   .task-list-view .section-form input {
     flex-basis: 100%;
   }
+}
+
+.task-tree-toggle svg {
+  transition: transform var(--motion-fast);
+}
+
+.task-tree-toggle svg.is-expanded {
+  transform: rotate(90deg);
 }

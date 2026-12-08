@@ -1,4 +1,5 @@
 import React from 'react';
+import { ChevronRight } from 'lucide-react';
 import { TaskRow } from '../../entities/task/TaskRow.jsx';
 import { buildTaskTree } from '../../entities/task/tree.mjs';
 
@@ -18,11 +19,13 @@ export function TaskTree({ rows, folded, onToggle, onOpen, onComplete, onAddSubt
               <button
                 className={'task-tree-toggle' + (!children.length ? ' empty' : '')}
                 aria-label={`${isFolded ? 'Expand' : 'Collapse'} subtasks of ${row.title}`}
-                aria-expanded={!isFolded}
+                aria-expanded={children.length ? !isFolded : undefined}
+                aria-hidden={!children.length || undefined}
+                disabled={!children.length}
                 tabIndex={children.length ? 0 : -1}
                 onClick={() => onToggle(row.id)}
               >
-                {isFolded ? '›' : '⌄'}
+                <ChevronRight size={14} className={isFolded ? '' : 'is-expanded'} aria-hidden="true" />
               </button>
               <TaskRow record={row} {...rowProps} />
             </div>

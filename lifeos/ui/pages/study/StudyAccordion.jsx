@@ -74,11 +74,6 @@ export default function StudyAccordion({
                   {state}
                 </span>
                 <SubjectSummary subject={subject} />
-                <span className="study-subject-count">
-                  {open && !loading.has(subject.id)
-                    ? `${subjectTasks.length} open · ${subjectNotes.length} notes`
-                    : ''}
-                </span>
               </button>
               <button
                 type="button"

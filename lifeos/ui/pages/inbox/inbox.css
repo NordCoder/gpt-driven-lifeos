@@ -6,7 +6,7 @@
 }
 
 .inbox-unified .task-sections {
-  gap: 0;
+  gap: var(--space-4);
 }
 
 .inbox-unified .task-list-additions {

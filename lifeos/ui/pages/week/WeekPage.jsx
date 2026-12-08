@@ -71,7 +71,7 @@ function Unscheduled({
     >
       <div className="week-pool-heading">
         <h3>
-          Unscheduled <small>{visible.length}</small>
+          Unscheduled
         </h3>
         <button
           type="button"
@@ -163,7 +163,7 @@ function Unscheduled({
           <section className="week-pool-group" key={group.key}>
             {group.title && (
               <h4>
-                {group.title} <small>{group.tasks.length}</small>
+                {group.title}
               </h4>
             )}
             {group.tasks.map((task) => (
@@ -287,10 +287,6 @@ function WeekPage({
           <p className="planning-title" aria-live="polite">
             {weekRangeLabel(dates[0].date, dates[6].date)}
           </p>
-          <span className="planning-caption">
-            {tasks.length - unscheduled.length - otherDates.length} tasks this week ·{' '}
-            {unscheduled.length} unscheduled
-          </span>
         </div>
         <div className="week-toolbar-actions">
           <DateNavigation
@@ -427,8 +423,7 @@ function WeekPage({
               aria-expanded={showOther}
               onClick={() => setShowOther((value) => !value)}
             >
-              <ChevronDown size={16} aria-hidden="true" /> Other dates{' '}
-              <small>{otherDates.length}</small>
+              <ChevronDown size={16} aria-hidden="true" /> Other dates
             </button>
             {showOther && (
               <div className="week-view-backlog-list">

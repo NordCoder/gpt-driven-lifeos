@@ -21,9 +21,6 @@ export function WeekDay({ date, tasks, onAdd, taskProps, dragging, focused }) {
             <time dateTime={key}>{date.date.getDate()}</time>
           </b>
         </div>
-        <span className="week-view-count" aria-label={`${tasks.length} tasks`}>
-          {tasks.length}
-        </span>
       </header>
       <div className="week-view-day-tasks">
         {tasks.map((task) => (

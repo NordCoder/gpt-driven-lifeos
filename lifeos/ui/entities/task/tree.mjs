@@ -1,10 +1,11 @@
 export function groupTasksBySection(tasks, sections) {
-  const grouped = new Map(
-    sections.map((section) => [
+  const grouped = new Map([
+    ['unsectioned', { key: 'unsectioned', title: 'Tasks', rows: [] }],
+    ...sections.map((section) => [
       section.id,
       { key: section.id, title: section.title, record: section, rows: [] },
     ]),
-  );
+  ]);
   const visibleById = new Map(tasks.map((task) => [task.id, task]));
 
   for (const task of tasks) {

@@ -95,11 +95,11 @@
   padding: 0 19px;
 }
 
-.section-rows .task {
+.section-rows .task:not(.task-row) {
   padding: 13px 0;
 }
 
-.section-rows .task:last-child {
+.section-rows .task:not(.task-row):last-child {
   border-bottom: 0;
 }
 

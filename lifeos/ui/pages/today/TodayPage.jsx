@@ -35,32 +35,17 @@ export function TodayPage({ records, partial, onOpen, onComplete, onAdd, query }
           <Plus size={16} aria-hidden="true" /> Add task
         </button>
       </div>
-      <div className="today-planning-summary" aria-label="Today at a glance">
-        <span>
-          <b>{overdue.length}</b> overdue
-        </span>
-        <span>
-          <b>{due.length}</b> today
-        </span>
-        <span>
-          <b>{events.length}</b> events
-        </span>
-      </div>
       {(partial.Task || partial.Event) && (
         <p className="warning">Today data is partial (250 records per type).</p>
       )}
       {overdue.length > 0 && (
         <section className="today-group today-overdue">
-          <h3>
-            Overdue <small>{overdue.length}</small>
-          </h3>
+          <h3>Overdue</h3>
           {overdue.map(row)}
         </section>
       )}
       <section className="today-group">
-        <h3>
-          Today <small>{due.length}</small>
-        </h3>
+        <h3>Tasks</h3>
         {due.length ? (
           due.map(row)
         ) : (
@@ -71,9 +56,7 @@ export function TodayPage({ records, partial, onOpen, onComplete, onAdd, query }
         <InlineTaskAdd slot="today" onAdd={onAdd} />
       </section>
       <section className="today-group">
-        <h3>
-          Events <small>{events.length}</small>
-        </h3>
+        <h3>Events</h3>
         {events.length ? (
           events.map((record) => (
             <button key={record.id} className="today-event" onClick={() => onOpen('Event', record)}>

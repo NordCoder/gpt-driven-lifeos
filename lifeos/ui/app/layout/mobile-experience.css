@@ -504,7 +504,7 @@
   }
 
   .week-view-task {
-    padding: var(--space-1);
+    padding: var(--space-1) 0;
   }
 
   .week-view-task-meta {
