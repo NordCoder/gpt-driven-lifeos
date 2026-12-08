@@ -1,4 +1,4 @@
-import React, { useContext, useRef, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import {
   buildNavigationCatalog,
   recordRoute,
@@ -22,7 +22,10 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd 
   const [browse, setBrowse] = useState(false);
   const browsePanel = useRef(null);
   const close = () => setBrowse(false);
-  useMobileSheet(browsePanel, { enabled: browse, onEscape: close });
+  const mobile = useMobileSheet(browsePanel, { enabled: browse, onEscape: close });
+  useEffect(() => {
+    if (!mobile) setBrowse(false);
+  }, [mobile]);
 
   const navigate = (id) => {
     close();

@@ -963,6 +963,63 @@ with sync_playwright() as playwright:
             expect(page.locator(".week-view")).to_be_visible()
             visit("inbox", ".inbox-unified")
             print("PASS UX24 NAV-001 primary navigation and history " + device)
+
+            # Reach each top-level page using its ordinary navigation surface.
+            for route, label, selector, more in (
+                ("calendar", "Calendar", ".calendar-view", False),
+                ("home", "Overview", ".overview-greeting", False),
+                ("tasks", "Filters & Labels", ".task-list-view", False),
+                ("journal", "Journal", ".data-view", False),
+                ("pages", "Pages", ".pages-index", False),
+                ("archive", "Archive", ".archive-page", True),
+                ("completed", "Completed", ".view-toolbar", True),
+                ("activity", "Activity", ".view-toolbar", True),
+                ("finance", "Finance", ".data-view", True),
+                ("collections", "Collections", ".collection-view", True),
+                ("integrations", "Integrations", ".data-view", True),
+                ("automations", "Automations", ".data-view", True),
+            ):
+                if touch:
+                    activate(primary.get_by_role("button", name="Browse", exact=True))
+                    surface = page.locator(".mobile-browse")
+                elif more:
+                    activate(primary.get_by_role("button", name="More", exact=True))
+                    surface = primary.locator(".sidebar-more")
+                else:
+                    surface = primary
+                activate(surface.get_by_role("button", name=label, exact=True))
+                expect(page.locator(".header h1")).to_have_text(label)
+                expect(page.locator(selector).first).to_be_visible()
+                expect(page.get_by_text("Workspace unavailable", exact=True)).to_have_count(0)
+                assert page.url.endswith("#" + route)
+            if touch:
+                activate(primary.get_by_role("button", name="Browse", exact=True))
+                browse = page.locator(".mobile-browse")
+                expect(browse.get_by_role("link", name="Telegram settings", exact=True)).to_have_attribute("href", "/admin")
+                activate(browse.get_by_role("button", name="Close browse", exact=True))
+                expect(browse).to_have_count(0)
+                activate(primary.get_by_role("button", name="Browse", exact=True))
+                page.keyboard.press("Escape")
+                expect(browse).to_have_count(0)
+                expect(primary.get_by_role("button", name="Browse", exact=True)).to_be_focused()
+                activate(primary.get_by_role("button", name="Browse", exact=True))
+                page.locator(".mobile-browse-backdrop").tap(position={"x": 1, "y": 1})
+                expect(browse).to_have_count(0)
+                activate(primary.get_by_role("button", name="Browse", exact=True))
+                page.set_viewport_size({"width": 844, "height": 390})
+                expect(page.locator(".sidebar")).to_be_visible()
+                expect(browse).to_have_count(0)
+                assert page.evaluate("!document.querySelector('.app-shell > main').inert")
+                page.set_viewport_size({"width": 390, "height": 844})
+                expect(primary).to_be_visible()
+                expect(browse).to_have_count(0)
+                print("PASS UX24 NAV-013 Browse dismissal and breakpoint rotation touch")
+            else:
+                activate(primary.get_by_role("button", name="More", exact=True))
+                expect(primary.get_by_role("link", name="Telegram settings", exact=True)).to_have_attribute("href", "/admin")
+                activate(primary.get_by_role("button", name="More", exact=True))
+            visit("inbox", ".inbox-unified")
+            print("PASS UX24 NAV-002, NAV-003 reachable navigation " + device)
             global_add = page.locator(".mobile-nav" if touch else ".header").get_by_role("button", name="Add record", exact=True)
             create_menu = page.get_by_role("dialog", name="Add record", exact=True)
             original_route = page.url
@@ -1001,6 +1058,36 @@ with sync_playwright() as playwright:
             assert not create_requests, "Canceling editors unexpectedly sent creates"
             page.remove_listener("request", record_create_request)
             print("PASS UX24 CREATE-001..012 menu reachability/cancel " + device)
+            activate(global_add)
+            first_control = create_menu.get_by_role("button").first
+            last_control = create_menu.get_by_role("button").last
+            expect(first_control).to_be_focused()
+            page.keyboard.press("Shift+Tab")
+            expect(last_control).to_be_focused()
+            page.keyboard.press("Tab")
+            expect(first_control).to_be_focused()
+            page.keyboard.press("Escape")
+            expect(create_menu).to_have_count(0)
+            expect(global_add).to_be_focused()
+            print("PASS UX24 SHEET-003 global menu focus trap and return " + device)
+            if touch:
+                activate(global_add)
+                activate(create_menu.get_by_text("Project", exact=True))
+                rotating = page.get_by_role("dialog", name="Create projects", exact=True)
+                name_field = rotating.get_by_label("Title", exact=True)
+                name_field.fill("Unsaved rotation draft")
+                name_field.focus()
+                page.set_viewport_size({"width": 844, "height": 390})
+                expect(rotating).to_be_visible()
+                expect(name_field).to_have_value("Unsaved rotation draft")
+                expect(name_field).to_be_focused()
+                page.set_viewport_size({"width": 390, "height": 844})
+                expect(name_field).to_have_value("Unsaved rotation draft")
+                expect(name_field).to_be_focused()
+                activate(rotating.get_by_role("button", name="Cancel", exact=True))
+                expect(rotating).to_have_count(0)
+                assert page.evaluate("!document.querySelector('.app-shell > main').inert")
+                print("PASS UX24 SHEET-012 generic editor draft and focus through rotation touch")
 
             # A goal without an Area must remain discoverable through navigation.
             goal_title = "UX24 " + device + " independent goal"
@@ -1028,6 +1115,26 @@ with sync_playwright() as playwright:
                 expect(page.locator(".header h1")).to_have_text(goal_title)
                 expect(page.locator(".goal-page")).to_be_visible()
             open_independent_goal()
+            pin = page.get_by_role("button", name="Pin to Favorites", exact=True)
+            activate(pin)
+            unpin = page.get_by_role("button", name="Remove from Favorites", exact=True)
+            expect(unpin).to_be_enabled()
+            pinned = core_call("get", {"id": goal_record["id"]})["record"]
+            assert pinned["data"]["favorite"] is True
+            activate(primary.get_by_role("button", name="Inbox", exact=True))
+            expect(page.locator(".inbox-unified")).to_be_visible()
+            if touch:
+                activate(primary.get_by_role("button", name="Browse", exact=True))
+                favorite = page.locator(".mobile-browse-group").filter(has=page.get_by_role("heading", name="Favorites", exact=True))
+            else:
+                favorite = primary.locator(".sidebar-group").filter(has_text="Favorites")
+            activate(favorite.get_by_role("button", name=goal_title, exact=True))
+            expect(page.locator(".goal-page")).to_be_visible()
+            activate(unpin)
+            expect(pin).to_be_enabled()
+            goal_record = core_call("get", {"id": goal_record["id"]})["record"]
+            assert goal_record["data"]["favorite"] is False
+            print("PASS UX24 NAV-007 goal favorite pin, discover, unpin " + device)
             page.reload()
             expect(page.locator(".goal-page")).to_be_visible()
             nav = page.locator(".mobile-nav" if touch else ".sidebar")
@@ -1104,8 +1211,14 @@ with sync_playwright() as playwright:
             page.goto(url + "/lifeos#project:" + task["id"])
             expect(page.get_by_role("heading", name="Workspace unavailable", exact=True)).to_be_visible()
             expect(page.locator(".project-view")).to_have_count(0)
-            page.goto(url + "/lifeos#project:los_" + "0" * 32)
-            expect(page.get_by_role("heading", name="Workspace unavailable", exact=True)).to_be_visible()
+            missing_id = "los_" + "0" * 32
+            error_count = len(errors)
+            with page.expect_response(lambda response: response.url == url + "/api/lifeos/v1/get" and response.request.post_data_json.get("id") == missing_id) as missing_response:
+                page.goto(url + "/lifeos#project:" + missing_id)
+            assert missing_response.value.status == 404
+            expect(page.get_by_text("NOT_FOUND", exact=True)).to_be_visible()
+            assert errors[error_count:] == ["Failed to load resource: the server responded with a status of 404 (Not Found)"], errors
+            del errors[error_count:]
             visit("unknown-route", ".overview-greeting")
             expect(page.locator(".header h1")).to_have_text("Overview")
             visit("project:" + project_record["id"], ".project-view")

@@ -20,11 +20,12 @@ export function useMobileSheet(
     query.addEventListener?.('change', change);
     return () => query.removeEventListener?.('change', change);
   }, []);
+  const active = enabled && (mobile || desktop);
+  // Geometry changes must not restart the dialog's focus lifetime.
   useEffect(() => {
-    if ((!mobile && !desktop) || !enabled || !panel.current) return;
+    if (!active || !mobile || !panel.current) return;
     const node = panel.current;
-    const previous = document.activeElement;
-    const backdrop = mobile ? node.parentElement : null;
+    const backdrop = node.parentElement;
     const viewport = window.visualViewport;
     const fitsViewport =
       backdrop?.matches('.modal-backdrop, .task-editor-backdrop, .mobile-browse-backdrop') &&
@@ -47,6 +48,22 @@ export function useMobileSheet(
       viewport.addEventListener('resize', fit);
       viewport.addEventListener('scroll', fit);
     }
+    return () => {
+      if (fitsViewport) {
+        viewport.removeEventListener('resize', fit);
+        viewport.removeEventListener('scroll', fit);
+        if (backdropStyle === null) backdrop.removeAttribute('style');
+        else backdrop.setAttribute('style', backdropStyle);
+        if (panelStyle === null) node.removeAttribute('style');
+        else node.setAttribute('style', panelStyle);
+      }
+    };
+  }, [active, mobile, panel]);
+
+  useEffect(() => {
+    if (!active || !panel.current) return;
+    const node = panel.current;
+    const previous = document.activeElement;
     const background = [
       ...document.querySelectorAll(
         '.app-shell > main, .app-shell > .sidebar, .app-shell > .mobile-nav',
@@ -88,14 +105,6 @@ export function useMobileSheet(
     document.addEventListener('keydown', keydown);
     return () => {
       document.removeEventListener('keydown', keydown);
-      if (fitsViewport) {
-        viewport.removeEventListener('resize', fit);
-        viewport.removeEventListener('scroll', fit);
-        if (backdropStyle === null) backdrop.removeAttribute('style');
-        else backdrop.setAttribute('style', backdropStyle);
-        if (panelStyle === null) node.removeAttribute('style');
-        else node.setAttribute('style', panelStyle);
-      }
       background.forEach((element, index) => {
         element.inert = prior[index];
       });
@@ -108,6 +117,6 @@ export function useMobileSheet(
       )
         document.querySelector('.mobile-add')?.focus();
     };
-  }, [mobile, desktop, enabled, panel, initialFocus]);
+  }, [active, panel, initialFocus]);
   return mobile;
 }

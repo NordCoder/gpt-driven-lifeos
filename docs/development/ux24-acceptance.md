@@ -73,18 +73,18 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | NAV-001 | P1 | Primary navigation Inbox/Today/Week and back/forward | Added | Added | N/A | N/A | browser smoke UX24 NAV-001 |
-| NAV-002 | P1 | Reach Calendar, Overview, Filters via sidebar/Browse | Pending | Pending | Pending | Pending | Not yet assigned |
-| NAV-003 | P1 | Reach Archive, Completed, Activity, Journal, Finance, Collections, Pages, Integrations, Automations | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-002 | P1 | Reach Calendar, Overview, Filters via sidebar/Browse | Added | Added | N/A | N/A | browser smoke UX24 NAV-002 |
+| NAV-003 | P1 | Reach Archive, Completed, Activity, Journal, Finance, Collections, Pages, Integrations, Automations | Added | Added | N/A | N/A | browser smoke UX24 NAV-003 |
 | NAV-004 | P1 | Discover newly created project via sidebar/Browse without direct URL | Pass | Pass | Pass | Pending | D,T,C |
 | NAV-005 | P1 | Open independent and area/goal-linked projects | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-006 | P1 | Open area with and without children; no fake expansion | Pending | Pending | Pending | Pending | Not yet assigned |
-| NAV-007 | P1 | Pin/unpin favorite and open it from both navigation surfaces | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-007 | P1 | Pin/unpin favorite and open it from both navigation surfaces | Added | Added | Added | Pending | browser smoke UX24 NAV-007 |
 | NAV-008 | P1 | Search records and commands; close and restore focus | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-009 | P1 | Reload direct valid link; invalid route fallback; missing/archived record recovery | Added | Added | Added | Added | view-queries.test.mjs, browser smoke UX24 NAV-009 |
 | NAV-010 | P1 | Calendar view filter actually available and changes results | Pass | Pass | N/A | N/A | D,T,U |
 | NAV-011 | P1 | Navigate while local filter set; no filter leaks to next view | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-012 | P1 | Compact rail expands and persists preference | Pending | Pending | Pending | Pending | Not yet assigned |
-| NAV-013 | P1 | Mobile Browse open/close via backdrop, button and Escape | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-013 | P1 | Mobile Browse open/close via backdrop, button and Escape | N/A | Added | N/A | N/A | browser smoke UX24 NAV-013 |
 | NAV-014 | P1 | Back/forward while editor or dialog open; no inaccessible background | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-015 | P1 | Catalog partial/error retains usable navigation and retry | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-016 | P1 | Tablet portrait/landscape exposes every navigation item | Pending | Pending | Pending | Pending | Not yet assigned |
@@ -96,7 +96,7 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | SHEET-001 | P1 | Open and dismiss generic editor with focus trap | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-002 | P1 | Open and dismiss task editor; keyboard and pointer | Pending | Pending | Pending | Pending | Not yet assigned |
-| SHEET-003 | P1 | Open and dismiss global creation menu; focus trap and return | Partial (open/cancel) | Partial (open/cancel) | N/A | N/A | D,T |
+| SHEET-003 | P1 | Open and dismiss global creation menu; focus trap and return | Added (prior partial) | Added (prior partial) | N/A | N/A | browser smoke UX24 SHEET-003 |
 | SHEET-004 | P1 | Mobile sheet fits short 360×640 viewport | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-005 | P1 | Resize visual viewport while text input focused; footer remains reachable | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-006 | P0 | Actual iOS software keyboard, safe areas and browser chrome | Pending | Pending | Pending | Pending | Not yet assigned |
@@ -105,7 +105,7 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | SHEET-009 | P1 | IME composition and Enter do not submit prematurely | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-010 | P1 | Close/cancel unsaved editor; predictable draft policy | Pending | Pending | Pending | Pending | Not yet assigned |
 | SHEET-011 | P1 | Modal-to-modal handoff; no leftover inert background or scroll lock | Pass (inert) | Pass (inert/scroll lock) | N/A | N/A | D,T |
-| SHEET-012 | P1 | Rotate screen while editor open; no loss of typed values | Pending | Pending | Pending | Pending | Not yet assigned |
+| SHEET-012 | P1 | Rotate screen while editor open; no loss of typed values | N/A | Added (generic editor) | N/A | N/A | browser smoke UX24 SHEET-012 |
 
 ## Stage II · TASK
 
