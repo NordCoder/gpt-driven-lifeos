@@ -7,7 +7,7 @@ import { statusText } from '../record/presentation.mjs';
 import { TaskDate } from './TaskDate.jsx';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 
-export function TaskRow({ record, onOpen, onComplete, onAddSubtask }) {
+export function TaskRow({ record, onOpen, onComplete, onAddSubtask, extraActions = [] }) {
   const archive = useContext(ArchiveContext);
   const pending = useContext(PendingContext).has(record.id);
   const phase = useContext(CompletionContext).get(record.id);
@@ -23,6 +23,7 @@ export function TaskRow({ record, onOpen, onComplete, onAddSubtask }) {
   const actions = [
     { label: 'Edit task', onSelect: () => onOpen('Task', record) },
     ...(onAddSubtask ? [{ label: 'Add subtask', onSelect: () => onAddSubtask(record) }] : []),
+    ...extraActions,
     ...(archive ? [{ label: 'Archive task', onSelect: () => archive(record) }] : []),
   ];
   return (

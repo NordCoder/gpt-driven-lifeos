@@ -4,7 +4,7 @@ import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
 import { TaskRow } from '../../entities/task/TaskRow.jsx';
 import { buildTaskTree } from '../../entities/task/tree.mjs';
 
-export function TaskTree({ rows, folded, onToggle, onOpen, onComplete, onAddSubtask }) {
+export function TaskTree({ rows, folded, onToggle, onOpen, onComplete, onAddSubtask, wrapRoot, rootActions }) {
   const { byParent, roots, unrooted } = buildTaskTree(rows);
   const rowProps = { onOpen, onComplete, onAddSubtask };
 
@@ -14,7 +14,7 @@ export function TaskTree({ rows, folded, onToggle, onOpen, onComplete, onAddSubt
       .map((row) => {
         const children = byParent.get(row.id) || [];
         const isFolded = Boolean(folded[row.id]);
-        return (
+        const node = (
           <div className="task-tree" key={row.id}>
             <div className="task-tree-line">
               <button
@@ -32,7 +32,7 @@ export function TaskTree({ rows, folded, onToggle, onOpen, onComplete, onAddSubt
                   aria-hidden="true"
                 />
               </button>
-              <TaskRow record={row} {...rowProps} />
+              <TaskRow record={row} {...rowProps} extraActions={ancestors.size ? undefined : rootActions?.(row)} />
             </div>
             {children.length > 0 && (
               <AnimatedDisclosure open={!isFolded} className="task-tree-children">
@@ -41,6 +41,7 @@ export function TaskTree({ rows, folded, onToggle, onOpen, onComplete, onAddSubt
             )}
           </div>
         );
+        return ancestors.size || !wrapRoot ? node : wrapRoot(row, node);
       });
   }
 

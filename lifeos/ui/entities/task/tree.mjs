@@ -34,6 +34,10 @@ export function groupTasksBySection(tasks, sections) {
   return grouped;
 }
 
+export function compareTaskOrder(a, b) {
+  return (a.data?.position ?? 1000001) - (b.data?.position ?? 1000001) || a.id.localeCompare(b.id);
+}
+
 /** Preserve visible orphan/cyclic tasks instead of silently dropping them. */
 export function buildTaskTree(rows) {
   const byParent = new Map();
@@ -49,6 +53,7 @@ export function buildTaskTree(rows) {
     reachable.add(id);
     for (const child of byParent.get(id) || []) walk(child.id);
   }
+  for (const siblings of byParent.values()) siblings.sort(compareTaskOrder);
   const roots = byParent.get(null) || [];
   for (const row of roots) walk(row.id);
   return { byParent, roots, unrooted: rows.filter((row) => !reachable.has(row.id)) };
