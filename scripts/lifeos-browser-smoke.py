@@ -109,8 +109,9 @@ with sync_playwright() as playwright:
         page.mouse.move(target["x"] + target["width"] / 2, target["y"] + target["height"] / 2, steps=20)
         page.mouse.up()
         expect(canvas.locator(".builder-canvas-block").first).to_contain_text("Daily note")
-        # dnd-kit suppresses pointer clicks briefly after a drag. Exercise the
-        # keyboard reorder action independently of that pointer event.
+        # Let the drag sensor remove its post-drop click suppression and restore
+        # focus before exercising an independent keyboard reorder action.
+        page.wait_for_timeout(150)
         editor.get_by_role("button", name="Move block 2 up", exact=True).press("Enter")
         expect(canvas.locator(".builder-canvas-block").first).to_contain_text("Task count")
         editor.get_by_role("button", name="Preview", exact=True).click()
