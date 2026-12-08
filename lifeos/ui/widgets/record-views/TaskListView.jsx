@@ -173,7 +173,11 @@ export function TaskListView({
     <form
       className="section-form"
       aria-label={
-        form.action === 'archive' ? 'Archive section' : form.record ? 'Rename section' : 'Create section'
+        form.action === 'archive'
+          ? 'Archive section'
+          : form.record
+            ? 'Rename section'
+            : 'Create section'
       }
       onSubmit={saveSection}
       onKeyDown={(event) => {
@@ -182,7 +186,9 @@ export function TaskListView({
       }}
     >
       {form.action === 'archive' ? (
-        <p>Archive this section? Tasks stay accessible. Restore the section to recover its grouping.</p>
+        <p>
+          Archive this section? Tasks stay accessible. Restore the section to recover its grouping.
+        </p>
       ) : (
         <>
           <label className="sr-only" htmlFor={sectionTitleId}>

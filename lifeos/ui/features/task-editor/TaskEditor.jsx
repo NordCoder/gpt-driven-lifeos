@@ -695,6 +695,7 @@ export default function TaskEditor({
             <label className="quick-add-menu-label">
               Project
               <select
+                aria-label="Project"
                 value={selectedProject}
                 onChange={(event) => changeScope('project_id', event.target.value)}
               >
@@ -712,6 +713,7 @@ export default function TaskEditor({
             <label className="quick-add-menu-label">
               Area
               <select
+                aria-label="Area"
                 value={selectedArea}
                 onChange={(event) => changeScope('area_id', event.target.value)}
               >
@@ -731,6 +733,7 @@ export default function TaskEditor({
             <label className="quick-add-menu-label">
               Subject collection
               <select
+                aria-label="Subject collection"
                 value={subjectTable}
                 onChange={(event) => setSubjectTable(event.target.value)}
               >
@@ -748,6 +751,7 @@ export default function TaskEditor({
             <label className="quick-add-menu-label">
               Subject
               <select
+                aria-label="Subject"
                 value={selectedSubject}
                 onChange={(event) => changeScope('subject_id', event.target.value)}
               >
@@ -794,6 +798,7 @@ export default function TaskEditor({
               <label className="quick-add-menu-label">
                 Section
                 <select
+                  aria-label="Section"
                   value={selectedSection}
                   onChange={(event) => setSelectedSection(event.target.value)}
                 >

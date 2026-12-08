@@ -1,6 +1,10 @@
 import React, { useContext, useRef, useState } from 'react';
 import { ArchiveRestore } from 'lucide-react';
-import { CompletionContext, PendingContext, SectionsContext } from '../../entities/task/contexts.mjs';
+import {
+  CompletionContext,
+  PendingContext,
+  SectionsContext,
+} from '../../entities/task/contexts.mjs';
 import { isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
 import { matchesRecord } from '../../entities/task/query.mjs';
 import { EmptyState } from '../../shared/ui/EmptyState.jsx';
@@ -61,7 +65,9 @@ function ArchivedSection({ section }) {
       <div className="task-row-inner">
         <div className="task-row-content">
           <span className="task-row-title">{section.title}</span>
-          <div className="task-row-meta">Section · {new Date(section.archived_at).toLocaleDateString()}</div>
+          <div className="task-row-meta">
+            Section · {new Date(section.archived_at).toLocaleDateString()}
+          </div>
           {error && <p role="alert">{error}</p>}
         </div>
         <button
@@ -71,7 +77,8 @@ function ArchivedSection({ section }) {
           disabled={busy}
           onClick={restore}
         >
-          <ArchiveRestore size={16} aria-hidden="true" /> {error && request.current ? 'Retry request' : 'Restore'}
+          <ArchiveRestore size={16} aria-hidden="true" />{' '}
+          {error && request.current ? 'Retry request' : 'Restore'}
         </button>
       </div>
     </div>
@@ -88,7 +95,9 @@ export function ArchivePage({ tasks, sections = [], partial, query, onRestore })
   return (
     <section className="archive-page" aria-label="Archived tasks and sections">
       {partial && <p className="warning">Archived results are partial (up to 250 per kind).</p>}
-      {archivedSections.map((section) => <ArchivedSection key={section.id} section={section} />)}
+      {archivedSections.map((section) => (
+        <ArchivedSection key={section.id} section={section} />
+      ))}
       {archived.length ? (
         archived.map((task) => <ArchivedTask key={task.id} task={task} onRestore={onRestore} />)
       ) : !archivedSections.length ? (
