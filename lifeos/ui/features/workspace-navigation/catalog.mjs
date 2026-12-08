@@ -24,6 +24,7 @@ export function buildNavigationCatalog({
       goals: goals.filter((goal) => goal.area_id === area.id),
       projects: projects.filter((project) => areaFor(project) === area.id),
     })),
+    standaloneGoals: goals.filter((goal) => !areaIds.has(goal.area_id)),
     standaloneProjects: projects.filter((project) => !areaIds.has(areaFor(project))),
     favorites,
     pages,

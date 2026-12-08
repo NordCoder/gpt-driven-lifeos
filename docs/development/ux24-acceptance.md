@@ -2,7 +2,7 @@
 
 Baseline: UX 2.3 commit `9dd33aa24af15429ba2ebf96aad1c2d30fb4ce5b`. This is a living use-case inventory, not a claim that existing behavior passes. Preserve visual design and data contracts unless an observed defect requires a focused change. All mutation tests use synthetic fixture data, not the owner's workspace.
 
-**Inventory: 277 scenarios across five stages.**
+**Inventory: 278 scenarios across five stages.**
 
 ## Stage I — verified evidence
 
@@ -86,6 +86,7 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | NAV-014 | P1 | Back/forward while editor or dialog open; no inaccessible background | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-015 | P1 | Catalog partial/error retains usable navigation and retry | Pending | Pending | Pending | Pending | Not yet assigned |
 | NAV-016 | P1 | Tablet portrait/landscape exposes every navigation item | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-017 | P1 | Create independent Goal; discover it in ordinary navigation; reopen after reload | Added | Added | Added | Added | `workspace-navigation.test.mjs`, browser smoke UX24 NAV-017 |
 
 ## Stage I · SHEET
 

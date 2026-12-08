@@ -55,3 +55,18 @@ test('new projects inherit goal context and favorite is an additive validated bo
     assert.throws(() => validateData(kind, { favorite: 'yes' }));
   }
 });
+
+test('catalog retains independent goals and goals whose owning area is unavailable', () => {
+  const Area = [record('Area', 'area'), record('Area', 'archived-area', { archived_at: 'date' })];
+  const Goal = [
+    record('Goal', 'linked', { area_id: 'area' }),
+    record('Goal', 'independent'),
+    record('Goal', 'orphan', { area_id: 'archived-area' }),
+    record('Goal', 'archived', { archived_at: 'date' }),
+    record('Goal', 'completed', { data: { status: 'completed' } }),
+  ];
+  const result = buildNavigationCatalog({ Area, Goal });
+  assert.deepEqual(result.areas[0].goals.map((item) => item.id), ['linked']);
+  assert.deepEqual(result.standaloneGoals.map((item) => item.id), ['independent', 'orphan']);
+  assert.equal(Goal[2].area_id, 'archived-area');
+});

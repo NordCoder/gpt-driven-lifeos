@@ -44,7 +44,7 @@ export function writeExpandedAreas(expanded) {
 export function readSidebarGroup() {
   try {
     const value = localStorage.getItem(GROUP_KEY);
-    return ['areas', 'projects'].includes(value) ? value : null;
+    return ['areas', 'projects', 'goals'].includes(value) ? value : null;
   } catch {
     return null;
   }

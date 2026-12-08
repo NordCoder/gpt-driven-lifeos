@@ -173,6 +173,8 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
               <small className="sidebar-empty">No independent projects</small>
             ),
           )}
+          {tree.standaloneGoals.length > 0 &&
+            groupEntry('goals', 'Goals', 'goals', tree.standaloneGoals.map(recordEntry))}
           {workspaceNavigation.map(([id, label, icon]) => entry(id, label, icon))}
           {catalog?.partial && <small>Workspace list is partial.</small>}
           {catalog?.error && (

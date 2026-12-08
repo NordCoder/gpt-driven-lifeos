@@ -123,6 +123,15 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd 
                       <p className="planning-caption">No independent projects</p>
                     )}
                   </details>
+                  {tree.standaloneGoals.length > 0 && (
+                    <details className="mobile-browse-area">
+                      <summary>
+                        <Icon name="goals" />
+                        <span>Goals</span>
+                      </summary>
+                      {tree.standaloneGoals.map(recordEntry)}
+                    </details>
+                  )}
                   {workspaceNavigation.map(entry)}
                   {catalog?.partial && (
                     <p className="planning-caption">Workspace list is partial.</p>

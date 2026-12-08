@@ -987,6 +987,44 @@ with sync_playwright() as playwright:
             page.remove_listener("request", record_create_request)
             print("PASS UX24 CREATE-001..012 menu reachability/cancel " + device)
 
+            # A goal without an Area must remain discoverable through navigation.
+            goal_title = "UX24 " + device + " independent goal"
+            activate(global_add)
+            activate(create_menu.get_by_text("Goal", exact=True))
+            goal_editor = page.get_by_role("dialog", name="Create goals", exact=True)
+            goal_editor.get_by_label("Title", exact=True).fill(goal_title)
+            activate(goal_editor.get_by_role("button", name="Create", exact=True))
+            expect(goal_editor).to_have_count(0)
+            goal_record = next(row for row in core_call("list", {"kind": "Goal", "full": True, "limit": 50})["items"] if row["title"] == goal_title)
+            assert not goal_record.get("area_id")
+            def open_independent_goal():
+                if touch:
+                    activate(page.locator(".mobile-nav").get_by_role("button", name="Browse", exact=True))
+                    browse = page.locator(".mobile-browse")
+                    activate(browse.get_by_text("Goals", exact=True))
+                    activate(browse.get_by_role("button", name=goal_title, exact=True))
+                    expect(browse).to_have_count(0)
+                else:
+                    sidebar = page.locator(".sidebar")
+                    goals = sidebar.get_by_role("button", name="Goals", exact=True)
+                    if goals.get_attribute("aria-expanded") != "true":
+                        activate(goals)
+                    activate(sidebar.get_by_role("button", name=goal_title, exact=True))
+                expect(page.locator(".header h1")).to_have_text(goal_title)
+                expect(page.locator(".goal-page")).to_be_visible()
+            open_independent_goal()
+            page.reload()
+            expect(page.locator(".goal-page")).to_be_visible()
+            nav = page.locator(".mobile-nav" if touch else ".sidebar")
+            activate(nav.get_by_role("button", name="Inbox", exact=True))
+            expect(page.locator(".inbox-unified")).to_be_visible()
+            open_independent_goal()
+            assert core_call("get", {"id": goal_record["id"]})["record"] == goal_record
+            assert core_call("archive", {"id": goal_record["id"], "expected_revision": goal_record["revision"],
+                "mutation_key": "ux24_cleanup_" + goal_record["id"]})["status"] == "ok"
+            visit("inbox", ".inbox-unified")
+            print("PASS UX24 NAV-017 independent goal creation, discovery and reload " + device)
+
             # Create an actual project through the global plus; discover it
             # through the ordinary navigation, not by opening its URL directly.
             project_title = "UX24 " + device + " project"
