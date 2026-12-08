@@ -228,3 +228,24 @@
     min-height: var(--control-touch);
   }
 }
+
+.task-list-view .section-form {
+  margin-block: var(--space-2);
+  scroll-margin-block: var(--space-4);
+}
+
+.section-form .section-form-error {
+  flex-basis: 100%;
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .task-list-view .section-form input {
+    min-width: 0;
+    min-height: var(--control-touch);
+    font-size: var(--font-size-16);
+  }
+
+  .task-list-view .section-form button {
+    min-height: var(--control-touch);
+  }
+}

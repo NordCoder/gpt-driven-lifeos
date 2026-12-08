@@ -1,40 +1,97 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Ellipsis } from 'lucide-react';
+import { placePopover } from '../../features/task-editor/ui/popover-placement.mjs';
 
 export function ActionMenu({ label, actions, disabled = false }) {
   const [open, setOpen] = useState(false);
   const root = useRef(null);
   const trigger = useRef(null);
+  const panel = useRef(null);
+  const panelId = useId();
   const visible = open && !disabled;
+
+  useLayoutEffect(() => {
+    if (!visible || !panel.current) return;
+    const node = panel.current;
+    const button = trigger.current;
+    // The portal is also the fallback for browsers without the Popover API.
+    let topLayer = false;
+    if (typeof node.showPopover === 'function') {
+      node.setAttribute('popover', 'manual');
+      try {
+        node.showPopover();
+        topLayer = true;
+      } catch {
+        node.removeAttribute('popover');
+      }
+    }
+    const update = () => {
+      const viewport = window.visualViewport;
+      const bounds = {
+        left: viewport?.offsetLeft || 0,
+        top: viewport?.offsetTop || 0,
+        width: viewport?.width || window.innerWidth,
+        height: viewport?.height || window.innerHeight,
+      };
+      const anchor = button.getBoundingClientRect();
+      // Right-align to the trigger where possible; clamp/flip at viewport edges.
+      node.style.maxWidth = Math.max(1, bounds.width - 16) + 'px';
+      const box = placePopover(
+        {left: anchor.right - node.offsetWidth, top: anchor.top, bottom: anchor.bottom},
+        {width: node.offsetWidth, height: node.scrollHeight + 2},
+        bounds,
+      );
+      Object.assign(node.style, {
+        left: box.left + 'px',
+        top: box.top + 'px',
+        maxHeight: box.maxHeight + 'px',
+      });
+    };
+    update();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
+    observer?.observe(node);
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    window.visualViewport?.addEventListener('resize', update);
+    window.visualViewport?.addEventListener('scroll', update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', update, true);
+      window.visualViewport?.removeEventListener('resize', update);
+      window.visualViewport?.removeEventListener('scroll', update);
+      if (topLayer) node.hidePopover();
+      node.removeAttribute('popover');
+    };
+  }, [visible]);
 
   useEffect(() => {
     if (!visible) return;
-    root.current?.querySelector('.action-menu-panel button:not(:disabled)')?.focus();
-    const onPointer = (event) => {
-      if (!root.current?.contains(event.target)) setOpen(false);
+    const inside = (target) => root.current?.contains(target) || panel.current?.contains(target);
+    panel.current?.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+    const onOutside = (event) => {
+      if (!inside(event.target)) setOpen(false);
     };
     const onKey = (event) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         setOpen(false);
-        trigger.current?.focus();
+        trigger.current?.focus({preventScroll:true});
       }
     };
-    window.addEventListener('pointerdown', onPointer);
+    window.addEventListener('pointerdown', onOutside);
+    window.addEventListener('focusin', onOutside);
     window.addEventListener('keydown', onKey);
     return () => {
-      window.removeEventListener('pointerdown', onPointer);
+      window.removeEventListener('pointerdown', onOutside);
+      window.removeEventListener('focusin', onOutside);
       window.removeEventListener('keydown', onKey);
     };
   }, [visible]);
 
   return (
-    <div
-      className="action-menu"
-      ref={root}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-      }}
-    >
+    <div className="action-menu" ref={root}>
       <button
         ref={trigger}
         type="button"
@@ -42,14 +99,17 @@ export function ActionMenu({ label, actions, disabled = false }) {
         aria-label={label}
         title={label}
         aria-expanded={visible}
+        aria-controls={visible ? panelId : undefined}
         disabled={disabled}
         onClick={() => setOpen((value) => !value)}
       >
         <Ellipsis size={18} aria-hidden="true" />
       </button>
-      {visible && (
+      {visible && createPortal(
         <div
-          className="action-menu-panel"
+          ref={panel}
+          id={panelId}
+          className="action-menu-panel is-viewport-menu"
           role="group"
           aria-label={label}
           onKeyDown={(event) => {
@@ -75,14 +135,15 @@ export function ActionMenu({ label, actions, disabled = false }) {
               disabled={disabled}
               onClick={() => {
                 setOpen(false);
-                trigger.current?.focus();
+                trigger.current?.focus({preventScroll:true});
                 onSelect();
               }}
             >
               {title}
             </button>
           ))}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useId, useRef, useState } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -28,6 +28,7 @@ import { matchesRecord } from '../../entities/task/query.mjs';
 import { isOpenTask } from '../../entities/task/status.mjs';
 import { TaskTree } from './TaskTree.jsx';
 import { groupTasksBySection, childTaskDefaults } from '../../entities/task/tree.mjs';
+import { isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
 import { PendingContext, SectionsContext } from '../../entities/task/contexts.mjs';
 
 export function TaskListView({
@@ -45,7 +46,10 @@ export function TaskListView({
     [folded, setFolded] = useState({}),
     [form, setForm] = useState(null),
     [sectionError, setSectionError] = useState(''),
-    [saving, setSaving] = useState(false);
+    [saving, setSaving] = useState(false),
+    [uncertain, setUncertain] = useState(false);
+  const sectionRequest = useRef(null);
+  const sectionTitleId = useId();
   const {
     sections: allSections,
     scope,
@@ -118,25 +122,58 @@ export function TaskListView({
         })),
     ];
   };
+  const openSectionForm = (next) => {
+    if (saving || sectionRequest.current) return;
+    setSectionError('');
+    setForm(next);
+  };
+  const cancelSection = () => {
+    if (saving || sectionRequest.current) return;
+    setSectionError('');
+    setForm(null);
+  };
   const saveSection = async (event) => {
     event.preventDefault();
-    if (!form?.title.trim() || saving) return;
-    setSaving(true);
-    setSectionError('');
-    try {
-      await change(form.record ? 'rename' : 'create', {
+    if (!form?.title.trim() || saving || sectionRequest.current?.saving) return;
+    const operation = sectionRequest.current || {
+      action: form.record ? 'rename' : 'create',
+      options: {
         record: form.record,
         title: form.title.trim(),
         scope,
         position: sections.length ? Math.max(...sections.map((s) => s.data.position || 0)) + 1 : 0,
-      });
+        mutation_key: mutationKey(),
+      },
+    };
+    sectionRequest.current = {...operation, saving:true};
+    setSaving(true);
+    setSectionError('');
+    try {
+      await change(operation.action, operation.options);
+      sectionRequest.current = null;
+      setUncertain(false);
       setForm(null);
     } catch (error) {
-      setSectionError(error.code || error.message || 'Could not save section');
+      const unknown = isUnknownOutcome(error);
+      sectionRequest.current = unknown ? operation : null;
+      setUncertain(unknown);
+      setSectionError(unknown ? 'Result unknown. Retry sends the same request.' : error.code || error.message || 'Could not save section');
     } finally {
       setSaving(false);
     }
   };
+  const sectionForm = () => (
+    <form className="section-form" aria-label={form.record ? 'Rename section' : 'Create section'} onSubmit={saveSection}
+      onKeyDown={(event) => { if (event.key === 'Escape') cancelSection(); }}>
+      <label className="sr-only" htmlFor={sectionTitleId}>Section name</label>
+      <input id={sectionTitleId} autoFocus maxLength={100} value={form.title}
+        disabled={saving || uncertain}
+        onChange={(event) => setForm({...form,title:event.target.value})} placeholder="Section name" />
+      <button className="add" type="submit" disabled={saving || !form.title.trim()}>{uncertain ? 'Retry request' : 'Save'}</button>
+      <button type="button" className="cancel" disabled={saving || uncertain} onClick={cancelSection}>Cancel</button>
+      {sectionError && <p className="form-error section-form-error" role="alert">{sectionError}</p>}
+    </form>
+  );
   const addChild = (parent) => onAdd('Task', childTaskDefaults(parent));
   return (
     <section className={'data-view task-list-view' + (inbox ? ' inbox-unified' : '')}>
@@ -217,12 +254,13 @@ export function TaskListView({
                         actions={[
                           {
                             label: 'Rename section',
+                            disabled: saving || uncertain,
                             onSelect: () =>
-                              setForm({ record: section.record, title: section.title }),
+                              openSectionForm({ record: section.record, title: section.title }),
                           },
                           {
                             label: 'Move up',
-                            disabled: sections.indexOf(section.record) === 0,
+                            disabled: saving || uncertain || sections.indexOf(section.record) === 0,
                             onSelect: () =>
                               void change('move', {
                                 record: section.record,
@@ -232,7 +270,7 @@ export function TaskListView({
                           },
                           {
                             label: 'Move down',
-                            disabled: sections.indexOf(section.record) === sections.length - 1,
+                            disabled: saving || uncertain || sections.indexOf(section.record) === sections.length - 1,
                             onSelect: () =>
                               void change('move', {
                                 record: section.record,
@@ -245,6 +283,7 @@ export function TaskListView({
                     )}
                   </div>
                 )}
+                {form?.record?.id === section.record?.id && form?.record && sectionForm()}
                 <AnimatedDisclosure open={!isCollapsed}>
                   <div className="section-rows">
                     <TaskTree
@@ -309,40 +348,13 @@ export function TaskListView({
       <div className="task-list-additions">
         <button
           className="add-section-inline"
-          onClick={() => {
-            setSectionError('');
-            setForm({ title: '' });
-          }}
+          disabled={saving || uncertain}
+          onClick={() => openSectionForm({ title: '' })}
         >
           <span>Add section</span>
         </button>
       </div>
-      {form && (
-        <form className="section-form" onSubmit={saveSection}>
-          <label className="sr-only" htmlFor="section-title">
-            Section name
-          </label>
-          <input
-            id="section-title"
-            autoFocus
-            maxLength={100}
-            value={form.title}
-            onChange={(event) => setForm({ ...form, title: event.target.value })}
-            placeholder="Section name"
-          />
-          <button className="add" disabled={saving}>
-            Save
-          </button>
-          <button type="button" className="cancel" onClick={() => setForm(null)}>
-            Cancel
-          </button>
-        </form>
-      )}
-      {sectionError && (
-        <p className="form-error" role="alert">
-          {sectionError}
-        </p>
-      )}
+      {form && !form.record && sectionForm()}
     </section>
   );
 }

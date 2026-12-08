@@ -16,14 +16,14 @@ export async function changeTaskSection(action, options, { sectionPartial, taskP
     await api('create', {
       kind: 'Section',
       title: options.title,
-      mutation_key: mutationKey(),
+      mutation_key: options.mutation_key || mutationKey(),
       data: { ...options.scope, position: options.position },
     });
   } else if (action === 'rename') {
     await api('update', {
       id: options.record.id,
       expected_revision: options.record.revision,
-      mutation_key: mutationKey(),
+      mutation_key: options.mutation_key || mutationKey(),
       title: options.title,
     });
   } else if (action === 'convert') {

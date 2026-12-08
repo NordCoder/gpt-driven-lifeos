@@ -346,7 +346,6 @@ export function App() {
                     if (!editor && !addMenu) setPalette(true);
                   }}
                   catalog={catalog}
-                  onAddTask={() => void add('Task')}
                   onAdd={() => setAddMenu(true)}
                   query={query}
                   onQueryChange={setQuery}

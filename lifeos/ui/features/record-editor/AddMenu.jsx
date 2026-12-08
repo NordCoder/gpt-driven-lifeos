@@ -7,7 +7,8 @@ const options = [
   ['JournalEntry', 'Journal entry', 'A note or reflection.'],
   ['Project', 'Project', 'A container for related tasks.'],
   ['Goal', 'Goal', 'A desired result that projects can help achieve.'],
-  ['Expense', 'Expense', 'A manual money entry.'],
+  ['Expense', 'Expense', 'A manual expense.'],
+  ['Income', 'Income', 'A manual income entry.'],
   ['Area', 'Area', 'A lasting part of your life, such as study or finance.'],
   ['Collection', 'Collection', 'A custom table for structured information.'],
   ['WorkspacePage', 'Page', 'A configurable dashboard built from your records.'],
@@ -15,14 +16,14 @@ const options = [
 
 export function AddMenu({ onSelect, onClose }) {
   const panel = useRef(null);
-  const mobile = useMobileSheet(panel, { onEscape: onClose });
+  useMobileSheet(panel, { desktop: true, onEscape: onClose });
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
         ref={panel}
         className="add-menu"
         role="dialog"
-        aria-modal={mobile || undefined}
+        aria-modal="true"
         aria-label="Add record"
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}

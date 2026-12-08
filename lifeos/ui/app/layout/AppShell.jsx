@@ -9,7 +9,6 @@ export function AppShell({
   heading,
   favorite,
   catalog,
-  onAddTask,
   onNavigate,
   onSearch,
   onAdd,
@@ -110,7 +109,6 @@ export function AppShell({
         catalog={catalog}
         onNavigate={onNavigate}
         onSearch={onSearch}
-        onAddTask={onAddTask}
         onAdd={onAdd}
       />
       {overlays}

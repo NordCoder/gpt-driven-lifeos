@@ -14,7 +14,7 @@ import {
   secondaryNavigation,
 } from '../navigation.mjs';
 
-export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAddTask, onAdd }) {
+export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd }) {
   const tree = catalog?.tree || buildNavigationCatalog(catalog?.records);
   const favorites = tree.favorites;
   const preferences = useContext(FilterPreferences);
@@ -163,11 +163,11 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAddT
         </button>
         <button
           className="mobile-add"
-          aria-label="Add task"
-          title="Add task"
+          aria-label="Add record"
+          title="Add record"
           onClick={() => {
             close();
-            onAddTask();
+            onAdd();
           }}
         >
           <Icon name="plus" />
