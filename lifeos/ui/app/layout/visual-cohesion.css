@@ -230,6 +230,34 @@
   .brand {
     justify-content: center;
   }
+
+  .sidebar-disclosure-trigger > svg {
+    display: none;
+  }
+
+  .sidebar-disclosure-content {
+    position: fixed;
+    left: var(--layout-rail);
+    top: 100px;
+    z-index: var(--z-sidebar);
+    width: 240px;
+    max-height: min(75dvh, calc(100dvh - 112px));
+    overflow-y: auto;
+    padding: var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-8);
+    background: var(--color-surface-panel);
+    box-shadow: var(--shadow-menu);
+  }
+
+  .sidebar-disclosure-content .nav-item {
+    justify-content: flex-start;
+    padding-inline: var(--space-2);
+  }
+
+  .sidebar-disclosure-content .nav-item > span:not(.icon) {
+    display: block;
+  }
 }
 
 @media (max-width: 760px) {

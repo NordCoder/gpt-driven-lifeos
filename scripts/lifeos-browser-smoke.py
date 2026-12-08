@@ -1608,6 +1608,40 @@ with sync_playwright() as playwright:
             expect(page.locator(".area-goal").filter(has_text=linked_goal["title"]).get_by_role("button", name=linked_project["title"], exact=True)).to_be_visible()
             print("PASS UX24 CREATE-013/014/015/016, NAV-005/006 linked creation " + device)
 
+            # An embedded dashboard block has its own source scope, not the
+            # surrounding area's scope. Test explicit foreign and unscoped sources.
+            scoped_page = core_call("create", {"kind":"WorkspacePage",
+                "title":prefix + " scoped dashboard","mutation_key":"ux24_scope_page_" + device,
+                "data":{"layout":[
+                    {"key":"unscoped","type":"table","title":"Unscoped tasks","source":{"kind":"Task"},"columns":[{"field":"title","label":"Task"}]},
+                    {"key":"foreign","type":"table","title":"Foreign tasks","source":{"kind":"Task","area_id":area_id},"columns":[{"field":"title","label":"Task"}]}
+                ]}})["record"]
+            linked_records.append(scoped_page)
+            current_area = core_call("get", {"id":linked_area["id"]})["record"]
+            linked_area = core_call("update", {"id":current_area["id"],"expected_revision":current_area["revision"],
+                "mutation_key":"ux24_scope_area_page_" + device,"data":{"workspace_page_id":scoped_page["id"]}})["record"]
+            visit("area:" + linked_area["id"], ".area-detail")
+            scoped_dashboard = page.locator(".area-detail .dashboard-page")
+            expect(scoped_dashboard).to_be_visible()
+            for block_title, expected_area in (("Unscoped tasks", None), ("Foreign tasks", area_id)):
+                activate(scoped_dashboard.get_by_role("button", name="Add record to " + block_title, exact=True))
+                form = page.get_by_role("dialog", name="Create task", exact=True)
+                name = prefix + " " + block_title
+                form.get_by_role("textbox", name="Task name", exact=True).fill(name)
+                with page.expect_response(lambda response: response.url.endswith("/api/lifeos/v1/create") and response.request.post_data_json.get("title") == name) as created_response:
+                    activate(form.get_by_role("button", name="Add task", exact=True))
+                expect(form).to_have_count(0)
+                receipt = created_response.value.json()
+                assert receipt["status"] == "ok", receipt
+                persisted = core_call("get", {"id":receipt["record"]["id"]})["record"]
+                linked_records.append(persisted)
+                assert persisted.get("area_id") == expected_area and not persisted.get("project_id"), persisted
+            page.reload()
+            expect(scoped_dashboard.get_by_role("button", name="Add record to Foreign tasks", exact=True)).to_be_visible()
+            assert all(core_call("get", {"id":item["id"]})["record"].get("area_id") == item.get("area_id") for item in linked_records[-2:])
+            print("PASS UX24 CREATE-018 embedded dashboard preserves unscoped and foreign area " + device)
+
+
             # Existing synthetic study subject is intentionally accessed through its direct route.
             subject = core_call("list", {"kind":"CollectionRecord","collection_id":subject_table["id"],"full":True,"limit":50})["items"][0]
             visit("subject:" + subject["id"], ".subject-view")
@@ -1639,7 +1673,8 @@ with sync_playwright() as playwright:
 
             # An empty collection's contextual action must target that exact table.
             table = core_call("create", {"kind":"Collection","title":prefix + " table","area_id":linked_area["id"],
-                "mutation_key":"ux24_scope_table_" + device,"data":{"fields":[{"key":"custom_label","label":"Display name","type":"text"}]}})["record"]
+                "mutation_key":"ux24_scope_table_" + device,"data":{"fields":[{"key":"custom_label","label":"Display name","type":"text"}] +
+                    [{"key":"extra_" + str(index),"label":"Custom field " + str(index),"type":"text"} for index in range(18)]}})["record"]
             linked_records.append(table)
             visit("collection:" + table["id"], ".collection-detail")
             expect(page.get_by_text("This table is empty", exact=True)).to_be_visible()
@@ -1650,15 +1685,22 @@ with sync_playwright() as playwright:
             form.get_by_label("Title", exact=True).fill(row_title)
             expect(form.get_by_label("Display name", exact=True)).to_be_visible()
             form.get_by_label("Display name", exact=True).fill("Stored custom value")
+            last_field = form.get_by_label("Custom field 17", exact=True)
+            last_field.scroll_into_view_if_needed()
+            activate(last_field)
+            last_field.fill("Last field persisted")
+            expect(last_field).to_have_value("Last field persisted")
+            expect(form.get_by_role("button", name="Create", exact=True)).to_be_visible()
             activate(form.get_by_role("button", name="Create", exact=True))
             expect(form).to_have_count(0)
             row = next(item for item in core_call("list", {"kind":"CollectionRecord","collection_id":table["id"],"full":True,"limit":50})["items"] if item["title"] == row_title)
             linked_records.append(row)
             assert row["collection_id"] == table["id"] and row["data"]["custom_label"] == "Stored custom value"
+            assert row["data"]["extra_17"] == "Last field persisted"
             page.reload()
             expect(page.locator(".collection-detail").get_by_text(row_title, exact=True)).to_be_visible()
             expect(page.locator(".collection-detail").get_by_text("Stored custom value", exact=True)).to_be_visible()
-            print("PASS UX24 CREATE-019 collection row persistence " + device)
+            print("PASS UX24 CREATE-019/SHEET-007 collection row and long form persistence " + device)
             visit("inbox", ".inbox-unified")
 
             # Search must remain dismissible while waiting for a read-only selection.
@@ -1749,6 +1791,52 @@ with sync_playwright() as playwright:
             if touch:
                 activate(surface.get_by_role("button", name="Close browse", exact=True))
             print("PASS UX24 NAV-015 partial cold catalog and explicit retry " + device)
+
+            if touch:
+                # The tablet uses the compact desktop rail at 768px and a
+                # normal desktop sidebar at 1024px, but interaction stays touch.
+                for width, height in ((768,1024),(1024,768)):
+                    page.set_viewport_size({"width":width,"height":height})
+                    rail = page.locator(".sidebar")
+                    expect(rail).to_be_visible()
+                    expect(primary).not_to_be_visible()
+                    for route, label, selector in (("today","Today",".today-page"),("week","Week",".week-view"),
+                            ("calendar","Calendar",".calendar-view"),("tasks","Filters & Labels",".task-list-view"),
+                            ("home","Overview",".overview-greeting"),("pages","Pages",".pages-index"),
+                            ("journal","Journal",".data-view")):
+                        activate(rail.get_by_role("button",name=label,exact=True))
+                        expect(page.locator(selector).first).to_be_visible()
+                        assert page.url.endswith("#"+route)
+                    areas = rail.get_by_role("button", name="Areas", exact=True)
+                    if areas.get_attribute("aria-expanded") != "true":
+                        activate(areas)
+                    group = rail.locator("#sidebar-group-areas")
+                    area_button = group.get_by_role("button", name=linked_area["title"], exact=True)
+                    expect(area_button.locator("span:not(.icon)").last).to_be_visible()
+                    assert area_button.evaluate("el => { const r=el.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth+1; }")
+                    activate(area_button)
+                    expect(page.locator(".area-detail")).to_be_visible()
+                    for route,label,selector in (("collections","Collections",".collection-view"),("finance","Finance",".data-view"),
+                            ("archive","Archive",".archive-page"),("completed","Completed",".view-toolbar"),
+                            ("activity","Activity",".view-toolbar"),("integrations","Integrations",".data-view"),
+                            ("automations","Automations",".data-view")):
+                        more = rail.get_by_role("button",name="More",exact=True)
+                        if more.get_attribute("aria-expanded") != "true":
+                            activate(more)
+                        activate(rail.locator(".sidebar-more").get_by_role("button",name=label,exact=True))
+                        expect(page.locator(selector).first).to_be_visible()
+                        assert page.url.endswith("#"+route)
+                    more = rail.get_by_role("button",name="More",exact=True)
+                    if more.get_attribute("aria-expanded") != "true":
+                        activate(more)
+                    expect(rail.get_by_role("link",name="Telegram settings",exact=True)).to_be_visible()
+                    activate(more)
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+                page.set_viewport_size({"width":390,"height":844})
+                expect(primary).to_be_visible()
+                visit("inbox", ".inbox-unified")
+                print("PASS UX24 NAV-016 tablet portrait/landscape navigation touch")
+
 
 
             for record in reversed(linked_records):

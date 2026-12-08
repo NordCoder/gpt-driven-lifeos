@@ -24,6 +24,8 @@ Editor and keyboard acceptance: [99f3d61](https://github.com/NordCoder/gpt-drive
 
 Linked creation and context menu acceptance: [2bae7e4](https://github.com/NordCoder/gpt-driven-lifeos/commit/2bae7e4faf41a26a52f188cfa565788ef551551c), [CI 48071835123](https://github.com/NordCoder/gpt-driven-lifeos/actions/runs/48071835123): 258/258 tests; quality, runtime and both Chromium suites passed. Confirmed CREATE-013/014/015/016/017/019, NAV-005/006, MENU-006/007/009/012, keyboard and disclosure behavior with 18 additional project sections. Baseline also verifies desktop compact rail persistence and a 360x640 mouse-emulated task editor. Previous run stopped on an ambiguous subject New task selector; exact header-action selector resolved it. Physical device and full keyboard/viewport coverage remain open.
 
+Catalog/creation and editor acceptance: [fa7743a](https://github.com/NordCoder/gpt-driven-lifeos/commit/fa7743a3ecb7625570072b071a21ec3c8ce2b59c), [CI 48074044654](https://github.com/NordCoder/gpt-driven-lifeos/actions/runs/48074044654): 260/260 tests, quality, runtime and both Chromium suites passed. Confirmed CREATE-020, NAV-015, SHEET-002/004/005/010 and synthetic IME (SHEET-009 partial). Prior desktop focus regression resolved. Touch viewport resize is not a real iOS software keyboard test.
+
 ## Evidence and gate
 
 Every case has an ID, stage, priority, expected result and independent desktop/touch/Core/persistence status. **Pass** means the stated scope was verified in the linked run. **Partial** means only the named part was verified. **Added** means a new automated scenario exists but is not yet accepted. **Pending** means not yet accepted. U = unit/model test added; D = desktop browser; T = touch-emulated Chromium; C = actual fixture Core read/receipt; P = reload/persistence. Existing UX 2.3 smoke is a regression baseline, not evidence for untested UX 2.4 cases. P0 = core accessibility/data integrity; P1 = normal functional workflow; P2 = optional or design decision. A passing run records commit, run id, scenario evidence and remaining limitations. Actual iOS keyboard/Safari acceptance is separate from emulation. Read-only provider operations must not become arbitrary editable records. Every visible mutation requires confirmed persistence or explicit uncertainty, not merely a click or screenshot.
@@ -53,9 +55,9 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | CREATE-015 | P1 | Create task from Project; project_id and area context inherited | Pass (linked area) | Pass (linked area) | Pass | Pass | browser smoke UX24 CREATE-015 |
 | CREATE-016 | P1 | Create project from Goal; valid goal_id and area_id | Pass | Pass | Pass | Pass (linked hierarchy) | browser smoke UX24 CREATE-016 |
 | CREATE-017 | P1 | Create task/note from Subject; valid subject_id only on supported kinds | Pass (task/note) | Pass (task/note) | Pass (task/note) | Pass | browser smoke UX24 CREATE-017 |
-| CREATE-018 | P1 | Explicit null or foreign dashboard source scope not overwritten | Pending | Pending | Unit | Pending | U |
+| CREATE-018 | P1 | Explicit null or foreign dashboard source scope not overwritten | Added | Added | Unit + Added | Added | browser smoke UX24 CREATE-018 |
 | CREATE-019 | P1 | Create from empty collection; row targets its collection | Pass | Pass | Pass | Pass | browser smoke UX24 CREATE-019 |
-| CREATE-020 | P1 | Double-tap global +; one overlay and one creation intent | Added | Added | Added (no writes) | N/A | browser smoke UX24 CREATE-020 |
+| CREATE-020 | P1 | Double-tap global +; one overlay and one creation intent | Pass | Pass | Pass (no accidental writes) | N/A | CI 48074044654 |
 
 ## Stage I · MENU
 
@@ -92,8 +94,8 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | NAV-012 | P1 | Compact rail expands and persists preference | Pass | N/A (phone) | N/A | Pass (local preference) | baseline browser smoke (CI 48071835123) |
 | NAV-013 | P1 | Mobile Browse open/close via backdrop, button and Escape | N/A | Pass | N/A | N/A | browser smoke UX24 NAV-013 |
 | NAV-014 | P1 | Back/forward while editor or dialog open; no inaccessible background | Pass (generic editor and Add menu) | Pass (generic editor and Add menu) | N/A | N/A | browser smoke UX24 NAV-014 |
-| NAV-015 | P1 | Catalog partial/error retains usable navigation and retry | Added | Added | Unit (partial failure) | N/A | browser smoke UX24 NAV-015 |
-| NAV-016 | P1 | Tablet portrait/landscape exposes every navigation item | Pending | Pending | Pending | Pending | Not yet assigned |
+| NAV-015 | P1 | Catalog partial/error retains usable navigation and retry | Pass (cold failure/retry) | Pass (cold failure/retry) | Pass (unit/fixtures) | N/A | CI 48074044654 |
+| NAV-016 | P1 | Tablet portrait/landscape exposes every navigation item | N/A (tablet touch) | Added (768/1024) | N/A | N/A | browser smoke UX24 NAV-016 |
 | NAV-017 | P1 | Create independent Goal; discover it in ordinary navigation; reopen after reload | Pass | Pass | Pass | Pass | `workspace-navigation.test.mjs`, browser smoke UX24 NAV-017 |
 
 ## Stage I · SHEET
@@ -101,15 +103,15 @@ Known baseline findings: bottom + was wired directly to Task, section rename for
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | SHEET-001 | P1 | Open and dismiss generic editor with focus trap | Pass (Project) | Pass (Project) | N/A | N/A | browser smoke UX24 SHEET-001 |
-| SHEET-002 | P1 | Open and dismiss task editor; keyboard and pointer | Added | Added | N/A | N/A | browser smoke UX24 SHEET-002 |
+| SHEET-002 | P1 | Open and dismiss task editor; keyboard and pointer | Pass | Pass | N/A | N/A | CI 48074044654 |
 | SHEET-003 | P1 | Open and dismiss global creation menu; focus trap and return | Pass | Pass | N/A | N/A | browser smoke UX24 SHEET-003 |
-| SHEET-004 | P1 | Mobile sheet fits short 360×640 viewport | N/A | Added (360x640 touch) | N/A | N/A | browser smoke UX24 SHEET-004 |
-| SHEET-005 | P1 | Resize visual viewport while text input focused; footer remains reachable | N/A | Added (emulated resize, not OS keyboard) | N/A | N/A | browser smoke UX24 SHEET-005 |
-| SHEET-006 | P0 | Actual iOS software keyboard, safe areas and browser chrome | Pending | Pending | Pending | Pending | Not yet assigned |
-| SHEET-007 | P1 | Scroll long form to required fields and Save/Cancel | Pending | Pending | Pending | Pending | Not yet assigned |
+| SHEET-004 | P1 | Mobile sheet fits short 360×640 viewport | N/A | Pass (360x640 touch) | N/A | N/A | CI 48074044654 |
+| SHEET-005 | P1 | Resize visual viewport while text input focused; footer remains reachable | N/A | Pass (emulated resize, not OS keyboard) | N/A | N/A | CI 48074044654 |
+| SHEET-006 | P0 | Actual iOS software keyboard, safe areas and browser chrome | N/A | Pending (physical iOS) | N/A | N/A | physical device unavailable |
+| SHEET-007 | P1 | Scroll long form to required fields and Save/Cancel | Added | Added | Added | Added | browser smoke UX24 SHEET-007 |
 | SHEET-008 | P1 | Required details visible for Event, Journal and money forms | Pass | Pass | N/A | N/A | D,T |
-| SHEET-009 | P1 | IME composition and Enter do not submit prematurely | Partial (synthetic IME, Project; Task added) | Partial (synthetic IME, Project; Task added) | Pending | N/A | browser smoke UX24 SHEET-009 |
-| SHEET-010 | P1 | Close/cancel unsaved editor; predictable draft policy | Added | Added | N/A | N/A | browser smoke UX24 SHEET-010 |
+| SHEET-009 | P1 | IME composition and Enter do not submit prematurely | Partial (synthetic IME, Project/Task) | Partial (synthetic IME, Project/Task) | Pending | N/A | CI 48074044654; native IME unverified |
+| SHEET-010 | P1 | Close/cancel unsaved editor; predictable draft policy | Pass (task retained, generic discarded) | Pass (task retained, generic discarded) | N/A | N/A | CI 48074044654 |
 | SHEET-011 | P1 | Modal-to-modal handoff; no leftover inert background or scroll lock | Pass (inert) | Pass (inert/scroll lock) | N/A | N/A | D,T |
 | SHEET-012 | P1 | Rotate screen while editor open; no loss of typed values | N/A | Pass (generic and task, emulated resize) | N/A | N/A | browser smoke UX24 SHEET-012 |
 
