@@ -3,7 +3,6 @@ import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 
 const options = [
   ['Task', 'Task', 'A focused item with a date, status, labels and subtasks.'],
-  ['Capture', 'Inbox', 'A thought to process later.'],
   ['Event', 'Event', 'A time-bound item for your calendar.'],
   ['JournalEntry', 'Journal entry', 'A note or reflection.'],
   ['Project', 'Project', 'A container for related tasks.'],

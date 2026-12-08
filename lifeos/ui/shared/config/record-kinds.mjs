@@ -1,6 +1,6 @@
 export const recordKindByView = {
   week: 'Task',
-  inbox: 'Capture',
+  inbox: 'Task',
   today: 'Task',
   tasks: 'Task',
   projects: 'Project',

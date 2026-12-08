@@ -157,7 +157,6 @@ const creatableKinds = new Set([
   'Goal',
   'Project',
   'Routine',
-  'Capture',
   'Review',
   'Decision',
 ]);

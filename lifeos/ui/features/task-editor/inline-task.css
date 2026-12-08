@@ -231,7 +231,8 @@
   box-shadow: none;
 }
 
-.quick-add-popover.is-floating {
+.quick-add-popover.is-floating,
+.task-inspector-backdrop .quick-add-popover.is-floating {
   position: fixed;
   inset: auto;
   margin: 0;
@@ -271,4 +272,8 @@
     width: auto;
     min-height: var(--control-touch);
   }
+}
+
+.unified-composer .quick-add-option:has(.quick-add-popover:not(.is-floating)) {
+  flex-basis: 100%;
 }

@@ -33,6 +33,7 @@ export function OptionButton({
         width: viewport?.width || window.innerWidth,
         height: viewport?.height || window.innerHeight,
       };
+      node.style.maxWidth = Math.max(1, bounds.width - 16) + 'px';
       const box = placePopover(button.getBoundingClientRect(), {
         width: node.offsetWidth, height: node.scrollHeight + 2,
       }, bounds);
@@ -56,6 +57,7 @@ export function OptionButton({
       if (node.matches(':popover-open')) node.hidePopover();
       node.removeAttribute('popover');
       node.classList.remove('is-floating');
+      node.removeAttribute('style');
     };
   }, [open]);
 

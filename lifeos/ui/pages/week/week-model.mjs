@@ -8,7 +8,7 @@ export function projectWeekTasks(tasks, moves) {
     const move = moves?.get(task.id);
     // Never override a newer authoritative revision.
     if (!move || task.revision !== move.revision) return task;
-    return { ...task, data: { ...task.data, scheduled_at: move.scheduledAt } };
+    return { ...task, data: { ...task.data, scheduled_at: move.scheduledAt, ...(move.scheduledAt ? {} : { scheduled_has_time: false }) } };
   });
 }
 

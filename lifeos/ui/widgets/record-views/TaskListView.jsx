@@ -1,6 +1,5 @@
 import React, { useContext, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { Icon } from '../../shared/ui/Icon.jsx';
 import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import { statusText } from '../../entities/record/presentation.mjs';
@@ -165,7 +164,6 @@ export function TaskListView({
                   />
                 </div>
               )}
-              {unsectioned && inbox?.captureRows}
               {unsectioned && inbox?.empty && (
                 <p className="planning-empty inbox-empty" role="status">
                   {inbox.empty === 'partial'
@@ -191,11 +189,6 @@ export function TaskListView({
                   }}
                   onAdd={onAdd}
                 />
-              )}
-              {unsectioned && inbox && (
-                <button className="section-add" onClick={() => onAdd('Capture')}>
-                  <Icon name="plus" /> Add capture
-                </button>
               )}
             </section>
           );

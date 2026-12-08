@@ -11,7 +11,7 @@ import { recordKindByView } from '../../shared/config/record-kinds.mjs';
 const kindsByView = {
   home: ['Task', 'WorkspacePage'],
   today: ['Task', 'Event'],
-  inbox: ['Capture', 'Task'],
+  inbox: ['Task'],
   search: searchKinds,
   calendar: ['Task', 'Event'],
   collections: ['Collection'],

@@ -3,7 +3,6 @@ import { readAll } from '../../shared/api/pagination.mjs';
 import { searchKinds, searchRecords } from './search-model.mjs';
 
 export const commandActions = [
-  { id: 'capture', title: 'Quick capture', detail: 'Thought, note or link', action: 'capture' },
   { id: 'new-task', title: 'New task', detail: 'Create', kind: 'Task' },
   { id: 'new-note', title: 'New journal entry', detail: 'Create', kind: 'JournalEntry' },
   { id: 'new-event', title: 'New event', detail: 'Create', kind: 'Event' },

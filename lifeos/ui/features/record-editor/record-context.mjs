@@ -16,12 +16,12 @@ export function resolveEditorContext({
   const inferred =
     kind ||
     (active === 'home'
-      ? 'Capture'
+      ? 'Task'
       : active.startsWith('collection:')
         ? 'CollectionRecord'
         : /^(subject|project|area):/.test(active)
           ? 'Task'
-          : recordKindByView[active] || 'Capture');
+          : recordKindByView[active] || 'Task');
 
   const context = { ...defaults };
   const supportsArea = ['Task', 'JournalEntry', 'Goal', 'Project', 'WorkspacePage'].includes(

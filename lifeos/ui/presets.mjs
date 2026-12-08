@@ -213,8 +213,8 @@ export function presetLayout(name, { currency = 'RUB', collection = null } = {})
       ];
     case 'inbox':
       return [
-        b('pending', 'list', 'К разбору', 'Capture', {
-          filters: [{ field: 'data.status', op: 'neq', value: 'processed' }],
+        b('pending', 'list', 'Открытые задачи', 'Task', {
+          filters: openTasks,
           sort: desc('created_at'),
         }),
       ];

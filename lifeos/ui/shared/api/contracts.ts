@@ -14,6 +14,7 @@ export type TaskData = RecordData & {
   status?: string | null;
   due_date?: string | null;
   scheduled_at?: string | null;
+  scheduled_has_time?: boolean | null;
   completed_at?: string | null;
   parent_id?: RecordId | null;
   subject_id?: RecordId | null;

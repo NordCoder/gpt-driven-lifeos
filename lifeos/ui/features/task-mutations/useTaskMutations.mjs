@@ -73,7 +73,10 @@ function moveRequest(record, day) {
       id: record.id,
       expected_revision: record.revision,
       mutation_key: mutationKey(),
-      data: { scheduled_at: scheduleAtDay(day, record.data?.scheduled_at) || null },
+      data: {
+        scheduled_at: scheduleAtDay(day, record.data?.scheduled_at) || null,
+        scheduled_has_time: Boolean(day && record.data?.scheduled_has_time === true),
+      },
     },
   };
 }

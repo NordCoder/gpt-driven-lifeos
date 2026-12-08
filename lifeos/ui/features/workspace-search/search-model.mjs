@@ -4,7 +4,6 @@ export const searchKinds = [
   'Area',
   'Goal',
   'JournalEntry',
-  'Capture',
   'Collection',
   'CollectionRecord',
   'Event',

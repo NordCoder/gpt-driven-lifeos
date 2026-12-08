@@ -326,11 +326,6 @@ export function App() {
                         onNavigate={select}
                         onOpen={open}
                         onAdd={add}
-                        onSaved={(record) => {
-                          applyRecords([record]);
-                          setNotice('Captured to Inbox', 2200);
-                          void load({ background: true });
-                        }}
                       />
                     )}
                     <WorkspaceEditors
