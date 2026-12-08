@@ -25,7 +25,8 @@ import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import { statusText } from '../../entities/record/presentation.mjs';
 import { matchesRecord } from '../../entities/task/query.mjs';
-import { isOpenTask } from '../../entities/task/status.mjs';
+import { isOpenTask, isTaskCancelled } from '../../entities/task/status.mjs';
+import { sortSections, nextSectionPosition } from '../../features/task-sections/section-order.mjs';
 import { TaskTree } from './TaskTree.jsx';
 import { groupTasksBySection, childTaskDefaults } from '../../entities/task/tree.mjs';
 import { isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
@@ -40,6 +41,8 @@ export function TaskListView({
   inbox,
   hideStatusFilter = false,
   disableOrder = false,
+  filteredView = false,
+  includeCancelled = false,
 }) {
   const [filter, setFilter] = useState('all'),
     [collapsed, setCollapsed] = useState({}),
@@ -56,6 +59,7 @@ export function TaskListView({
     scope,
     change,
     lifecyclePending,
+    batchPending,
     reorder,
     partial,
     ordering,
@@ -67,16 +71,17 @@ export function TaskListView({
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor),
   );
-  const sections = allSections
-    .filter(
+  const sections = sortSections(
+    allSections.filter(
       (section) =>
         section.data.scope_type === scope.scope_type &&
         (section.data.scope_id || null) === (scope.scope_id || null),
-    )
-    .sort(
-      (a, b) => (a.data.position || 0) - (b.data.position || 0) || a.title.localeCompare(b.title),
-    );
-  const all = projectTaskOrder(records.Task || [], orderProjection || new Map()).filter(isOpenTask);
+    ),
+  );
+  const all = projectTaskOrder(records.Task || [], orderProjection || new Map()).filter(
+    (record) =>
+      isOpenTask(record) || (includeCancelled && !record.archived_at && isTaskCancelled(record)),
+  );
   const statuses = [...new Set(all.map((record) => record.data?.status).filter(Boolean))];
   const filtered = all.filter(
     (record) =>
@@ -86,7 +91,10 @@ export function TaskListView({
   const orderAvailable = Boolean(
     reorder && !partial && !disableOrder && !query && filter === 'all' && !inbox?.incomplete,
   );
-  const orderEnabled = orderAvailable && !ordering && !all.some((record) => pending.has(record.id));
+  const orderEnabled =
+    orderAvailable && !ordering && !batchPending && !all.some((record) => pending.has(record.id));
+  const sectionBusy = saving || uncertain || batchPending || ordering || lifecyclePending?.size > 0;
+  const canChangeOrder = orderEnabled && !sectionBusy;
   const destinationKeys = new Set(
     [...grouped.values()].filter(canOrderSection).map((section) => section.key),
   );
@@ -125,7 +133,7 @@ export function TaskListView({
     ];
   };
   const openSectionForm = (next) => {
-    if (saving || sectionRequest.current) return;
+    if (sectionBusy || sectionRequest.current) return;
     sectionInvoker.current = document.activeElement;
     setSectionError('');
     setForm(next);
@@ -145,7 +153,7 @@ export function TaskListView({
         record: form.record,
         title: form.title.trim(),
         scope,
-        position: sections.length ? Math.max(...sections.map((s) => s.data.position || 0)) + 1 : 0,
+        position: nextSectionPosition(sections),
         mutation_key: mutationKey(),
       },
     };
@@ -236,6 +244,9 @@ export function TaskListView({
               aria-label="Filter by status"
             >
               <option value="all">All statuses</option>
+              {filter !== 'all' && !statuses.includes(filter) && (
+                <option value={filter}>{statusText(filter)} (no loaded tasks)</option>
+              )}
               {statuses.map((status) => (
                 <option key={status} value={status}>
                   {statusText(status)}
@@ -244,6 +255,15 @@ export function TaskListView({
             </select>
           </div>
         </div>
+      )}
+      {!orderAvailable && (
+        <p className="planning-caption" role="status">
+          {partial || inbox?.incomplete
+            ? 'Ordering is unavailable with partial data.'
+            : disableOrder
+              ? 'Change order in the original task list, not this combined view.'
+              : 'Clear filters to change task or section order.'}
+        </p>
       )}
       <DndContext
         sensors={sensors}
@@ -285,6 +305,7 @@ export function TaskListView({
                     {section.key.startsWith('legacy:') && (
                       <div className="section-tools">
                         <button
+                          disabled={!canChangeOrder}
                           onClick={() =>
                             void change('convert', {
                               title: section.title,
@@ -301,17 +322,17 @@ export function TaskListView({
                     {section.record && (
                       <ActionMenu
                         label={`Actions for section ${section.title}`}
-                        disabled={lifecyclePending?.has(section.record.id)}
+                        disabled={batchPending || lifecyclePending?.has(section.record.id)}
                         actions={[
                           {
                             label: 'Rename section',
-                            disabled: saving || uncertain,
+                            disabled: sectionBusy,
                             onSelect: () =>
                               openSectionForm({ record: section.record, title: section.title }),
                           },
                           {
                             label: 'Archive section',
-                            disabled: saving || uncertain || ordering,
+                            disabled: sectionBusy,
                             onSelect: () =>
                               openSectionForm({
                                 action: 'archive',
@@ -321,7 +342,7 @@ export function TaskListView({
                           },
                           {
                             label: 'Move up',
-                            disabled: saving || uncertain || sections.indexOf(section.record) === 0,
+                            disabled: !canChangeOrder || sections.indexOf(section.record) === 0,
                             onSelect: () =>
                               void change('move', {
                                 record: section.record,
@@ -332,9 +353,7 @@ export function TaskListView({
                           {
                             label: 'Move down',
                             disabled:
-                              saving ||
-                              uncertain ||
-                              sections.indexOf(section.record) === sections.length - 1,
+                              !canChangeOrder || sections.indexOf(section.record) === sections.length - 1,
                             onSelect: () =>
                               void change('move', {
                                 record: section.record,
@@ -383,8 +402,14 @@ export function TaskListView({
                           : 'Your inbox is clear.'}
                     </p>
                   )}
-                  {unsectioned && !inbox && !filtered.length && query && (
-                    <p className="planning-empty">No matches.</p>
+                  {unsectioned && !inbox && !filtered.length && (
+                    <p className="planning-empty" role="status">
+                      {partial
+                        ? 'No matching tasks in the loaded records. More may exist.'
+                        : query || filteredView || filter !== 'all'
+                          ? 'No matching tasks.'
+                          : 'No tasks yet.'}
+                    </p>
                   )}
                   {!isCollapsed && (
                     <InlineTaskAdd
@@ -412,7 +437,7 @@ export function TaskListView({
       <div className="task-list-additions">
         <button
           className="add-section-inline"
-          disabled={saving || uncertain}
+          disabled={sectionBusy}
           onClick={() => openSectionForm({ title: '' })}
         >
           <span>Add section</span>

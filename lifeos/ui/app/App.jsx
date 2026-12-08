@@ -21,6 +21,7 @@ import { resolveEditorContext } from '../features/record-editor/record-context.m
 import { inheritedActiveSection } from '../features/task-editor/model/task-scope.mjs';
 import { getSectionScope, changeTaskSection } from '../features/task-sections/section-actions.mjs';
 import { useSectionLifecycle } from '../features/task-sections/useSectionLifecycle.mjs';
+import { useSectionBatch } from '../features/task-sections/useSectionBatch.mjs';
 import {
   CompletionContext,
   ArchiveContext,
@@ -137,6 +138,7 @@ export function App() {
     invalidateViews,
     onNotice: setNotice,
   });
+  const sectionBatch = useSectionBatch({ refresh: load, invalidateViews, onNotice: setNotice });
   const sectionScope = getSectionScope(active);
   const inline = useInlineTaskCreation({
     active,
@@ -287,14 +289,20 @@ export function App() {
   };
 
   const changeSection = async (action, options) => {
+    if (sectionBatch.pending) throw Error('Finish the pending section change first.');
     if (action === 'archive' || action === 'restore') {
       return sectionLifecycle.change(action, options);
     }
     try {
-      const changed = await changeTaskSection(action, options, {
-        sectionPartial,
-        taskPartial: partial.Task,
-      });
+      if (action === 'move' || action === 'convert') {
+        if (ordering || sectionLifecycle.pending.size || pendingTasks.size)
+          throw Error('Finish pending task or section changes first.');
+        return await sectionBatch.change(action, options, {
+          sectionPartial,
+          taskPartial: partial.Task,
+        });
+      }
+      const changed = await changeTaskSection(action, options);
       if (changed === false) return;
       invalidateViews();
       await load({ background: true });
@@ -359,6 +367,7 @@ export function App() {
               scope: sectionScope,
               change: changeSection,
               lifecyclePending: sectionLifecycle.pending,
+              batchPending: sectionBatch.pending,
               reorder: reorderTasks,
               ordering,
               partial: sectionPartial || partial.Task,
@@ -396,7 +405,7 @@ export function App() {
                   query={query}
                   onQueryChange={setQuery}
                   notice={notice}
-                  retries={new Map([...retries, ...sectionLifecycle.retries])}
+                  retries={new Map([...retries, ...sectionLifecycle.retries, ...sectionBatch.retries])}
                   undo={undo}
                   onUndo={undoCompletion}
                   retryInline={inline.pending?.phase === 'unknown' ? inline.retry : null}

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { groupTasksBySection, buildTaskTree } from './ui/entities/task/tree.mjs';
-import { planTaskOrder, projectTaskOrder } from './ui/features/task-sections/order-model.mjs';
+import { planTaskOrder, projectTaskOrder, canOrderSection } from './ui/features/task-sections/order-model.mjs';
 
 const section={id:'s',title:'Section',data:{}};
 const row=(id,data={})=>({id,revision:1,kind:'Task',data});
@@ -28,4 +28,11 @@ test('rebalance equal or missing ranks and reject unsupported legacy/orphan move
  assert.equal(planTaskOrder(groups,'orphan','s'),null);
  assert.equal(planTaskOrder(groups,'legacy','s'),null);
  assert.equal(planTaskOrder(groups,'a','unsectioned'),null);
+});
+
+test('cyclic groups cannot be ranked as empty destinations',()=>{
+ const a=row('a',{parent_id:'b',section_id:'s'}),b=row('b',{parent_id:'a',section_id:'s'}),x=row('x');
+ const groups=groupTasksBySection([a,b,x],[section]);
+ assert.equal(canOrderSection(groups.get('s')),false);
+ assert.equal(planTaskOrder(groups,'x','s'),null);
 });

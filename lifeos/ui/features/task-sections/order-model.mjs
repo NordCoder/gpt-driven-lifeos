@@ -12,7 +12,12 @@ function belongs(task, section) {
 }
 
 export function canOrderSection(section) {
-  return !legacy(section.key) && sectionRoots(section).every((task) => belongs(task, section));
+  const tree = buildTaskTree(section.rows);
+  return (
+    !legacy(section.key) &&
+    !tree.unrooted.length &&
+    tree.roots.every((task) => belongs(task, section))
+  );
 }
 
 export function canOrderRoot(task, section) {
@@ -54,13 +59,14 @@ export function planTaskOrder(groups, id, destination, before = null) {
   const membership = { section_id: target.record?.id || null, section: null };
   if (positionsAreStrict && Number.isInteger(position) && low < position && position < high)
     return [{ record: task, data: { ...membership, position } }];
+  const spacing = Math.max(1, Math.min(1024, Math.floor(1000000 / ordered.length)));
   return ordered
     .map((record, i) => ({
       record,
       data:
         record.id === id
-          ? { ...membership, position: (i + 1) * 1024 }
-          : { position: (i + 1) * 1024 },
+          ? { ...membership, position: (i + 1) * spacing }
+          : { position: (i + 1) * spacing },
     }))
     .filter(({ record, data }) =>
       Object.entries(data).some(([key, value]) => (record.data?.[key] ?? null) !== value),
