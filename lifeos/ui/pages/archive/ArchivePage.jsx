@@ -104,7 +104,11 @@ export function ArchivePage({
     <section className="archive-page" aria-label="Archived records">
       <label className="field-label">
         Record type
-        <select value={kind} onChange={(event) => setKind(event.target.value)}>
+        <select
+          aria-label="Record type"
+          value={kind}
+          onChange={(event) => setKind(event.target.value)}
+        >
           <option value="">All record types</option>
           {archiveKinds.map((item) => (
             <option key={item} value={item}>
