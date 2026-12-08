@@ -377,6 +377,7 @@
 
 .calendar-timeline {
   min-width: 0;
+  --calendar-days: 7;
   --calendar-hour-width: 56px;
   --calendar-day-width: 124px;
 }
