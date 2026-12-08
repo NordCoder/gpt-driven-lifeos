@@ -7,6 +7,8 @@ import {
 } from '../../entities/task/contexts.mjs';
 import { matchesRecord } from '../../entities/task/query.mjs';
 import { EmptyState } from '../../shared/ui/EmptyState.jsx';
+import { archiveKinds } from './archive-model.mjs';
+import { kindLabels } from '../../shared/config/record-labels.mjs';
 
 function ArchivedTask({ task, onRestore }) {
   const pending = useContext(PendingContext).has(task.id);
@@ -72,27 +74,84 @@ function ArchivedSection({ section }) {
   );
 }
 
-export function ArchivePage({ tasks, sections = [], partial, query, onRestore }) {
+export function ArchivePage({
+  tasks,
+  sections = [],
+  records = {},
+  errors = {},
+  partial,
+  query,
+  onRestore,
+  onRestoreRecord,
+  onRefresh,
+}) {
+  const [kind, setKind] = useState('');
+  const other = archiveKinds
+    .filter((item) => !['Task', 'Section'].includes(item) && (!kind || kind === item))
+    .flatMap((item) => records[item] || [])
+    .filter((record) => record.archived_at && matchesRecord(record, query))
+    .sort((a, b) => b.archived_at.localeCompare(a.archived_at));
   const archived = tasks
-    .filter((task) => task.archived_at && matchesRecord(task, query))
+    .filter((task) => (!kind || kind === 'Task') && task.archived_at && matchesRecord(task, query))
     .sort((a, b) => b.archived_at.localeCompare(a.archived_at));
   const archivedSections = sections
-    .filter((section) => section.archived_at && matchesRecord(section, query))
+    .filter((section) => (!kind || kind === 'Section') && section.archived_at && matchesRecord(section, query))
     .sort((a, b) => b.archived_at.localeCompare(a.archived_at));
   return (
-    <section className="archive-page" aria-label="Archived tasks and sections">
+    <section className="archive-page" aria-label="Archived records">
+      <label className="field-label">
+        Record type
+        <select value={kind} onChange={(event) => setKind(event.target.value)}>
+          <option value="">All record types</option>
+          {archiveKinds.map((item) => (
+            <option key={item} value={item}>
+              {kindLabels[item] || item}
+            </option>
+          ))}
+        </select>
+      </label>
       {partial && <p className="warning">Archived results are partial (up to 250 per kind).</p>}
+      {Object.keys(errors).length > 0 && (
+        <div className="warning" role="status">
+          Could not load: {Object.keys(errors).join(', ')}.
+          <button type="button" className="ghost-button" onClick={onRefresh}>
+            Retry archive
+          </button>
+        </div>
+      )}
       {archivedSections.map((section) => (
         <ArchivedSection key={section.id} section={section} />
       ))}
-      {archived.length ? (
-        archived.map((task) => <ArchivedTask key={task.id} task={task} onRestore={onRestore} />)
-      ) : !archivedSections.length ? (
+      {archived.map((task) => (
+        <ArchivedTask key={task.id} task={task} onRestore={onRestore} />
+      ))}
+      {other.map((record) => (
+        <div className="task task-row archive-record" key={record.id} data-record-id={record.id}>
+          <div className="task-row-inner">
+            <div className="task-row-content">
+              <span className="task-row-title">{record.title}</span>
+              <div className="task-row-meta">
+                {kindLabels[record.kind] || record.kind} ·{' '}
+                {new Date(record.archived_at).toLocaleDateString()}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="ghost-button"
+              aria-label={'Restore ' + record.title}
+              onClick={() => onRestoreRecord(record)}
+            >
+              <ArchiveRestore size={16} aria-hidden="true" /> Restore
+            </button>
+          </div>
+        </div>
+      ))}
+      {!archived.length && !archivedSections.length && !other.length && (
         <EmptyState
-          title={query ? 'No matching records' : 'Archive is empty'}
-          detail="Archived tasks and sections can be restored here."
+          title={partial || Object.keys(errors).length ? 'No matching loaded records' : query || kind ? 'No matching records' : 'Archive is empty'}
+          detail="Restore records here. Related records are not automatically archived or restored."
         />
-      ) : null}
+      )}
     </section>
   );
 }

@@ -127,7 +127,10 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
       />
     );
   }
-  if (active.startsWith('subject:')) return <SubjectPage {...common} subject={selectedSubject} />;
+  if (active.startsWith('subject:'))
+    return (
+      <SubjectPage {...common} subject={selectedSubject} onEdit={editSubject} />
+    );
   if (active.startsWith('project:'))
     return (
       <ProjectPage {...common} partial={partial} project={selectedProject} onEdit={actions.edit} />
@@ -141,6 +144,9 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
         rows={records.CollectionRecord || []}
         onOpen={open}
         onAdd={add}
+        onEdit={actions.edit}
+        query={query}
+        partial={partial.CollectionRecord}
       />
     );
   }
@@ -171,9 +177,13 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
         <ArchivePage
           tasks={records.Task || []}
           sections={records.Section || []}
-          partial={partial.Task || partial.Section}
+          records={records}
+          errors={workspace.archiveErrors}
+          partial={Object.values(partial).some(Boolean)}
           query={query}
           onRestore={actions.archiveTask}
+          onRestoreRecord={actions.edit}
+          onRefresh={() => void refresh()}
         />
       );
     case 'completed':

@@ -131,6 +131,7 @@ export function RecordEditor({
       void submit(pending.current.op, pending.current.args);
       return;
     }
+    if (record?.archived_at) return;
     if (!title.trim() && kind !== 'Capture') {
       setError('A title is required');
       return;
@@ -281,7 +282,11 @@ export function RecordEditor({
       !record ||
       saving ||
       retry ||
-      !confirm(record.archived_at ? 'Restore this record?' : 'Archive this record?')
+      !confirm(
+        record.archived_at
+          ? 'Restore this record? Related records are unchanged.'
+          : 'Archive this record? Related records are preserved.',
+      )
     )
       return;
     void submit(record.archived_at ? 'restore' : 'archive', {
@@ -299,7 +304,7 @@ export function RecordEditor({
         aria-modal="true"
         tabIndex={-1}
         aria-label={
-          (record ? 'Edit ' : 'Create ') +
+          (record?.archived_at ? 'Restore ' : record ? 'Edit ' : 'Create ') +
           (kind === 'WorkspacePage' ? 'page' : (kindLabels[kind] || kind).toLowerCase())
         }
         onClick={(event) => event.stopPropagation()}
@@ -314,7 +319,13 @@ export function RecordEditor({
         </button>
         <span className="kicker">{record ? 'EDIT RECORD' : 'NEW RECORD'}</span>
         <h2>{kindLabels[kind] || kind}</h2>
-        <fieldset className="record-editor-fields" disabled={saving || retry}>
+        {record?.archived_at && (
+          <p className="planning-caption">
+            Restore {record.title}. Its original links are preserved. Restore an archived parent
+            collection before restoring its rows.
+          </p>
+        )}
+        <fieldset className="record-editor-fields" hidden={Boolean(record?.archived_at)} disabled={saving || retry || Boolean(record?.archived_at)}>
           <label className="field-label">
             Title
             {kind === 'Task' ? (
@@ -572,9 +583,11 @@ export function RecordEditor({
             <button className="cancel" disabled={saving || retry} onClick={onClose}>
               Cancel
             </button>
-            <button ref={saveButton} className="add" disabled={saving} onClick={save}>
-              {saving ? 'Saving…' : retry ? 'Retry request' : record ? 'Save changes' : 'Create'}
-            </button>
+            {(!record?.archived_at || retry) && (
+              <button ref={saveButton} className="add" disabled={saving} onClick={save}>
+                {saving ? 'Saving…' : retry ? 'Retry request' : record ? 'Save changes' : 'Create'}
+              </button>
+            )}
           </div>
         </div>
       </div>

@@ -7,6 +7,7 @@ import {
 import { resolveAreaView } from '../../pages/areas/area-model.mjs';
 import { searchKinds } from '../../features/workspace-search/search-model.mjs';
 import { recordKindByView } from '../../shared/config/record-kinds.mjs';
+import { queryArchive } from '../../pages/archive/archive-model.mjs';
 
 const kindsByView = {
   home: ['Task', 'WorkspacePage'],
@@ -135,7 +136,7 @@ export async function queryView(
   view,
   { expandedSubjects = () => [], request = api, list = readAll } = {},
 ) {
-  if (view === 'archive') return queryKinds(['Task', 'Section'], { archived_only: true }, list);
+  if (view === 'archive') return queryArchive(list);
   if (view === 'activity') {
     const result = await request('activity', { limit: 30 });
     return {

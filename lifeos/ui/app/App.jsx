@@ -189,8 +189,10 @@ export function App() {
               : (await api('get', { id: collection.area_id })).record
             : null;
           if (location.hash !== '#' + active && !(active === 'home' && !location.hash)) return;
-          if (isSubjectCollection(collection, parent)) select('subject:' + record.id);
-          else setEditor({ origin: active, kind, record, collection, isStudySubject: false });
+          const studySubject = isSubjectCollection(collection, parent);
+          if (studySubject && active !== 'search' && !active.startsWith('collection:'))
+            select('subject:' + record.id);
+          else setEditor({ origin: active, kind, record, collection, isStudySubject: studySubject });
         } catch {
           setNotice('Could not load the collection');
         }
@@ -318,8 +320,8 @@ export function App() {
     setEditor(null);
     setNotice('Changes saved', 2200);
     if (record?.kind === 'WorkspacePage') {
-      if (record.archived_at) select('pages');
-      else if (!editor?.record) select('page:' + record.id);
+      if (record.archived_at && active !== 'archive') select('pages');
+      else if (!editor?.record && !record.archived_at) select('page:' + record.id);
     }
     if (CATALOG_KINDS.includes(record?.kind)) void catalog.refresh();
     void load({ background: true });
