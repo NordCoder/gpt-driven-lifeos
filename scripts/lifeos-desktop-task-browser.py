@@ -1,0 +1,232 @@
+"""Desktop task interaction acceptance with real UI and synthetic Core."""
+from pathlib import Path
+import os
+import sys
+import uuid
+from playwright.sync_api import sync_playwright, expect
+
+url = sys.argv[1]
+output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
+output.mkdir(parents=True, exist_ok=True)
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(headless=True, executable_path=os.environ.get("CHROMIUM_PATH"), args=["--no-sandbox"])
+    context = browser.new_context(viewport={"width":1280,"height":800}, timezone_id="UTC")
+    page = context.new_page()
+    page.set_default_timeout(12000)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url + "/lifeos#tasks")
+
+    def core(op, args):
+        result = page.evaluate("""async ({op,args})=>{
+            const response=await fetch('/api/lifeos/v1/'+op,{method:'POST',credentials:'same-origin',
+                headers:{'Content-Type':'application/json','X-LifeOS-Client':'1'},body:JSON.stringify(args)});
+            return response.json();
+        }""", {"op":op,"args":args})
+        assert result["status"]=="ok",result
+        return result
+
+    prefix="Desktop UX "+uuid.uuid4().hex[:6]
+    def create(kind, suffix, data, **scope):
+        return core("create",{"kind":kind,"title":prefix+" "+suffix,"data":data,
+                              "mutation_key":uuid.uuid4().hex,**scope})["record"]
+    def read(record):
+        return core("get",{"id":record["id"]})["record"]
+    def by_title(title):
+        rows=core("list",{"kind":"Task","query":title,"full":True,"limit":50})["items"]
+        return next(row for row in rows if row["title"]==title)
+    def row(record):
+        return page.locator('.task-row[data-task-id="'+record["id"]+'"]')
+    def detail():
+        return page.locator(".desktop-task-view")
+    def field(name):
+        return detail().locator('.desktop-task-field[data-desktop-field="'+name+'"]')
+    def check_width():
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+
+    try:
+        project=create("Project","project",{})
+        section=create("Section","section",{"scope_type":"project","scope_id":project["id"],"position":1000})
+        parent=create("Task","parent",{
+            "description":"Preserve description","priority":"high","labels":"alpha",
+            "status":"doing","due_date":"2027-01-03","section_id":section["id"],"position":1024,
+            "scheduled_at":"2027-01-02T09:30:00.000Z","scheduled_has_time":True,
+        },project_id=project["id"])
+        sibling=create("Task","sibling",{"section_id":section["id"],"position":2048},project_id=project["id"])
+        child=create("Task","existing child",{"parent_id":parent["id"],"section_id":section["id"]},project_id=project["id"])
+        page.goto(url+"/lifeos#project:"+project["id"])
+        expect(page.locator(".project-view")).to_be_visible()
+
+        # Q opens global Quick Add, with the project context and a progressive composer.
+        page.locator("body").click(position={"x":1,"y":1})
+        page.keyboard.press("q")
+        form=page.get_by_role("dialog",name="Create task",exact=True)
+        expect(form).to_be_visible()
+        title=form.get_by_role("textbox",name="Task name",exact=True)
+        expect(title).to_be_focused()
+        expect(form.locator(".quick-add-toolbar")).not_to_be_visible()
+        expect(form.get_by_role("button",name="Add task",exact=True)).to_be_disabled()
+        assert page.evaluate("document.querySelector('.app-shell > main').inert")
+        quick_title=prefix+" quick"
+        title.fill(quick_title)
+        expect(form.get_by_role("button",name="Project",exact=True)).to_be_visible()
+        title.press("ArrowDown")
+        desc=form.get_by_role("textbox",name="Description",exact=True)
+        expect(desc).to_be_focused()
+        desc.fill("Quick add description")
+        form.get_by_role("button",name="More properties",exact=True).click()
+        form.get_by_role("button",name="Project",exact=True).click()
+        picker=form.get_by_role("group",name="Project",exact=True)
+        picker.get_by_role("textbox",name="Search project",exact=True).fill(project["title"])
+        expect(picker.get_by_role("option",name=project["title"],exact=True)).to_have_attribute("aria-selected","true")
+        picker.get_by_role("textbox",name="Search project",exact=True).press("Enter")
+        expect(picker).to_be_visible()
+        picker.get_by_role("button",name="Close Project options",exact=True).click()
+        expect(title).to_have_value(quick_title)
+        expect(desc).to_have_value("Quick add description")
+        form.get_by_role("button",name="Priority",exact=True).click()
+        form.get_by_role("group",name="Priority",exact=True).get_by_role("button",name="High",exact=True).click()
+        form.get_by_role("button",name="Add task",exact=True).click()
+        expect(form).to_have_count(0)
+        quick=by_title(quick_title)
+        assert quick["project_id"]==project["id"] and quick["data"]["description"]=="Quick add description"
+        assert quick["data"]["priority"]=="high"
+        assert page.evaluate("!document.querySelector('.app-shell > main').inert")
+        print("PASS DESKTOP global Quick Add, keyboard and searchable popover",flush=True)
+
+        # Inline Enter continues in the same section; explicit button closes.
+        lane=page.locator('.task-section[data-section-key="'+section["id"]+'"]')
+        lane.get_by_role("button",name="Add task",exact=True).click()
+        composer=lane.get_by_role("form",name="Quick add task",exact=True)
+        first_title=prefix+" inline first"
+        second_title=prefix+" inline second"
+        composer.get_by_role("textbox",name="Task name",exact=True).fill(first_title)
+        composer.get_by_role("textbox",name="Task name",exact=True).press("Enter")
+        expect(composer.get_by_role("textbox",name="Task name",exact=True)).to_have_value("")
+        expect(composer.get_by_role("textbox",name="Task name",exact=True)).to_be_focused()
+        composer.get_by_role("textbox",name="Task name",exact=True).fill(second_title)
+        composer.get_by_role("button",name="Add task",exact=True).click()
+        expect(composer).to_have_count(0)
+        for name in (first_title,second_title):
+            result=by_title(name)
+            assert result["project_id"]==project["id"] and result["data"]["section_id"]==section["id"]
+        print("PASS DESKTOP consecutive inline creation and inherited scope",flush=True)
+
+        # Alt-click opens an inline edit; CAS update, exact replay and no duplicate.
+        row(parent).get_by_role("button",name=parent["title"],exact=True).click(modifiers=["Alt"])
+        inline=page.get_by_role("form",name="Edit task inline",exact=True)
+        expect(inline).to_be_visible()
+        changed_title=prefix+" inline renamed parent"
+        inline.get_by_role("textbox",name="Task name",exact=True).fill(changed_title)
+        requests=[]
+        def lose(route):
+            args=route.request.post_data_json
+            if args.get("id")!=parent["id"] or args.get("title")!=changed_title:
+                route.continue_()
+                return
+            requests.append(args)
+            if len(requests)==1:
+                assert route.fetch().json()["status"]=="ok"
+                route.fulfill(status=200,json={"unexpected":True})
+            else:
+                route.continue_()
+        page.route("**/api/lifeos/v1/update",lose)
+        inline.get_by_role("button",name="Save",exact=True).click()
+        retry=inline.get_by_role("button",name="Retry request",exact=True)
+        expect(retry).to_be_visible()
+        expect(inline.get_by_role("textbox",name="Task name",exact=True)).to_be_disabled()
+        retry.click()
+        expect(inline).to_have_count(0)
+        page.unroute("**/api/lifeos/v1/update",lose)
+        assert len(requests)==2 and requests[0]==requests[1]
+        updated=read(parent)
+        assert updated["title"]==changed_title and updated["revision"]==parent["revision"]+1
+        assert updated["data"]["description"]=="Preserve description" and updated["data"]["section_id"]==section["id"]
+        row(parent).get_by_role("button",name=changed_title,exact=True).focus()
+        page.keyboard.press("Control+e")
+        expect(inline).to_be_visible()
+        inline.get_by_role("textbox",name="Task name",exact=True).fill("Discarded title")
+        inline.get_by_role("button",name="Cancel",exact=True).click()
+        expect(inline).to_have_count(0)
+        assert read(parent)["title"]==changed_title
+        print("PASS DESKTOP inline edit, keyboard, cancellation and immutable replay",flush=True)
+
+        row(parent).get_by_role("button",name=changed_title,exact=True).click()
+        expect(detail()).to_be_visible()
+        expect(detail().get_by_role("complementary",name="Task properties")).to_be_visible()
+        expect(detail().get_by_role("textbox")).to_have_count(0)
+        expect(detail().get_by_role("button",name=child["title"],exact=True)).to_be_visible()
+        assert detail().evaluate("""el=>{
+            const body=el.querySelector('.mobile-task-view-scroll').getBoundingClientRect();
+            const props=el.querySelector('.desktop-task-properties').getBoundingClientRect();
+            return body.right<=props.left+1 && body.width>props.width;
+        }""")
+        check_width()
+        page.screenshot(path=str(output/"desktop-task-view.png"))
+        print("PASS DESKTOP two-column read-first task detail",flush=True)
+
+        # Independent property popover: change only priority, do not close detail.
+        detail().get_by_role("button",name="Priority",exact=True).click()
+        priority=field("priority")
+        expect(priority).to_be_visible()
+        assert priority.locator("xpath=..").evaluate("""el=>{
+            const r=el.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth+1 && r.top>=0 && r.bottom<=innerHeight+1;
+        }""")
+        priority.get_by_role("button",name="Urgent",exact=True).click()
+        with page.expect_response(lambda r:r.url.endswith("/api/lifeos/v1/update") and r.request.post_data_json.get("id")==parent["id"]) as saved:
+            priority.get_by_role("button",name="Done",exact=True).click()
+        assert saved.value.request.post_data_json["data"]=={"priority":"urgent"}
+        assert "title" not in saved.value.request.post_data_json
+        expect(detail().get_by_role("button",name="Priority",exact=True)).to_contain_text("urgent")
+        latest=read(parent)
+        assert latest["data"]=={**updated["data"],"priority":"urgent"}
+
+        detail().get_by_role("button",name="Edit task name",exact=True).click()
+        title_form=field("title")
+        final_title=prefix+" detail renamed parent"
+        title_form.get_by_role("textbox",name="Task name",exact=True).fill(final_title)
+        title_form.get_by_role("button",name="Save",exact=True).click()
+        expect(detail().get_by_role("button",name="Edit task name",exact=True)).to_have_text(final_title)
+        detail().get_by_role("button",name="Edit description",exact=True).click()
+        description=field("description")
+        description.get_by_placeholder("Add details").fill("Unsaved replacement")
+        page.keyboard.press("Escape")
+        expect(detail().get_by_role("button",name="Edit description",exact=True)).to_contain_text("Preserve description")
+        assert read(parent)["data"]["description"]=="Preserve description"
+        print("PASS DESKTOP independent anchored property and content edits",flush=True)
+
+        detail().get_by_role("button",name="Add subtask",exact=True).click()
+        form=detail().get_by_role("form",name="Add subtask",exact=True)
+        child_title=prefix+" created child"
+        form.get_by_role("textbox",name="Task name",exact=True).fill(child_title)
+        form.get_by_role("button",name="Add task",exact=True).click()
+        expect(detail().get_by_role("button",name=child_title,exact=True)).to_be_visible()
+        created=by_title(child_title)
+        assert created["data"]["parent_id"]==parent["id"] and created["data"]["section_id"]==section["id"]
+        detail().get_by_role("button",name=child_title,exact=True).click()
+        expect(detail().get_by_role("button",name="Edit task name",exact=True)).to_have_text(child_title)
+        detail().get_by_role("button",name="Back to parent task",exact=True).click()
+        expect(detail().get_by_role("button",name="Edit task name",exact=True)).to_have_text(final_title)
+        detail().get_by_role("button",name="Complete "+child_title,exact=True).click()
+        expect(detail().get_by_role("button",name="Reopen "+child_title,exact=True)).to_be_visible(timeout=15000)
+        assert read(created)["data"]["status"] in ("done","completed")
+        next_button=detail().get_by_role("button",name="Next task",exact=True)
+        previous_button=detail().get_by_role("button",name="Previous task",exact=True)
+        if next_button.is_enabled():
+            next_button.click()
+        else:
+            expect(previous_button).to_be_enabled()
+            previous_button.click()
+        expect(detail().get_by_role("button",name="Edit task name",exact=True)).not_to_have_text(final_title)
+        detail().get_by_role("button",name="Close task",exact=True).click()
+        expect(detail()).to_have_count(0)
+        assert page.evaluate("!document.querySelector('.app-shell > main').inert")
+        assert not errors,errors
+        print("PASS DESKTOP subtask creation, completion, sibling navigation and close",flush=True)
+    except Exception:
+        page.screenshot(path=str(output/"desktop-task-failure.png"))
+        raise
+    finally:
+        context.close()
+        browser.close()
