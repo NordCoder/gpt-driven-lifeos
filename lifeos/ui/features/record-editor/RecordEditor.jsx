@@ -166,9 +166,12 @@ export function RecordEditor({
       setError('Enter a start time and an end time after the start.');
       return;
     }
-    if (isStudySubject && ['points', 'maximum'].some((key) =>
-      data[key] !== initial[key] && typeof data[key] === 'number' && data[key] < 0
-    )) {
+    if (
+      isStudySubject &&
+      ['points', 'maximum'].some(
+        (key) => data[key] !== initial[key] && typeof data[key] === 'number' && data[key] < 0,
+      )
+    ) {
       setError('Points and maximum cannot be negative.');
       return;
     }
@@ -205,9 +208,11 @@ export function RecordEditor({
         if (!record || JSON.stringify(parsed) !== JSON.stringify(initial.fields))
           payload.fields = parsed;
       } catch (caught) {
-        setError(caught.lifeosCode === 'SCHEMA_CONFLICT'
-          ? 'Existing field keys, types and options cannot be removed or changed. Add a new field instead.'
-          : 'Invalid field definitions. Check keys, labels, types, targets and options.');
+        setError(
+          caught.lifeosCode === 'SCHEMA_CONFLICT'
+            ? 'Existing field keys, types and options cannot be removed or changed. Add a new field instead.'
+            : 'Invalid field definitions. Check keys, labels, types, targets and options.',
+        );
         return;
       }
     if (kind === 'WorkspacePage') {
@@ -261,8 +266,12 @@ export function RecordEditor({
               ? { area_id: defaults.area_id }
               : {}),
           ...(hasProject
-            ? projectId ? { project_id: projectId } : {}
-            : defaults.project_id ? { project_id: defaults.project_id } : {}),
+            ? projectId
+              ? { project_id: projectId }
+              : {}
+            : defaults.project_id
+              ? { project_id: defaults.project_id }
+              : {}),
           ...(kind === 'CollectionRecord' ? { collection_id: collection.id } : {}),
         };
     void submit(record ? 'update' : 'create', args);
@@ -346,7 +355,9 @@ export function RecordEditor({
         >
           ×
         </button>
-        <span className="kicker">{readOnly ? 'READ ONLY' : record ? 'EDIT RECORD' : 'NEW RECORD'}</span>
+        <span className="kicker">
+          {readOnly ? 'READ ONLY' : record ? 'EDIT RECORD' : 'NEW RECORD'}
+        </span>
         <h2>{kindLabels[kind] || kind}</h2>
         {record?.archived_at && (
           <p className="planning-caption">
@@ -354,7 +365,11 @@ export function RecordEditor({
             collection before restoring its rows.
           </p>
         )}
-        {readOnly && <p className="planning-caption">This record reports integration or automation state. It cannot be changed here.</p>}
+        {readOnly && (
+          <p className="planning-caption">
+            This record reports integration or automation state. It cannot be changed here.
+          </p>
+        )}
         {(!record?.archived_at || readOnly) && (
           <fieldset className="record-editor-fields" disabled={saving || retry || readOnly}>
             <label className="field-label">
@@ -464,24 +479,44 @@ export function RecordEditor({
             {hasProject && (
               <label className="field-label">
                 Project
-                <select aria-label="Project" value={projectId} onChange={(event) => setProjectId(event.target.value)}>
+                <select
+                  aria-label="Project"
+                  value={projectId}
+                  onChange={(event) => setProjectId(event.target.value)}
+                >
                   <option value="">No project</option>
                   {projectId && !(catalog?.Project || []).some((item) => item.id === projectId) && (
                     <option value={projectId}>Current project (unavailable)</option>
                   )}
-                  {(catalog?.Project || []).filter((item) => !item.archived_at).map((item) => (
-                    <option key={item.id} value={item.id}>{item.title}</option>
-                  ))}
+                  {(catalog?.Project || [])
+                    .filter((item) => !item.archived_at)
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.title}
+                      </option>
+                    ))}
                 </select>
               </label>
             )}
-            {kind === 'Project' && areaId && data.goal_id &&
-              (catalog?.Goal || []).some((goal) => goal.id === data.goal_id && goal.area_id && goal.area_id !== areaId) && (
-                <p className="warning">This goal belongs to another area. The project keeps its own area and goal links; existing tasks are not moved.</p>
+            {kind === 'Project' &&
+              areaId &&
+              data.goal_id &&
+              (catalog?.Goal || []).some(
+                (goal) => goal.id === data.goal_id && goal.area_id && goal.area_id !== areaId,
+              ) && (
+                <p className="warning">
+                  This goal belongs to another area. The project keeps its own area and goal links;
+                  existing tasks are not moved.
+                </p>
               )}
             {kind === 'Collection' && (
-              <CollectionFieldsEditor value={fieldsText} onChange={setFieldsText}
-                original={record?.data?.fields || []} types={schema?.custom_types || []} kinds={layoutKinds} />
+              <CollectionFieldsEditor
+                value={fieldsText}
+                onChange={setFieldsText}
+                original={record?.data?.fields || []}
+                types={schema?.custom_types || []}
+                kinds={layoutKinds}
+              />
             )}
             {kind === 'WorkspacePage' && (
               <LayoutEditor

@@ -95,7 +95,10 @@ export function ArchivePage({
     .filter((task) => (!kind || kind === 'Task') && task.archived_at && matchesRecord(task, query))
     .sort((a, b) => b.archived_at.localeCompare(a.archived_at));
   const archivedSections = sections
-    .filter((section) => (!kind || kind === 'Section') && section.archived_at && matchesRecord(section, query))
+    .filter(
+      (section) =>
+        (!kind || kind === 'Section') && section.archived_at && matchesRecord(section, query),
+    )
     .sort((a, b) => b.archived_at.localeCompare(a.archived_at));
   return (
     <section className="archive-page" aria-label="Archived records">
@@ -148,7 +151,13 @@ export function ArchivePage({
       ))}
       {!archived.length && !archivedSections.length && !other.length && (
         <EmptyState
-          title={partial || Object.keys(errors).length ? 'No matching loaded records' : query || kind ? 'No matching records' : 'Archive is empty'}
+          title={
+            partial || Object.keys(errors).length
+              ? 'No matching loaded records'
+              : query || kind
+                ? 'No matching records'
+                : 'Archive is empty'
+          }
           detail="Restore records here. Related records are not automatically archived or restored."
         />
       )}

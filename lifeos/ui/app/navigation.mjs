@@ -87,8 +87,5 @@ const filterableViews = new Set([
 
 /** Until global search is implemented, offer only a filter with a real route consumer. */
 export function viewSupportsFilter(route) {
-  return (
-    filterableViews.has(route) ||
-    /^(project|subject|collection):/.test(route)
-  );
+  return filterableViews.has(route) || /^(project|subject|collection):/.test(route);
 }

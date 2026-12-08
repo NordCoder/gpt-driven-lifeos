@@ -11,7 +11,9 @@ export function CollectionPage({ collection, rows, onOpen, onAdd, onEdit, query,
   const [descending, setDescending] = useState(false);
   const sort = fields.some((field) => field.key === sortKey) ? sortKey : 'title';
   const visible = collectionRows(rows, query, sort, descending);
-  const columns = ['minmax(180px,1.3fr)', ...fields.map(() => 'minmax(100px,1fr)'), '42px'].join(' ');
+  const columns = ['minmax(180px,1.3fr)', ...fields.map(() => 'minmax(100px,1fr)'), '42px'].join(
+    ' ',
+  );
   return (
     <section className="collection-detail">
       <SpaceHeader
@@ -19,7 +21,8 @@ export function CollectionPage({ collection, rows, onOpen, onAdd, onEdit, query,
         record={collection}
         onEdit={onEdit}
         description={
-          collection?.data?.description || `${rows.length}${partial ? '+' : ''} rows · ${fields.length} fields`
+          collection?.data?.description ||
+          `${rows.length}${partial ? '+' : ''} rows · ${fields.length} fields`
         }
         actions={
           <Button onClick={() => onAdd('CollectionRecord')}>
@@ -33,11 +36,17 @@ export function CollectionPage({ collection, rows, onOpen, onAdd, onEdit, query,
           <select value={sort} onChange={(event) => setSortKey(event.target.value)}>
             <option value="title">Record title</option>
             {fields.map((field) => (
-              <option key={field.key} value={field.key}>{field.label || field.key}</option>
+              <option key={field.key} value={field.key}>
+                {field.label || field.key}
+              </option>
             ))}
           </select>
         </label>
-        <button type="button" className="ghost-button" onClick={() => setDescending((value) => !value)}>
+        <button
+          type="button"
+          className="ghost-button"
+          onClick={() => setDescending((value) => !value)}
+        >
           {descending ? 'Descending' : 'Ascending'}
         </button>
       </div>
@@ -98,8 +107,14 @@ export function CollectionPage({ collection, rows, onOpen, onAdd, onEdit, query,
         </div>
       ) : (
         <Empty
-          title={partial ? 'No matching loaded rows' : query ? 'No matching rows' : 'This table is empty'}
-          detail={query || partial ? 'Clear the filter or refresh the table.' : 'Add the first row to start using your collection.'}
+          title={
+            partial ? 'No matching loaded rows' : query ? 'No matching rows' : 'This table is empty'
+          }
+          detail={
+            query || partial
+              ? 'Clear the filter or refresh the table.'
+              : 'Add the first row to start using your collection.'
+          }
           onAdd={() => onAdd('CollectionRecord')}
         />
       )}

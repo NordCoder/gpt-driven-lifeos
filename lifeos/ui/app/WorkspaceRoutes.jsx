@@ -130,9 +130,7 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
     );
   }
   if (active.startsWith('subject:'))
-    return (
-      <SubjectPage {...common} subject={selectedSubject} onEdit={editSubject} />
-    );
+    return <SubjectPage {...common} subject={selectedSubject} onEdit={editSubject} />;
   if (active.startsWith('project:'))
     return (
       <ProjectPage {...common} partial={partial} project={selectedProject} onEdit={actions.edit} />

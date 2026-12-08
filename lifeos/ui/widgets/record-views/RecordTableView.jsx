@@ -37,7 +37,8 @@ export function RecordTableView({
         <div>
           <h2 className="list-summary">
             {title ? title + ' · ' : ''}
-            {filtered.length}{partial?.[kind] ? '+' : ''} records
+            {filtered.length}
+            {partial?.[kind] ? '+' : ''} records
           </h2>
         </div>
         <div className="toolbar-actions">
@@ -57,7 +58,8 @@ export function RecordTableView({
           )}
           {onAdd && (
             <button className="add" onClick={() => onAdd(kind)}>
-              <Icon name="plus" /> New {kindLabels[kind]?.replace(/s$/, '').toLowerCase() || 'record'}
+              <Icon name="plus" /> New{' '}
+              {kindLabels[kind]?.replace(/s$/, '').toLowerCase() || 'record'}
             </button>
           )}
         </div>
@@ -113,9 +115,19 @@ export function RecordTableView({
         </div>
       ) : (
         <Empty
-          title={partial?.[kind] ? 'No matching loaded records' : query ? 'No matches' : 'Nothing here yet'}
+          title={
+            partial?.[kind]
+              ? 'No matching loaded records'
+              : query
+                ? 'No matches'
+                : 'Nothing here yet'
+          }
           detail={
-            query ? 'Try a different search.' : onAdd ? 'Create a record to start building this space.' : 'Records created by integrations will appear here.'
+            query
+              ? 'Try a different search.'
+              : onAdd
+                ? 'Create a record to start building this space.'
+                : 'Records created by integrations will appear here.'
           }
           onAdd={onAdd ? () => onAdd(kind) : undefined}
         />

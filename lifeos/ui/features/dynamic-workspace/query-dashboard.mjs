@@ -39,12 +39,19 @@ export async function queryDashboard(
   const checkSource = async (source) => {
     if (!request) return;
     await Promise.all(
-      [['area_id', 'Area'], ['project_id', 'Project'], ['collection_id', 'Collection']]
+      [
+        ['area_id', 'Area'],
+        ['project_id', 'Project'],
+        ['collection_id', 'Collection'],
+      ]
         .filter(([key]) => source[key])
         .map(async ([key, kind]) => {
           const id = source[key];
           if (!references.has(id))
-            references.set(id, Promise.resolve().then(() => request('get', { id })));
+            references.set(
+              id,
+              Promise.resolve().then(() => request('get', { id })),
+            );
           const { record } = await references.get(id);
           if (!record || record.id !== id || record.kind !== kind || record.archived_at)
             throw new LifeOSApiError('SOURCE_UNAVAILABLE');

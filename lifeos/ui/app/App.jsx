@@ -193,7 +193,8 @@ export function App() {
           const studySubject = isSubjectCollection(collection, parent);
           if (studySubject && active !== 'search' && !active.startsWith('collection:'))
             select('subject:' + record.id);
-          else setEditor({ origin: active, kind, record, collection, isStudySubject: studySubject });
+          else
+            setEditor({ origin: active, kind, record, collection, isStudySubject: studySubject });
         } catch {
           setNotice('Could not load the collection');
         }

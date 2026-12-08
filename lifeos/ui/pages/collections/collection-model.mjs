@@ -35,19 +35,21 @@ export function changeFieldType(field, type, kinds) {
 
 export function collectionRows(rows, query, sort, descending) {
   const value = (row) => (sort === 'title' ? row.title : row.data?.[sort]);
-  return rows.filter((row) => !row.archived_at && matchesRecord(row, query)).sort((a, b) => {
-    const left = value(a);
-    const right = value(b);
-    if (left == null || left === '') {
-      if (right != null && right !== '') return 1;
-    } else if (right == null || right === '') return -1;
-    else {
-      const order =
-        typeof left === 'number' && typeof right === 'number'
-          ? left - right
-          : String(left).localeCompare(String(right), undefined, { numeric: true });
-      if (order) return descending ? -order : order;
-    }
-    return a.title.localeCompare(b.title) || a.id.localeCompare(b.id);
-  });
+  return rows
+    .filter((row) => !row.archived_at && matchesRecord(row, query))
+    .sort((a, b) => {
+      const left = value(a);
+      const right = value(b);
+      if (left == null || left === '') {
+        if (right != null && right !== '') return 1;
+      } else if (right == null || right === '') return -1;
+      else {
+        const order =
+          typeof left === 'number' && typeof right === 'number'
+            ? left - right
+            : String(left).localeCompare(String(right), undefined, { numeric: true });
+        if (order) return descending ? -order : order;
+      }
+      return a.title.localeCompare(b.title) || a.id.localeCompare(b.id);
+    });
 }

@@ -11,10 +11,16 @@ function RelationField({ label, target, value, onChange, multiple = false }) {
     let current = true;
     setSnapshot(null);
     readAll({ kind: target }).then(
-      (result) => { if (current) setSnapshot(result); },
-      () => { if (current) setSnapshot({ items: [], error: true }); },
+      (result) => {
+        if (current) setSnapshot(result);
+      },
+      () => {
+        if (current) setSnapshot({ items: [], error: true });
+      },
     );
-    return () => { current = false; };
+    return () => {
+      current = false;
+    };
   }, [target, attempt]);
   const records = (snapshot?.items || []).filter((row) => !row.archived_at);
   const selected = multiple && Array.isArray(value) ? value : [];
@@ -35,21 +41,38 @@ function RelationField({ label, target, value, onChange, multiple = false }) {
           {!multiple && value && !records.some((row) => row.id === value) && (
             <option value={value}>Current reference (not loaded)</option>
           )}
-          {records.filter((row) => !selected.includes(row.id)).map((row) => (
-            <option key={row.id} value={row.id}>{row.title}</option>
-          ))}
+          {records
+            .filter((row) => !selected.includes(row.id))
+            .map((row) => (
+              <option key={row.id} value={row.id}>
+                {row.title}
+              </option>
+            ))}
         </select>
       </label>
-      {multiple && selected.map((id) => (
-        <div className="relation-selected" key={id}>
-          <span>{records.find((row) => row.id === id)?.title || 'Unavailable record: ' + id}</span>
-          <button type="button" className="ghost-button" aria-label={'Remove relation ' + id}
-            onClick={() => onChange(selected.filter((item) => item !== id))}>Remove</button>
-        </div>
-      ))}
+      {multiple &&
+        selected.map((id) => (
+          <div className="relation-selected" key={id}>
+            <span>
+              {records.find((row) => row.id === id)?.title || 'Unavailable record: ' + id}
+            </span>
+            <button
+              type="button"
+              className="ghost-button"
+              aria-label={'Remove relation ' + id}
+              onClick={() => onChange(selected.filter((item) => item !== id))}
+            >
+              Remove
+            </button>
+          </div>
+        ))}
       {!snapshot && <span role="status">Loading related records…</span>}
       {snapshot?.partial && <small>Only the first 250 records are available here.</small>}
-      {snapshot?.error && <button type="button" className="ghost-button" onClick={() => setAttempt((n) => n + 1)}>Retry relations</button>}
+      {snapshot?.error && (
+        <button type="button" className="ghost-button" onClick={() => setAttempt((n) => n + 1)}>
+          Retry relations
+        </button>
+      )}
     </div>
   );
 }
@@ -58,7 +81,9 @@ export function RecordField({ name, definition, value, onChange, custom = false 
   const label = definition.label || labels[name] || name.replaceAll('_', ' ');
   const type = definition.type;
   if (type === 'relation' && custom)
-    return <RelationField label={label} target={definition.target} value={value} onChange={onChange} />;
+    return (
+      <RelationField label={label} target={definition.target} value={value} onChange={onChange} />
+    );
   if (type === 'multi_select') {
     const selected = Array.isArray(value) ? value : [];
     return (
@@ -66,8 +91,17 @@ export function RecordField({ name, definition, value, onChange, custom = false 
         <legend>{label}</legend>
         {(definition.options || []).map((option) => (
           <label className="checkbox-field" key={option}>
-            <input type="checkbox" checked={selected.includes(option)}
-              onChange={(event) => onChange(event.target.checked ? [...selected, option] : selected.filter((item) => item !== option))} />
+            <input
+              type="checkbox"
+              checked={selected.includes(option)}
+              onChange={(event) =>
+                onChange(
+                  event.target.checked
+                    ? [...selected, option]
+                    : selected.filter((item) => item !== option),
+                )
+              }
+            />
             {option}
           </label>
         ))}
@@ -78,7 +112,11 @@ export function RecordField({ name, definition, value, onChange, custom = false 
     return (
       <label className="field-label">
         {label}
-        <input type="url" value={value ?? ''} onChange={(event) => onChange(event.target.value || null)} />
+        <input
+          type="url"
+          value={value ?? ''}
+          onChange={(event) => onChange(event.target.value || null)}
+        />
       </label>
     );
   if (type === 'select' || type === 'status')
@@ -111,7 +149,15 @@ export function RecordField({ name, definition, value, onChange, custom = false 
       </label>
     );
   if (type === 'relations')
-    return <RelationField multiple label={label} target={definition.target} value={value} onChange={onChange} />;
+    return (
+      <RelationField
+        multiple
+        label={label}
+        target={definition.target}
+        value={value}
+        onChange={onChange}
+      />
+    );
   if (type === 'rating' || type === 'number' || type === 'integer')
     return (
       <label className="field-label">

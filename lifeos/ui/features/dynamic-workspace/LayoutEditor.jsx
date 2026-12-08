@@ -310,9 +310,7 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
                               catalog={catalog}
                               onChange={(fields) => patch(index, fields)}
                             />
-                            <small>
-                              Advanced settings are also available in JSON.
-                            </small>
+                            <small>Advanced settings are also available in JSON.</small>
                           </>
                         )}
                       </div>

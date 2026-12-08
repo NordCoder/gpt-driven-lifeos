@@ -31,7 +31,9 @@ export default function StudyAccordion({
   if (!subjects.length)
     return (
       <div className="study-empty">
-        <span>{partial?.CollectionRecord ? 'No subjects in loaded records' : 'No subjects yet'}</span>
+        <span>
+          {partial?.CollectionRecord ? 'No subjects in loaded records' : 'No subjects yet'}
+        </span>
         {showEmptyAdd && (
           <button
             type="button"

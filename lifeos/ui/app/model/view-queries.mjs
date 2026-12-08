@@ -240,7 +240,9 @@ export async function queryView(
     return {
       ...state,
       homeChoice: choice,
-      ...(choice.page ? { dashboard: await queryDashboard(choice.page, { list: read, request }) } : {}),
+      ...(choice.page
+        ? { dashboard: await queryDashboard(choice.page, { list: read, request }) }
+        : {}),
     };
   }
   return {

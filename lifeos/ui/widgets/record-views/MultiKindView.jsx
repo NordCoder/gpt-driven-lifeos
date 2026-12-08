@@ -18,7 +18,10 @@ export function MultiKindView({ kinds, records, onOpen, onAdd, query = '', title
     <section className="data-view">
       <div className="view-toolbar">
         <div>
-          <h2 className="list-summary">{rows.length}{incomplete ? '+' : ''} records</h2>
+          <h2 className="list-summary">
+            {rows.length}
+            {incomplete ? '+' : ''} records
+          </h2>
         </div>
         {onAdd && (
           <div className="toolbar-actions">
@@ -59,7 +62,11 @@ export function MultiKindView({ kinds, records, onOpen, onAdd, query = '', title
       ) : (
         <Empty
           title={incomplete ? 'No matching loaded records' : `No ${title.toLowerCase()} yet`}
-          detail={onAdd ? 'Create a record to start building this space.' : 'Integration records will appear here.'}
+          detail={
+            onAdd
+              ? 'Create a record to start building this space.'
+              : 'Integration records will appear here.'
+          }
           onAdd={onAdd ? () => onAdd(kinds[0]) : undefined}
         />
       )}
