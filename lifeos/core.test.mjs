@@ -33,3 +33,24 @@ test('MCP-ready same service boundary logs channel and refuses unauthorized oper
 
 
 test('archived-only query excludes active records before pagination',async()=>{const f=fixture();const live=await f.create('Task','Active');const old=await f.create('Task','Archive');const archived=await f.call('archive',{id:old.id,expected_revision:old.revision,mutation_key:f.mutation()});assert.equal(archived.status,'ok');const page=await f.call('list',{kind:'Task',archived_only:true,full:true,limit:1});assert.equal(page.status,'ok');assert.deepEqual(page.items.map(row=>row.id),[old.id]);assert.equal(page.next_cursor,null);assert.deepEqual((await f.call('list',{kind:'Task',archived_only:false})).items.map(row=>row.id),[live.id]);expectError(await f.call('list',{kind:'Task',archived_only:'true'}),'INVALID_ARGUMENT')})
+
+test('archiving a section retains existing tasks, permits edits and restores membership without task writes',async()=>{
+ const f=fixture(),section=await f.create('Section','Retained',{scope_type:'global'}),root=await f.create('Task','Root',{section_id:section.id}),child=await f.create('Task','Child',{parent_id:root.id,section_id:section.id});
+ const archive=await f.call('archive',{id:section.id,expected_revision:section.revision,mutation_key:f.mutation()});assert.equal(archive.status,'ok');assert.ok(archive.record.archived_at);
+ assert.deepEqual((await f.call('get',{id:root.id})).record,root);assert.deepEqual((await f.call('get',{id:child.id})).record,child);
+ expectError(await f.call('create',{kind:'Task',title:'New membership',data:{section_id:section.id},mutation_key:f.mutation()}),'INVALID_STATE');
+ const other=await f.create('Task','Other');expectError(await f.call('update',{id:other.id,expected_revision:other.revision,data:{section_id:section.id},mutation_key:f.mutation()}),'INVALID_STATE');
+ const edited=await f.update(root,{title:'Edited while archived'});assert.equal(edited.data.section_id,section.id);
+ const archivedTask=await f.call('archive',{id:child.id,expected_revision:child.revision,mutation_key:f.mutation()});assert.equal(archivedTask.status,'ok');
+ const restoredTask=await f.call('restore',{id:child.id,expected_revision:archivedTask.record.revision,mutation_key:f.mutation()});assert.equal(restoredTask.record.data.section_id,section.id);
+ const restored=await f.call('restore',{id:section.id,expected_revision:archive.record.revision,mutation_key:f.mutation()});assert.equal(restored.record.archived_at,null);
+ assert.deepEqual((await f.call('get',{id:root.id})).record,edited);
+ assert.equal((await f.call('list',{kind:'Task',section_id:section.id,full:true})).items.length,2);
+});
+test('new section assignment cannot race archive between validation and batch commit',async()=>{
+ const f=fixture(),section=await f.create('Section','Race',{scope_type:'global'}),task=await f.create('Task','Unassigned');let injected=false;
+ f.fault.beforeBatch=async()=>{if(injected)return;injected=true;f.sqlite.prepare("UPDATE lifeos_records SET archived_at=?, revision=revision+1 WHERE id=?").run('2027-01-01T12:00:00Z',section.id)};
+ expectError(await f.call('update',{id:task.id,expected_revision:task.revision,data:{section_id:section.id},mutation_key:f.mutation()}),'REVISION_CONFLICT');
+ assert.deepEqual((await f.call('get',{id:task.id})).record,task);
+ expectError(await f.call('create',{kind:'Task',title:'Late task',data:{section_id:section.id},mutation_key:f.mutation()}),'INVALID_STATE');
+});

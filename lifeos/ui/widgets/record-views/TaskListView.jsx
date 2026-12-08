@@ -139,7 +139,7 @@ export function TaskListView({
     event.preventDefault();
     if (!form?.title.trim() || saving || sectionRequest.current?.saving) return;
     const operation = sectionRequest.current || {
-      action: form.record ? 'rename' : 'create',
+      action: form.action || (form.record ? 'rename' : 'create'),
       options: {
         record: form.record,
         title: form.title.trim(),
@@ -172,27 +172,35 @@ export function TaskListView({
   const sectionForm = () => (
     <form
       className="section-form"
-      aria-label={form.record ? 'Rename section' : 'Create section'}
+      aria-label={
+        form.action === 'archive' ? 'Archive section' : form.record ? 'Rename section' : 'Create section'
+      }
       onSubmit={saveSection}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !event.nativeEvent?.isComposing) cancelSection();
         if (event.key === 'Enter' && event.nativeEvent?.isComposing) event.preventDefault();
       }}
     >
-      <label className="sr-only" htmlFor={sectionTitleId}>
-        Section name
-      </label>
-      <input
-        id={sectionTitleId}
-        autoFocus
-        maxLength={100}
-        value={form.title}
-        disabled={saving || uncertain}
-        onChange={(event) => setForm({ ...form, title: event.target.value })}
-        placeholder="Section name"
-      />
+      {form.action === 'archive' ? (
+        <p>Archive this section? Tasks stay accessible. Restore the section to recover its grouping.</p>
+      ) : (
+        <>
+          <label className="sr-only" htmlFor={sectionTitleId}>
+            Section name
+          </label>
+          <input
+            id={sectionTitleId}
+            autoFocus
+            maxLength={100}
+            value={form.title}
+            disabled={saving || uncertain}
+            onChange={(event) => setForm({ ...form, title: event.target.value })}
+            placeholder="Section name"
+          />
+        </>
+      )}
       <button className="add" type="submit" disabled={saving || !form.title.trim()}>
-        {uncertain ? 'Retry request' : 'Save'}
+        {uncertain ? 'Retry request' : form.action === 'archive' ? 'Archive section' : 'Save'}
       </button>
       <button
         type="button"
@@ -292,6 +300,16 @@ export function TaskListView({
                             disabled: saving || uncertain,
                             onSelect: () =>
                               openSectionForm({ record: section.record, title: section.title }),
+                          },
+                          {
+                            label: 'Archive section',
+                            disabled: saving || uncertain || ordering,
+                            onSelect: () =>
+                              openSectionForm({
+                                action: 'archive',
+                                record: section.record,
+                                title: section.title,
+                              }),
                           },
                           {
                             label: 'Move up',

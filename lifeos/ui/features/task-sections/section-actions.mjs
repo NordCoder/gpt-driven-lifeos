@@ -26,6 +26,12 @@ export async function changeTaskSection(action, options, { sectionPartial, taskP
       mutation_key: options.mutation_key || mutationKey(),
       title: options.title,
     });
+  } else if (action === 'archive' || action === 'restore') {
+    await api(action, {
+      id: options.record.id,
+      expected_revision: options.record.revision,
+      mutation_key: options.mutation_key || mutationKey(),
+    });
   } else if (action === 'convert') {
     if (sectionPartial || taskPartial) throw Error('Load all tasks and sections before converting');
     const matches = options.sections.filter((section) => section.title === options.title);

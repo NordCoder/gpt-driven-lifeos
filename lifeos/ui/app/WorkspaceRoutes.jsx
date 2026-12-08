@@ -169,7 +169,8 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
       return (
         <ArchivePage
           tasks={records.Task || []}
-          partial={partial.Task}
+          sections={records.Section || []}
+          partial={partial.Task || partial.Section}
           query={query}
           onRestore={actions.archiveTask}
         />

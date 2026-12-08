@@ -193,13 +193,13 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | SEC-009 | P1 | Move root into/out of unsectioned group | Pending | Pending | Pending | Pending | Not yet assigned |
 | SEC-010 | P1 | Move with touch drag and accessible menu alternative | Pending | Pending | Pending | Pending | Not yet assigned |
 | SEC-011 | P1 | Move parent with children; preserve links | Pending | Pending | Pending | Pending | Not yet assigned |
-| SEC-012 | P1 | Archive empty section; restore if supported | Pending | Pending | Pending | Pending | Not yet assigned |
-| SEC-013 | P1 | Archive nonempty section with explicit preservation strategy; no hidden task loss | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-012 | P1 | Archive empty section; restore if supported | Added (archive/restore UI) | Added (archive/restore UI) | Unit added (archived references/CAS) | Pending | core.test.mjs; retained section membership |
+| SEC-013 | P1 | Archive nonempty section with explicit preservation strategy; no hidden task loss | Added (archive/restore UI) | Added (archive/restore UI) | Unit added (archived references/CAS) | Pending | core.test.mjs; retained section membership |
 | SEC-014 | P1 | Legacy section conversion; partial and duplicate-name handling | Pending | Pending | Pending | Pending | Not yet assigned |
 | SEC-015 | P1 | Filtered/partial list disables unsafe ordering with explanation | Pending | Pending | Pending | Pending | Not yet assigned |
 | SEC-016 | P1 | Move into empty or collapsed destination | Pending | Pending | Pending | Pending | Not yet assigned |
 | SEC-017 | P1 | Rebalance dense ranks; report partial failure and preserve receipts | Pending | Pending | Pending | Pending | Not yet assigned |
-| SEC-018 | P1 | Handle archived/missing section references safely | Pending | Pending | Pending | Pending | Not yet assigned |
+| SEC-018 | P1 | Handle archived/missing section references safely | Added (archive/restore UI) | Added (archive/restore UI) | Unit added (archived references/CAS) | Pending | core.test.mjs; retained section membership |
 
 ## Stage II · SUB
 
@@ -435,3 +435,5 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | EDGE-011 | P1 | Reduced motion, focus order, screen-reader labels, contrast and minimum touch targets | Pending | Pending | Pending | Pending | Not yet assigned |
 | EDGE-012 | P1 | Performance measured on cold and cached views with realistic data | Pending | Pending | Pending | Pending | Not yet assigned |
 | EDGE-013 | P1 | Final consolidated Node24, browser, Worker, artifact and deployment gate | Pending | Pending | Pending | Pending | Not yet assigned |
+
+Stage II section archive policy: archive the Section record, never its tasks. Existing memberships remain historical references, render in the unsectioned fallback while the section is inactive, and regroup on restore. Existing task updates/archive/restore are permitted with unchanged section references; new memberships are rejected against archived sections and checked at write commit. This preserves task revisions and avoids multi-record partial writes. UI/browser acceptance and missing-reference/order/repeat edge cases remain pending.

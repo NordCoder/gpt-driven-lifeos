@@ -135,7 +135,7 @@ export async function queryView(
   view,
   { expandedSubjects = () => [], request = api, list = readAll } = {},
 ) {
-  if (view === 'archive') return queryKinds(['Task'], { archived_only: true }, list);
+  if (view === 'archive') return queryKinds(['Task', 'Section'], { archived_only: true }, list);
   if (view === 'activity') {
     const result = await request('activity', { limit: 30 });
     return {
