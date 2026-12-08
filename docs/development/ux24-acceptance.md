@@ -149,20 +149,20 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | TASK-001 | P1 | Create from Inbox, Today, Week, Calendar, project, area, subject and dashboard; validate intended context | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-002 | P1 | Edit title | Added | Added | Added | Added | browser smoke UX24 TASK-002/003/004/005/006/010 |
-| TASK-003 | P1 | Edit multiline description | Added | Added | Added | Added | browser smoke UX24 TASK-002/003/004/005/006/010 |
-| TASK-004 | P1 | Set custom status | Added | Added | Added | Added | browser smoke UX24 TASK-002/003/004/005/006/010 |
-| TASK-005 | P1 | Set and clear priority | Added | Added | Added | Added | browser smoke UX24 TASK-002/003/004/005/006/010 |
-| TASK-006 | P1 | Add/remove/deduplicate labels | Added | Added | Added | Added | browser smoke UX24 TASK-002/003/004/005/006/010 |
-| TASK-007 | P1 | Set/clear deadline independently of planned date | Added | Added | Added | Added | browser smoke UX24 TASK-007/008 |
-| TASK-008 | P1 | Set/clear scheduled day and explicit clock time | Added | Added | Added | Added | browser smoke UX24 TASK-007/008 |
-| TASK-009 | P1 | Set supported recurrence; next occurrence exactly once | Added | Added | Unit/Core added | Added | repeat-dates.test.mjs; UX24 TASK-009/023 |
-| TASK-010 | P1 | Reject unsupported recurrence with actionable message | Added | Added | Added | Added | browser smoke UX24 TASK-002/003/004/005/006/010 |
-| TASK-011 | P1 | Move between projects | Added | Added | Unit/DOM + Core added | Added | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015 |
-| TASK-012 | P1 | Move project task to Inbox | Added | Added | Unit/DOM + Core added | Added | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015 |
-| TASK-013 | P1 | Move task between areas | Added | Added | Unit/DOM + Core added | Added | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015 |
-| TASK-014 | P1 | Move task between subjects | Added | Added | Unit/DOM + Core added | Added | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015 |
-| TASK-015 | P1 | Preserve or clear incompatible section when owner changes | Added | Added | Unit/DOM + Core added | Added | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015 |
+| TASK-002 | P1 | Edit title | Pass | Pass | Pass | Pass | browser smoke UX24 TASK-002/003/004/005/006/010; b13f099 CI 48093396710 |
+| TASK-003 | P1 | Edit multiline description | Pass | Pass | Pass | Pass | browser smoke UX24 TASK-002/003/004/005/006/010; b13f099 CI 48093396710 |
+| TASK-004 | P1 | Set custom status | Pass | Pass | Pass | Pass | browser smoke UX24 TASK-002/003/004/005/006/010; b13f099 CI 48093396710 |
+| TASK-005 | P1 | Set and clear priority | Pass | Pass | Pass | Pass | browser smoke UX24 TASK-002/003/004/005/006/010; b13f099 CI 48093396710 |
+| TASK-006 | P1 | Add/remove/deduplicate labels | Pass | Pass | Pass | Pass | browser smoke UX24 TASK-002/003/004/005/006/010; b13f099 CI 48093396710 |
+| TASK-007 | P1 | Set/clear deadline independently of planned date | Pass | Pass | Pass | Pass | browser smoke UX24 TASK-007/008; b13f099 CI 48093396710 |
+| TASK-008 | P1 | Set/clear scheduled day and explicit clock time | Pass | Pass | Pass | Pass | browser smoke UX24 TASK-007/008; b13f099 CI 48093396710 |
+| TASK-009 | P1 | Set supported recurrence; next occurrence exactly once | Pass | Pass | Pass | Pass | repeat-dates.test.mjs; UX24 TASK-009/023; b13f099 CI 48093396710 |
+| TASK-010 | P1 | Reject unsupported recurrence with actionable message | Pass | Pass | Pass | Pass | browser smoke UX24 TASK-002/003/004/005/006/010; b13f099 CI 48093396710 |
+| TASK-011 | P1 | Move between projects | Pass | Pass | Pass | Pass | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015; b13f099 CI 48093396710 |
+| TASK-012 | P1 | Move project task to Inbox | Pass | Pass | Pass | Pass | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015; b13f099 CI 48093396710 |
+| TASK-013 | P1 | Move task between areas | Pass | Pass | Pass | Pass | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015; b13f099 CI 48093396710 |
+| TASK-014 | P1 | Move task between subjects | Pass | Pass | Pass | Pass | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015; b13f099 CI 48093396710 |
+| TASK-015 | P1 | Preserve or clear incompatible section when owner changes | Pass | Pass | Pass | Pass | task-scope.test.mjs; task-editor-dom.test.mjs; UX24 TASK-011/012/013/014/015; b13f099 CI 48093396710 |
 | TASK-016 | P1 | Open and edit from every task display | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-017 | P1 | Complete task; immediate visual exit, confirmed notification | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-018 | P1 | Reopen completed task | Pending | Pending | Pending | Pending | Not yet assigned |
@@ -170,7 +170,7 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | TASK-020 | P1 | Restore from archive; original context retained | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-021 | P1 | Undo completion; conflict-safe | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-022 | P1 | Undo archive; conflict-safe | Pending | Pending | Pending | Pending | Not yet assigned |
-| TASK-023 | P1 | Complete repeating task with confirmed next occurrence and safe failure recovery | Added | Added | Unit/Core added | Added | repeat-dates.test.mjs; UX24 TASK-009/023 |
+| TASK-023 | P1 | Complete repeating task with confirmed next occurrence and safe failure recovery | Pass | Pass | Pass | Pass | repeat-dates.test.mjs; UX24 TASK-009/023; b13f099 CI 48093396710 |
 | TASK-024 | P1 | Edit canceled task status and verify visibility | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-025 | P1 | Create from empty view and filtered view; no silent disappearance | Pending | Pending | Pending | Pending | Not yet assigned |
 | TASK-026 | P1 | Handle duplicate task names by id | Pending | Pending | Pending | Pending | Not yet assigned |
@@ -192,31 +192,31 @@ Stage II recurrence date policy: the deadline anchors a repeat when present, oth
 | SEC-008 | P1 | Move root between named sections | Pending | Pending | Pending | Pending | Not yet assigned |
 | SEC-009 | P1 | Move root into/out of unsectioned group | Pending | Pending | Pending | Pending | Not yet assigned |
 | SEC-010 | P1 | Move with touch drag and accessible menu alternative | Pending | Pending | Pending | Pending | Not yet assigned |
-| SEC-011 | P1 | Move parent with children; preserve links | Added (explicit subtree move) | Added (explicit subtree move) | Core tests added | Pending | move-task-tree.mjs; core.test.mjs |
-| SEC-012 | P1 | Archive empty section; restore if supported | Added | Added | Unit/Core added | Added | core.test.mjs; UX24 SEC-012/013/018 |
-| SEC-013 | P1 | Archive nonempty section with explicit preservation strategy; no hidden task loss | Added | Added | Unit/Core added | Added | core.test.mjs; UX24 SEC-012/013/018 |
+| SEC-011 | P1 | Move parent with children; preserve links | Pass (tree move) | Pass (tree move) | Pass | Pass | move-task-tree.mjs; core.test.mjs; b13f099 CI 48093396710; desktop drag, editor touch |
+| SEC-012 | P1 | Archive empty section; restore if supported | Pass | Pass | Pass | Pass | core.test.mjs; UX24 SEC-012/013/018; b13f099 CI 48093396710 |
+| SEC-013 | P1 | Archive nonempty section with explicit preservation strategy; no hidden task loss | Pass | Pass | Pass | Pass | core.test.mjs; UX24 SEC-012/013/018; b13f099 CI 48093396710 |
 | SEC-014 | P1 | Legacy section conversion; partial and duplicate-name handling | Pending | Pending | Pending | Pending | Not yet assigned |
 | SEC-015 | P1 | Filtered/partial list disables unsafe ordering with explanation | Pending | Pending | Pending | Pending | Not yet assigned |
 | SEC-016 | P1 | Move into empty or collapsed destination | Pending | Pending | Pending | Pending | Not yet assigned |
 | SEC-017 | P1 | Rebalance dense ranks; report partial failure and preserve receipts | Pending | Pending | Pending | Pending | Not yet assigned |
-| SEC-018 | P1 | Handle archived/missing section references safely | Added | Added | Unit/Core added | Added | core.test.mjs; UX24 SEC-012/013/018 |
+| SEC-018 | P1 | Handle archived/missing section references safely | Pass (archived reference) | Pass (archived reference) | Pass (archived reference) | Pass (archived reference) | core.test.mjs; UX24 SEC-012/013/018; b13f099 CI 48093396710; missing-reference import still pending |
 
 ## Stage II · SUB
 
 | ID | Priority | Expected user outcome | Desktop | Touch | Core | Persistence | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| SUB-001 | P1 | Add child to existing parent | Pending | Pending | Pending | Pending | Not yet assigned |
-| SUB-002 | P1 | Add nested child | Pending | Pending | Pending | Pending | Not yet assigned |
-| SUB-003 | P1 | Fold/unfold children; correct keyboard/touch controls | Pending | Pending | Pending | Pending | Not yet assigned |
-| SUB-004 | P1 | Edit child independently | Pending | Pending | Pending | Pending | Not yet assigned |
-| SUB-005 | P1 | Complete parent tree atomically | Pending | Pending | Pending | Pending | Not yet assigned |
-| SUB-006 | P1 | Reopen or undo completion tree | Pending | Pending | Pending | Pending | Not yet assigned |
-| SUB-007 | P1 | Archive parent without orphan data loss | Pending | Pending | Pending | Pending | Not yet assigned |
-| SUB-008 | P1 | Restore archived parent | Pending | Pending | Pending | Pending | Not yet assigned |
-| SUB-009 | P1 | Move child to other parent; reject cycles | Added | Added | Unit/Core added | Added | task-parent.test.mjs; task-parent-options.test.mjs; UX24 SUB-009/010 |
-| SUB-010 | P1 | Promote child to root; correct scope and rank | Added | Added | Unit/Core added | Added | task-parent.test.mjs; task-parent-options.test.mjs; UX24 SUB-009/010 |
-| SUB-011 | P1 | Move parent between projects/sections with descendants; explicit scope semantics | Added (explicit subtree move) | Added (explicit subtree move) | Core tests added | Pending | move-task-tree.mjs; core.test.mjs |
-| SUB-012 | P1 | Handle orphan/cyclic imported records without silently dropping tasks | Pending | Pending | Pending | Pending | Not yet assigned |
+| SUB-001 | P1 | Add child to existing parent | Added | Added | Added | Added | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008 |
+| SUB-002 | P1 | Add nested child | Added | Added | Added | Added | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008 |
+| SUB-003 | P1 | Fold/unfold children; correct keyboard/touch controls | Added | Added | Added | Added | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008 |
+| SUB-004 | P1 | Edit child independently | Added | Added | Added | Added | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008 |
+| SUB-005 | P1 | Complete parent tree atomically | Added | Added | Added | Added | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008 |
+| SUB-006 | P1 | Reopen or undo completion tree | Added | Added | Added | Added | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008 |
+| SUB-007 | P1 | Archive parent without orphan data loss | Added | Added | Added | Added | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008 |
+| SUB-008 | P1 | Restore archived parent | Added | Added | Added | Added | core.test.mjs; task-tree.test.mjs; UX24 SUB-001..008 |
+| SUB-009 | P1 | Move child to other parent; reject cycles | Pass | Pass | Pass | Pass | task-parent.test.mjs; task-parent-options.test.mjs; UX24 SUB-009/010; b13f099 CI 48093396710 |
+| SUB-010 | P1 | Promote child to root; correct scope and rank | Pass | Pass | Pass | Pass | task-parent.test.mjs; task-parent-options.test.mjs; UX24 SUB-009/010; b13f099 CI 48093396710 |
+| SUB-011 | P1 | Move parent between projects/sections with descendants; explicit scope semantics | Pass | Pass | Pass | Pass | move-task-tree.mjs; core.test.mjs; b13f099 CI 48093396710 |
+| SUB-012 | P1 | Handle orphan/cyclic imported records without silently dropping tasks | Added (fallback) | Added (fallback) | Unit/Core added | Pending | task-tree.test.mjs; browser missing-parent case; imported cycle UI pending |
 
 ## Stage II · FILTER
 
@@ -455,3 +455,5 @@ Added desktop/touch browser acceptance for explicit root movement, destination g
 CI 48090809934 on 8717d27: 287/287 unit/integration passed; desktop TASK-002/003/004/005/006/007/008/010 markers passed. Chromium acceptance stopped at TASK-011 because the open native Project popover intercepted the Section button; subsequent scenarios were not reached. ParentPicker also had a canonical Prettier diff. The next candidate uses the visible Done control before switching option panels and applies that exact formatting fix. Subtree move tests added; integrated acceptance pending.
 
 SUB-005/006/007/008/012: completion now snapshots the complete descendant tree (up to 250 total/50 changed) and checks membership and revisions, including terminal or archived intermediaries, in the atomic receipt. Undo only selects the completion initiated by that exact root, not an ancestor's receipt. Parent archive remains intentionally noncascading, and independent archived children remain archived on restore. Visible cycles use one deterministic section fallback; missing-in-view parents and cycles receive a contextual explanation. Added Core and model tests; browser acceptance pending.
+
+Verified checkpoint b13f099: CI 48093396710 quality/runtime success; 292/292 unit/integration, Chromium desktop and touch markers for all above accepted rows, and WebKit Stage I subset. WebKit does not yet cover the full Stage II sequence. Added browser procedures for SUB-001..008, with parent archive preserving independently archived descendants. The new completion snapshot implementation and recovery display still require fresh CI. No production deployment.

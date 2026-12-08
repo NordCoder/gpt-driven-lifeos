@@ -1975,6 +1975,100 @@ with sync_playwright() as playwright:
             expect(page.locator(".project-view").get_by_role("button",name=move_root["title"],exact=True)).to_be_visible()
             print("PASS UX24 SUB-011 opt-in subtree move, preserve independent mode "+device)
 
+            # Create nested children through the same desktop/touch row action.
+            lifecycle_root=make_tree_task("lifecycle_root",{"status":"doing"})
+            page.reload()
+            project_view=page.locator(".project-view")
+            def create_lifecycle_child(parent, suffix):
+                label="Actions for "+parent["title"]
+                activate(project_view.get_by_role("button",name=label,exact=True))
+                activate(page.get_by_role("group",name=label,exact=True).get_by_role("button",name="Add subtask",exact=True))
+                child_form=page.get_by_role("dialog",name="Create task",exact=True)
+                name=prefix+" "+suffix
+                child_form.get_by_role("textbox",name="Task name",exact=True).fill(name)
+                activate(child_form.get_by_role("button",name="Add task",exact=True))
+                expect(child_form).to_have_count(0)
+                records=core_call("list",{"kind":"Task","project_id":linked_project["id"],"query":name,"full":True,"limit":50})["items"]
+                record=next(row for row in records if row["title"]==name)
+                assert record["data"]["parent_id"]==parent["id"]
+                assert record["project_id"]==parent["project_id"] and record["area_id"]==parent["area_id"]
+                linked_records.append(record)
+                expect(project_view.get_by_role("button",name=name,exact=True)).to_be_visible()
+                return record
+
+            lifecycle_child=create_lifecycle_child(lifecycle_root,"lifecycle child")
+            lifecycle_nested=create_lifecycle_child(lifecycle_child,"lifecycle nested")
+            root_toggle=project_view.get_by_role("button",name="Collapse subtasks of "+lifecycle_root["title"],exact=True)
+            activate(root_toggle)
+            expect(project_view.get_by_role("button",name=lifecycle_child["title"],exact=True)).not_to_be_visible()
+            expect(project_view.get_by_role("button",name=lifecycle_nested["title"],exact=True)).not_to_be_visible()
+            expand=project_view.get_by_role("button",name="Expand subtasks of "+lifecycle_root["title"],exact=True)
+            if touch:
+                activate(expand)
+            else:
+                expand.focus()
+                page.keyboard.press("Enter")
+            expect(project_view.get_by_role("button",name=lifecycle_nested["title"],exact=True)).to_be_visible()
+            activate(project_view.get_by_role("button",name=lifecycle_child["title"],exact=True))
+            description=option("Description")
+            description.get_by_placeholder("Add details").fill("Independent child edit")
+            close_editor_option()
+            activate(edit_form.get_by_role("button",name="Save",exact=True))
+            expect(edit_form).to_have_count(0)
+            lifecycle_child=core_call("get",{"id":lifecycle_child["id"]})["record"]
+            assert lifecycle_child["data"]["description"]=="Independent child edit"
+            assert core_call("get",{"id":lifecycle_root["id"]})["record"]==lifecycle_root
+            assert core_call("get",{"id":lifecycle_nested["id"]})["record"]==lifecycle_nested
+            print("PASS UX24 SUB-001/002/003/004 child creation, collapse and independent edit "+device)
+
+            # A terminal sibling must not be changed by completion or Undo.
+            terminal=make_tree_task("lifecycle_terminal",{"parent_id":lifecycle_root["id"],"status":"done"})
+            page.reload()
+            activate(project_view.get_by_role("button",name="Complete "+lifecycle_root["title"],exact=True))
+            expect(page.get_by_text("Task completed",exact=True)).to_be_visible()
+            for original in (lifecycle_root,lifecycle_child,lifecycle_nested):
+                current=core_call("get",{"id":original["id"]})["record"]
+                assert current["data"]["status"]=="done" and current["revision"]==original["revision"]+1
+                expect(project_view.get_by_role("button",name=original["title"],exact=True)).to_have_count(0)
+            assert core_call("get",{"id":terminal["id"]})["record"]==terminal
+            activate(page.get_by_role("button",name="Undo",exact=True))
+            expect(page.get_by_text("Completion undone",exact=True)).to_be_visible()
+            for original in (lifecycle_root,lifecycle_child,lifecycle_nested):
+                current=core_call("get",{"id":original["id"]})["record"]
+                assert current["data"]==original["data"] and current["revision"]==original["revision"]+2
+                expect(project_view.get_by_role("button",name=original["title"],exact=True)).to_be_visible()
+            assert core_call("get",{"id":terminal["id"]})["record"]==terminal
+            page.reload()
+            expect(project_view.get_by_role("button",name=lifecycle_nested["title"],exact=True)).to_be_visible()
+            print("PASS UX24 SUB-005/006 atomic completion and precise undo "+device)
+
+            # Archive only the parent; keep active descendants available.
+            archived_child=make_tree_task("lifecycle_archived_child",{"parent_id":lifecycle_root["id"]})
+            archived_child=core_call("archive",{"id":archived_child["id"],"expected_revision":archived_child["revision"],
+                "mutation_key":"ux24_lifecycle_child_archive_"+device})["record"]
+            page.reload()
+            child_before=core_call("get",{"id":lifecycle_child["id"]})["record"]
+            nested_before=core_call("get",{"id":lifecycle_nested["id"]})["record"]
+            label="Actions for "+lifecycle_root["title"]
+            activate(project_view.get_by_role("button",name=label,exact=True))
+            activate(page.get_by_role("group",name=label,exact=True).get_by_role("button",name="Archive task",exact=True))
+            expect(page.get_by_text("Task archived",exact=True)).to_be_visible()
+            expect(project_view.get_by_role("button",name=lifecycle_root["title"],exact=True)).to_have_count(0)
+            expect(project_view.get_by_role("button",name=lifecycle_nested["title"],exact=True)).to_be_visible()
+            expect(project_view.get_by_text("Parent task is not in this view.",exact=True)).not_to_have_count(0)
+            assert core_call("get",{"id":lifecycle_child["id"]})["record"]==child_before
+            assert core_call("get",{"id":lifecycle_nested["id"]})["record"]==nested_before
+            visit("archive",".archive-page")
+            activate(page.get_by_role("button",name="Restore "+lifecycle_root["title"],exact=True))
+            expect(page.get_by_text("Task restored",exact=True)).to_be_visible()
+            visit("project:"+linked_project["id"],".project-view")
+            expect(project_view.get_by_role("button",name=lifecycle_nested["title"],exact=True)).to_be_visible()
+            expect(project_view.get_by_role("button",name="Collapse subtasks of "+lifecycle_root["title"],exact=True)).to_be_visible()
+            assert core_call("get",{"id":lifecycle_child["id"]})["record"]==child_before
+            assert core_call("get",{"id":archived_child["id"]})["record"]==archived_child
+            print("PASS UX24 SUB-007/008 noncascading archive and restore parent "+device)
+
+
 
 
 
