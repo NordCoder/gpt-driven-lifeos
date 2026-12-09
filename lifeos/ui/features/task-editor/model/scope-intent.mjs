@@ -1,6 +1,9 @@
 import { sectionMatchesTaskScope } from './task-scope.mjs';
 
-const normalize = (value) => String(value || '').trim().toLowerCase();
+const normalize = (value) =>
+  String(value || '')
+    .trim()
+    .toLowerCase();
 const sameSpan = (a, b) =>
   a.kind === b.kind && a.start === b.start && a.end === b.end && a.text === b.text;
 
@@ -25,18 +28,25 @@ export function resolveScopeCommands(
   for (const kind of ['project', 'section']) {
     const group = candidates.filter((candidate) => candidate.kind === kind && !rejected(candidate));
     if (!group.length) continue;
-    if (group.some((candidate) => candidate.status !== 'valid')) continue;
+    const invalid = group.find((candidate) => candidate.status !== 'valid');
+    if (invalid) {
+      diagnostics.push({ code: invalid.status, kind });
+      continue;
+    }
     if (group.length > 1) {
       diagnostics.push({ code: 'ambiguous', kind });
       continue;
     }
     const candidate = group[0];
-    const records = kind === 'project'
-      ? projects.filter((record) => !record.archived_at)
-      : sections.filter((record) =>
-          sectionMatchesTaskScope(record, { ...scope, project_id: values.projectId }),
-        );
-    const matches = records.filter((record) => normalize(record.title) === normalize(candidate.value));
+    const records =
+      kind === 'project'
+        ? projects.filter((record) => !record.archived_at)
+        : sections.filter((record) =>
+            sectionMatchesTaskScope(record, { ...scope, project_id: values.projectId }),
+          );
+    const matches = records.filter(
+      (record) => normalize(record.title) === normalize(candidate.value),
+    );
     if (matches.length !== 1) {
       const code = (matches.length ? 'ambiguous_' : 'unknown_') + kind;
       diagnostics.push({ code, kind });
@@ -80,17 +90,25 @@ export function scopeSuggestions(raw, { projects = [], sections = [], scope = {}
   const kind = tail[1] === '/' ? 'section' : 'project';
   const query = normalize(tail[2] ?? tail[3]);
   const start = tail.index + tail[0].indexOf(tail[1]);
-  const records = (kind === 'project'
-    ? projects.filter((record) => !record.archived_at)
-    : sections.filter((record) => sectionMatchesTaskScope(record, scope))
+  const records = (
+    kind === 'project'
+      ? projects.filter((record) => !record.archived_at)
+      : sections.filter((record) => sectionMatchesTaskScope(record, scope))
   ).filter((record) => !/["\r\n]/u.test(record.title));
   const options = records
     .filter((record) => normalize(record.title).startsWith(query))
-    .filter((record) => records.filter((other) => normalize(other.title) === normalize(record.title)).length === 1)
+    .filter(
+      (record) =>
+        records.filter((other) => normalize(other.title) === normalize(record.title)).length === 1,
+    )
     .slice(0, 8);
-  return { kind, start, options: options.map((record) => ({
-    id: record.id,
-    title: record.title,
-    text: tail[1] + '"' + record.title + '"',
-  })) };
+  return {
+    kind,
+    start,
+    options: options.map((record) => ({
+      id: record.id,
+      title: record.title,
+      text: tail[1] + '"' + record.title + '"',
+    })),
+  };
 }

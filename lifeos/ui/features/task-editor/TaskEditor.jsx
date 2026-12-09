@@ -340,15 +340,24 @@ export default function TaskEditor({
     )
       ? tail
       : null;
-  const scopeTail = !record && !selectedParent
-    ? scopeSuggestions(title, { projects, sections, scope })
-    : null;
+  const scopeTail =
+    !record && !selectedParent ? scopeSuggestions(title, { projects, sections, scope }) : null;
   const scopeOptions =
-    scopeTail && !literalRanges(title).some((range) => range.start <= scopeTail.start && range.end > scopeTail.start)
-      ? scopeTail.options.filter((option) => !temporal.applied.some(
-          (candidate) => candidate.kind === scopeTail.kind && candidate.start === scopeTail.start,
-        ))
+    scopeTail &&
+    !literalRanges(title).some(
+      (range) => range.start <= scopeTail.start && range.end > scopeTail.start,
+    ) &&
+    !temporal.applied.some(
+      (candidate) => candidate.kind === scopeTail.kind && candidate.start === scopeTail.start,
+    )
+      ? scopeTail.options
       : [];
+  function chooseDestination(option) {
+    if (scopeTail.kind === 'project') setProjectManual(false);
+    else setSectionManual(false);
+    setTitle(title.slice(0, scopeTail.start) + option.text + ' ');
+  }
+
   const query = atTail?.[1] || '';
   const matchingStatuses = knownStatuses.filter(
     (value) => !query || value.toLocaleLowerCase().startsWith(query.toLocaleLowerCase()),
@@ -709,6 +718,17 @@ export default function TaskEditor({
                   !event.shiftKey &&
                   !event.ctrlKey &&
                   !event.metaKey &&
+                  scopeOptions.length
+                ) {
+                  event.preventDefault();
+                  if (scopeOptions.length === 1) chooseDestination(scopeOptions[0]);
+                  return;
+                }
+                if (
+                  event.key === 'Enter' &&
+                  !event.shiftKey &&
+                  !event.ctrlKey &&
+                  !event.metaKey &&
                   atTail &&
                   (matchingStatuses.length || matchingLabels.length)
                 ) {
@@ -806,20 +826,24 @@ export default function TaskEditor({
             </div>
           )}
           {scopeOptions.length > 0 && (
-            <div className="quick-add-suggestions" role="listbox" aria-label="Destination suggestions">
+            <div
+              className="quick-add-suggestions"
+              role="listbox"
+              aria-label="Destination suggestions"
+            >
               {scopeOptions.map((option) => (
                 <button
                   type="button"
                   role="option"
                   aria-selected="false"
                   key={option.id}
-                  onClick={() => {
-                    if (scopeTail.kind === 'project') setProjectManual(false);
-                    else setSectionManual(false);
-                    setTitle(title.slice(0, scopeTail.start) + option.text + ' ');
-                  }}
+                  onClick={() => chooseDestination(option)}
                 >
-                  {scopeTail.kind === 'project' ? <FolderKanban size={14} /> : <ListTree size={14} />}
+                  {scopeTail.kind === 'project' ? (
+                    <FolderKanban size={14} />
+                  ) : (
+                    <ListTree size={14} />
+                  )}
                   {option.title}
                 </button>
               ))}
