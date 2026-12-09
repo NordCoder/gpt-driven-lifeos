@@ -43,6 +43,7 @@ export function TaskChoiceSelect({ mobile, value, onValueChange, children, 'aria
             type="button"
             role="option"
             aria-selected={value === item.value}
+            data-value={item.value}
             key={item.value}
             onClick={() => onValueChange(item.value)}
           >

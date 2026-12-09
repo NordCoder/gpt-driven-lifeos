@@ -480,6 +480,32 @@ export default function TaskEditor({
     repeat: 'Repeat',
   }[mobileField];
   const confirmOption = () => editorRef.current?.requestSubmit();
+  // Moving scope and choosing its compatible destination section are one
+  // transaction, including an explicit opt-in subtree move.
+  const sectionChoice = (
+    <div className="task-editor-fields">
+      <div className="quick-add-menu-label">
+        Section
+        <TaskChoiceSelect
+          mobile={compact || desktopMode}
+          aria-label="Section"
+          value={selectedSection}
+          onValueChange={(value) => setSelectedSection(value)}
+        >
+          <option value="">No section</option>
+          {selectedSection &&
+            !eligibleSections.some((section) => section.id === selectedSection) && (
+              <option value={selectedSection}>Current section (unavailable)</option>
+            )}
+          {eligibleSections.map((section) => (
+            <option value={section.id || section.key} key={section.id || section.key}>
+              {section.title}
+            </option>
+          ))}
+        </TaskChoiceSelect>
+      </div>
+    </div>
+  );
 
   const form = (
     <form
@@ -997,6 +1023,7 @@ export default function TaskEditor({
                   Retry subjects
                 </button>
               )}
+              {propertyEditor && mobileField === 'project' && sectionChoice}
               <p className="planning-caption">
                 Project, area and subject are independent. Changing one keeps the others and clears
                 only an incompatible section.
@@ -1011,28 +1038,7 @@ export default function TaskEditor({
               activeOption={activeOption}
               setActiveOption={setActiveOption}
             >
-              <div className="task-editor-fields">
-                <div className="quick-add-menu-label">
-                  Section
-                  <TaskChoiceSelect
-                    mobile={compact || desktopMode}
-                    aria-label="Section"
-                    value={selectedSection}
-                    onValueChange={(value) => setSelectedSection(value)}
-                  >
-                    <option value="">No section</option>
-                    {selectedSection &&
-                      !eligibleSections.some((section) => section.id === selectedSection) && (
-                        <option value={selectedSection}>Current section (unavailable)</option>
-                      )}
-                    {eligibleSections.map((section) => (
-                      <option value={section.id || section.key} key={section.id || section.key}>
-                        {section.title}
-                      </option>
-                    ))}
-                  </TaskChoiceSelect>
-                </div>
-              </div>
+              {sectionChoice}
             </OptionButton>
             {record && (
               <OptionButton
