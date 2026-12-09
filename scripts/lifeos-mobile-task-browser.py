@@ -1,7 +1,9 @@
 """Mobile task UX acceptance against synthetic Core; never a deployed workspace."""
 from pathlib import Path
+import json
 import os
 import sys
+import traceback
 import uuid
 from playwright.sync_api import sync_playwright, expect
 
@@ -9,11 +11,13 @@ url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
 output.mkdir(parents=True, exist_ok=True)
 
+failures = []
 with sync_playwright() as pw:
     for engine in ("chromium", "webkit"):
         browser = (pw.chromium.launch(headless=True, executable_path=os.environ.get("CHROMIUM_PATH"), args=["--no-sandbox"])
                    if engine == "chromium" else pw.webkit.launch(headless=True))
         context = browser.new_context(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True, timezone_id="UTC")
+        context.tracing.start(screenshots=True, snapshots=True, sources=False)
         page = context.new_page()
         page.set_default_timeout(12000)
         errors = []
@@ -127,6 +131,55 @@ with sync_playwright() as pw:
             expect(view().get_by_role("button",name="Edit description",exact=True)).to_contain_text("Preserve description")
             assert read(parent)["data"]["description"]=="Preserve description"
             print("PASS mobile title edit and cancelled description "+engine,flush=True)
+
+            # Observe the actual gesture/click and surface transitions without
+            # changing application handlers, delaying taps, or forcing clicks.
+            page.evaluate("""() => {
+                const entries = [];
+                const describe = el => el instanceof Element
+                    ? [el.tagName, el.getAttribute('aria-label'), el.getAttribute('class')].join('|')
+                    : String(el?.nodeName || '');
+                const dialogs = () => [...document.querySelectorAll('[role="dialog"]')]
+                    .map(el => describe(el) + '|' + (el.getAttribute('data-mobile-field') || ''));
+                const record = (kind, details = {}) => {
+                    entries.push({time: Math.round(performance.now()), kind, ...details,
+                        active: describe(document.activeElement), dialogs: dialogs()});
+                    if (entries.length > 200) entries.shift();
+                };
+                const eventDetails = event => {
+                    const point = event.changedTouches?.[0] || event;
+                    return {target: describe(event.target), trusted: event.isTrusted,
+                        prevented: event.defaultPrevented, pointer: event.pointerType,
+                        x: point.clientX, y: point.clientY};
+                };
+                for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel',
+                    'pointerdown', 'pointerup', 'pointercancel', 'click', 'focusin', 'focusout', 'scroll']) {
+                    document.addEventListener(type, event => record(type, eventDetails(event)),
+                        {capture: true, passive: true});
+                }
+                window.addEventListener('click', event => record('click-bubble', eventDetails(event)));
+                let previous = JSON.stringify(dialogs());
+                new MutationObserver(() => {
+                    const next = JSON.stringify(dialogs());
+                    if (previous !== next) {
+                        previous = next;
+                        record('dialog-change');
+                    }
+                }).observe(document.body, {childList: true, subtree: true});
+                window.__mobileTaskDiagnostics = () => ({
+                    entries,
+                    viewport: {width: innerWidth, height: innerHeight,
+                        visualHeight: visualViewport?.height, offsetTop: visualViewport?.offsetTop},
+                    addSubtask: (() => {
+                        const el = document.querySelector('.mobile-task-add-child');
+                        if (!el) return null;
+                        const r = el.getBoundingClientRect();
+                        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                        return {rect: r.toJSON(), disabled: el.disabled, hit: describe(hit),
+                            hitWithin: el.contains(hit)};
+                    })()
+                });
+            }""")
 
             view().get_by_role("button",name="Edit task name",exact=True).tap()
             name=field("title")
@@ -243,8 +296,22 @@ with sync_playwright() as pw:
             assert not errors,errors
             print("PASS mobile compact creation, rotation, scope and exact replay "+engine,flush=True)
         except Exception:
-            page.screenshot(path=str(output/("mobile-task-"+engine+"-failure.png")))
-            raise
+            failures.append(engine)
+            traceback.print_exc()
+            # Preserve the original failure and run the other engine as well.
+            try:
+                page.screenshot(path=str(output/("mobile-task-"+engine+"-failure.png")))
+                diagnostics = page.evaluate("() => window.__mobileTaskDiagnostics?.() || null")
+                report = {"engine": engine, "errors": errors, "diagnostics": diagnostics}
+                (output/("mobile-task-"+engine+"-events.json")).write_text(
+                    json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+                )
+                print(json.dumps(report, ensure_ascii=False), flush=True)
+            finally:
+                context.tracing.stop(path=str(output/("mobile-task-"+engine+"-trace.zip")))
+        else:
+            context.tracing.stop()
         finally:
             context.close()
             browser.close()
+    assert not failures, failures

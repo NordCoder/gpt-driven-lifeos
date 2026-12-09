@@ -1497,11 +1497,22 @@ with sync_playwright() as playwright:
             expect(task_menu).to_be_visible()
             expect(task_menu.get_by_role("button", name="Edit task", exact=True)).to_be_focused()
             assert task_menu.evaluate("el => el.scrollHeight > el.clientHeight")
+            # Desktop exposes an additional inline editor; retain the explicit
+            # reachability contract instead of assuming the old menu order.
             page.keyboard.press("ArrowDown")
+            if not touch:
+                expect(task_menu.get_by_role("button", name="Edit inline", exact=True)).to_be_focused()
+                page.keyboard.press("ArrowDown")
+            else:
+                expect(task_menu.get_by_role("button", name="Edit inline", exact=True)).to_have_count(0)
             expect(task_menu.get_by_role("button", name="Add subtask", exact=True)).to_be_focused()
             page.keyboard.press("End")
             expect(task_menu.get_by_role("button", name="Archive task", exact=True)).to_be_focused()
             assert task_menu.evaluate("el => el.scrollTop > 0")
+            page.keyboard.press("ArrowDown")
+            expect(task_menu.get_by_role("button", name="Edit task", exact=True)).to_be_focused()
+            page.keyboard.press("ArrowUp")
+            expect(task_menu.get_by_role("button", name="Archive task", exact=True)).to_be_focused()
             page.keyboard.press("Home")
             expect(task_menu.get_by_role("button", name="Edit task", exact=True)).to_be_focused()
             print("PASS UX24 MENU-006/007 long keyboard navigable menu " + device)
