@@ -15,18 +15,18 @@ function completionRequest(record, sections, sectionLookupComplete) {
   if (isTaskDone(record)) {
     return {
       phase: 'complete',
-      operation: 'update',
+      operation: record.data?.recurrence ? 'restore_tree' : 'update',
       args: {
         id: record.id,
         expected_revision: record.revision,
         mutation_key: mutationKey(),
-        data: { status: 'todo', completed_at: null },
+        ...(record.data?.recurrence ? {} : { data: { status: 'todo', completed_at: null } }),
       },
       record,
     };
   }
 
-  const next = nextRepeatDate(record);
+  const next = record.data?.recurrence ? null : nextRepeatDate(record);
   if (record.data?.repeat && !next) return null;
   const {
     completed_at: _completedAt,
@@ -234,7 +234,7 @@ export function useTaskMutations({
   async function runExit(operation) {
     const { record, targets } = operation;
     if (targets.some((target) => finishing.current.has(target.id))) return;
-    const animated = operation.operation !== 'update';
+    const animated = !['update', 'restore_tree'].includes(operation.operation);
     targets.forEach((target) => begin(target.id));
     if (animated) projectExit(targets, 'leaving', operation.operation !== 'complete_tree');
     let timer;
@@ -277,6 +277,7 @@ export function useTaskMutations({
         archive: 'Task archived',
         restore: 'Task restored',
         update: 'Task reopened',
+        restore_tree: 'Completion undone',
         complete_tree: 'Task completed',
       }[operation.operation];
       success(message, 2200);

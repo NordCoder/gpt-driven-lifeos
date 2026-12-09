@@ -10,6 +10,23 @@ export type RecordData = Record<string, JsonValue>;
 export type RecordId = string;
 export type MutationKey = string;
 
+export type RecurrenceRule = {
+  version: 1;
+  unit: 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';
+  interval: number;
+  basis: 'scheduled' | 'completion';
+  anchor: string;
+  zone: string;
+  time: string | null;
+  start?: string;
+  until?: string;
+  weekdays?: number[];
+  monthDays?: number[];
+  weekdayOrdinal?: { weekday: number; ordinal: number };
+  businessOrdinal?: number;
+  anchorInstant?: string;
+};
+
 export type TaskData = RecordData & {
   status?: string | null;
   due_date?: string | null;
@@ -20,6 +37,7 @@ export type TaskData = RecordData & {
   subject_id?: RecordId | null;
   section_id?: RecordId | null;
   repeat?: string | null;
+  recurrence?: RecurrenceRule | null;
   labels?: string | null;
 };
 

@@ -7,22 +7,39 @@ import { normalizeWord, units, weekdays } from './lexicon.mjs';
 import { parseTaskInput, removeIntentSpans } from './one-off.mjs';
 
 const aliases = new Map([
-  ['daily', { unit: 'day' }], ['ежедневно', { unit: 'day' }],
-  ['weekly', { unit: 'week' }], ['еженедельно', { unit: 'week' }],
-  ['monthly', { unit: 'month' }], ['ежемесячно', { unit: 'month' }],
-  ['yearly', { unit: 'year' }], ['annually', { unit: 'year' }], ['ежегодно', { unit: 'year' }],
+  ['daily', { unit: 'day' }],
+  ['ежедневно', { unit: 'day' }],
+  ['weekly', { unit: 'week' }],
+  ['еженедельно', { unit: 'week' }],
+  ['monthly', { unit: 'month' }],
+  ['ежемесячно', { unit: 'month' }],
+  ['yearly', { unit: 'year' }],
+  ['annually', { unit: 'year' }],
+  ['ежегодно', { unit: 'year' }],
   ['через день', { unit: 'day', interval: 2 }],
   ['every other day', { unit: 'day', interval: 2 }],
   ['по будням', { unit: 'week', weekdays: [1, 2, 3, 4, 5] }],
   ['weekdays', { unit: 'week', weekdays: [1, 2, 3, 4, 5] }],
 ]);
 const ordinals = new Map([
-  ['первую', 1], ['первый', 1], ['first', 1],
-  ['вторую', 2], ['второй', 2], ['second', 2],
-  ['третью', 3], ['третий', 3], ['third', 3],
-  ['четвертую', 4], ['четвертый', 4], ['fourth', 4],
-  ['пятую', 5], ['пятый', 5], ['fifth', 5],
-  ['последнюю', -1], ['последний', -1], ['last', -1],
+  ['первую', 1],
+  ['первый', 1],
+  ['first', 1],
+  ['вторую', 2],
+  ['второй', 2],
+  ['second', 2],
+  ['третью', 3],
+  ['третий', 3],
+  ['third', 3],
+  ['четвертую', 4],
+  ['четвертый', 4],
+  ['fourth', 4],
+  ['пятую', 5],
+  ['пятый', 5],
+  ['fifth', 5],
+  ['последнюю', -1],
+  ['последний', -1],
+  ['last', -1],
 ]);
 const splitList = (value) => value.split(/\s*(?:,|\s+и\s+|\s+and\s+)\s*/u);
 const uniqueSorted = (items) => [...new Set(items)].sort((a, b) => a - b);
@@ -49,43 +66,71 @@ function readFrequency(clause) {
 
   const dayList = splitList(rest);
   if (dayList.every((word) => weekdays.has(word)))
-    return finish({ unit: 'week', weekdays: uniqueSorted(dayList.map((word) => weekdays.get(word))) });
+    return finish({
+      unit: 'week',
+      weekdays: uniqueSorted(dayList.map((word) => weekdays.get(word))),
+    });
   const monthDays = rest.match(/^(.+?)\s+(?:число|числа|of the month)$/u);
   if (monthDays) {
-    const values = splitList(monthDays[1]).map((part) => part.match(/^(\d{1,2})(?:-е|-го|st|nd|rd|th)?$/u));
+    const values = splitList(monthDays[1]).map((part) =>
+      part.match(/^(\d{1,2})(?:-е|-го|st|nd|rd|th)?$/u),
+    );
     if (values.every(Boolean))
-      return finish({ unit: 'month', monthDays: uniqueSorted(values.map((match) => Number(match[1]))) });
+      return finish({
+        unit: 'month',
+        monthDays: uniqueSorted(values.map((match) => Number(match[1]))),
+      });
   }
-  const business = rest.match(/^(первый|последний|first|last)\s+(?:рабочий день|business day|weekday)(?: месяца| of the month)?$/u);
+  const business = rest.match(
+    /^(первый|последний|first|last)\s+(?:рабочий день|business day|weekday)(?: месяца| of the month)?$/u,
+  );
   if (business) return finish({ unit: 'month', businessOrdinal: ordinals.get(business[1]) });
   const ordinal = rest.match(/^(\S+)\s+(\S+)\s+(?:месяца|of the month)$/u);
   if (ordinal && ordinals.has(ordinal[1]) && weekdays.has(ordinal[2]))
-    return finish({ unit: 'month', weekdayOrdinal: {
-      weekday: weekdays.get(ordinal[2]), ordinal: ordinals.get(ordinal[1]),
-    } });
+    return finish({
+      unit: 'month',
+      weekdayOrdinal: {
+        weekday: weekdays.get(ordinal[2]),
+        ordinal: ordinals.get(ordinal[1]),
+      },
+    });
   return null;
 }
 
 function readWholeDate(text, reference) {
   const { candidates } = parseTaskInput(text, reference);
   const [c] = candidates;
-  return candidates.length === 1 && c.start === 0 && c.end === text.length &&
-    c.kind === 'schedule' && c.status === 'valid' && c.value?.day && !c.value.time
-    ? c.value.day : null;
+  return candidates.length === 1 &&
+    c.start === 0 &&
+    c.end === text.length &&
+    c.kind === 'schedule' &&
+    c.status === 'valid' &&
+    c.value?.day &&
+    !c.value.time
+    ? c.value.day
+    : null;
 }
 
 function readWholeTime(text, reference) {
   const raw = 'today ' + text;
   const { candidates } = parseTaskInput(raw, reference);
   const [c] = candidates;
-  return candidates.length === 1 && c.start === 0 && c.end === raw.length &&
-    c.kind === 'schedule' && c.status === 'valid' && c.value?.time ? c.value.time : null;
+  return candidates.length === 1 &&
+    c.start === 0 &&
+    c.end === raw.length &&
+    c.kind === 'schedule' &&
+    c.status === 'valid' &&
+    c.value?.time
+    ? c.value.time
+    : null;
 }
 
 export function parseRecurrencePhrase(raw, reference) {
   if (typeof raw !== 'string' || raw.length > 300) return { status: 'unsupported' };
   let clause = normalize(raw);
-  let start, until, time = null;
+  let start,
+    until,
+    time = null;
   // A date bound is parsed with the same strict one-off grammar. Restrict
   // modifier order instead of guessing at combinations we cannot evaluate.
   const bounds = clause.match(/^(.+?)\s+(?:с|from)\s+(.+?)(?:\s+(?:до|until)\s+(.+))?$/u);
@@ -135,9 +180,11 @@ export function parseRecurrencePhrase(raw, reference) {
 
 export function parseRecurringTaskInput(raw, reference) {
   const parsed = parseTaskInput(raw, reference);
-  const span = parsed.candidates.find((candidate) =>
-    candidate.kind === 'recurrence' ||
-    (candidate.kind === 'schedule' && /^через день(?:\s|$)/iu.test(candidate.text)));
+  const span = parsed.candidates.find(
+    (candidate) =>
+      candidate.kind === 'recurrence' ||
+      (candidate.kind === 'schedule' && /^через день(?:\s|$)/iu.test(candidate.text)),
+  );
   if (!span) return { title: raw, consumedSpans: [] };
   const invalid = (code = 'unsupported') => ({ title: raw, consumedSpans: [], diagnostic: code });
   // An independent braced deadline is not a recurrence end date.
@@ -148,8 +195,14 @@ export function parseRecurringTaskInput(raw, reference) {
   if (braced) {
     const { candidates } = parseTaskInput(braced[1], reference);
     const [candidate] = candidates;
-    if (candidates.length !== 1 || candidate.kind !== 'deadline' || candidate.status !== 'valid' ||
-        candidate.start !== 0 || candidate.end !== braced[1].length) return invalid();
+    if (
+      candidates.length !== 1 ||
+      candidate.kind !== 'deadline' ||
+      candidate.status !== 'valid' ||
+      candidate.start !== 0 ||
+      candidate.end !== braced[1].length
+    )
+      return invalid();
     deadline = candidate.value;
     const end = span.end;
     spans.push({ start: end - braced[1].length, end });

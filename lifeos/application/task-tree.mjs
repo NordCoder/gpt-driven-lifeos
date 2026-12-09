@@ -2,6 +2,7 @@ import { only, key, id, integer, fail, bytes, MAX_PAGE_BYTES } from '../schema.m
 import { digest, now } from '../persistence/identity.mjs'
 import { first, all, q } from '../persistence/d1.mjs'
 import { getRecord, columns, toRecord } from '../persistence/records.mjs'
+import { insertSuccessor, planSuccessor } from './task-recurrence.mjs'
 
 const treeSql="WITH RECURSIVE tree(id) AS (SELECT ? UNION SELECT child.id FROM lifeos_records child JOIN tree p ON json_extract(child.data_json,'$.parent_id')=p.id WHERE child.kind='Task') ";
 const openTask=r=>!r.archived_at&&!['done','completed','cancelled'].includes(String(r.data.status||'').toLowerCase());
@@ -24,7 +25,7 @@ export async function treeMutation(db,op,args,request_id){
  if(root.kind!=='Task')throw fail('INVALID_ARGUMENT','id');
  if(root.revision!==integer(args.expected_revision,'expected_revision'))throw fail('REVISION_CONFLICT');
  if(root.archived_at)throw fail('INVALID_STATE');
- const restoreSources=new Map();let targets=[],snapshot=null;
+ const restoreSources=new Map(),createdIds=[];let targets=[],snapshot=null;
  if(op==='restore_tree'){
   // Restore exactly the group initiated at this root, never a containing
   // ancestor group just because its receipt happens to include this task.
@@ -33,6 +34,11 @@ export async function treeMutation(db,op,args,request_id){
   for(const change of JSON.parse(prior.changes_json)){
    const current=await getRecord(db,change.after.id);
    if(!current||current.revision!==change.after.revision)throw fail('REVISION_CONFLICT');
+   if(change.before===null){
+    // Undo archives the created occurrence; never delete it or discard later children.
+    if(await first(db,"SELECT id FROM lifeos_records WHERE kind='Task' AND json_extract(data_json,'$.parent_id')=? LIMIT 1",[current.id]))throw fail('REVISION_CONFLICT');
+    createdIds.push(current.id);
+   }
    targets.push(current);restoreSources.set(current.id,change.before);
   }
  }else{
@@ -43,19 +49,27 @@ export async function treeMutation(db,op,args,request_id){
   if(snapshot[0]?.revision!==root.revision)throw fail('REVISION_CONFLICT');
   if(root.data.parent_id&&snapshot.some(row=>row.id===root.data.parent_id))throw fail('INVALID_STATE','parent_id');
   targets=snapshot.filter(openTask);
+  // Recurrent descendants are independent series. Complete them explicitly
+  // rather than silently ending them as part of an ancestor completion.
+  if(targets.some(row=>row.id!==root.id&&row.data.recurrence))throw fail('INVALID_STATE','recurrence.descendant');
  }
  if(!targets.length)throw fail('INVALID_STATE');
  if(targets.length>50)throw fail('LIMIT_EXCEEDED');
  const timestamp=now(),changes=targets.map(prev=>{
   const original=restoreSources.get(prev.id);
-  const after={...prev,revision:prev.revision+1,updated_at:timestamp,archived_at:original?original.archived_at:prev.archived_at,data:op==='complete_tree'?{...prev.data,status:'done',completed_at:timestamp}:original.data};
+  const after={...prev,revision:prev.revision+1,updated_at:timestamp,archived_at:original===null?timestamp:original?original.archived_at:prev.archived_at,data:op==='complete_tree'?{...prev.data,status:'done',completed_at:timestamp}:original===null?prev.data:original.data};
   return {before:prev,after};
  });
+ const successor=op==='complete_tree'&&openTask(root)&&root.data.recurrence?await planSuccessor(db,root,timestamp):null;
+ if(successor){
+  if(changes.length>=50)throw fail('LIMIT_EXCEEDED');
+  changes.push(successor.change);
+ }
  const payload=JSON.stringify(changes);
  if(bytes(payload)>MAX_PAGE_BYTES)throw fail('LIMIT_EXCEEDED');
- const statements=changes.map(({after,before})=>q(db,'UPDATE lifeos_records SET data_json=?,revision=?,updated_at=?,archived_at=?,last_request_id=? WHERE id=? AND revision=?',[JSON.stringify(after.data),after.revision,timestamp,after.archived_at,request_id,after.id,before.revision]));
+ const statements=changes.map(({after,before})=>before===null?insertSuccessor(db,successor,request_id):q(db,'UPDATE lifeos_records SET data_json=?,revision=?,updated_at=?,archived_at=?,last_request_id=? WHERE id=? AND revision=?',[JSON.stringify(after.data),after.revision,timestamp,after.archived_at,request_id,after.id,before.revision]));
  statements.push(q(db,'INSERT INTO lifeos_mutation_keys(mutation_key,request_id) VALUES(?,?)',[mutationKey,request_id]));
- const ids=JSON.stringify(targets.map(r=>r.id));
+ const ids=JSON.stringify(changes.map(({after})=>after.id));
  const revisions=new Map(changes.map(({after})=>[after.id,after.revision]));
  const expected=snapshot?JSON.stringify(snapshot.map(row=>({id:row.id,revision:revisions.get(row.id)??row.revision}))):null;
  // A NOT NULL group receipt gates the whole transaction. Verify even
@@ -64,10 +78,11 @@ export async function treeMutation(db,op,args,request_id){
  const verify=snapshot?` AND (SELECT COUNT(*) FROM tree)=?
  AND NOT EXISTS (SELECT 1 FROM json_each(?) j LEFT JOIN lifeos_records r ON r.id=json_extract(j.value,'$.id')
  WHERE r.id IS NULL OR r.revision<>json_extract(j.value,'$.revision') OR r.id NOT IN (SELECT id FROM tree))`:'';
+ const noNewChildren=createdIds.length?" AND NOT EXISTS (SELECT 1 FROM lifeos_records child WHERE child.kind='Task' AND json_extract(child.data_json,'$.parent_id') IN (SELECT value FROM json_each(?)))":'';
  const sql=(snapshot?treeSql:'')+`INSERT INTO lifeos_change_groups(request_id,mutation_key,intent_hash,changes_json,created_at)
- SELECT ?,?,?,CASE WHEN (SELECT COUNT(*) FROM lifeos_records WHERE last_request_id=? AND id IN (SELECT value FROM json_each(?)))=?`+verify+`
+ SELECT ?,?,?,CASE WHEN (SELECT COUNT(*) FROM lifeos_records WHERE last_request_id=? AND id IN (SELECT value FROM json_each(?)))=?`+verify+noNewChildren+`
  AND NOT EXISTS (SELECT 1 FROM lifeos_changes WHERE mutation_key=?) THEN ? ELSE NULL END,?`;
- statements.push(q(db,sql,[...(snapshot?[rootId]:[]),request_id,mutationKey,hash,request_id,ids,targets.length,...(snapshot?[snapshot.length,expected]:[]),mutationKey,payload,timestamp]));
+ statements.push(q(db,sql,[...(snapshot?[rootId]:[]),request_id,mutationKey,hash,request_id,ids,changes.length,...(snapshot?[snapshot.length,expected]:[]),...(createdIds.length?[JSON.stringify(createdIds)]:[]),mutationKey,payload,timestamp]));
  statements.push(q(db,"UPDATE lifeos_requests SET finished_at=?,outcome='ok',target_id=?,result_count=?,target_ids_json=? WHERE id=? AND outcome='started'",[timestamp,rootId,changes.length,ids,request_id]));
  try{
   const result=await db.batch(statements);
