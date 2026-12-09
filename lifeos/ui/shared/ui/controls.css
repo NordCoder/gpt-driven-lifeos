@@ -63,10 +63,10 @@
   background: var(--color-surface-hover);
 }
 
-.add:disabled,
-.cancel:disabled,
-.danger-button:disabled,
-.ghost-button:disabled {
+.add:disabled:not([aria-busy='true']),
+.cancel:disabled:not([aria-busy='true']),
+.danger-button:disabled:not([aria-busy='true']),
+.ghost-button:disabled:not([aria-busy='true']) {
   opacity: 0.5;
   cursor: not-allowed;
 }

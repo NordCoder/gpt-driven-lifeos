@@ -77,22 +77,41 @@ async def ring(locator, reduced=False):
             if (c.display === 'none' || c.visibility !== 'visible') opacity = 0;
             opacity *= Number(c.opacity);
         }
-        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        result = {width:r.width, height:r.height, opacity,
+        const x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const stack = document.elementsFromPoint(x, y), hit = stack[0];
+        const button = el.closest('button');
+        const viewport = visualViewport;
+        let within = r.left >= (viewport?.offsetLeft || 0) - 1 &&
+            r.top >= (viewport?.offsetTop || 0) - 1 &&
+            r.right <= (viewport?.offsetLeft || 0) + (viewport?.width || innerWidth) + 1 &&
+            r.bottom <= (viewport?.offsetTop || 0) + (viewport?.height || innerHeight) + 1;
+        for (let p = el.parentElement; p; p = p.parentElement) {
+            const c = getComputedStyle(p), b = p.getBoundingClientRect();
+            if (['hidden', 'clip', 'scroll', 'auto'].includes(c.overflowX))
+                within = within && r.left >= b.left - 1 && r.right <= b.right + 1;
+            if (['hidden', 'clip', 'scroll', 'auto'].includes(c.overflowY))
+                within = within && r.top >= b.top - 1 && r.bottom <= b.bottom + 1;
+        }
+        result = {width:r.width, height:r.height, opacity, within,
+            hitNode: hit?.tagName + ':' + hit?.className,
+            hitStack: stack.slice(0, 5).map(node => node.tagName + ':' + node.className),
             x:r.x, y:r.y, viewportHeight:visualViewport?.height, viewportTop:visualViewport?.offsetTop,
             visibleBorder: parseFloat(s.borderTopWidth) > 0 &&
                 s.borderTopColor !== 'transparent' && s.borderTopColor !== 'rgba(0, 0, 0, 0)',
             transparentEdge: [s.borderRightColor,s.borderBottomColor].some(
                 c => c === 'transparent' || c === 'rgba(0, 0, 0, 0)'),
             background:s.backgroundColor, animation:s.animationName,
-            hit: hit === el || el.contains(hit) || (hit && hit === el.closest("button"))};
-        } while ((!result.hit || result.opacity < .9) && performance.now() < deadline);
+            // Disabled native controls may be skipped by WebKit hit testing.
+            // Require their own containing surface, never an unrelated overlay.
+            hit: Boolean(hit && (el.contains(hit) || button?.contains(hit) ||
+                (button?.disabled && hit === button.parentElement)))};
+        } while ((!result.hit || !result.within || result.opacity < .9) && performance.now() < deadline);
         return result;
     }""")
     # Rotation may enlarge the axis-aligned bounding box, not the actual ring.
     assert 10 <= style["width"] <= 36 and 10 <= style["height"] <= 36, style
     assert style["opacity"] >= .9 and style["visibleBorder"], style
-    assert style["transparentEdge"] and style["hit"], style
+    assert style["transparentEdge"] and style["hit"] and style["within"], style
     assert style["background"] in ("transparent", "rgba(0, 0, 0, 0)"), style
     assert style["animation"] == ("none" if reduced else "ui-spinner-turn"), style
 

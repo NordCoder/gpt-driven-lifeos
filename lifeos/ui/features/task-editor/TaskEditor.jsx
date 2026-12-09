@@ -277,6 +277,7 @@ export default function TaskEditor({
       }
     };
     const handlePointerDown = (event) => {
+      if (compact) return;
       if (!editorRef.current?.contains(event.target) && !busy && !onRetry) {
         if (inline) setSelectedOption(null);
         else if (embedded) return;
@@ -290,7 +291,7 @@ export default function TaskEditor({
       window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('pointerdown', handlePointerDown, true);
     };
-  }, [busy, onRetry, activeOption, inline, mobileField, embedded]);
+  }, [busy, onRetry, activeOption, inline, mobileField, embedded, compact]);
 
   function chooseSchedule(day) {
     if (!day) {
@@ -1316,6 +1317,11 @@ export default function TaskEditor({
         (record ? ' task-inspector-backdrop' : '') +
         (desktopMode ? ' desktop-task-create-backdrop' : '')
       }
+      onClick={(event) => {
+        if (!compact || event.target !== event.currentTarget || busy || onRetry) return;
+        if (activeOption && !mobileField) setSelectedOption(null);
+        else close();
+      }}
     >
       {form}
     </div>

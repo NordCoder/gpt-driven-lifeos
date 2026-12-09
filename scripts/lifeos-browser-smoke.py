@@ -269,7 +269,7 @@ with sync_playwright() as playwright:
         expect(task_editor).to_be_visible()
         task_editor.get_by_role("button", name="More properties", exact=True).click()
         expect(task_editor.get_by_role("button", name="Project", exact=True)).to_contain_text("Synthetic project")
-        task_editor.get_by_role("button", name="Close quick add").click()
+        task_editor.get_by_role("button", name="Cancel", exact=True).click()
         expect(task_editor).to_have_count(0)
         visit("tasks", ".task-list-view")
         expect(page.locator(".header h1")).to_have_text("Filters & Labels")
@@ -329,7 +329,7 @@ with sync_playwright() as playwright:
         }""")
         page.screenshot(path=str(output / "unified-composer-desktop.png"))
         popup.get_by_role("button", name="Close Deadline options").click()
-        inline.get_by_role("textbox", name="Task name").press("Enter")
+        inline.get_by_role("textbox", name="Task name").press("Control+Enter")
         expect(inline).to_have_count(0)
         expect(page.get_by_text("Browser acceptance task", exact=True)).to_be_visible()
         expect(page.locator(".task-sections > .task-section").first).to_have_attribute("data-section-key", "unsectioned")
@@ -339,11 +339,12 @@ with sync_playwright() as playwright:
         expect(compact_row.locator(".task-row-circle")).to_have_css("width", "18px")
         expect(compact_row).to_have_css("border-bottom-width", "1px")
         assert compact_row.bounding_box()["height"] <= 42, compact_row.bounding_box()
-        # Existing task opens in the right-hand inspector, not a centered modal.
+        # Existing task opens in the current two-column desktop Task View.
         page.get_by_role("button", name="Browser acceptance task", exact=True).click()
         inspector = page.get_by_role("dialog", name="Edit task")
         expect(inspector).to_be_visible()
-        assert inspector.evaluate("el => innerWidth - el.getBoundingClientRect().right < 25")
+        expect(inspector.locator(".desktop-task-properties")).to_be_visible()
+        assert inspector.evaluate("el => Math.abs(el.getBoundingClientRect().left - (innerWidth - el.getBoundingClientRect().right)) < 3")
         page.screenshot(path=str(output / "task-inspector-desktop.png"))
         page.keyboard.press("Escape")
         expect(inspector).to_have_count(0)
@@ -396,6 +397,7 @@ with sync_playwright() as playwright:
         # Archive an existing completed task through the inspector and verify undo and restore.
         page.get_by_role("button", name="Browser acceptance task", exact=True).click()
         inspector = page.get_by_role("dialog", name="Edit task")
+        inspector.get_by_role("button", name="Task actions", exact=True).click()
         expect(inspector.get_by_role("button", name="Archive task", exact=True)).to_be_visible()
         archive_requests = []
         def hold_archive(route):
@@ -1057,7 +1059,7 @@ with sync_playwright() as playwright:
                 }.get(option, ())
                 for field in required:
                     expect(editor.get_by_label(field, exact=False).first).to_be_visible()
-                activate(editor.get_by_role("button", name="Close quick add" if option == "Task" else "Cancel", exact=True))
+                activate(editor.get_by_role("button", name="Close quick add" if option == "Task" and touch else "Cancel", exact=True))
                 expect(editor).to_have_count(0)
                 assert page.url == original_route
                 assert page.evaluate("!document.querySelector('.app-shell > main').inert")
@@ -1128,7 +1130,7 @@ with sync_playwright() as playwright:
                 page.set_viewport_size({"width":390,"height":844})
                 print("PASS UX24 SHEET-004/005 short touch viewport and focused resize")
             task_name.fill("")
-            activate(task_draft.get_by_role("button", name="Close quick add", exact=True))
+            activate(task_draft.get_by_role("button", name="Close quick add" if touch else "Cancel", exact=True))
             expect(task_draft).to_have_count(0)
             activate(global_add)
             activate(create_menu.get_by_text("Project", exact=True))

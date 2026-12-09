@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 const media = '(max-width: 760px)';
 const focusable =
@@ -38,9 +38,13 @@ export function useMobileSheet(
   }, []);
   const active = enabled && (mobile || desktop);
   // Geometry changes must not restart the dialog's focus lifetime.
-  useEffect(() => {
-    if (!active || !mobile || !panel.current) return;
+  useLayoutEffect(() => {
+    if (!active || !panel.current) return;
     const node = panel.current;
+    const compact = node.matches(
+      '.mobile-task-composer, .mobile-task-view:not(.desktop-task-view), .section-mobile-sheet',
+    );
+    if (!mobile && !compact) return;
     const backdrop = node.parentElement;
     const viewport = window.visualViewport;
     const fitsViewport =
@@ -57,9 +61,6 @@ export function useMobileSheet(
         bottom: 'auto',
         height: viewport.height + 'px',
       });
-      const compact = node.matches(
-        '.mobile-task-composer, .mobile-task-view:not(.desktop-task-view), .section-mobile-sheet',
-      );
       const ratio = compact
         ? viewport.height < 500
           ? 0.96
@@ -110,7 +111,8 @@ export function useMobileSheet(
           getComputedStyle(element).visibility !== 'hidden' &&
           !element.closest('[inert]'),
       );
-    if (!node.contains(previous)) (node.querySelector(initialFocus) || node).focus();
+    if (!node.contains(previous))
+      (node.querySelector(initialFocus) || node).focus({ preventScroll: true });
     const keydown = (event) => {
       if (event.defaultPrevented || event.isComposing) return;
       if (event.key === 'Escape' && escape.current) {

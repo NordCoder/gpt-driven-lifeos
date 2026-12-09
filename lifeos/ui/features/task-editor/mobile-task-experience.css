@@ -299,8 +299,8 @@
   align-items: center;
   flex-wrap: nowrap;
   gap: 9px;
-  position: sticky;
-  bottom: 0;
+  flex: none;
+  position: static;
   margin-top: 5px;
   padding: 7px 0 calc(7px + env(safe-area-inset-bottom, 0px));
   background: var(--color-surface-panel);
@@ -803,11 +803,9 @@
 @keyframes mobile-task-enter {
   from {
     opacity: 0;
-    transform: translateY(18px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -833,9 +831,9 @@
 .task-editor-backdrop:has(.mobile-task-composer),
 .modal-backdrop.section-sheet-backdrop {
   box-sizing: border-box;
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  place-items: end center;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
   padding: max(8px, env(safe-area-inset-top, 0px)) 8px max(8px, env(safe-area-inset-bottom, 0px));
 }
 
@@ -856,7 +854,22 @@
 }
 
 .task-editor.quick-add.mobile-task-composer {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   padding: 0 12px 10px;
+}
+
+.mobile-task-composer > .composer-fields {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mobile-task-composer > .task-editor-error,
+.mobile-task-composer > .mobile-field-header {
+  flex: none;
 }
 
 .mobile-task-view:not(.desktop-task-view) {

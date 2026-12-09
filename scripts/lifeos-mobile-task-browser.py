@@ -136,9 +136,11 @@ with sync_playwright() as pw:
             assert read(parent)["title"]==renamed
 
 
+            expect(view().locator(".mobile-task-view-header .ui-spinner")).to_have_count(0)
             view().get_by_role("button",name="Add subtask",exact=True).tap()
             form=page.get_by_role("dialog",name="Create task",exact=True)
-            title=form.locator("#task-editor-title")
+            expect(form).to_be_visible()
+            title=form.get_by_role("textbox",name="Task name",exact=True)
             child_title=prefix+" new child"
             title.fill(child_title)
             with page.expect_response(lambda r:r.url.endswith("/api/lifeos/v1/create") and r.request.post_data_json.get("title")==child_title) as made:
@@ -241,8 +243,7 @@ with sync_playwright() as pw:
             assert not errors,errors
             print("PASS mobile compact creation, rotation, scope and exact replay "+engine,flush=True)
         except Exception:
-            if engine=="chromium":
-                page.screenshot(path=str(output/"mobile-task-chromium-failure.png"))
+            page.screenshot(path=str(output/("mobile-task-"+engine+"-failure.png")))
             raise
         finally:
             context.close()

@@ -57,6 +57,12 @@
 
 .ui-busy-content.is-busy .ui-busy-label {
   opacity: 0;
+  pointer-events: none;
+}
+
+.ui-busy-ring {
+  position: relative;
+  z-index: 1;
 }
 
 .ui-busy-label {

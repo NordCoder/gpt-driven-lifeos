@@ -72,7 +72,17 @@ export function SheetGrabber({ panel, onDismiss, disabled = false }) {
         const touch = Array.from(event.changedTouches).find(
           (item) => item.identifier === gesture.current?.id,
         );
-        if (touch) finish('touch', touch.identifier, touch.clientX, touch.clientY);
+        if (touch) {
+          const current = gesture.current;
+          if (
+            current?.type === 'touch' &&
+            !disabled &&
+            shouldDismissSheet(touch.clientX - current.x, touch.clientY - current.y)
+          ) {
+            event.preventDefault();
+          }
+          finish('touch', touch.identifier, touch.clientX, touch.clientY);
+        }
       }}
       onTouchCancel={reset}
       onPointerDown={(event) => {
