@@ -60,7 +60,12 @@ export function ActivityPage({ items, cursor, busy, onMore, onOpen }) {
         <Empty title="No changes yet" detail="Your workspace changes will appear here." />
       )}
       {cursor && (
-        <button className="cancel activity-more" onClick={onMore} disabled={busy} aria-busy={busy || undefined}>
+        <button
+          className="cancel activity-more"
+          onClick={onMore}
+          disabled={busy}
+          aria-busy={busy || undefined}
+        >
           <BusyContent busy={busy}>Load more</BusyContent>
         </button>
       )}

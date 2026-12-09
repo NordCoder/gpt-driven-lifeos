@@ -46,7 +46,9 @@ export function BuilderPreview({ value, kinds }) {
           {error}
         </p>
       ) : snapshot?.value !== value ? (
-        <div className="ui-local-loading"><Spinner label="Loading preview" /></div>
+        <div className="ui-local-loading">
+          <Spinner label="Loading preview" />
+        </div>
       ) : (
         <div inert>
           <DashboardPage

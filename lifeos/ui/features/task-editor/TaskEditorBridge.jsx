@@ -4,7 +4,11 @@ import { MobileTaskView } from './MobileTaskView.jsx';
 import { api, mutationKey, isUnknownOutcome } from '../../shared/api/client.mjs';
 import { inlineCreateRequest } from './model/inline-create.mjs';
 import { mobileTaskPatch, mobileSubtaskDefaults } from './model/mobile-task-patch.mjs';
-import { ActiveTaskWritesContext, ArchiveContext, PendingContext } from '../../entities/task/contexts.mjs';
+import {
+  ActiveTaskWritesContext,
+  ArchiveContext,
+  PendingContext,
+} from '../../entities/task/contexts.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 
 export function TaskEditorBridge({

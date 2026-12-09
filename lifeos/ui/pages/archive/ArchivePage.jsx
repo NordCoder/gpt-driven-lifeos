@@ -34,7 +34,9 @@ function ArchivedTask({ task, onRestore }) {
           aria-busy={activeWrite || undefined}
           onClick={() => onRestore(task)}
         >
-          <BusyContent busy={activeWrite}><ArchiveRestore size={16} aria-hidden="true" /> Restore</BusyContent>
+          <BusyContent busy={activeWrite}>
+            <ArchiveRestore size={16} aria-hidden="true" /> Restore
+          </BusyContent>
         </button>
       </div>
     </div>
@@ -72,7 +74,9 @@ function ArchivedSection({ section }) {
           aria-busy={busy || undefined}
           onClick={restore}
         >
-          <BusyContent busy={busy}><ArchiveRestore size={16} aria-hidden="true" /> Restore</BusyContent>
+          <BusyContent busy={busy}>
+            <ArchiveRestore size={16} aria-hidden="true" /> Restore
+          </BusyContent>
         </button>
       </div>
     </div>

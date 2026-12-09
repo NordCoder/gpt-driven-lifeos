@@ -94,7 +94,9 @@ export function TaskRow({ record, onOpen, onComplete, onAddSubtask, extraActions
           aria-busy={activeWrite || undefined}
           onClick={() => onComplete?.(record)}
         >
-          {activeWrite ? <Spinner /> : (
+          {activeWrite ? (
+            <Spinner />
+          ) : (
             <span className="task-row-circle">
               <Check size={13} strokeWidth={2.2} aria-hidden="true" />
             </span>

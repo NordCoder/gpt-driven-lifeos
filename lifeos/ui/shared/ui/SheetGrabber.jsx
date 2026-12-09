@@ -14,13 +14,16 @@ export function SheetGrabber({ panel, onDismiss, disabled = false }) {
     else current.node.style.removeProperty('translate');
   }
 
-  useEffect(() => () => {
-    const current = gesture.current;
-    if (!current) return;
-    current.node.classList.remove('is-sheet-dragging');
-    if (current.translate) current.node.style.setProperty('translate', current.translate);
-    else current.node.style.removeProperty('translate');
-  }, []);
+  useEffect(
+    () => () => {
+      const current = gesture.current;
+      if (!current) return;
+      current.node.classList.remove('is-sheet-dragging');
+      if (current.translate) current.node.style.setProperty('translate', current.translate);
+      else current.node.style.removeProperty('translate');
+    },
+    [],
+  );
 
   useEffect(() => {
     if (disabled) reset();
@@ -37,7 +40,10 @@ export function SheetGrabber({ panel, onDismiss, disabled = false }) {
   function move(type, id, x, y) {
     const current = gesture.current;
     if (!current || current.type !== type || current.id !== id || disabled) return;
-    current.node.style.setProperty('translate', '0 ' + sheetDragOffset(x - current.x, y - current.y) + 'px');
+    current.node.style.setProperty(
+      'translate',
+      '0 ' + sheetDragOffset(x - current.x, y - current.y) + 'px',
+    );
   }
 
   function finish(type, id, x, y) {
@@ -63,7 +69,9 @@ export function SheetGrabber({ panel, onDismiss, disabled = false }) {
         move('touch', touch.identifier, touch.clientX, touch.clientY);
       }}
       onTouchEnd={(event) => {
-        const touch = Array.from(event.changedTouches).find((item) => item.identifier === gesture.current?.id);
+        const touch = Array.from(event.changedTouches).find(
+          (item) => item.identifier === gesture.current?.id,
+        );
         if (touch) finish('touch', touch.identifier, touch.clientX, touch.clientY);
       }}
       onTouchCancel={reset}

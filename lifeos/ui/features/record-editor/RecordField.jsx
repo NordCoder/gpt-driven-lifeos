@@ -28,7 +28,10 @@ function RelationField({ label, target, value, onChange, multiple = false }) {
   return (
     <div className="field-label">
       <label className="field-label">
-        <span className="ui-field-heading">{label}{!snapshot && <Spinner size="xs" label="Loading related records" />}</span>
+        <span className="ui-field-heading">
+          {label}
+          {!snapshot && <Spinner size="xs" label="Loading related records" />}
+        </span>
         <select
           aria-busy={!snapshot || undefined}
           aria-label={label}

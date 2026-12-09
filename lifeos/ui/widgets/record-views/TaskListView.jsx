@@ -204,62 +204,76 @@ export function TaskListView({
   };
   const sectionForm = () => (
     <SectionFormSurface
-      title={form.action === 'archive' ? 'Archive section' : form.record ? 'Rename section' : 'Create section'}
-      blocked={saving || uncertain}
-      onClose={cancelSection}
-    >
-    <form
-      className="section-form"
-      aria-label={
+      title={
         form.action === 'archive'
           ? 'Archive section'
           : form.record
             ? 'Rename section'
             : 'Create section'
       }
-      onSubmit={saveSection}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape' && !event.nativeEvent?.isComposing) cancelSection();
-        if (event.key === 'Enter' && event.nativeEvent?.isComposing) event.preventDefault();
-      }}
+      blocked={saving || uncertain}
+      onClose={cancelSection}
     >
-      {form.action === 'archive' ? (
-        <p>
-          Archive this section? Tasks stay accessible. Restore the section to recover its grouping.
-        </p>
-      ) : (
-        <>
-          <label className="sr-only" htmlFor={sectionTitleId}>
-            Section name
-          </label>
-          <input
-            id={sectionTitleId}
-            autoFocus
-            maxLength={100}
-            value={form.title}
-            disabled={saving || uncertain}
-            onChange={(event) => setForm({ ...form, title: event.target.value })}
-            placeholder="Section name"
-          />
-        </>
-      )}
-      <button className="add" type="submit" aria-busy={saving || undefined} disabled={saving || !form.title.trim()}>
-        <BusyContent busy={saving}>{uncertain ? 'Retry request' : form.action === 'archive' ? 'Archive section' : 'Save'}</BusyContent>
-      </button>
-      <button
-        type="button"
-        className="cancel"
-        disabled={saving || uncertain}
-        onClick={cancelSection}
+      <form
+        className="section-form"
+        aria-label={
+          form.action === 'archive'
+            ? 'Archive section'
+            : form.record
+              ? 'Rename section'
+              : 'Create section'
+        }
+        onSubmit={saveSection}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && !event.nativeEvent?.isComposing) cancelSection();
+          if (event.key === 'Enter' && event.nativeEvent?.isComposing) event.preventDefault();
+        }}
       >
-        Cancel
-      </button>
-      {sectionError && (
-        <p className="form-error section-form-error" role="alert">
-          {sectionError}
-        </p>
-      )}
-    </form>
+        {form.action === 'archive' ? (
+          <p>
+            Archive this section? Tasks stay accessible. Restore the section to recover its
+            grouping.
+          </p>
+        ) : (
+          <>
+            <label className="sr-only" htmlFor={sectionTitleId}>
+              Section name
+            </label>
+            <input
+              id={sectionTitleId}
+              autoFocus
+              maxLength={100}
+              value={form.title}
+              disabled={saving || uncertain}
+              onChange={(event) => setForm({ ...form, title: event.target.value })}
+              placeholder="Section name"
+            />
+          </>
+        )}
+        <button
+          className="add"
+          type="submit"
+          aria-busy={saving || undefined}
+          disabled={saving || !form.title.trim()}
+        >
+          <BusyContent busy={saving}>
+            {uncertain ? 'Retry request' : form.action === 'archive' ? 'Archive section' : 'Save'}
+          </BusyContent>
+        </button>
+        <button
+          type="button"
+          className="cancel"
+          disabled={saving || uncertain}
+          onClick={cancelSection}
+        >
+          Cancel
+        </button>
+        {sectionError && (
+          <p className="form-error section-form-error" role="alert">
+            {sectionError}
+          </p>
+        )}
+      </form>
     </SectionFormSurface>
   );
   const addChild = (parent) => onAdd('Task', childTaskDefaults(parent));

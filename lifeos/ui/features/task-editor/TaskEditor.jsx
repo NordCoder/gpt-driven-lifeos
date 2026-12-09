@@ -447,7 +447,11 @@ export default function TaskEditor({
   const sectionName = sections.find((section) => section.id === selectedSection)?.title;
   const projectName = projects.find((project) => project.id === selectedProject)?.title;
   const areaName = (catalog.Area || []).find((area) => area.id === selectedArea)?.title;
-  const destinationName = projectName || (selectedProject ? 'Project' : areaName || (selectedArea ? 'Area' : selectedSubject ? 'Subject' : 'Inbox'));
+  const destinationName =
+    projectName ||
+    (selectedProject
+      ? 'Project'
+      : areaName || (selectedArea ? 'Area' : selectedSubject ? 'Subject' : 'Inbox'));
   useEffect(() => {
     if (!embedded || !desktopField || mobileField === 'title') return;
     const frame = requestAnimationFrame(() => {
@@ -885,7 +889,9 @@ export default function TaskEditor({
               id="project"
               label="Project"
               value={
-                selectedProject || selectedArea || selectedSubject || desktopComposer ? destinationName : ''
+                selectedProject || selectedArea || selectedSubject || desktopComposer
+                  ? destinationName
+                  : ''
               }
               icon={FolderKanban}
               prefix={prefix}
@@ -900,7 +906,9 @@ export default function TaskEditor({
                   value={selectedProject}
                   onValueChange={(value) => changeScope('project_id', value)}
                 >
-                  <option value="">{selectedArea || selectedSubject ? 'No project' : 'Inbox'}</option>
+                  <option value="">
+                    {selectedArea || selectedSubject ? 'No project' : 'Inbox'}
+                  </option>
                   {selectedProject &&
                     !projects.some((project) => project.id === selectedProject) && (
                       <option value={selectedProject}>Current project</option>
@@ -976,7 +984,9 @@ export default function TaskEditor({
                 </TaskChoiceSelect>
               </div>
               {subjectTable && !currentSubjectRows && (
-                <div className="ui-local-loading"><Spinner label="Loading subjects" /></div>
+                <div className="ui-local-loading">
+                  <Spinner label="Loading subjects" />
+                </div>
               )}
               {currentSubjectRows?.partial && (
                 <p className="planning-caption">Subject list is partial.</p>

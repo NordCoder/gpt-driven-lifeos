@@ -410,117 +410,117 @@ export function App() {
 
   return (
     <ActiveTaskWritesContext.Provider value={activeTaskWrites}>
-    <PendingContext.Provider value={pendingTasks}>
-      <CompletionContext.Provider value={visiblePhases(taskRecords, exits, completionPhases)}>
-        <ArchiveContext.Provider value={archiveTask}>
-          <SectionsContext.Provider
-            value={{
-              sections,
-              scope: sectionScope,
-              change: changeSection,
-              lifecyclePending: sectionLifecycle.pending,
-              batchPending: sectionBatch.pending,
-              reorder: reorderTasks,
-              ordering,
-              partial: sectionPartial || partial.Task,
-              orderProjection,
-            }}
-          >
-            <FilterPreferences.Provider value={filterPreferences}>
-              <InlineTaskContext.Provider
-                value={{
-                  ...inline,
-                  openField: (record, field) => open('Task', record, null, field),
-                  taskRecords: workspace.records.Task || [],
-                  projects: catalog.records.Project || [],
-                  sections,
-                  catalog: catalog.records,
-                }}
-              >
-                <AppShell
-                  active={active}
-                  heading={workspaceHeading(workspace, catalog)}
-                  favorite={favorite}
-                  onNavigate={select}
-                  onSearch={() => {
-                    if (!editor && !addMenu) setPalette(true);
+      <PendingContext.Provider value={pendingTasks}>
+        <CompletionContext.Provider value={visiblePhases(taskRecords, exits, completionPhases)}>
+          <ArchiveContext.Provider value={archiveTask}>
+            <SectionsContext.Provider
+              value={{
+                sections,
+                scope: sectionScope,
+                change: changeSection,
+                lifecyclePending: sectionLifecycle.pending,
+                batchPending: sectionBatch.pending,
+                reorder: reorderTasks,
+                ordering,
+                partial: sectionPartial || partial.Task,
+                orderProjection,
+              }}
+            >
+              <FilterPreferences.Provider value={filterPreferences}>
+                <InlineTaskContext.Provider
+                  value={{
+                    ...inline,
+                    openField: (record, field) => open('Task', record, null, field),
+                    taskRecords: workspace.records.Task || [],
+                    projects: catalog.records.Project || [],
+                    sections,
+                    catalog: catalog.records,
                   }}
-                  catalog={catalog}
-                  onAdd={(event) => {
-                    if (!editor && !palette && canCreateHere()) {
-                      setAddMenu({
-                        pointer: event?.detail
-                          ? { x: event.clientX, y: event.clientY, at: performance.now() }
-                          : null,
-                      });
+                >
+                  <AppShell
+                    active={active}
+                    heading={workspaceHeading(workspace, catalog)}
+                    favorite={favorite}
+                    onNavigate={select}
+                    onSearch={() => {
+                      if (!editor && !addMenu) setPalette(true);
+                    }}
+                    catalog={catalog}
+                    onAdd={(event) => {
+                      if (!editor && !palette && canCreateHere()) {
+                        setAddMenu({
+                          pointer: event?.detail
+                            ? { x: event.clientX, y: event.clientY, at: performance.now() }
+                            : null,
+                        });
+                      }
+                    }}
+                    query={query}
+                    onQueryChange={setQuery}
+                    notice={notice}
+                    retries={
+                      new Map([...retries, ...sectionLifecycle.retries, ...sectionBatch.retries])
                     }
-                  }}
-                  query={query}
-                  onQueryChange={setQuery}
-                  notice={notice}
-                  retries={
-                    new Map([...retries, ...sectionLifecycle.retries, ...sectionBatch.retries])
-                  }
-                  undo={undo}
-                  onUndo={undoCompletion}
-                  retryInline={inline.pending?.phase === 'unknown' ? inline.retry : null}
-                  onRefresh={() => {
-                    void catalog.refresh();
-                    void load({ background: true });
-                  }}
-                  refreshing={workspace.refreshing || workspace.loading}
-                  syncedAt={workspace.syncedAt}
-                  sectionPartial={sectionPartial}
-                  overlays={
-                    <>
-                      {palette && (
-                        <CommandPalette
+                    undo={undo}
+                    onUndo={undoCompletion}
+                    retryInline={inline.pending?.phase === 'unknown' ? inline.retry : null}
+                    onRefresh={() => {
+                      void catalog.refresh();
+                      void load({ background: true });
+                    }}
+                    refreshing={workspace.refreshing || workspace.loading}
+                    syncedAt={workspace.syncedAt}
+                    sectionPartial={sectionPartial}
+                    overlays={
+                      <>
+                        {palette && (
+                          <CommandPalette
+                            catalog={catalog.records}
+                            onClose={() => setPalette(false)}
+                            onNavigate={select}
+                            onOpen={open}
+                            onAdd={add}
+                          />
+                        )}
+                        <WorkspaceEditors
+                          editor={editor}
+                          workspace={workspace}
+                          projects={projects}
                           catalog={catalog.records}
-                          onClose={() => setPalette(false)}
+                          onClose={() => setEditor(null)}
+                          onSaved={saved}
+                          onPatched={(record, changedRecords) => {
+                            applyRecords(changedRecords || [record]);
+                            void load({ background: true });
+                          }}
+                          onComplete={complete}
                           onNavigate={select}
-                          onOpen={open}
+                          retries={retries}
+                          onRefresh={() => {
+                            void catalog.refresh();
+                            void load({ background: true });
+                          }}
+                          addMenu={addMenu}
+                          onCloseAdd={() => setAddMenu(false)}
                           onAdd={add}
                         />
-                      )}
-                      <WorkspaceEditors
-                        editor={editor}
-                        workspace={workspace}
-                        projects={projects}
-                        catalog={catalog.records}
-                        onClose={() => setEditor(null)}
-                        onSaved={saved}
-                        onPatched={(record, changedRecords) => {
-                          applyRecords(changedRecords || [record]);
-                          void load({ background: true });
-                        }}
-                        onComplete={complete}
-                        onNavigate={select}
-                        retries={retries}
-                        onRefresh={() => {
-                          void catalog.refresh();
-                          void load({ background: true });
-                        }}
-                        addMenu={addMenu}
-                        onCloseAdd={() => setAddMenu(false)}
-                        onAdd={add}
-                      />
-                    </>
-                  }
-                >
-                  <WorkspaceRoutes
-                    workspace={visibleWorkspace(workspace, exits)}
-                    catalog={catalog}
-                    actions={actions}
-                    query={query}
-                    pendingTasks={pendingTasks}
-                  />
-                </AppShell>
-              </InlineTaskContext.Provider>
-            </FilterPreferences.Provider>
-          </SectionsContext.Provider>
-        </ArchiveContext.Provider>
-      </CompletionContext.Provider>
-    </PendingContext.Provider>
+                      </>
+                    }
+                  >
+                    <WorkspaceRoutes
+                      workspace={visibleWorkspace(workspace, exits)}
+                      catalog={catalog}
+                      actions={actions}
+                      query={query}
+                      pendingTasks={pendingTasks}
+                    />
+                  </AppShell>
+                </InlineTaskContext.Provider>
+              </FilterPreferences.Provider>
+            </SectionsContext.Provider>
+          </ArchiveContext.Provider>
+        </CompletionContext.Provider>
+      </PendingContext.Provider>
     </ActiveTaskWritesContext.Provider>
   );
 }

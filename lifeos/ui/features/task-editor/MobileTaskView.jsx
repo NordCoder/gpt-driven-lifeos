@@ -207,8 +207,18 @@ export function MobileTaskView({
   const project = projects.find((item) => item.id === record.project_id);
   const section = sections.find((item) => item.id === data.section_id);
   const area = (catalog.Area || []).find((item) => item.id === record.area_id);
-  const destination = project?.title || (record.project_id ? 'Project' : area?.title || (record.area_id ? 'Area' : data.subject_id ? 'Subject' : 'Inbox'));
-  const destinationRoute = record.project_id ? 'project:' + record.project_id : data.subject_id ? 'subject:' + data.subject_id : record.area_id ? 'area:' + record.area_id : 'inbox';
+  const destination =
+    project?.title ||
+    (record.project_id
+      ? 'Project'
+      : area?.title || (record.area_id ? 'Area' : data.subject_id ? 'Subject' : 'Inbox'));
+  const destinationRoute = record.project_id
+    ? 'project:' + record.project_id
+    : data.subject_id
+      ? 'subject:' + data.subject_id
+      : record.area_id
+        ? 'area:' + record.area_id
+        : 'inbox';
   const dates = taskDates(data);
   const parent = rows.get(data.parent_id);
   const disabled =
@@ -430,7 +440,12 @@ export function MobileTaskView({
               </div>
             ))}
             <div className="mobile-task-view-title">
-              <CompletionButton record={record} disabled={disabled} busy={activeWrites.has(id)} onComplete={onComplete} />
+              <CompletionButton
+                record={record}
+                disabled={disabled}
+                busy={activeWrites.has(id)}
+                onComplete={onComplete}
+              />
               {desktop && editingField === 'title' ? (
                 editorContent
               ) : (

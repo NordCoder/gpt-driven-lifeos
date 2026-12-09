@@ -20,9 +20,22 @@ function buttonClass(variant, className) {
  * Shared action primitive; native button semantics and all native props are retained.
  * Use type="submit" explicitly inside forms. Keep styling variants centralized here.
  */
-export function Button({ variant = 'primary', type = 'button', className, children, busy = false, ...props }) {
+export function Button({
+  variant = 'primary',
+  type = 'button',
+  className,
+  children,
+  busy = false,
+  ...props
+}) {
   return (
-    <button type={type} className={buttonClass(variant, className)} {...props} disabled={busy || props.disabled} aria-busy={busy || props['aria-busy']}>
+    <button
+      type={type}
+      className={buttonClass(variant, className)}
+      {...props}
+      disabled={busy || props.disabled}
+      aria-busy={busy || props['aria-busy']}
+    >
       {busy ? <BusyContent busy>{children}</BusyContent> : children}
     </button>
   );

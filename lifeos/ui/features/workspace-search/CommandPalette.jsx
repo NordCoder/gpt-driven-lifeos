@@ -154,7 +154,11 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) 
             }}
           />
         </label>
-        {locked ? <Spinner label="Loading collection" /> : started && !index ? <Spinner label="Searching workspace" /> : null}
+        {locked ? (
+          <Spinner label="Loading collection" />
+        ) : started && !index ? (
+          <Spinner label="Searching workspace" />
+        ) : null}
         <button
           type="button"
           className="ghost-button"
@@ -186,9 +190,7 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) 
             <small>{entry.detail}</small>
           </button>
         ))}
-        {!results.length && !(started && !index) && (
-          <p className="planning-empty">No matches.</p>
-        )}
+        {!results.length && !(started && !index) && <p className="planning-empty">No matches.</p>}
       </div>
       {index && (index.partial.length > 0 || index.failed.length > 0) && (
         <p className="warning">

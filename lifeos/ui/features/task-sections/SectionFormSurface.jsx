@@ -20,7 +20,14 @@ export function SectionFormSurface({ title, blocked, onClose, children }) {
         if (event.target === event.currentTarget) close();
       }}
     >
-      <section ref={panel} className="section-mobile-sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
+      <section
+        ref={panel}
+        className="section-mobile-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        tabIndex={-1}
+      >
         <SheetGrabber panel={panel} disabled={blocked} onDismiss={close} />
         <h3>{title}</h3>
         {children}
