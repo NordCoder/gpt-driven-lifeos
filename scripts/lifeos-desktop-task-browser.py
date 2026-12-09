@@ -282,14 +282,21 @@ with sync_playwright() as pw:
         expect(row(original)).to_be_visible()
         expect(row(original).locator(".task-row-repeat")).to_contain_text("Every 3 days")
         row(original).get_by_role("button",name="Complete "+recurring_title,exact=True).click()
-        expect(page.get_by_role("button",name="Undo",exact=True)).to_be_visible()
+        # A previous task's Undo may still be visible during the exit animation.
+        # Wait for the receipt-specific action, not merely a generic button.
+        undo=page.get_by_title("Undo completion of "+recurring_title,exact=True)
+        expect(undo).to_be_visible()
+        expect(row(original)).to_have_count(0)
         rows=core("list",{"kind":"Task","query":recurring_title,"full":True,"limit":50})["items"]
         assert len(rows)==2,rows
         successor=next(item for item in rows if item["id"]!=original["id"])
         assert successor["data"]["scheduled_at"]=="2090-01-04T12:00:00.000Z"
         assert successor["data"]["due_date"]=="2090-02-01"
-        page.get_by_role("button",name="Undo",exact=True).click()
+        with page.expect_response(lambda r:r.url.endswith("/restore_tree") and r.request.post_data_json.get("id")==original["id"]) as restored:
+            undo.click()
+        assert restored.value.json()["status"]=="ok"
         expect(row(original)).to_be_visible()
+        expect(row(successor)).to_have_count(0)
         assert read(original)["data"]["status"]=="todo"
         assert read(successor)["archived_at"]
         row(original).get_by_role("button",name=recurring_title,exact=True).click()

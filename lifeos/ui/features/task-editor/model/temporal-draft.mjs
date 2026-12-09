@@ -234,7 +234,17 @@ export function parseTemporalField(value, kind, reference) {
   const clock = makeClock(reference);
   const ordinal = readDayOfMonthField(raw, clock);
   const parsed = ordinal
-    ? { candidates: [{ kind: 'schedule', start: 0, end: raw.length, status: 'valid', value: { day: ordinal, time: null } }] }
+    ? {
+        candidates: [
+          {
+            kind: 'schedule',
+            start: 0,
+            end: raw.length,
+            status: 'valid',
+            value: { day: ordinal, time: null },
+          },
+        ],
+      }
     : parseTaskInput(raw, reference);
   const [candidate] = parsed.candidates;
   if (

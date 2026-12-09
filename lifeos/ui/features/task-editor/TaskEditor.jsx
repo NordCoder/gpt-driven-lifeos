@@ -26,6 +26,7 @@ import { TemporalFieldInput } from './ui/TemporalFieldInput.jsx';
 import { draftCache, getDraftKey } from './model/draft-store.mjs';
 import { statusOptions, priorities } from './model/options.mjs';
 import { labelColor } from '../../entities/task/presentation.mjs';
+import { literalRanges } from '../../entities/task/intent/one-off.mjs';
 import { localDate, parseLocalDate, dateKey } from './model/date-utils.mjs';
 import {
   clockLabel,
@@ -272,13 +273,26 @@ export default function TaskEditor({
         setTimeError('');
       } else if (candidate.kind === 'priority') setPriority(null);
       else if (candidate.kind === 'status') setStatus(null);
-      else if (candidate.kind === 'label') setLabels(null);
+      else if (candidate.kind === 'label' && manualLabels !== null) {
+        setLabels(
+          [...new Set([...labels.split(',').map((value) => value.trim()).filter(Boolean), candidate.value])].join(', '),
+        );
+      }
     }
   }
   const tail = inline || record ? null : /(?:^|\s)@([\p{L}\d_-]*)$/u.exec(title);
-  const atTail = tail && !temporal.candidates.some(
-    (candidate) => candidate.end === title.length && candidate.text.startsWith('@') && candidate.status === 'valid',
-  ) ? tail : null;
+  const tailStart = tail ? title.length - tail[1].length - 1 : -1;
+  const atTail =
+    tail &&
+    !literalRanges(title).some((range) => range.start <= tailStart && range.end > tailStart) &&
+    !temporal.candidates.some(
+      (candidate) =>
+        candidate.end === title.length &&
+        candidate.text.startsWith('@') &&
+        candidate.status === 'valid',
+    )
+      ? tail
+      : null;
   const query = atTail?.[1] || '';
   const matchingStatuses = knownStatuses.filter(
     (value) => !query || value.toLocaleLowerCase().startsWith(query.toLocaleLowerCase()),
@@ -630,12 +644,18 @@ export default function TaskEditor({
                 if (
                   event.key === 'Enter' &&
                   !event.shiftKey &&
+                  !event.ctrlKey &&
+                  !event.metaKey &&
                   atTail &&
                   (matchingStatuses.length || matchingLabels.length)
                 ) {
                   event.preventDefault();
-                  if (matchingStatuses[0]) chooseStatus(matchingStatuses[0]);
-                  else chooseLabel(matchingLabels[0]);
+                  // A status/label name collision is an explicit choice, not
+                  // permission to apply the first matching suggestion.
+                  if (matchingStatuses.length + matchingLabels.length === 1) {
+                    if (matchingStatuses[0]) chooseStatus(matchingStatuses[0]);
+                    else chooseLabel(matchingLabels[0]);
+                  }
                   return;
                 }
                 if (

@@ -9,20 +9,42 @@ const monthNames = alternatives(months);
 const dayNames = alternatives(weekdays);
 const unitNames = alternatives(units);
 const ordinalWords = new Map([
-  ['первую', 1], ['первый', 1], ['first', 1],
-  ['вторую', 2], ['второй', 2], ['second', 2],
-  ['третью', 3], ['третий', 3], ['third', 3],
-  ['четвертую', 4], ['четвёртую', 4], ['четвертый', 4], ['четвёртый', 4], ['fourth', 4],
-  ['пятую', 5], ['пятый', 5], ['fifth', 5],
-  ['последнюю', -1], ['последний', -1], ['last', -1],
+  ['первую', 1],
+  ['первый', 1],
+  ['first', 1],
+  ['вторую', 2],
+  ['второй', 2],
+  ['second', 2],
+  ['третью', 3],
+  ['третий', 3],
+  ['third', 3],
+  ['четвертую', 4],
+  ['четвёртую', 4],
+  ['четвертый', 4],
+  ['четвёртый', 4],
+  ['fourth', 4],
+  ['пятую', 5],
+  ['пятый', 5],
+  ['fifth', 5],
+  ['последнюю', -1],
+  ['последний', -1],
+  ['last', -1],
 ]);
-const monthSelector = '(?:месяца|месяц|this month|next month|month|следующего месяца|' + monthNames + ')';
+const monthSelector =
+  '(?:месяца|месяц|this month|next month|month|следующего месяца|' + monthNames + ')';
 const monthBoundary = pattern(
-  '(?:(?:в|at|on)\\s+)?(?:the\\s+)?(начале|начало|середине|середина|конце|конец|start|beginning|middle|end)\\s+(?:of\\s+(?:the\\s+)?)?(' + monthSelector + ')(?:\\s+(\\d{4}))?',
+  '(?:(?:в|at|on)\\s+)?(?:the\\s+)?(начале|начало|середине|середина|конце|конец|start|beginning|middle|end)\\s+(?:of\\s+(?:the\\s+)?)?(' +
+    monthSelector +
+    ')(?:\\s+(\\d{4}))?',
 );
 const monthlyOrdinal = pattern(
-  '(?:(?:в|во|on)\\s+)?(?:the\\s+)?(' + alternatives(ordinalWords) + ')\\s+(' +
-  dayNames + ')\\s+(?:(?:of|in)\\s+(?:the\\s+)?)?(' + monthSelector + ')(?:\\s+(\\d{4}))?',
+  '(?:(?:в|во|on)\\s+)?(?:the\\s+)?(' +
+    alternatives(ordinalWords) +
+    ')\\s+(' +
+    dayNames +
+    ')\\s+(?:(?:of|in)\\s+(?:the\\s+)?)?(' +
+    monthSelector +
+    ')(?:\\s+(\\d{4}))?',
 );
 const relativeAnchor = pattern(
   '(?:(за|через|in)\\s+)?(?:(\\d{1,5})\\s+)?(' + unitNames + ')\\s+(до|после|before|after)',
@@ -35,7 +57,11 @@ const laterThisWeek = pattern('(?:позже\\s+на\\s+этой\\s+неделе
 const someday = pattern('(?:когда-нибудь|когда\\s+нибудь|someday)');
 
 function matchDate(length, day, status = 'valid') {
-  return { length, value: { day, time: null }, status: day ? status : status === 'valid' ? 'invalid' : status };
+  return {
+    length,
+    value: { day, time: null },
+    status: day ? status : status === 'valid' ? 'invalid' : status,
+  };
 }
 
 function endOfMonth(first) {
@@ -68,7 +94,7 @@ function nthWeekday(first, wanted, ordinal) {
   const last = endOfMonth(first);
   if (!last) return null;
   if (ordinal === -1) return addDays(last, -((weekday(last) - wanted + 7) % 7));
-  const result = addDays(first, (wanted - weekday(first) + 7) % 7 + 7 * (ordinal - 1));
+  const result = addDays(first, ((wanted - weekday(first) + 7) % 7) + 7 * (ordinal - 1));
   return result && result.slice(0, 7) === first.slice(0, 7) ? result : null;
 }
 
@@ -90,17 +116,23 @@ export function readExtendedDate(input, clock, readBasicDate) {
     const anchorText = rest.slice(space.length);
     const anchor = space && readBasicDate(anchorText, clock);
     if (
-      !anchor || anchor.status !== 'valid' || !anchor.value?.day || anchor.value.time ||
-      ['hour', 'minute'].includes(unit) || count > 10_000 ||
-      (cue === 'за' && !before) || (cue === 'через' && before) ||
+      !anchor ||
+      anchor.status !== 'valid' ||
+      !anchor.value?.day ||
+      anchor.value.time ||
+      ['hour', 'minute'].includes(unit) ||
+      count > 10_000 ||
+      (cue === 'за' && !before) ||
+      (cue === 'через' && before) ||
       (!m[1] && !m[2] && !['before', 'after'].includes(direction)) ||
       relativeAnchor.test(anchorText)
     )
       return matchDate(input.length, null, 'unsupported');
     const amount = (before ? -1 : 1) * count;
-    const day = unit === 'month' || unit === 'year'
-      ? addMonths(anchor.value.day, amount * (unit === 'year' ? 12 : 1))
-      : addDays(anchor.value.day, amount * (unit === 'week' ? 7 : 1));
+    const day =
+      unit === 'month' || unit === 'year'
+        ? addMonths(anchor.value.day, amount * (unit === 'year' ? 12 : 1))
+        : addDays(anchor.value.day, amount * (unit === 'week' ? 7 : 1));
     return matchDate(m[0].length + space.length + anchor.length, day);
   }
   m = input.match(monthBoundary);

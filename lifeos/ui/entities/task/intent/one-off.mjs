@@ -149,9 +149,11 @@ function readSchedule(input, clock) {
   const clear = input.match(clearPattern);
   if (clear) return { length: clear[0].length, value: null, status: 'valid' };
   const extended = readExtendedDate(input, clock, readBasicDate);
-  const date = extended || (deferredCalendar.test(input)
-    ? { length: input.length, status: 'unsupported', value: null }
-    : readBasicDate(input, clock));
+  const date =
+    extended ||
+    (deferredCalendar.test(input)
+      ? { length: input.length, status: 'unsupported', value: null }
+      : readBasicDate(input, clock));
   if (date) {
     if (date.status !== 'valid' || date.value.time) return date;
     const space = input.slice(date.length).match(/^\s+/u)?.[0] || '';

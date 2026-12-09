@@ -434,14 +434,19 @@ with sync_playwright() as pw:
             recurrent_row=page.locator('.task-row[data-task-id="'+original["id"]+'"]')
             expect(recurrent_row.locator(".task-row-repeat")).to_contain_text("Every Mon, Fri")
             recurrent_row.get_by_role("button",name="Complete "+recurring_title,exact=True).tap()
-            expect(page.get_by_role("button",name="Undo",exact=True)).to_be_visible()
+            undo=page.get_by_title("Undo completion of "+recurring_title,exact=True)
+            expect(undo).to_be_visible()
+            expect(recurrent_row).to_have_count(0)
             rows=core("list",{"kind":"Task","query":recurring_title,"full":True,"limit":50})["items"]
             assert len(rows)==2,rows
             successor=next(item for item in rows if item["id"]!=original["id"])
             assert successor["data"]["scheduled_at"]>original["data"]["scheduled_at"]
             assert successor["data"]["due_date"]=="2090-02-01"
-            page.get_by_role("button",name="Undo",exact=True).tap()
+            with page.expect_response(lambda r:r.url.endswith("/restore_tree") and r.request.post_data_json.get("id")==original["id"]) as restored:
+                undo.tap()
+            assert restored.value.json()["status"]=="ok"
             expect(recurrent_row).to_be_visible()
+            expect(page.locator('.task-row[data-task-id="'+successor["id"]+'"]')).to_have_count(0)
             assert read(original)["data"]["status"]=="todo" and read(successor)["archived_at"]
             assert not errors,errors
             print("PASS mobile structured recurrence recognition, completion and undo "+engine,flush=True)
