@@ -47,91 +47,6 @@ with sync_playwright() as pw:
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
 
         try:
-            project=create("Project","project",{})
-            section=create("Section","section",{"scope_type":"project","scope_id":project["id"],"position":1000})
-            parent=create("Task","parent",{
-                "description":"Preserve description","priority":"high","labels":"alpha",
-                "status":"doing","due_date":"2027-01-03","section_id":section["id"],
-                "scheduled_at":"2027-01-02T09:30:00.000Z","scheduled_has_time":True,
-            },project_id=project["id"])
-            child=create("Task","existing child",{"parent_id":parent["id"],"section_id":section["id"]},project_id=project["id"])
-            page.goto(url+"/lifeos#project:"+project["id"])
-            expect(page.locator(".project-view")).to_be_visible()
-            page.locator('.task-row[data-task-id="'+parent["id"]+'"]').get_by_role("button",name=parent["title"],exact=True).tap()
-            expect(view()).to_be_visible()
-            expect(view().get_by_role("textbox")).to_have_count(0)
-            expect(view().get_by_role("button",name=child["title"],exact=True)).to_be_visible()
-            expect(view().get_by_role("button",name="Edit task name",exact=True)).to_contain_text(parent["title"])
-            check_width()
-            print("PASS mobile task read view "+engine,flush=True)
-
-            def swipe_grip(sheet, distance):
-                grip=sheet.locator(".mobile-task-grabber-area")
-                box=grip.bounding_box()
-                assert box and box["height"]>=28
-                x=box["x"]+box["width"]/2
-                y=box["y"]+box["height"]/2
-                if engine=="chromium":
-                    session=context.new_cdp_session(page)
-                    try:
-                        session.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":x,"y":y,"id":1}]})
-                        for step in range(1,6):
-                            session.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":x,"y":y+distance*step/5,"id":1}]})
-                        session.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
-                    finally:
-                        session.detach()
-                else:
-                    # Browser-level touch events exercise the WebKit touch path.
-                    grip.evaluate("""(element, dy) => {
-                      const r=element.getBoundingClientRect();
-                      const x=r.left+r.width/2, y=r.top+r.height/2;
-                      const emit=(type,offset,ended=false)=>{
-                        const touch=new Touch({identifier:1,target:element,clientX:x,clientY:y+offset});
-                        element.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,touches:ended?[]:[touch],targetTouches:ended?[]:[touch],changedTouches:[touch]}));
-                      };
-                      emit('touchstart',0);emit('touchmove',dy);emit('touchend',dy,true);
-                    }""",distance)
-
-            assert view().evaluate("el=>el.getBoundingClientRect().height <= visualViewport.height*.84+2")
-            assert view().evaluate("el=>el.getBoundingClientRect().left >= 7 && el.getBoundingClientRect().right <= innerWidth-7")
-            swipe_grip(view(),24)
-            expect(view()).to_be_visible()
-            swipe_grip(view(),110)
-            expect(view()).to_have_count(0)
-            page.locator('.task-row[data-task-id="'+parent["id"]+'"]').get_by_role("button",name=parent["title"],exact=True).tap()
-            expect(view()).to_be_visible()
-            print("PASS mobile compact read sheet and swipe dismissal "+engine,flush=True)
-
-
-            view().get_by_role("button",name="Priority",exact=True).tap()
-            priority=field("priority")
-            expect(priority).to_be_visible()
-            priority.get_by_role("button",name="Urgent",exact=True).tap()
-            with page.expect_response(lambda r:r.url.endswith("/api/lifeos/v1/update") and r.request.post_data_json.get("id")==parent["id"]) as saved:
-                priority.get_by_role("button",name="Done",exact=True).tap()
-            assert saved.value.request.post_data_json["data"]=={"priority":"urgent"}
-            assert "title" not in saved.value.request.post_data_json
-            expect(view()).to_be_visible()
-            changed=read(parent)
-            assert changed["data"]=={**parent["data"],"priority":"urgent"} and changed["revision"]==parent["revision"]+1
-            expect(view().get_by_role("button",name="Priority",exact=True)).to_contain_text("urgent")
-            print("PASS mobile isolated priority patch "+engine,flush=True)
-
-            view().get_by_role("button",name="Edit task name",exact=True).tap()
-            name=field("title")
-            renamed=prefix+" renamed parent"
-            name.get_by_role("textbox",name="Task name",exact=True).fill(renamed)
-            name.get_by_role("button",name="Save",exact=True).tap()
-            expect(view().get_by_role("button",name="Edit task name",exact=True)).to_have_text(renamed)
-            assert read(parent)["data"]==changed["data"]
-            view().get_by_role("button",name="Edit description",exact=True).tap()
-            description=field("description")
-            description.get_by_placeholder("Add details").fill("Unsaved replacement")
-            description.get_by_role("button",name="Cancel",exact=True).tap()
-            expect(view().get_by_role("button",name="Edit description",exact=True)).to_contain_text("Preserve description")
-            assert read(parent)["data"]["description"]=="Preserve description"
-            print("PASS mobile title edit and cancelled description "+engine,flush=True)
-
             # Observe the actual gesture/click and surface transitions without
             # changing application handlers, delaying taps, or forcing clicks.
             page.evaluate("""() => {
@@ -180,6 +95,90 @@ with sync_playwright() as pw:
                     })()
                 });
             }""")
+            project=create("Project","project",{})
+            section=create("Section","section",{"scope_type":"project","scope_id":project["id"],"position":1000})
+            parent=create("Task","parent",{
+                "description":"Preserve description","priority":"high","labels":"alpha",
+                "status":"doing","due_date":"2027-01-03","section_id":section["id"],
+                "scheduled_at":"2027-01-02T09:30:00.000Z","scheduled_has_time":True,
+            },project_id=project["id"])
+            child=create("Task","existing child",{"parent_id":parent["id"],"section_id":section["id"]},project_id=project["id"])
+            page.goto(url+"/lifeos#project:"+project["id"])
+            expect(page.locator(".project-view")).to_be_visible()
+            page.locator('.task-row[data-task-id="'+parent["id"]+'"]').get_by_role("button",name=parent["title"],exact=True).tap()
+            expect(view()).to_be_visible()
+            expect(view().get_by_role("textbox")).to_have_count(0)
+            expect(view().get_by_role("button",name=child["title"],exact=True)).to_be_visible()
+            expect(view().get_by_role("button",name="Edit task name",exact=True)).to_contain_text(parent["title"])
+            check_width()
+            print("PASS mobile task read view "+engine,flush=True)
+
+            def swipe_grip(sheet, distance):
+                grip=sheet.locator(".mobile-task-grabber-area")
+                box=grip.bounding_box()
+                assert box and box["height"]>=28
+                x=box["x"]+box["width"]/2
+                y=box["y"]+box["height"]/2
+                if engine=="chromium":
+                    session=context.new_cdp_session(page)
+                    try:
+                        session.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":x,"y":y,"id":1}]})
+                        for step in range(1,6):
+                            session.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":x,"y":y+distance*step/5,"id":1}]})
+                        session.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+                    finally:
+                        session.detach()
+                else:
+                    # Playwright WebKit exposes native taps, but no touch drag
+                    # API. A real mouse drag exercises the same captured
+                    # Pointer Events path; Chromium above covers touch drag.
+                    page.mouse.move(x, y)
+                    page.mouse.down()
+                    page.mouse.move(x, y + distance, steps=5)
+                    page.mouse.up()
+
+            assert view().evaluate("el=>el.getBoundingClientRect().height <= visualViewport.height*.84+2")
+            assert view().evaluate("el=>el.getBoundingClientRect().left >= 7 && el.getBoundingClientRect().right <= innerWidth-7")
+            swipe_grip(view(),24)
+            expect(view()).to_be_visible()
+            expect(view()).not_to_have_class("mobile-task-view is-sheet-dragging")
+            swipe_grip(view(),-90)
+            expect(view()).to_be_visible()
+            swipe_grip(view(),110)
+            expect(view()).to_have_count(0)
+            page.locator('.task-row[data-task-id="'+parent["id"]+'"]').get_by_role("button",name=parent["title"],exact=True).tap()
+            expect(view()).to_be_visible()
+            print("PASS mobile compact read sheet and swipe dismissal "+engine,flush=True)
+
+
+            view().get_by_role("button",name="Priority",exact=True).tap()
+            priority=field("priority")
+            expect(priority).to_be_visible()
+            priority.get_by_role("button",name="Urgent",exact=True).tap()
+            with page.expect_response(lambda r:r.url.endswith("/api/lifeos/v1/update") and r.request.post_data_json.get("id")==parent["id"]) as saved:
+                priority.get_by_role("button",name="Done",exact=True).tap()
+            assert saved.value.request.post_data_json["data"]=={"priority":"urgent"}
+            assert "title" not in saved.value.request.post_data_json
+            expect(view()).to_be_visible()
+            changed=read(parent)
+            assert changed["data"]=={**parent["data"],"priority":"urgent"} and changed["revision"]==parent["revision"]+1
+            expect(view().get_by_role("button",name="Priority",exact=True)).to_contain_text("urgent")
+            print("PASS mobile isolated priority patch "+engine,flush=True)
+
+            view().get_by_role("button",name="Edit task name",exact=True).tap()
+            name=field("title")
+            renamed=prefix+" renamed parent"
+            name.get_by_role("textbox",name="Task name",exact=True).fill(renamed)
+            name.get_by_role("button",name="Save",exact=True).tap()
+            expect(view().get_by_role("button",name="Edit task name",exact=True)).to_have_text(renamed)
+            assert read(parent)["data"]==changed["data"]
+            view().get_by_role("button",name="Edit description",exact=True).tap()
+            description=field("description")
+            description.get_by_placeholder("Add details").fill("Unsaved replacement")
+            description.get_by_role("button",name="Cancel",exact=True).tap()
+            expect(view().get_by_role("button",name="Edit description",exact=True)).to_contain_text("Preserve description")
+            assert read(parent)["data"]["description"]=="Preserve description"
+            print("PASS mobile title edit and cancelled description "+engine,flush=True)
 
             view().get_by_role("button",name="Edit task name",exact=True).tap()
             name=field("title")

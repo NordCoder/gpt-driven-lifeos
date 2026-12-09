@@ -1,109 +1,79 @@
 import React, { useEffect, useRef } from 'react';
 import { sheetDragOffset, shouldDismissSheet } from './sheet-gesture.mjs';
 
-// Touch events retain their original target on iOS even when a finger leaves
-// the grabber. Mouse/pen use pointer capture; never process a touch twice.
+function resetGesture(gesture) {
+  const current = gesture.current;
+  gesture.current = null;
+  if (!current) return;
+  const { node, translate, priority } = current;
+  node.classList.remove('is-sheet-dragging');
+  if (translate) node.style.setProperty('translate', translate, priority);
+  else node.style.removeProperty('translate');
+}
+
+// One captured pointer owns the drag on touch, mouse and pen. The grip's
+// touch-action: none keeps this gesture independent of content scrolling.
 export function SheetGrabber({ panel, onDismiss, disabled = false }) {
   const gesture = useRef(null);
-  function reset() {
-    const current = gesture.current;
-    gesture.current = null;
-    if (!current) return;
-    current.node.classList.remove('is-sheet-dragging');
-    if (current.translate) current.node.style.setProperty('translate', current.translate);
-    else current.node.style.removeProperty('translate');
-  }
 
-  useEffect(
-    () => () => {
-      const current = gesture.current;
-      if (!current) return;
-      current.node.classList.remove('is-sheet-dragging');
-      if (current.translate) current.node.style.setProperty('translate', current.translate);
-      else current.node.style.removeProperty('translate');
-    },
-    [],
-  );
-
+  useEffect(() => () => resetGesture(gesture), []);
   useEffect(() => {
-    if (disabled) reset();
+    if (disabled) resetGesture(gesture);
   }, [disabled]);
 
-  function begin(type, id, x, y) {
-    if (disabled || !panel.current) return;
-    reset();
+  function begin(event) {
+    if (disabled || !panel.current || !event.isPrimary || event.button !== 0 || gesture.current)
+      return;
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      return;
+    }
+    event.preventDefault();
     const node = panel.current;
-    gesture.current = { type, id, x, y, node, translate: node.style.getPropertyValue('translate') };
+    gesture.current = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      node,
+      translate: node.style.getPropertyValue('translate'),
+      priority: node.style.getPropertyPriority('translate'),
+    };
     node.classList.add('is-sheet-dragging');
   }
 
-  function move(type, id, x, y) {
+  function move(event) {
     const current = gesture.current;
-    if (!current || current.type !== type || current.id !== id || disabled) return;
+    if (!current || current.id !== event.pointerId || disabled) return;
     current.node.style.setProperty(
       'translate',
-      '0 ' + sheetDragOffset(x - current.x, y - current.y) + 'px',
+      '0 ' + sheetDragOffset(event.clientX - current.x, event.clientY - current.y) + 'px',
     );
   }
 
-  function finish(type, id, x, y) {
+  function finish(event) {
     const current = gesture.current;
-    if (!current || current.type !== type || current.id !== id) return;
-    const dismiss = !disabled && shouldDismissSheet(x - current.x, y - current.y);
-    reset();
+    if (!current || current.id !== event.pointerId) return;
+    const dismiss =
+      !disabled && shouldDismissSheet(event.clientX - current.x, event.clientY - current.y);
+    resetGesture(gesture);
     if (dismiss) onDismiss?.();
+  }
+
+  function cancel(event) {
+    if (gesture.current?.id === event.pointerId) resetGesture(gesture);
   }
 
   return (
     <div
       className="mobile-task-grabber-area"
       aria-hidden="true"
-      onTouchStart={(event) => {
-        if (event.touches.length !== 1) return reset();
-        const touch = event.touches[0];
-        begin('touch', touch.identifier, touch.clientX, touch.clientY);
-      }}
-      onTouchMove={(event) => {
-        if (event.touches.length !== 1) return reset();
-        const touch = event.touches[0];
-        move('touch', touch.identifier, touch.clientX, touch.clientY);
-      }}
-      onTouchEnd={(event) => {
-        const touch = Array.from(event.changedTouches).find(
-          (item) => item.identifier === gesture.current?.id,
-        );
-        if (touch) {
-          const current = gesture.current;
-          if (
-            current?.type === 'touch' &&
-            !disabled &&
-            shouldDismissSheet(touch.clientX - current.x, touch.clientY - current.y)
-          ) {
-            event.preventDefault();
-          }
-          finish('touch', touch.identifier, touch.clientX, touch.clientY);
-        }
-      }}
-      onTouchCancel={reset}
-      onPointerDown={(event) => {
-        if (event.pointerType === 'touch' || event.button !== 0 || !event.isPrimary) return;
-        begin('pointer', event.pointerId, event.clientX, event.clientY);
-        if (gesture.current) {
-          try {
-            event.currentTarget.setPointerCapture?.(event.pointerId);
-          } catch {
-            reset();
-          }
-        }
-      }}
-      onPointerMove={(event) => move('pointer', event.pointerId, event.clientX, event.clientY)}
-      onPointerUp={(event) => finish('pointer', event.pointerId, event.clientX, event.clientY)}
-      onPointerCancel={(event) => {
-        if (gesture.current?.type === 'pointer' && gesture.current.id === event.pointerId) reset();
-      }}
-      onLostPointerCapture={(event) => {
-        if (gesture.current?.type === 'pointer' && gesture.current.id === event.pointerId) reset();
-      }}
+      onPointerDown={begin}
+      onPointerMove={move}
+      onPointerUp={finish}
+      onPointerCancel={cancel}
+      onLostPointerCapture={cancel}
+      onClick={(event) => event.stopPropagation()}
     >
       <div className="mobile-task-grabber" />
     </div>
