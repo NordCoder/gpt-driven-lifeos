@@ -287,8 +287,16 @@ with sync_playwright() as pw:
             expect(form.get_by_role("button",name="Add task",exact=True)).to_be_disabled()
             quick_title=prefix+" compact creation"
             title=form.locator("#task-editor-title")
-            title.fill(quick_title)
+            raw_title=quick_title+" 2027-01-15 16:30 {2027-01-20}"
+            title.fill(raw_title)
+            expect(form.locator(".quick-add-highlight mark")).to_have_count(2)
             expect(form.locator(".quick-add-toolbar")).to_be_visible()
+            # Reject and restore a single date without rewriting the raw title.
+            form.get_by_role("button",name="Keep 2027-01-15 16:30 as text",exact=True).tap()
+            expect(form.locator(".quick-add-highlight mark")).to_have_count(1)
+            form.get_by_role("button",name="Use 2027-01-15 16:30 as schedule",exact=True).tap()
+            expect(form.locator(".quick-add-highlight mark")).to_have_count(2)
+            expect(title).to_have_value(raw_title)
             form.get_by_role("button",name="Description",exact=True).tap()
             form.get_by_role("textbox",name="Description",exact=True).fill("Quick add description")
             form.get_by_role("button",name="Project",exact=True).tap()
@@ -301,7 +309,7 @@ with sync_playwright() as pw:
             expect(project_panel).to_be_visible()
             page.set_viewport_size({"width":844,"height":390})
             expect(project_panel).to_be_visible()
-            expect(title).to_have_value(quick_title)
+            expect(title).to_have_value(raw_title)
             page.set_viewport_size({"width":390,"height":844})
             project_panel.get_by_role("button",name="Close Project options",exact=True).tap()
             expect(form.get_by_role("textbox",name="Description",exact=True)).to_have_value("Quick add description")
@@ -336,6 +344,8 @@ with sync_playwright() as pw:
             assert len(rows)==1 and rows[0]["revision"]==1
             assert rows[0]["project_id"]==project["id"] and rows[0]["data"]["section_id"]==section["id"]
             assert rows[0]["data"]["priority"]=="high" and rows[0]["data"]["description"]=="Quick add description"
+            assert rows[0]["data"]["scheduled_at"]=="2027-01-15T16:30:00.000Z"
+            assert rows[0]["data"]["scheduled_has_time"] is True and rows[0]["data"]["due_date"]=="2027-01-20"
             assert page.evaluate("!document.querySelector('.app-shell > main').inert")
             assert not errors,errors
             print("PASS mobile compact creation, rotation, scope and exact replay "+engine,flush=True)

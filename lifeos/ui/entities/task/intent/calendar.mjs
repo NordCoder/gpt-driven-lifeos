@@ -3,8 +3,7 @@ const DAY = 86_400_000;
 const pad = (value) => String(value).padStart(2, '0');
 
 export function civilDay(year, month, day) {
-  if (year < 1 || year > 9999 || month < 1 || month > 12 || day < 1 || day > 31)
-    return null;
+  if (year < 1 || year > 9999 || month < 1 || month > 12 || day < 1 || day > 31) return null;
   const key = String(year).padStart(4, '0') + '-' + pad(month) + '-' + pad(day);
   const date = new Date(key + 'T00:00:00Z');
   return Number.isFinite(+date) && date.toISOString().slice(0, 10) === key ? key : null;
@@ -45,7 +44,12 @@ export function dateWithoutYear(month, day, referenceDay) {
 export function makeClock({ now, zone, dateOrder = 'DMY', weekStart = 1, weekendStart = 6 }) {
   const instant = new Date(now);
   const explicitInstant = typeof now !== 'string' || /(?:Z|[+-]\d{2}:\d{2})$/iu.test(now);
-  if (!explicitInstant || !Number.isFinite(+instant) || !zone || !['DMY', 'MDY'].includes(dateOrder))
+  if (
+    !explicitInstant ||
+    !Number.isFinite(+instant) ||
+    !zone ||
+    !['DMY', 'MDY'].includes(dateOrder)
+  )
     throw new TypeError('An explicit reference instant, zone and valid date order are required');
   if (![weekStart, weekendStart].every((n) => Number.isInteger(n) && n >= 1 && n <= 7))
     throw new TypeError('Invalid week configuration');
@@ -83,8 +87,7 @@ export function wallInstants(day, time, clock) {
     const offset = Date.parse(local.day + 'T' + local.time + ':00Z') - probe;
     const candidate = wall - offset;
     const actual = clock.local(new Date(candidate));
-    if (actual.day === day && actual.time === time)
-      matches.add(new Date(candidate).toISOString());
+    if (actual.day === day && actual.time === time) matches.add(new Date(candidate).toISOString());
   }
   return [...matches].sort();
 }

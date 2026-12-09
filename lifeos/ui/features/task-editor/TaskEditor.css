@@ -144,6 +144,58 @@
   accent-color: var(--color-editor-highlight);
 }
 
+.quick-add-intent.smart-intent-preview {
+  width: 100%;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.smart-intent-token {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 26px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+  text-align: left;
+  cursor: pointer;
+}
+
+.smart-intent-token span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.smart-intent-token svg {
+  flex: none;
+}
+
+.smart-intent-token.is-applied {
+  color: var(--color-editor-highlight);
+}
+
+.smart-intent-notice {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--font-size-12);
+}
+
+@media (max-width: 760px) {
+  .smart-intent-token {
+    min-height: var(--control-touch);
+  }
+}
+
 .quick-add-suggestions {
   display: flex;
   flex-wrap: wrap;

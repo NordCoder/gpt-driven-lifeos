@@ -101,17 +101,29 @@ with sync_playwright() as pw:
         composer=lane.get_by_role("form",name="Quick add task",exact=True)
         first_title=prefix+" inline first"
         second_title=prefix+" inline second"
-        composer.get_by_role("textbox",name="Task name",exact=True).fill(first_title)
+        composer.get_by_role("textbox",name="Task name",exact=True).fill(first_title+" 2027-01-15 16:30 {2027-01-20}")
+        expect(composer.locator(".quick-add-highlight mark")).to_have_count(2)
+        expect(composer.get_by_role("button",name="Scheduled",exact=True)).to_have_attribute("title","Scheduled: 15 Jan 16:30")
+        expect(composer.get_by_role("button",name="Deadline",exact=True)).to_have_attribute("title","Deadline: 20 Jan")
         composer.get_by_role("textbox",name="Task name",exact=True).press("Enter")
         expect(composer.get_by_role("textbox",name="Task name",exact=True)).to_have_value("")
         expect(composer.get_by_role("textbox",name="Task name",exact=True)).to_be_focused()
-        composer.get_by_role("textbox",name="Task name",exact=True).fill(second_title)
+        literal=second_title+" tomorrow"
+        composer.get_by_role("textbox",name="Task name",exact=True).fill(literal)
+        expect(composer.locator(".quick-add-highlight mark")).to_have_count(1)
+        composer.get_by_role("button",name="Keep tomorrow as text",exact=True).click()
+        expect(composer.locator(".quick-add-highlight mark")).to_have_count(0)
+        expect(composer.get_by_role("textbox",name="Task name",exact=True)).to_have_value(literal)
         composer.get_by_role("button",name="Add task",exact=True).click()
         expect(composer).to_have_count(0)
-        for name in (first_title,second_title):
+        for name in (first_title,literal):
             result=by_title(name)
             assert result["project_id"]==project["id"] and result["data"]["section_id"]==section["id"]
-        print("PASS DESKTOP consecutive inline creation and inherited scope",flush=True)
+        smart=by_title(first_title)
+        assert smart["data"]["scheduled_at"]=="2027-01-15T16:30:00.000Z"
+        assert smart["data"]["scheduled_has_time"] is True and smart["data"]["due_date"]=="2027-01-20"
+        assert not by_title(literal)["data"].get("scheduled_at")
+        print("PASS DESKTOP consecutive inline creation, smart dates, literal rejection and inherited scope",flush=True)
 
         # Alt-click opens an inline edit; CAS update, exact replay and no duplicate.
         row(parent).get_by_role("button",name=parent["title"],exact=True).click(modifiers=["Alt"])

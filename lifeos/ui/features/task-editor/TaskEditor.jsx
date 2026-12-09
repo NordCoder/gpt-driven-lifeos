@@ -15,7 +15,14 @@ import {
   Tags,
   X,
 } from 'lucide-react';
-import { parseDateIntent, parseRepeatIntent, isSupportedRepeat } from '../../task-intent.mjs';
+import { isSupportedRepeat } from '../../task-intent.mjs';
+import {
+  intentReference,
+  remapRejectedSpans,
+  resolveTemporalDraft,
+  sameIntentSpan,
+} from './model/temporal-draft.mjs';
+import { IntentHighlight, SmartIntentPreview } from './ui/SmartIntentPreview.jsx';
 import { draftCache, getDraftKey } from './model/draft-store.mjs';
 import { statusOptions, priorities } from './model/options.mjs';
 import { labelColor } from '../../entities/task/presentation.mjs';
@@ -71,13 +78,25 @@ export default function TaskEditor({
   const instanceId = useId();
   const prefix = inline ? 'quick-add-' + instanceId : 'quick-add';
   const titleId = inline ? prefix + '-title' : 'task-editor-title';
-  const [title, setTitle] = useState(cached?.title ?? record?.title ?? defaults.initialTitle ?? '');
+  const [titleDraft, setTitleDraft] = useState(() => ({
+    title: cached?.title ?? record?.title ?? defaults.initialTitle ?? '',
+    rejectedSpans: cached?.rejectedSpans ?? [],
+  }));
+  const { title, rejectedSpans } = titleDraft;
+  const [reference] = useState(() => cached?.intentReference ?? intentReference());
+  function setTitle(value) {
+    setTitleDraft((previous) => {
+      const next = typeof value === 'function' ? value(previous.title) : value;
+      return {
+        title: next,
+        rejectedSpans: remapRejectedSpans(previous.title, next, previous.rejectedSpans),
+      };
+    });
+  }
   const [description, setDescription] = useState(cached?.description ?? initial.description ?? '');
   const [manualDueDate, setManualDueDate] = useState(cached?.manualDueDate ?? null);
-  const [scheduledAt, setScheduledAt] = useState(cached?.scheduledAt ?? initial.scheduled_at ?? '');
-  const [hasTime, setHasTime] = useState(cached?.hasTime ?? initial.scheduled_has_time === true);
+  const [manualSchedule, setManualSchedule] = useState(cached?.manualSchedule ?? null);
   const [timeError, setTimeError] = useState('');
-  const [dateIntent, setDateIntent] = useState(cached?.dateIntent ?? (!inline && !record));
   const [priority, setPriority] = useState(cached?.priority ?? initial.priority ?? 'normal');
   const [labels, setLabels] = useState(cached?.labels ?? String(initial.labels || ''));
   const [status, setStatus] = useState(cached?.status ?? initial.status ?? 'todo');
@@ -163,37 +182,46 @@ export default function TaskEditor({
     setSelectedSection((current) => sectionAfterScopeChange(current, sections, next));
   }
 
-  const repeatIntent = useMemo(
-    () => (inline || record ? '' : parseRepeatIntent(title)),
-    [title, inline, record],
+  const temporal = useMemo(
+    () =>
+      resolveTemporalDraft({
+        title,
+        reference,
+        enabled: !record,
+        initial,
+        manualSchedule,
+        manualDueDate,
+        manualRepeat,
+        rejectedSpans,
+      }),
+    [title, reference, record, initial, manualSchedule, manualDueDate, manualRepeat, rejectedSpans],
   );
-  const recognized = useMemo(
-    () => parseDateIntent(repeatIntent ? title.replace(repeatIntent, ' ') : title),
-    [title, repeatIntent],
-  );
-  const dueDate =
-    manualDueDate !== null
-      ? manualDueDate
-      : dateIntent && recognized
-        ? recognized.date
-        : initial.due_date || '';
-  const repeat = manualRepeat !== null ? manualRepeat : repeatIntent || initial.repeat || '';
+  const { dueDate, scheduledAt, hasTime, repeat } = temporal;
   const repeatError =
     repeat.trim() !== String(initial.repeat || '').trim() && !isSupportedRepeat(repeat)
       ? 'Unsupported recurrence. Use daily, weekly, or a supported Russian weekday phrase.'
       : '';
-  const highlightedTitle = useMemo(() => {
-    if (!dateIntent || !recognized) return title;
-    const index = title.toLocaleLowerCase().indexOf(recognized.phrase.toLocaleLowerCase());
-    if (index < 0) return title;
-    return (
-      <>
-        {title.slice(0, index)}
-        <mark>{title.slice(index, index + recognized.phrase.length)}</mark>
-        {title.slice(index + recognized.phrase.length)}
-      </>
-    );
-  }, [title, dateIntent, recognized]);
+
+  function chooseIntent(candidate, applied) {
+    setTitleDraft((current) => ({
+      ...current,
+      rejectedSpans: applied
+        ? [...current.rejectedSpans, candidate]
+        : [
+            ...current.rejectedSpans.filter((span) => !sameIntentSpan(span, candidate)),
+            ...temporal.candidates.filter(
+              (span) => span.kind === candidate.kind && !sameIntentSpan(span, candidate),
+            ),
+          ],
+    }));
+    if (!applied) {
+      if (candidate.kind === 'schedule') {
+        setManualSchedule(null);
+        setTimeError('');
+      } else if (candidate.kind === 'deadline') setManualDueDate(null);
+      else if (candidate.kind === 'recurrence') setManualRepeat(null);
+    }
+  }
   const knownLabels = useMemo(
     () => [
       ...new Set(
@@ -230,9 +258,9 @@ export default function TaskEditor({
       title,
       description,
       manualDueDate,
-      scheduledAt,
-      hasTime,
-      dateIntent,
+      manualSchedule,
+      rejectedSpans,
+      intentReference: reference,
       priority,
       labels,
       status,
@@ -295,8 +323,7 @@ export default function TaskEditor({
 
   function chooseSchedule(day) {
     if (!day) {
-      setScheduledAt('');
-      setHasTime(false);
+      setManualSchedule({ at: '', hasTime: false });
       setTimeError('');
       return;
     }
@@ -308,7 +335,7 @@ export default function TaskEditor({
       setTimeError('This local time is unavailable. Choose another time.');
       return;
     }
-    setScheduledAt(next);
+    setManualSchedule({ at: next, hasTime });
     setTimeError('');
   }
 
@@ -356,9 +383,9 @@ export default function TaskEditor({
       onRetry();
       return;
     }
-    if (!title.trim()) return;
+    if (!temporal.submitAllowed) return;
 
-    let cleanTitle = title.trim();
+    let cleanTitle = temporal.title;
     const titleLabels =
       inline || record
         ? []
@@ -368,16 +395,7 @@ export default function TaskEditor({
         .replace(/#[\p{L}\d_-]+/gu, ' ')
         .replace(/\s{2,}/g, ' ')
         .trim();
-    if (repeatIntent)
-      cleanTitle = cleanTitle
-        .replace(repeatIntent, ' ')
-        .replace(/\s{2,}/g, ' ')
-        .trim();
-    if (recognized && dateIntent)
-      cleanTitle = cleanTitle
-        .replace(recognized.phrase, ' ')
-        .replace(/\s{2,}/g, ' ')
-        .trim();
+    if (!cleanTitle) return;
 
     const allLabels = [
       ...new Set([
@@ -393,7 +411,7 @@ export default function TaskEditor({
       ...changedParentFields(initial, selectedParent),
       description: description.trim() || null,
       due_date: dueDate || null,
-      ...(scheduledAt || initial.scheduled_at || initial.scheduled_has_time
+      ...(scheduledAt || initial.scheduled_at || initial.scheduled_has_time || manualSchedule
         ? { scheduled_at: scheduledAt || null, scheduled_has_time: Boolean(scheduledAt && hasTime) }
         : {}),
       priority,
@@ -578,7 +596,7 @@ export default function TaskEditor({
         >
           <div className="quick-add-title-wrap">
             <div className="quick-add-highlight" aria-hidden="true">
-              {highlightedTitle}
+              <IntentHighlight title={title} applied={temporal.applied} />
               <br />
             </div>
             <textarea
@@ -688,26 +706,12 @@ export default function TaskEditor({
               </div>
             </div>
           )}
-          {recognized && (
-            <div className="quick-add-intent">
-              <CalendarDays size={14} />
-              <span>{recognized.date}</span>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={dateIntent}
-                  onChange={(event) => setDateIntent(event.target.checked)}
-                />
-                Use date as deadline
-              </label>
-            </div>
-          )}
-          {repeatIntent && (
-            <div className="quick-add-intent">
-              <Repeat2 size={14} />
-              <span>{repeatIntent}</span>
-            </div>
-          )}
+          <SmartIntentPreview
+            candidates={temporal.candidates}
+            applied={temporal.applied}
+            diagnostics={temporal.diagnostics}
+            onChoose={chooseIntent}
+          />
           {inlineDescription && (
             <div className="mobile-inline-description">
               {descriptionOpen ? (
@@ -787,16 +791,6 @@ export default function TaskEditor({
                   Clear
                 </button>
               </div>
-              {recognized && (
-                <label className="quick-add-check">
-                  <input
-                    type="checkbox"
-                    checked={dateIntent}
-                    onChange={(event) => setDateIntent(event.target.checked)}
-                  />
-                  Use deadline from title
-                </label>
-              )}
             </OptionButton>
             <OptionButton
               id="schedule"
@@ -839,8 +833,7 @@ export default function TaskEditor({
                   onChange={(event) => {
                     const value = event.target.value;
                     if (!value) {
-                      setScheduledAt(scheduleAtDay(scheduledDay));
-                      setHasTime(false);
+                      setManualSchedule({ at: scheduleAtDay(scheduledDay), hasTime: false });
                       setTimeError('');
                       return;
                     }
@@ -849,8 +842,7 @@ export default function TaskEditor({
                       setTimeError('This local time is unavailable. Choose another time.');
                       return;
                     }
-                    setScheduledAt(next);
-                    setHasTime(true);
+                    setManualSchedule({ at: next, hasTime: true });
                     setTimeError('');
                   }}
                 />
@@ -875,9 +867,7 @@ export default function TaskEditor({
                 <button
                   type="button"
                   onClick={() => {
-                    setScheduledAt('');
-                    setHasTime(false);
-                    setTimeError('');
+                    chooseSchedule('');
                     setActiveOption(null);
                   }}
                 >
@@ -1172,18 +1162,6 @@ export default function TaskEditor({
                   placeholder="Daily, weekly, каждый день"
                 />
               </label>
-              {repeatIntent && (
-                <button
-                  type="button"
-                  className="quick-add-intent-choice"
-                  onClick={() => {
-                    setManualRepeat(repeatIntent);
-                    setActiveOption(null);
-                  }}
-                >
-                  Use “{repeatIntent}” from title
-                </button>
-              )}
             </OptionButton>
             {!inlineDescription && (
               <OptionButton
@@ -1289,7 +1267,7 @@ export default function TaskEditor({
             busy ||
             submitDisabled ||
             Boolean(timeError || repeatError) ||
-            (!title.trim() && !onRetry)
+            (!temporal.submitAllowed && !onRetry)
           }
         >
           <BusyContent busy={spinning}>

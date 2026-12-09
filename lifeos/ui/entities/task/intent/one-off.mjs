@@ -7,7 +7,15 @@ import {
   wallInstants,
   weekday,
 } from './calendar.mjs';
-import { alternatives, dayParts, months, normalizeWord, relativeDays, units, weekdays } from './lexicon.mjs';
+import {
+  alternatives,
+  dayParts,
+  months,
+  normalizeWord,
+  relativeDays,
+  units,
+  weekdays,
+} from './lexicon.mjs';
 
 const boundary = '(?![\\p{L}\\p{N}_])';
 const pattern = (value) => new RegExp('^' + value + boundary, 'iu');
@@ -21,7 +29,9 @@ const unitsPattern = pattern(
 );
 const monthPattern = alternatives(months);
 const monthAfter = pattern('(\\d{1,2})(?:st|nd|rd|th)?\\s+(' + monthPattern + ')(?:\\s+(\\d{4}))?');
-const monthBefore = pattern('(' + monthPattern + ')\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?');
+const monthBefore = pattern(
+  '(' + monthPattern + ')\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?',
+);
 const timePartPattern = pattern('(?:(?:в|at|in the)\\s+)?(' + alternatives(dayParts) + ')');
 const clockPattern = pattern(
   '(?:(в|at)\\s+)?(\\d{1,2})(?::(\\d{2}))?(?:\\s*(am|pm|утра|вечера|дня|ночи))?',
@@ -41,7 +51,7 @@ function dateKey(year, month, day, clock) {
 function nextWeekday(clock, day, next = false) {
   const from = weekday(clock.day);
   if (!next) return addDays(clock.day, (day - from + 7) % 7);
-  const start = addDays(clock.day, -(from - clock.weekStart + 7) % 7 + 7);
+  const start = addDays(clock.day, (-(from - clock.weekStart + 7) % 7) + 7);
   return addDays(start, (day - clock.weekStart + 7) % 7);
 }
 
@@ -70,9 +80,12 @@ function readDate(input, clock) {
   m = input.match(pattern('(?:на\\s+этой\\s+неделе|эта\\s+неделя|this\\s+week)'));
   if (m) return matched(m, clock.day);
   m = input.match(
-    pattern('(?:(' + nextWord + ')\\s+выходные|на\\s+выходных|(?:this\\s+)?weekend|next\\s+weekend)'),
+    pattern(
+      '(?:(' + nextWord + ')\\s+выходные|на\\s+выходных|(?:this\\s+)?weekend|next\\s+weekend)',
+    ),
   );
-  if (m) return matched(m, nextWeekday(clock, clock.weekendStart, Boolean(m[1] || /^next/i.test(m[0]))));
+  if (m)
+    return matched(m, nextWeekday(clock, clock.weekendStart, Boolean(m[1] || /^next/i.test(m[0]))));
   m = input.match(pattern('(?:в\\s+следующем\\s+месяце|следующий\\s+месяц|next\\s+month)'));
   if (m) return matched(m, addMonths(clock.day, 1));
   m = input.match(pattern('(?:в\\s+следующем\\s+году|следующий\\s+год|next\\s+year)'));
@@ -105,14 +118,12 @@ function readTime(input) {
   const m = input.match(clockPattern);
   if (m && (m[1] || m[3] || m[4])) {
     const seconds = input.slice(m[0].length).match(/^:\d{2}(?!\d)/u);
-    if (seconds)
-      return { length: m[0].length + seconds[0].length, status: 'unsupported' };
+    if (seconds) return { length: m[0].length + seconds[0].length, status: 'unsupported' };
     let hour = Number(m[2]);
     const minute = Number(m[3] || 0);
     const suffix = normalizeWord(m[4] || '');
     if (suffix) {
-      if (hour < 1 || hour > 12 || minute > 59)
-        return { length: m[0].length, status: 'invalid' };
+      if (hour < 1 || hour > 12 || minute > 59) return { length: m[0].length, status: 'invalid' };
       hour %= 12;
       if (['pm', 'вечера', 'дня'].includes(suffix)) hour += 12;
     } else if (hour > 23 || minute > 59) {
@@ -179,7 +190,8 @@ function checked(result, clock, kind) {
 
 function protectedRanges(raw) {
   // URLs, emails, quoted/escaped text and dotted versions stay literal.
-  const protectedPattern = /https?:\/\/[^\s]+|[\p{L}\d._%+-]+@[\p{L}\d.-]+\.[\p{L}]{2,}|["“][^"”]*["”]|«[^»]*»|\\(?:\{[^}]*\}|[\p{L}\d_]+)|(?<![\d.])\d{1,3}\.\d{1,3}\.\d(?![\d.])|[#@%][\p{L}\d_-]+/giu;
+  const protectedPattern =
+    /https?:\/\/[^\s]+|[\p{L}\d._%+-]+@[\p{L}\d.-]+\.[\p{L}]{2,}|["“][^"”]*["”]|«[^»]*»|\\(?:\{[^}]*\}|[\p{L}\d_]+)|(?<![\d.])\d{1,3}\.\d{1,3}\.\d(?![\d.])|[#@%][\p{L}\d_-]+/giu;
   return [...raw.matchAll(protectedPattern)].map((match) => ({
     start: match.index,
     end: match.index + match[0].length,
@@ -296,7 +308,9 @@ export function resolveTaskInput(
         span.text === candidate.text,
     );
   for (const kind of ['schedule', 'deadline', 'recurrence']) {
-    const candidates = parsed.candidates.filter((candidate) => candidate.kind === kind && !rejected(candidate));
+    const candidates = parsed.candidates.filter(
+      (candidate) => candidate.kind === kind && !rejected(candidate),
+    );
     if (!candidates.length) continue;
     const invalid = candidates.find((candidate) => candidate.status !== 'valid');
     if (invalid) {
