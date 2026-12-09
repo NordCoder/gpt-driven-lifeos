@@ -212,11 +212,18 @@ function protectedRanges(raw) {
 // Until extended-calendar support lands, reserve the entire unimplemented
 // clause. Otherwise "last Friday" can silently become an upcoming Friday.
 const deferredCalendar = pattern(
-  '(?:за\\s+(?:\\d{1,5}\\s+)?(?:' + alternatives(units) + ')\\s+до' +
-    '|через\\s+(?:\\d{1,5}\\s+)?(?:' + alternatives(units) + ')\\s+после' +
-    '|(?:in\\s+)?\\d{1,5}\\s+(?:' + alternatives(units) + ')\\s+(?:before|after)' +
+  '(?:за\\s+(?:\\d{1,5}\\s+)?(?:' +
+    alternatives(units) +
+    ')\\s+до' +
+    '|через\\s+(?:\\d{1,5}\\s+)?(?:' +
+    alternatives(units) +
+    ')\\s+после' +
+    '|(?:in\\s+)?\\d{1,5}\\s+(?:' +
+    alternatives(units) +
+    ')\\s+(?:before|after)' +
     '|(?:в\\s+|on\\s+)?(?:первую|вторую|третью|четвертую|четвёртую|пятую|последнюю|первый|второй|третий|четвертый|четвёртый|пятый|последний|first|second|third|fourth|fifth|last)\\s+(?:' +
-    alternatives(weekdays) + ')' +
+    alternatives(weekdays) +
+    ')' +
     '|позже\\s+на\\s+этой\\s+неделе|later\\s+this\\s+week|через\\s+день)',
 );
 

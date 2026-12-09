@@ -3062,7 +3062,8 @@ with sync_playwright() as playwright:
                     opener=surface.get_by_role("button",name="New task",exact=True)
                 activate(opener)
                 creation=page.get_by_role("form",name="Quick add task",exact=True) if kind=="inline" and not touch else page.get_by_role("dialog",name="Create task",exact=True)
-                name=prefix+" create from "+source
+                # Route names are fixture identifiers, not natural-language dates.
+                name=prefix+" create from "+("daily overview" if source=="today" else source)
                 creation.get_by_role("textbox",name="Task name",exact=True).fill(name)
                 with page.expect_response(lambda response: response.url.endswith("/api/lifeos/v1/create") and response.request.post_data_json.get("title")==name) as created_response:
                     activate(creation.get_by_role("button",name="Add task",exact=True))

@@ -42,7 +42,11 @@ export function TemporalFieldInput({ kind, reference, onApply }) {
           </button>
         </div>
       )}
-      {error && <span className="task-editor-error" role="alert">{error}</span>}
+      {error && (
+        <span className="task-editor-error" role="alert">
+          {error}
+        </span>
+      )}
     </div>
   );
 }

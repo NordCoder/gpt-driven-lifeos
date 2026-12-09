@@ -198,7 +198,17 @@ export default function TaskEditor({
         rejectedSpans,
         legacyLabels: !inline && !record,
       }),
-    [title, reference, record, initial, manualSchedule, manualDueDate, manualRepeat, rejectedSpans, inline],
+    [
+      title,
+      reference,
+      record,
+      initial,
+      manualSchedule,
+      manualDueDate,
+      manualRepeat,
+      rejectedSpans,
+      inline,
+    ],
   );
   const { dueDate, scheduledAt, hasTime, repeat } = temporal;
   const repeatError =

@@ -97,9 +97,7 @@ export function resolveTemporalDraft({
   parsed.candidates = parsed.candidates.map((candidate) => {
     if (candidate.kind !== 'recurrence') return candidate;
     const value = candidate.text.trim().toLowerCase();
-    return value && isSupportedRepeat(value)
-      ? { ...candidate, value, status: 'valid' }
-      : candidate;
+    return value && isSupportedRepeat(value) ? { ...candidate, value, status: 'valid' } : candidate;
   });
 
   let resolved = resolveTaskInput(parsed, { defaults, manual, rejectedSpans });
@@ -128,7 +126,9 @@ export function resolveTemporalDraft({
     }
   }
 
-  const labels = legacyLabels ? legacyHashLabels(resolved.title) : { title: resolved.title, labels: [] };
+  const labels = legacyLabels
+    ? legacyHashLabels(resolved.title)
+    : { title: resolved.title, labels: [] };
   return {
     title: labels.title,
     titleLabels: labels.labels,
