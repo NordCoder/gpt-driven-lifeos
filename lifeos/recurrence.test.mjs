@@ -136,3 +136,24 @@ test('input is stable and quoted recurrence stays literal', () => {
   const parsed = parseRecurringTaskInput('Call every day', reference);
   assert.deepEqual(parseRecurringTaskInput('Call every day', reference), parsed);
 });
+
+test('wall-clock parsing is independent of the draft day DST gap', () => {
+  const result = parseRecurrencePhrase('every day at 03:30 from 2027-03-29', {
+    ...reference, now: '2027-03-28T01:00:00+02:00',
+  });
+  assert.equal(result.status, 'valid');
+  assert.equal(result.first.at, '2027-03-29T00:30:00.000Z');
+});
+
+test('one parser handles a deadline on either side of the recurrence', () => {
+  const before = parseRecurringTaskInput('Call {31 декабря} every 3 days', reference);
+  const after = parseRecurringTaskInput('Call every 3 days {31 декабря}', reference);
+  assert.equal(before.title, 'Call');
+  assert.equal(before.deadline, after.deadline);
+  assert.deepEqual(before.recurrence, after.recurrence);
+});
+
+test('annual and weekday aliases are recognized in titles', () => {
+  assert.equal(parseRecurringTaskInput('Call annually', reference).recurrence.unit, 'year');
+  assert.deepEqual(parseRecurringTaskInput('Call weekdays', reference).recurrence.weekdays, [1,2,3,4,5]);
+});

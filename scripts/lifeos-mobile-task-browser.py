@@ -407,10 +407,10 @@ with sync_playwright() as pw:
             print("PASS mobile Todoist-style task geometry and source labels "+engine,flush=True)
 
             page.set_viewport_size({"width":390,"height":844})
-            page.goto(url+"/lifeos#inbox")
-            expect(page.locator(".inbox-unified")).to_be_visible()
-            page.locator(".mobile-add").tap()
-            page.get_by_role("button",name="Task",exact=True).tap()
+            page.goto(url+"/lifeos#project:"+project["id"])
+            lane=page.locator('.task-section[data-section-key="'+section["id"]+'"]')
+            expect(lane).to_be_visible()
+            lane.get_by_role("button",name="Add task",exact=True).tap()
             form=page.get_by_role("dialog",name="Create task",exact=True)
             recurring_title=prefix+" cadence"
             title=form.get_by_role("textbox",name="Task name",exact=True)
@@ -427,6 +427,7 @@ with sync_playwright() as pw:
             rows=core("list",{"kind":"Task","query":recurring_title,"full":True,"limit":50})["items"]
             assert len(rows)==1 and rows[0]["title"]==recurring_title,rows
             original=rows[0]
+            assert original["project_id"]==project["id"] and original["data"]["section_id"]==section["id"]
             assert original["data"]["recurrence"]["weekdays"]==[1,5]
             assert original["data"]["due_date"]=="2090-02-01"
             recurrent_row=page.locator('.task-row[data-task-id="'+original["id"]+'"]')

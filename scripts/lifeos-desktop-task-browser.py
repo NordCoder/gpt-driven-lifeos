@@ -263,9 +263,10 @@ with sync_playwright() as pw:
 
         # A structured recurrence is created through the real composer,
         # completed through the circle and restored as one transaction.
-        page.locator("body").click(position={"x":1,"y":1})
-        page.keyboard.press("q")
-        form=page.get_by_role("dialog",name="Create task",exact=True)
+        page.goto(url+"/lifeos#project:"+project["id"])
+        lane=page.locator('.task-section[data-section-key="'+section["id"]+'"]')
+        lane.get_by_role("button",name="Add task",exact=True).click()
+        form=lane.get_by_role("form",name="Quick add task",exact=True)
         recurring_title=prefix+" cadence"
         form.get_by_role("textbox",name="Task name",exact=True).fill(recurring_title+" every 3 days from 2090-01-01 {2090-02-01}")
         expect(form.locator(".quick-add-highlight mark")).to_have_count(2)
@@ -275,7 +276,7 @@ with sync_playwright() as pw:
         assert original["data"]["recurrence"]["interval"]==3
         assert original["data"]["scheduled_at"]=="2090-01-01T12:00:00.000Z"
         assert original["data"]["due_date"]=="2090-02-01" and not original["data"].get("repeat")
-        page.goto(url+"/lifeos#inbox")
+        assert original["project_id"]==project["id"] and original["data"]["section_id"]==section["id"]
         expect(row(original)).to_be_visible()
         expect(row(original).locator(".task-row-repeat")).to_contain_text("Every 3 days")
         row(original).get_by_role("button",name="Complete "+recurring_title,exact=True).click()

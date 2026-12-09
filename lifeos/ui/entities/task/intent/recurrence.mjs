@@ -112,7 +112,9 @@ function readWholeDate(text, reference) {
 
 function readWholeTime(text, reference) {
   const raw = 'today ' + text;
-  const { candidates } = parseTaskInput(raw, reference);
+  // Here we parse a wall-clock label, not today's actual occurrence. The
+  // recurrence evaluator checks the selected occurrence's real zone/date.
+  const { candidates } = parseTaskInput(raw, { ...reference, zone: 'UTC' });
   const [c] = candidates;
   return candidates.length === 1 &&
     c.start === 0 &&
@@ -237,47 +239,29 @@ export function expandRecurrenceCandidates(parsed, reference) {
 }
 
 export function parseRecurringTaskInput(raw, reference) {
-  const parsed = parseTaskInput(raw, reference);
-  const span = parsed.candidates.find(
-    (candidate) =>
-      candidate.kind === 'recurrence' ||
-      (candidate.kind === 'schedule' && /^через день(?:\s|$)/iu.test(candidate.text)),
-  );
+  const parsed = expandRecurrenceCandidates(parseTaskInput(raw, reference), reference);
+  const span = parsed.candidates.find((candidate) => candidate.kind === 'recurrence');
   if (!span) return { title: raw, consumedSpans: [] };
   const invalid = (code = 'unsupported') => ({ title: raw, consumedSpans: [], diagnostic: code });
-  // An independent braced deadline is not a recurrence end date.
-  let phrase = span.text;
-  let deadline = null;
-  const spans = [];
-  const braced = phrase.match(/\s+(\{[^{}]+\})$/u);
-  if (braced) {
-    const { candidates } = parseTaskInput(braced[1], reference);
-    const [candidate] = candidates;
-    if (
-      candidates.length !== 1 ||
-      candidate.kind !== 'deadline' ||
-      candidate.status !== 'valid' ||
-      candidate.start !== 0 ||
-      candidate.end !== braced[1].length
-    )
-      return invalid();
-    deadline = candidate.value;
-    const end = span.end;
-    spans.push({ start: end - braced[1].length, end });
-    phrase = phrase.slice(0, -braced[0].length);
-  }
-  if (parsed.candidates.some((candidate) => candidate !== span)) return invalid();
-  const result = parseRecurrencePhrase(phrase, reference);
-  if (result.status !== 'valid') return invalid(result.status);
-  spans.push({ start: span.start, end: span.start + phrase.length });
-  const title = removeIntentSpans(raw, spans);
+  if (span.status !== 'valid') return invalid(span.status);
+  const deadlines = parsed.candidates.filter((candidate) => candidate.kind === 'deadline');
+  if (
+    deadlines.length > 1 ||
+    deadlines.some((candidate) => candidate.status !== 'valid') ||
+    parsed.candidates.some((candidate) => candidate !== span && candidate.kind !== 'deadline')
+  )
+    return invalid();
+  const consumedSpans = [span, ...deadlines]
+    .map(({ start, end }) => ({ start, end }))
+    .sort((a, b) => a.start - b.start);
+  const title = removeIntentSpans(raw, consumedSpans);
   if (!title) return invalid('empty_title');
   return {
     title,
-    recurrence: result.rule,
-    schedule: { day: result.first.day, time: result.first.time },
-    first: result.first,
-    ...(deadline && { deadline }),
-    consumedSpans: spans.sort((a, b) => a.start - b.start),
+    recurrence: span.value,
+    schedule: { day: span.first.day, time: span.first.time },
+    first: span.first,
+    ...(deadlines.length ? { deadline: deadlines[0].value } : {}),
+    consumedSpans,
   };
 }
