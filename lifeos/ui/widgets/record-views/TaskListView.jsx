@@ -1,4 +1,5 @@
 import React, { useContext, useId, useRef, useState } from 'react';
+import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import {
   DndContext,
   DragOverlay,
@@ -242,8 +243,8 @@ export function TaskListView({
           />
         </>
       )}
-      <button className="add" type="submit" disabled={saving || !form.title.trim()}>
-        {uncertain ? 'Retry request' : form.action === 'archive' ? 'Archive section' : 'Save'}
+      <button className="add" type="submit" aria-busy={saving || undefined} disabled={saving || !form.title.trim()}>
+        <BusyContent busy={saving}>{uncertain ? 'Retry request' : form.action === 'archive' ? 'Archive section' : 'Save'}</BusyContent>
       </button>
       <button
         type="button"

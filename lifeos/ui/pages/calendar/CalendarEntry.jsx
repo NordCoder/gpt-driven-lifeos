@@ -1,4 +1,5 @@
 import React from 'react';
+import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { CalendarDays, Clock, Flag, GripVertical } from 'lucide-react';
 import { useDraggable } from '@dnd-kit/core';
 import { clockLabel } from '../../shared/lib/planning-dates.mjs';
@@ -53,9 +54,10 @@ export function CalendarEntry({
       className={'calendar-entry calendar-' + entry.type + (timeline ? ' timeline-entry' : '')}
       title={layerNames[entry.type] + ': ' + entry.record.title}
       disabled={busy}
+      aria-busy={(busy && !unconfirmed) || undefined}
       onClick={() => onOpen(entry.record.kind, entry.record)}
     >
-      <Glyph size={13} aria-hidden="true" />
+      {busy && !unconfirmed ? <Spinner size="xs" /> : <Glyph size={13} aria-hidden="true" />}
       <span>{entry.record.title}</span>
       {(detailed || timeline) && (
         <small>

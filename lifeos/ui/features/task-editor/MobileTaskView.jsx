@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Spinner } from '../../shared/ui/Spinner.jsx';
 import {
   AlignLeft,
   CalendarDays,
@@ -96,7 +97,7 @@ function DesktopPropertyPopover({ children }) {
   );
 }
 
-function CompletionButton({ record, onComplete, disabled }) {
+function CompletionButton({ record, onComplete, disabled, busy = false }) {
   const done = isTaskDone(record);
   return (
     <button
@@ -108,9 +109,10 @@ function CompletionButton({ record, onComplete, disabled }) {
       }
       aria-label={(done ? 'Reopen ' : 'Complete ') + record.title}
       disabled={disabled || !onComplete || isTaskCancelled(record) || Boolean(record.archived_at)}
+      aria-busy={busy || undefined}
       onClick={() => onComplete(record)}
     >
-      <span>{done && <Check size={14} strokeWidth={2.5} aria-hidden="true" />}</span>
+      {busy ? <Spinner /> : <span>{done && <Check size={14} strokeWidth={2.5} aria-hidden="true" />}</span>}
     </button>
   );
 }
@@ -420,7 +422,7 @@ export function MobileTaskView({
               </div>
             ))}
             <div className="mobile-task-view-title">
-              <CompletionButton record={record} disabled={disabled} onComplete={onComplete} />
+              <CompletionButton record={record} disabled={disabled} busy={pending.has(id) && !retries?.has(id)} onComplete={onComplete} />
               {desktop && editingField === 'title' ? (
                 editorContent
               ) : (
@@ -494,6 +496,7 @@ export function MobileTaskView({
                           record={row}
                           onComplete={onComplete}
                           disabled={pending.has(row.id) || disabled}
+                          busy={pending.has(row.id) && !retries?.has(row.id)}
                         />
                         <button
                           type="button"

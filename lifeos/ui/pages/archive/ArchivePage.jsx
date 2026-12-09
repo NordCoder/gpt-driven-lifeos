@@ -1,4 +1,5 @@
 import React, { useContext, useState } from 'react';
+import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import { ArchiveRestore } from 'lucide-react';
 import {
   CompletionContext,
@@ -28,9 +29,10 @@ function ArchivedTask({ task, onRestore }) {
           className="ghost-button"
           aria-label={'Restore ' + task.title}
           disabled={pending}
+          aria-busy={(pending && phase !== 'unknown') || undefined}
           onClick={() => onRestore(task)}
         >
-          <ArchiveRestore size={16} aria-hidden="true" /> Restore
+          <BusyContent busy={pending && phase !== 'unknown'}><ArchiveRestore size={16} aria-hidden="true" /> Restore</BusyContent>
         </button>
       </div>
     </div>
@@ -65,9 +67,10 @@ function ArchivedSection({ section }) {
           className="ghost-button"
           aria-label={'Restore section ' + section.title}
           disabled={busy}
+          aria-busy={busy || undefined}
           onClick={restore}
         >
-          <ArchiveRestore size={16} aria-hidden="true" /> Restore
+          <BusyContent busy={busy}><ArchiveRestore size={16} aria-hidden="true" /> Restore</BusyContent>
         </button>
       </div>
     </div>

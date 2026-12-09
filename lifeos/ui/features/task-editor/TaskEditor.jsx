@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Spinner, BusyContent } from '../../shared/ui/Spinner.jsx';
 import { DayPicker } from 'react-day-picker';
 import {
   AlignLeft,
@@ -974,7 +975,7 @@ export default function TaskEditor({
                 </TaskChoiceSelect>
               </div>
               {subjectTable && !currentSubjectRows && (
-                <p className="planning-caption">Loading subjects…</p>
+                <div className="ui-local-loading"><Spinner label="Loading subjects" /></div>
               )}
               {currentSubjectRows?.partial && (
                 <p className="planning-caption">Subject list is partial.</p>
@@ -1256,6 +1257,7 @@ export default function TaskEditor({
         )}
         <button
           type="submit"
+          aria-busy={busy || undefined}
           disabled={
             busy ||
             submitDisabled ||
@@ -1263,13 +1265,12 @@ export default function TaskEditor({
             (!title.trim() && !onRetry)
           }
         >
-          {compactCreate && !busy && !onRetry ? (
+          <BusyContent busy={busy}>
+          {compactCreate && !onRetry ? (
             <>
               <ArrowUp size={21} aria-hidden="true" />
               <span className="mobile-visually-hidden">Add task</span>
             </>
-          ) : busy ? (
-            'Saving…'
           ) : error ? (
             retryLabel
           ) : record ? (
@@ -1281,6 +1282,7 @@ export default function TaskEditor({
           ) : (
             'Add task'
           )}
+          </BusyContent>
         </button>
       </div>
     </form>

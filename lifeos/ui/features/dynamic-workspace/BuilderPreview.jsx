@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { queryDashboard } from './query-dashboard.mjs';
 import { DashboardPage } from './DashboardPage.jsx';
 import { validateDraft } from './builder-model.mjs';
@@ -45,7 +46,7 @@ export function BuilderPreview({ value, kinds }) {
           {error}
         </p>
       ) : snapshot?.value !== value ? (
-        <p role="status">Loading preview…</p>
+        <div className="ui-local-loading"><Spinner label="Loading preview" /></div>
       ) : (
         <div inert>
           <DashboardPage

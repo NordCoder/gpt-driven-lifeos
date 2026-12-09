@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import { api, mutationKey, isUnknownOutcome } from '../../shared/api/client.mjs';
 import { kindLabels, moneyKinds } from '../../shared/config/record-labels.mjs';
 import { LayoutEditor } from '../dynamic-workspace/LayoutEditor.jsx';
@@ -714,8 +715,8 @@ export function RecordEditor({
               {readOnly ? 'Close' : 'Cancel'}
             </button>
             {!readOnly && (!record?.archived_at || retry) && (
-              <button ref={saveButton} className="add" disabled={saving} onClick={save}>
-                {saving ? 'Saving…' : retry ? 'Retry request' : record ? 'Save changes' : 'Create'}
+              <button ref={saveButton} className="add" disabled={saving} aria-busy={saving || undefined} onClick={save}>
+                <BusyContent busy={saving}>{retry ? 'Retry request' : record ? 'Save changes' : 'Create'}</BusyContent>
               </button>
             )}
           </div>

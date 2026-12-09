@@ -1,4 +1,5 @@
 import React from 'react';
+import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import { EmptyState as Empty } from '../../shared/ui/EmptyState.jsx';
 import { kindLabels } from '../../shared/config/record-labels.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
@@ -59,8 +60,8 @@ export function ActivityPage({ items, cursor, busy, onMore, onOpen }) {
         <Empty title="No changes yet" detail="Your workspace changes will appear here." />
       )}
       {cursor && (
-        <button className="cancel activity-more" onClick={onMore} disabled={busy}>
-          {busy ? 'Loading…' : 'Load more'}
+        <button className="cancel activity-more" onClick={onMore} disabled={busy} aria-busy={busy || undefined}>
+          <BusyContent busy={busy}>Load more</BusyContent>
         </button>
       )}
     </section>

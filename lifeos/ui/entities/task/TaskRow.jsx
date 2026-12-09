@@ -1,4 +1,5 @@
 import React, { useContext } from 'react';
+import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { CalendarDays, Check, Pencil, Repeat2, Tag } from 'lucide-react';
 import {
   ArchiveContext,
@@ -90,9 +91,11 @@ export function TaskRow({ record, onOpen, onComplete, onAddSubtask, extraActions
           aria-busy={pending || undefined}
           onClick={() => onComplete?.(record)}
         >
-          <span className="task-row-circle">
-            <Check size={13} strokeWidth={2.2} aria-hidden="true" />
-          </span>
+          {pending && phase !== 'unknown' ? <Spinner /> : (
+            <span className="task-row-circle">
+              <Check size={13} strokeWidth={2.2} aria-hidden="true" />
+            </span>
+          )}
         </button>
         <div className="task-row-content">
           <button

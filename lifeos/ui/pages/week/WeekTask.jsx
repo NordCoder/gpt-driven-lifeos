@@ -1,4 +1,5 @@
 import React, { useContext } from 'react';
+import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { CompletionContext } from '../../entities/task/contexts.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 import { useDraggable } from '@dnd-kit/core';
@@ -70,7 +71,9 @@ export function WeekTaskCard({
             disabled={!onComplete || busy}
             onClick={() => onComplete(record)}
           >
-            {complete || phase === 'leaving' ? (
+            {busy && move?.status !== 'unknown' && phase !== 'unknown' ? (
+              <Spinner />
+            ) : complete || phase === 'leaving' ? (
               <CircleCheck size={17} aria-hidden="true" />
             ) : (
               <Circle size={17} aria-hidden="true" />

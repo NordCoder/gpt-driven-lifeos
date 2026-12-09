@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import { readSidebarPreference, writeSidebarPreference } from './sidebar-preference.mjs';
 import { Header } from './Header.jsx';
 import { Sidebar } from './Sidebar.jsx';
@@ -80,13 +81,12 @@ export function AppShell({
                   'Undo ' + (undo.op === 'restore' ? 'archive' : 'completion') + ' of ' + undo.title
                 }
                 disabled={undo.phase === 'saving'}
+                aria-busy={undo.phase === 'saving' || undefined}
                 onClick={onUndo}
               >
-                {undo.phase === 'unknown'
-                  ? 'Retry undo'
-                  : undo.phase === 'saving'
-                    ? 'Undoing…'
-                    : 'Undo'}
+                <BusyContent busy={undo.phase === 'saving'}>
+                  {undo.phase === 'unknown' ? 'Retry undo' : 'Undo'}
+                </BusyContent>
               </button>
             )}
             {favorite?.phase === 'unknown' && (

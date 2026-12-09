@@ -9,3 +9,100 @@
   color: var(--palette-blue-b29bff);
   font-size: var(--font-size-28);
 }
+
+/* One neutral, size-stable ring for reads and mutations. */
+.ui-spinner {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 1.7px solid currentColor;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  border-radius: 50%;
+  color: inherit;
+  vertical-align: middle;
+  animation: ui-spinner-turn 750ms linear infinite;
+}
+
+.ui-spinner-xs {
+  width: 13px;
+  height: 13px;
+}
+
+.ui-spinner-lg {
+  width: 25px;
+  height: 25px;
+  border-width: 2px;
+}
+
+@keyframes ui-spinner-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ui-busy-content {
+  display: inline-grid;
+  place-items: center;
+  min-width: 0;
+  vertical-align: middle;
+}
+
+.ui-busy-label,
+.ui-busy-ring {
+  grid-area: 1 / 1;
+}
+
+.ui-busy-content.is-busy .ui-busy-label {
+  opacity: 0;
+}
+
+.ui-busy-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.ui-page-loading.loading-state {
+  display: grid;
+  place-items: center;
+  min-height: min(220px, 35vh);
+  color: var(--color-text-secondary);
+}
+
+.ui-local-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 36px;
+  color: var(--color-text-muted);
+}
+
+.study-subject-spinner {
+  align-self: center;
+  margin-inline: 5px;
+  color: var(--color-text-secondary);
+}
+
+.calendar-title-spinner {
+  margin-inline-start: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+/* Retain the actual control size when a completion button is busy. */
+.mobile-task-check > .ui-spinner {
+  width: 16px;
+  height: 16px;
+  border: 1.7px solid currentColor;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-spinner {
+    animation: none;
+  }
+}

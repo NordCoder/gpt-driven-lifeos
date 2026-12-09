@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { BookOpen, ChevronRight, Pencil, Plus } from 'lucide-react';
 import { childTaskDefaults } from '../../entities/task/tree.mjs';
 import { statusTone } from './subject-status.mjs';
@@ -78,7 +79,7 @@ export default function StudyAccordion({
         const state = subject.data?.state || subject.data?.status || 'active';
         return (
           <section className={`study-subject${open ? ' is-expanded' : ''}`} key={subject.id}>
-            <div className="study-subject-heading">
+            <div className="study-subject-heading" aria-busy={loading.has(subject.id) || undefined}>
               <button
                 type="button"
                 className="study-subject-toggle"
@@ -93,6 +94,9 @@ export default function StudyAccordion({
                 </span>
                 <SubjectSummary subject={subject} />
               </button>
+              {loading.has(subject.id) && (
+                <Spinner className="study-subject-spinner" label={`Loading ${subject.title}`} />
+              )}
               <button
                 type="button"
                 className="study-subject-edit"
@@ -105,11 +109,6 @@ export default function StudyAccordion({
             </div>
             <AnimatedDisclosure open={open} id={`study-subject-${subject.id}`}>
               <div className="study-subject-content">
-                {loading.has(subject.id) && (
-                  <p className="study-partial" role="status">
-                    Loading…
-                  </p>
-                )}
                 {failed && !loading.has(subject.id) && (
                   <div className="study-partial" role="alert">
                     Subject data could not be refreshed: {failed}.

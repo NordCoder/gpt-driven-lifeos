@@ -1,11 +1,11 @@
 import React from 'react';
+import { Spinner } from './Spinner.jsx';
 import { Button } from './Button.jsx';
 
 export function LoadingState({ children = 'Loading your workspace' }) {
   return (
-    <div className="loading-state" role="status">
-      <span className="loading-ring" aria-hidden="true" />
-      {children}
+    <div className="loading-state ui-page-loading">
+      <Spinner size="lg" label={children} />
     </div>
   );
 }

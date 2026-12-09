@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Spinner, BusyContent } from '../../shared/ui/Spinner.jsx';
 import { api } from '../../shared/api/client.mjs';
 import { historyLayouts } from './builder-model.mjs';
 
@@ -41,6 +42,7 @@ export function LayoutHistory({ recordId, kinds, onApply, disabled }) {
         type="button"
         className="ghost-button"
         aria-expanded={open}
+        aria-busy={state.busy || undefined}
         disabled={disabled}
         onClick={() => {
           if (!open && !state.loaded && !state.busy) void load();
@@ -48,6 +50,7 @@ export function LayoutHistory({ recordId, kinds, onApply, disabled }) {
         }}
       >
         Revision history
+        {state.busy && !state.cursor && <Spinner />}
       </button>
       {open && (
         <>
@@ -84,7 +87,6 @@ export function LayoutHistory({ recordId, kinds, onApply, disabled }) {
               </button>
             </div>
           ))}
-          {state.busy && <p role="status">Loading history…</p>}
           {!state.busy && state.loaded && !state.items.length && (
             <p>No valid layouts in loaded history.</p>
           )}
@@ -93,9 +95,10 @@ export function LayoutHistory({ recordId, kinds, onApply, disabled }) {
               type="button"
               className="ghost-button"
               disabled={state.busy}
+              aria-busy={state.busy || undefined}
               onClick={() => void load(state.cursor)}
             >
-              Load older revisions
+              <BusyContent busy={state.busy}>Load older revisions</BusyContent>
             </button>
           )}
         </>

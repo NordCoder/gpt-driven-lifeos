@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { ChevronRight, Star } from 'lucide-react';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { IconButton } from '../../shared/ui/Button.jsx';
@@ -47,9 +48,10 @@ export function Header({
             title={favorite.record.data?.favorite ? 'Remove from Favorites' : 'Pin to Favorites'}
             aria-pressed={Boolean(favorite.record.data?.favorite)}
             disabled={Boolean(favorite.phase)}
+            aria-busy={favorite.phase === 'saving' || undefined}
             onClick={favorite.toggle}
           >
-            <Star size={18} aria-hidden="true" />
+            {favorite.phase === 'saving' ? <Spinner /> : <Star size={18} aria-hidden="true" />}
           </button>
         )}
         {viewSupportsFilter(active) && (
@@ -93,9 +95,9 @@ export function Header({
                 ? 'Last refreshed ' + new Date(syncedAt).toLocaleTimeString()
                 : 'Refresh workspace'
           }
-          disabled={refreshing}
+          busy={refreshing}
           onClick={onRefresh}
-          className={'workspace-refresh' + (refreshing ? ' workspace-refreshing' : '')}
+          className="workspace-refresh"
         />
         <IconButton icon="plus" label="Add record" onClick={onAdd} />
       </div>

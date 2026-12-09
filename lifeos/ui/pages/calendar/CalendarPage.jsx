@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { CalendarDays, Plus } from 'lucide-react';
 import {
   DndContext,
@@ -113,6 +114,7 @@ export function CalendarPage({
       <div className="planning-toolbar">
         <h2 className="planning-title" aria-live="polite">
           {title}
+          {loading && <Spinner className="calendar-title-spinner" label="Loading calendar" />}
         </h2>
         <DateNavigation
           unit={mode}
@@ -155,11 +157,6 @@ export function CalendarPage({
       {timeError && (
         <p className="warning" role="alert">
           {timeError}
-        </p>
-      )}
-      {loading && (
-        <p className="calendar-loading" role="status">
-          Loading calendar…
         </p>
       )}
       {(partial.Event || partial.Task) && (
