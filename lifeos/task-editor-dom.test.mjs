@@ -246,7 +246,7 @@ test('unsupported new recurrence blocks save but existing legacy recurrence rema
   document.querySelector('button[aria-label="Repeat"]').click();
   await tick();
   const repeat=document.querySelector('#quick-add-repeat-popover input');
-  type(window,repeat,'every 3 days');
+  type(window,repeat,'every 0 days');
   await tick();
   assert.equal(save.disabled,true);
   assert.match(document.querySelector('[role="alert"]').textContent,/Unsupported recurrence/);

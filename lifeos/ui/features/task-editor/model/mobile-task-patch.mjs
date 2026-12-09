@@ -27,8 +27,10 @@ export function mobileTaskPatch(record, field, values) {
   if (field === 'repeat') {
     // Recurrence and its first planned occurrence are one property update.
     // The existing structured object is passed through unchanged unless edited.
-    if (Object.hasOwn(values.data, 'recurrence') &&
-        JSON.stringify(initial.recurrence ?? null) !== JSON.stringify(values.data.recurrence ?? null))
+    if (
+      Object.hasOwn(values.data, 'recurrence') &&
+      JSON.stringify(initial.recurrence ?? null) !== JSON.stringify(values.data.recurrence ?? null)
+    )
       data.recurrence = values.data.recurrence;
     if (data.recurrence) {
       copy('scheduled_at');

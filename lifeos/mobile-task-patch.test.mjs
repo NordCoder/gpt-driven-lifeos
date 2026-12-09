@@ -31,3 +31,12 @@ test('accepting an unchanged default in a property sheet does not increment a re
  const defaults={title:'Task',data:{priority:'normal',status:'todo',scheduled_has_time:false}};
  for(const field of ['priority','status','schedule']) assert.deepEqual(mobileTaskPatch(empty,field,defaults),{});
 });
+
+test('structured recurrence edits persist rule and initial occurrence together, not unrelated data',()=>{
+ const rule={version:1,unit:'day',interval:3,basis:'scheduled',anchor:'2027-01-02',zone:'UTC',time:null};
+ const next={...values,data:{...values.data,recurrence:rule,scheduled_at:'2027-01-02T12:00:00Z',scheduled_has_time:false}};
+ assert.deepEqual(mobileTaskPatch(record,'repeat',next),{data:{repeat:null,recurrence:rule,scheduled_at:'2027-01-02T12:00:00Z',scheduled_has_time:false}});
+ const structured={...record,data:{...record.data,repeat:null,recurrence:rule}};
+ assert.deepEqual(mobileTaskPatch(structured,'repeat',{...next,data:{...structured.data,recurrence:null}}),{data:{recurrence:null}});
+ assert.deepEqual(mobileTaskPatch(structured,'title',next),{title:'Changed'});
+});

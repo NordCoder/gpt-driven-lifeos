@@ -232,7 +232,7 @@ export function expandRecurrenceCandidates(parsed, reference) {
   return {
     ...parsed,
     candidates: [
-      ...parsed.candidates.flatMap((candidate) => candidate === span ? [expanded] : [candidate]),
+      ...parsed.candidates.flatMap((candidate) => (candidate === span ? [expanded] : [candidate])),
       ...(deadline ? [deadline] : []),
     ],
   };

@@ -160,9 +160,8 @@ export function resolveTemporalDraft({
     }
   }
 
-  const recurrence = resolved.recurrence && typeof resolved.recurrence === 'object'
-    ? resolved.recurrence
-    : null;
+  const recurrence =
+    resolved.recurrence && typeof resolved.recurrence === 'object' ? resolved.recurrence : null;
   const repeat = typeof resolved.recurrence === 'string' ? resolved.recurrence : '';
   const inferredRule = applied.find((candidate) => candidate.kind === 'recurrence');
   const first = manualFirst || inferredRule?.first;
