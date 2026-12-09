@@ -309,3 +309,47 @@ test('existing task names never activate commands and terminal recurrence is blo
   assert.equal(literal.estimateMinutes,20);
   assert.ok(draft('Review every day @done').repeatError);
 });
+
+const scopeFixture = {
+  projects: [{id:'work',title:'Work'}, {id:'study',title:'Study Area'}],
+  sections: [
+    {id:'next',title:'Next',data:{scope_type:'project',scope_id:'work'}},
+    {id:'study-next',title:'Next',data:{scope_type:'project',scope_id:'study'}},
+    {id:'global',title:'General',data:{scope_type:'global'}},
+  ],
+  scope:{project_id:'study',area_id:'area',subject_id:'subject'},
+  sectionId:'study-next',
+};
+
+test('explicit project and compatible section commands preserve independent relations', () => {
+  const raw='Review #project:Work /Next tomorrow p2';
+  const result=draft(raw,{scopeOptions:scopeFixture});
+  assert.equal(result.title,'Review');
+  assert.equal(result.projectId,'work');
+  assert.equal(result.sectionId,'next');
+  assert.equal(result.priority,'high');
+  const moved=draft('Review #project:Work',{scopeOptions:scopeFixture});
+  assert.equal(moved.sectionId,'');
+  const quoted=draft('Review #project:"Study Area" /Next',{scopeOptions:scopeFixture});
+  assert.equal(quoted.projectId,'study');
+  assert.equal(quoted.sectionId,'study-next');
+});
+
+test('scope command ambiguity, unknown references, manual selection and parent context stay literal', () => {
+  const raw='Review #project:Work';
+  for(const scopeOptions of [
+    {...scopeFixture,projects:[]},
+    {...scopeFixture,projects:[...scopeFixture.projects,{id:'work2',title:'Work'}]},
+    {...scopeFixture,projectManual:true},
+    {...scopeFixture,parentId:'parent'},
+  ]){
+    const result=draft(raw,{scopeOptions});
+    assert.equal(result.title,raw);
+    assert.equal(result.projectId,'study');
+    assert.equal(result.sectionId,'study-next');
+  }
+  const rejected=draft(raw,{scopeOptions:scopeFixture});
+  assert.equal(draft(raw,{scopeOptions:scopeFixture,rejectedSpans:rejected.applied}).projectId,'study');
+  assert.equal(draft('Review /Missing',{scopeOptions:scopeFixture}).title,'Review /Missing');
+  assert.equal(draft('Review #Work',{scopeOptions:scopeFixture,legacyLabels:true}).labels,'Work');
+});

@@ -27,6 +27,7 @@ import { draftCache, getDraftKey } from './model/draft-store.mjs';
 import { statusOptions, priorities } from './model/options.mjs';
 import { labelColor } from '../../entities/task/presentation.mjs';
 import { literalRanges } from '../../entities/task/intent/one-off.mjs';
+import { scopeSuggestions } from './model/scope-intent.mjs';
 import { localDate, parseLocalDate, dateKey } from './model/date-utils.mjs';
 import {
   clockLabel,
@@ -100,11 +101,13 @@ export default function TaskEditor({
   const [manualDueDate, setManualDueDate] = useState(cached?.manualDueDate ?? null);
   const [manualSchedule, setManualSchedule] = useState(cached?.manualSchedule ?? null);
   const [timeError, setTimeError] = useState('');
-  const [manualPriority, setPriority] = useState(cached?.manualPriority ?? cached?.priority ?? null);
+  const [manualPriority, setPriority] = useState(
+    cached?.manualPriority ?? cached?.priority ?? null,
+  );
   const [manualLabels, setLabels] = useState(cached?.manualLabels ?? cached?.labels ?? null);
   const [manualStatus, setStatus] = useState(cached?.manualStatus ?? cached?.status ?? null);
   const [manualRepeat, setManualRepeat] = useState(cached?.manualRepeat ?? null);
-  const [selectedProject, setSelectedProject] = useState(
+  const [baseProject, setSelectedProject] = useState(
     cached?.selectedProject ?? record?.project_id ?? defaults.project_id ?? projectId ?? '',
   );
   const [selectedArea, setSelectedArea] = useState(
@@ -119,18 +122,12 @@ export default function TaskEditor({
   const [selectedParent, setSelectedParent] = useState(
     cached?.selectedParent ?? initial.parent_id ?? '',
   );
-  const [selectedSection, setSelectedSection] = useState(
+  const [baseSection, setSelectedSection] = useState(
     cached?.selectedSection ?? initial.section_id ?? defaults.section_id ?? sectionId ?? '',
   );
+  const [projectManual, setProjectManual] = useState(cached?.projectManual ?? false);
+  const [sectionManual, setSectionManual] = useState(cached?.sectionManual ?? false);
   const [moveDescendants, setMoveDescendants] = useState(cached?.moveDescendants ?? false);
-  const scopeChanged = Boolean(
-    record &&
-      ((selectedProject || null) !== (record.project_id || null) ||
-        (selectedArea || null) !== (record.area_id || null) ||
-        (selectedSubject || null) !== (initial.subject_id || null) ||
-        (selectedSection || null) !== (initial.section_id || null)),
-  );
-  const canMoveTree = Boolean(record && !initial.parent_id && !selectedParent && scopeChanged);
   const [selectedOption, setSelectedOption] = useState(null);
   const [optionHost, setOptionHost] = useState(null);
   const [descriptionOpen, setDescriptionOpen] = useState(
@@ -151,12 +148,6 @@ export default function TaskEditor({
   const [statusDraft, setStatusDraft] = useState('');
   const [labelDraft, setLabelDraft] = useState('');
   const editorRef = useRef(null);
-  const scope = {
-    project_id: selectedProject,
-    area_id: selectedArea,
-    subject_id: selectedSubject,
-  };
-  const eligibleSections = sections.filter((section) => sectionMatchesTaskScope(section, scope));
   const subjectTables = taskSubjectCollections(catalog);
   useEffect(() => {
     if (!subjectTable) return;
@@ -175,15 +166,6 @@ export default function TaskEditor({
     };
   }, [subjectTable, subjectAttempt]);
   const currentSubjectRows = subjectRows?.table === subjectTable ? subjectRows : null;
-
-  function changeScope(field, value) {
-    if (scope[field] === value) return;
-    const next = { ...scope, [field]: value };
-    setSelectedProject(next.project_id);
-    setSelectedArea(next.area_id);
-    setSelectedSubject(next.subject_id);
-    setSelectedSection((current) => sectionAfterScopeChange(current, sections, next));
-  }
 
   const knownLabels = useMemo(
     () => [
@@ -224,6 +206,15 @@ export default function TaskEditor({
         manualStatus,
         statuses: knownStatuses,
         knownLabels,
+        scopeOptions: {
+          projects,
+          sections,
+          scope: { project_id: baseProject, area_id: selectedArea, subject_id: selectedSubject },
+          sectionId: baseSection,
+          projectManual,
+          sectionManual,
+          parentId: selectedParent,
+        },
       }),
     [
       title,
@@ -240,12 +231,56 @@ export default function TaskEditor({
       manualStatus,
       knownStatuses,
       knownLabels,
+      projects,
+      sections,
+      baseProject,
+      baseSection,
+      selectedArea,
+      selectedSubject,
+      selectedParent,
+      projectManual,
+      sectionManual,
     ],
   );
   const {
-    dueDate, scheduledAt, hasTime, repeat, recurrence, repeatText, repeatError,
-    priority, labels, status, estimateMinutes,
+    dueDate,
+    scheduledAt,
+    hasTime,
+    repeat,
+    recurrence,
+    repeatText,
+    repeatError,
+    priority,
+    labels,
+    status,
+    estimateMinutes,
   } = temporal;
+
+  const selectedProject = temporal.projectId;
+  const selectedSection = temporal.sectionId;
+  const scope = {
+    project_id: selectedProject,
+    area_id: selectedArea,
+    subject_id: selectedSubject,
+  };
+  const eligibleSections = sections.filter((section) => sectionMatchesTaskScope(section, scope));
+  const scopeChanged = Boolean(
+    record &&
+      ((selectedProject || null) !== (record.project_id || null) ||
+        (selectedArea || null) !== (record.area_id || null) ||
+        (selectedSubject || null) !== (initial.subject_id || null) ||
+        (selectedSection || null) !== (initial.section_id || null)),
+  );
+  const canMoveTree = Boolean(record && !initial.parent_id && !selectedParent && scopeChanged);
+  function changeScope(field, value) {
+    if (scope[field] === value) return;
+    const next = { ...scope, [field]: value };
+    setSelectedProject(next.project_id);
+    setSelectedArea(next.area_id);
+    setSelectedSubject(next.subject_id);
+    if (field === 'project_id') setProjectManual(true);
+    setSelectedSection(sectionAfterScopeChange(selectedSection, sections, next));
+  }
 
   function chooseIntent(candidate, applied) {
     setTitleDraft((current) => ({
@@ -273,9 +308,19 @@ export default function TaskEditor({
         setTimeError('');
       } else if (candidate.kind === 'priority') setPriority(null);
       else if (candidate.kind === 'status') setStatus(null);
+      else if (candidate.kind === 'project') setProjectManual(false);
+      else if (candidate.kind === 'section') setSectionManual(false);
       else if (candidate.kind === 'label' && manualLabels !== null) {
         setLabels(
-          [...new Set([...labels.split(',').map((value) => value.trim()).filter(Boolean), candidate.value])].join(', '),
+          [
+            ...new Set([
+              ...labels
+                .split(',')
+                .map((value) => value.trim())
+                .filter(Boolean),
+              candidate.value,
+            ]),
+          ].join(', '),
         );
       }
     }
@@ -293,6 +338,15 @@ export default function TaskEditor({
     )
       ? tail
       : null;
+  const scopeTail = !record && !selectedParent
+    ? scopeSuggestions(title, { projects, sections, scope })
+    : null;
+  const scopeOptions =
+    scopeTail && !literalRanges(title).some((range) => range.start <= scopeTail.start && range.end > scopeTail.start)
+      ? scopeTail.options.filter((option) => !temporal.applied.some(
+          (candidate) => candidate.kind === scopeTail.kind && candidate.start === scopeTail.start,
+        ))
+      : [];
   const query = atTail?.[1] || '';
   const matchingStatuses = knownStatuses.filter(
     (value) => !query || value.toLocaleLowerCase().startsWith(query.toLocaleLowerCase()),
@@ -313,11 +367,13 @@ export default function TaskEditor({
       manualLabels,
       manualStatus,
       manualRepeat,
-      selectedProject,
+      selectedProject: baseProject,
       selectedArea,
       selectedSubject,
       selectedParent,
-      selectedSection,
+      selectedSection: baseSection,
+      projectManual,
+      sectionManual,
       moveDescendants,
     };
   }
@@ -538,7 +594,12 @@ export default function TaskEditor({
           mobile={compact || desktopMode}
           aria-label="Section"
           value={selectedSection}
-          onValueChange={(value) => setSelectedSection(value)}
+          onValueChange={(value) => {
+            setSelectedProject(selectedProject);
+            setProjectManual(true);
+            setSectionManual(true);
+            setSelectedSection(value);
+          }}
         >
           <option value="">No section</option>
           {selectedSection &&
@@ -742,6 +803,26 @@ export default function TaskEditor({
               </div>
             </div>
           )}
+          {scopeOptions.length > 0 && (
+            <div className="quick-add-suggestions" role="listbox" aria-label="Destination suggestions">
+              {scopeOptions.map((option) => (
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected="false"
+                  key={option.id}
+                  onClick={() => {
+                    if (scopeTail.kind === 'project') setProjectManual(false);
+                    else setSectionManual(false);
+                    setTitle(title.slice(0, scopeTail.start) + option.text + ' ');
+                  }}
+                >
+                  {scopeTail.kind === 'project' ? <FolderKanban size={14} /> : <ListTree size={14} />}
+                  {option.title}
+                </button>
+              ))}
+            </div>
+          )}
           <SmartIntentPreview
             candidates={temporal.candidates}
             applied={temporal.applied}
@@ -940,6 +1021,7 @@ export default function TaskEditor({
                     type="button"
                     className={`priority-${item.value}${priority === item.value ? ' selected' : ''}`}
                     key={item.value}
+                    aria-pressed={priority === item.value}
                     onClick={() => {
                       setPriority(item.value);
                       setActiveOption(null);
@@ -947,7 +1029,7 @@ export default function TaskEditor({
                   >
                     {compact || desktopMode ? <Flag size={17} aria-hidden="true" /> : <i />}
                     <span>{item.label}</span>
-                    {priority === item.value && <b>✓</b>}
+                    {priority === item.value && <b aria-hidden="true">✓</b>}
                   </button>
                 ))}
               </div>

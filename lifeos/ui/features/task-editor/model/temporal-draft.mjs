@@ -1,9 +1,6 @@
 import { makeClock, wallInstants } from '../../../entities/task/intent/calendar.mjs';
 import { readDayOfMonthField } from '../../../entities/task/intent/extended-calendar.mjs';
-import {
-  parseTaskInput,
-  resolveTaskInput,
-} from '../../../entities/task/intent/one-off.mjs';
+import { parseTaskInput, resolveTaskInput } from '../../../entities/task/intent/one-off.mjs';
 import { isSupportedRepeat } from '../../../task-intent.mjs';
 import {
   expandRecurrenceCandidates,
@@ -17,6 +14,7 @@ import {
   resolveShortcuts,
   scanShortcuts,
 } from '../../../entities/task/intent/shortcuts.mjs';
+import { resolveScopeCommands } from './scope-intent.mjs';
 
 export function intentReference(
   now = new Date(),
@@ -90,6 +88,7 @@ export function resolveTemporalDraft({
   manualLabels = null,
   statuses,
   knownLabels,
+  scopeOptions = {},
 }) {
   const clock = makeClock(reference);
   const originalSchedule = {
@@ -127,9 +126,10 @@ export function resolveTemporalDraft({
     }
   }
 
-  const commands = enabled && title.length <= 300
-    ? scanShortcuts(title, { legacyLabels, statuses, knownLabels })
-    : [];
+  const commands =
+    enabled && title.length <= 300
+      ? scanShortcuts(title, { legacyLabels, statuses, knownLabels })
+      : [];
   const masked = maskShortcuts(title, commands);
   let parsed =
     enabled && title.length <= 300
@@ -197,12 +197,22 @@ export function resolveTemporalDraft({
     repeatError = 'Undo completion before editing a structured recurrence.';
 
   const properties = resolveShortcuts(parsed.candidates, {
-    initial, manualPriority, manualStatus, manualLabels, rejectedSpans,
+    initial,
+    manualPriority,
+    manualStatus,
+    manualLabels,
+    rejectedSpans,
   });
-  const allApplied = [...applied, ...properties.applied].sort((a, b) => a.start - b.start);
+  const scopeResult = resolveScopeCommands(parsed.candidates, { ...scopeOptions, rejectedSpans });
+  const allApplied = [...applied, ...properties.applied, ...scopeResult.applied].sort(
+    (a, b) => a.start - b.start,
+  );
   const cleanTitle = cleanShortcutTitle(title, allApplied);
-  if (recurrence && ['done', 'completed'].includes(String(properties.status).toLowerCase()) &&
-      !['done', 'completed'].includes(String(initial.status || '').toLowerCase()))
+  if (
+    recurrence &&
+    ['done', 'completed'].includes(String(properties.status).toLowerCase()) &&
+    !['done', 'completed'].includes(String(initial.status || '').toLowerCase())
+  )
     repeatError = 'Complete a recurring task through its completion control.';
   return {
     title: cleanTitle,
@@ -212,10 +222,16 @@ export function resolveTemporalDraft({
     status: properties.status,
     estimateMinutes: properties.estimateMinutes,
     submitAllowed: Boolean(cleanTitle),
-    candidates: parsed.candidates,
+    candidates: scopeResult.candidates,
+    projectId: scopeResult.projectId,
+    sectionId: scopeResult.sectionId,
     applied: allApplied,
-    diagnostics: [...resolved.diagnostics.filter(({ code }) => code !== 'empty_title'),
-      ...properties.diagnostics, ...(!cleanTitle ? [{ code: 'empty_title' }] : [])],
+    diagnostics: [
+      ...resolved.diagnostics.filter(({ code }) => code !== 'empty_title'),
+      ...properties.diagnostics,
+      ...scopeResult.diagnostics,
+      ...(!cleanTitle ? [{ code: 'empty_title' }] : []),
+    ],
     dueDate: resolved.deadline || '',
     scheduledAt: schedule.at,
     hasTime: Boolean(schedule.at && schedule.hasTime),

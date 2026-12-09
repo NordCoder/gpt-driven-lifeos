@@ -1,5 +1,5 @@
 // Explicit task commands. Keep source offsets and leave unsupported tokens literal.
-// Scope commands deliberately remain disabled until # compatibility is resolved.
+// #project: is explicit; existing # labels retain their historical behavior.
 import { literalRanges, removeIntentSpans } from './one-off.mjs';
 
 const priorities = { p1: 'urgent', p2: 'high', p3: 'normal', p4: 'low' };
@@ -9,6 +9,7 @@ const boundary = '(?![\\p{L}\\p{N}_-])';
 const match = (source) => new RegExp('^(?:' + source + ')' + boundary, 'iu');
 const tokenPattern = /^(?:([#%@])([\p{L}\d_-]+)|([#%@])"([^"\r\n]+)")/u;
 const priorityPattern = match('p[1-4]');
+const scopePattern = /^(#project:|\/)("[^"\r\n]+"|[\p{L}\d_-]+)(?![\p{L}\d_-])/iu;
 const durationPattern = match(
   '(?:for|на)\\s+(?:(\\d{1,4})\\s*(?:hours?|hrs?|h|час(?:а|ов)?)' +
     '(?:\\s*(\\d{1,4})\\s*(?:minutes?|mins?|m|минут(?:у|ы)?))?' +
@@ -17,18 +18,23 @@ const durationPattern = match(
 const reminderPattern = /^!\s*\d{1,2}:\d{2}(?![\d:])/u;
 const assigneePattern = /^\+[\p{L}][\p{L}\d_-]*/u;
 const overlap = (left, right) => left.start < right.end && right.start < left.end;
-const list = (value) => String(value || '').split(',').map((item) => item.trim()).filter(Boolean);
+const list = (value) =>
+  String(value || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
 
-export function scanShortcuts(raw, {
-  legacyLabels = false, statuses = defaultStatuses, knownLabels = [],
-} = {}) {
+export function scanShortcuts(
+  raw,
+  { legacyLabels = false, statuses = defaultStatuses, knownLabels = [] } = {},
+) {
   const ranges = literalRanges(raw);
   const candidates = [];
   const push = (kind, start, text, value, status = 'valid') => {
     candidates.push({ kind, start, end: start + text.length, text, value, status });
     return start + text.length;
   };
-  for (let i = 0; i < raw.length;) {
+  for (let i = 0; i < raw.length; ) {
     const range = ranges.find((item) => item.start <= i && item.end > i);
     if (range) {
       i = range.end;
@@ -39,6 +45,13 @@ export function scanShortcuts(raw, {
       continue;
     }
     const rest = raw.slice(i);
+    const scope = rest.match(scopePattern);
+    if (scope) {
+      const kind = scope[1] === '/' ? 'section' : 'project';
+      const name = scope[2].replace(/^"|"$/gu, '');
+      i = push(kind, i, scope[0], name);
+      continue;
+    }
     const token = rest.match(tokenPattern);
     if (token) {
       const symbol = token[1] || token[3];
@@ -74,7 +87,9 @@ export function scanShortcuts(raw, {
     const duration = rest.match(durationPattern);
     if (duration) {
       const minutes = Number(duration[1] || 0) * 60 + Number(duration[2] || duration[3] || 0);
-      const invalid = minutes < 1 || minutes > 1440 ||
+      const invalid =
+        minutes < 1 ||
+        minutes > 1440 ||
         (duration[1] && Number(duration[2]) >= 60) ||
         /^\s*\d/u.test(rest.slice(duration[0].length));
       i = push('duration', i, duration[0], minutes, invalid ? 'invalid' : 'valid');
@@ -113,16 +128,25 @@ export function mergeTemporalAndShortcuts(raw, temporal, shortcuts) {
   });
   return {
     raw,
-    candidates: [...temporalCandidates, ...shortcuts.filter((command) =>
-      !temporalCandidates.some((candidate) => overlap(candidate, command)),
-    )].sort((a, b) => a.start - b.start),
+    candidates: [
+      ...temporalCandidates,
+      ...shortcuts.filter(
+        (command) => !temporalCandidates.some((candidate) => overlap(candidate, command)),
+      ),
+    ].sort((a, b) => a.start - b.start),
   };
 }
 
-export function resolveShortcuts(candidates, {
-  initial = {}, manualPriority = null, manualStatus = null, manualLabels = null,
-  rejectedSpans = [],
-} = {}) {
+export function resolveShortcuts(
+  candidates,
+  {
+    initial = {},
+    manualPriority = null,
+    manualStatus = null,
+    manualLabels = null,
+    rejectedSpans = [],
+  } = {},
+) {
   const priority = manualPriority ?? initial.priority ?? 'normal';
   const status = manualStatus ?? initial.status ?? 'todo';
   const labels = list(manualLabels ?? initial.labels);
@@ -130,16 +154,22 @@ export function resolveShortcuts(candidates, {
   const diagnostics = [];
   const applied = [];
   const titleLabels = [];
-  const active = candidates.filter((candidate) =>
-    !rejectedSpans.some((span) =>
-      span.kind === candidate.kind && span.start === candidate.start &&
-      span.end === candidate.end && span.text === candidate.text,
-    ),
+  const active = candidates.filter(
+    (candidate) =>
+      !rejectedSpans.some(
+        (span) =>
+          span.kind === candidate.kind &&
+          span.start === candidate.start &&
+          span.end === candidate.end &&
+          span.text === candidate.text,
+      ),
   );
   for (const kind of ['priority', 'status', 'label', 'duration', 'reminder', 'assignee']) {
     const group = active.filter((candidate) => candidate.kind === kind);
     const invalid = group.filter((candidate) => candidate.status !== 'valid');
-    diagnostics.push(...invalid.map(({ status: code, start, end }) => ({ code, kind, start, end })));
+    diagnostics.push(
+      ...invalid.map(({ status: code, start, end }) => ({ code, kind, start, end })),
+    );
     if (invalid.length && kind !== 'label') continue;
     const valid = group.filter((candidate) => candidate.status === 'valid');
     if (!valid.length) continue;
