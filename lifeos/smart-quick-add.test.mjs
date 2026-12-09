@@ -89,3 +89,28 @@ test('ambiguous wall-clock time is explicit, relative time retains its actual in
 test('reference strings without an offset are rejected instead of using host time', () => {
   assert.throws(() => makeClock({ now: '2026-12-09T12:00:00', zone: 'Europe/Tallinn' }));
 });
+
+test('deferred calendar clauses cannot be partially consumed as another date', () => {
+  for (const raw of [
+    'Call last Friday',
+    'Сдать отчёт за 2 недели до 24 декабря',
+    'Сдать отчёт через 4 дня после 20 декабря',
+    'Встреча в третью пятницу января',
+    'Call later this week',
+    'Сдать отчёт позже на этой неделе',
+    'Проверять почту через день',
+  ]) {
+    const actual = resolveTaskInput(parseTaskInput(raw, fixture.reference));
+    assert.equal(actual.title, raw);
+    assert.deepEqual(actual.consumedSpans, []);
+    assert.ok(actual.diagnostics.some(({ code }) => code === 'unsupported'));
+  }
+});
+
+test('unfinished quotes stay literal and unambiguous 24-hour times work without minutes', () => {
+  const raw = 'Посмотреть фильм "Пятница';
+  assert.deepEqual(parseTaskInput(raw, fixture.reference).candidates, []);
+  const actual = resolveTaskInput(parseTaskInput('Встреча пятница в 19', fixture.reference));
+  assert.equal(actual.title, 'Встреча');
+  assert.deepEqual(actual.schedule, { day: '2026-12-11', time: '19:00' });
+});

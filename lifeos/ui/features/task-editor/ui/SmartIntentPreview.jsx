@@ -42,7 +42,6 @@ export function SmartIntentPreview({ candidates, applied, diagnostics, onChoose 
               key={candidate.kind + ':' + candidate.start + ':' + candidate.end}
               className={'smart-intent-token' + (active ? ' is-applied' : '')}
               aria-label={label}
-              aria-pressed={active}
               title={label}
               onClick={() => onChoose(candidate, active)}
             >

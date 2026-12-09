@@ -95,6 +95,30 @@ with sync_playwright() as pw:
         assert page.evaluate("!document.querySelector('.app-shell > main').inert")
         print("PASS DESKTOP global Quick Add, keyboard and searchable popover",flush=True)
 
+        # A manual natural-language choice overrides only its own property.
+        page.locator("body").click(position={"x":1,"y":1})
+        page.keyboard.press("q")
+        form=page.get_by_role("dialog",name="Create task",exact=True)
+        conflict=prefix+" manual smart 2027-01-15"
+        form.get_by_role("textbox",name="Task name",exact=True).fill(conflict+" {2027-01-20}")
+        expect(form.locator(".quick-add-highlight mark")).to_have_count(2)
+        form.get_by_role("button",name="Scheduled",exact=True).click()
+        schedule=form.get_by_role("group",name="Scheduled",exact=True)
+        natural=schedule.get_by_role("textbox",name="Schedule from text",exact=True)
+        natural.fill("2027-01-16 17:00")
+        natural.press("Enter")
+        expect(schedule).to_have_count(0)
+        expect(form).to_be_visible()
+        expect(form.locator(".quick-add-highlight mark")).to_have_count(1)
+        expect(form.get_by_text("Manual choice takes priority.",exact=True)).to_be_visible()
+        form.get_by_role("button",name="Add task",exact=True).click()
+        expect(form).to_have_count(0)
+        overridden=by_title(conflict)
+        assert overridden["data"]["scheduled_at"]=="2027-01-16T17:00:00.000Z"
+        assert overridden["data"]["scheduled_has_time"] is True
+        assert overridden["data"]["due_date"]=="2027-01-20"
+        print("PASS DESKTOP explicit natural field choice overrides title without losing text",flush=True)
+
         # Inline Enter continues in the same section; explicit button closes.
         lane=page.locator('.task-section[data-section-key="'+section["id"]+'"]')
         lane.get_by_role("button",name="Add task",exact=True).click()

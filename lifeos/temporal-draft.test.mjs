@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   intentReference,
+  parseTemporalField,
   remapRejectedSpans,
   resolveTemporalDraft,
 } from './ui/features/task-editor/model/temporal-draft.mjs';
@@ -112,4 +113,24 @@ test('date-only and timed DST edge cases do not delete unusable expressions', ()
   assert.equal(skippedDay.title, 'Call 2011-12-30');
   assert.equal(skippedDay.scheduledAt, '');
   assert.equal(skippedDay.diagnostics[0].code, 'nonexistent_wall_time');
+});
+
+test('legacy hash labels remain compatible but protected literal text is not consumed', () => {
+  const result = draft('Review "#Friday" https://example.com/#keep #work tomorrow', { legacyLabels: true });
+  assert.equal(result.title, 'Review "#Friday" https://example.com/#keep');
+  assert.deepEqual(result.titleLabels, ['work']);
+  assert.equal(result.scheduledAt, '2026-12-10T10:00:00.000Z');
+  assert.equal(draft('#work tomorrow', { legacyLabels: true }).submitAllowed, false);
+  assert.equal(draft('Review #work', { legacyLabels: false }).title, 'Review #work');
+});
+
+test('natural field input requires a complete valid date and keeps the fields distinct', () => {
+  assert.deepEqual(parseTemporalField('пятница в 19', 'schedule', reference), {
+    schedule: { at: '2026-12-11T17:00:00.000Z', hasTime: true },
+  });
+  assert.deepEqual(parseTemporalField('пятница', 'deadline', reference), { dueDate: '2026-12-11' });
+  assert.deepEqual(parseTemporalField('no date', 'schedule', reference), { schedule: { at: '', hasTime: false } });
+  assert.deepEqual(parseTemporalField('no date', 'deadline', reference), { dueDate: '' });
+  for (const [phrase, kind] of [['Call tomorrow', 'schedule'], ['tomorrow 19:00', 'deadline'], ['Friday and Monday', 'schedule'], ['{2026-12-20}', 'schedule']])
+    assert.ok(parseTemporalField(phrase, kind, reference).error, phrase);
 });

@@ -1,8 +1,16 @@
 import { makeClock, wallInstants } from '../../../entities/task/intent/calendar.mjs';
-import { parseTaskInput, resolveTaskInput } from '../../../entities/task/intent/one-off.mjs';
+import {
+  literalRanges,
+  parseTaskInput,
+  removeIntentSpans,
+  resolveTaskInput,
+} from '../../../entities/task/intent/one-off.mjs';
 import { isSupportedRepeat } from '../../../task-intent.mjs';
 
-export function intentReference(now = new Date(), zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC') {
+export function intentReference(
+  now = new Date(),
+  zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+) {
   return { now: now.toISOString(), zone, dateOrder: 'DMY', weekStart: 1, weekendStart: 6 };
 }
 
@@ -65,6 +73,7 @@ export function resolveTemporalDraft({
   manualDueDate = null,
   manualRepeat = null,
   rejectedSpans = [],
+  legacyLabels = false,
 }) {
   const clock = makeClock(reference);
   const originalSchedule = {
@@ -119,9 +128,11 @@ export function resolveTemporalDraft({
     }
   }
 
+  const labels = legacyLabels ? legacyHashLabels(resolved.title) : { title: resolved.title, labels: [] };
   return {
-    title: resolved.title,
-    submitAllowed: resolved.submitAllowed,
+    title: labels.title,
+    titleLabels: labels.labels,
+    submitAllowed: Boolean(labels.title),
     candidates: parsed.candidates,
     applied,
     diagnostics: resolved.diagnostics,
@@ -130,4 +141,52 @@ export function resolveTemporalDraft({
     hasTime: Boolean(schedule.at && schedule.hasTime),
     repeat: resolved.recurrence || '',
   };
+}
+
+function legacyHashLabels(title) {
+  const ranges = literalRanges(title);
+  const tokens = [...title.matchAll(/(?<![\p{L}\p{N}_])#([\p{L}\d_-]+)/gu)].filter(
+    (match) =>
+      !ranges.some(
+        (range) => range.start < match.index + match[0].length && range.end > match.index,
+      ),
+  );
+  return {
+    title: removeIntentSpans(
+      title,
+      tokens.map((match) => ({ start: match.index, end: match.index + match[0].length })),
+    ),
+    labels: [...new Set(tokens.map((match) => match[1]))],
+  };
+}
+
+/** Field mode is deliberately strict: the entire input must be understood. */
+export function parseTemporalField(value, kind, reference) {
+  const raw = value.trim();
+  if (!raw) return { error: 'Enter a date or time.' };
+  if (raw.length > 300) return { error: 'Date expression is too long.' };
+  const parsed = parseTaskInput(raw, reference);
+  const [candidate] = parsed.candidates;
+  if (
+    parsed.candidates.length !== 1 ||
+    candidate.start !== 0 ||
+    candidate.end !== raw.length ||
+    candidate.status !== 'valid' ||
+    candidate.kind === 'recurrence'
+  )
+    return { error: 'Enter one supported, unambiguous date or time.' };
+  const selected = candidate.value;
+  if (kind === 'deadline') {
+    if (candidate.kind === 'deadline') return { dueDate: selected };
+    if (selected === null || (selected.day && !selected.time))
+      return { dueDate: selected?.day || '' };
+    return { error: 'A deadline contains a date, not a time.' };
+  }
+  if (candidate.kind !== 'schedule') return { error: 'Use a scheduled date or time.' };
+  if (selected === null) return { schedule: { at: '', hasTime: false } };
+  const { day, time } = selected;
+  const at = candidate.instant || wallInstants(day, time || '12:00', makeClock(reference))[0];
+  return at
+    ? { schedule: { at, hasTime: Boolean(time) } }
+    : { error: 'This local date or time is unavailable.' };
 }

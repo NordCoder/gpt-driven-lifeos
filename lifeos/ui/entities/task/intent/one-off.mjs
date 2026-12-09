@@ -128,7 +128,7 @@ function readTime(input) {
       if (['pm', 'вечера', 'дня'].includes(suffix)) hour += 12;
     } else if (hour > 23 || minute > 59) {
       return { length: m[0].length, status: 'invalid' };
-    } else if (!m[3]) {
+    } else if (!m[3] && hour >= 1 && hour <= 12) {
       return { length: m[0].length, status: 'ambiguous' };
     }
     return {
@@ -188,15 +188,37 @@ function checked(result, clock, kind) {
   return result;
 }
 
-function protectedRanges(raw) {
+export function literalRanges(raw) {
   // URLs, emails, quoted/escaped text and dotted versions stay literal.
+  // An unfinished quote protects the rest of the draft, too.
   const protectedPattern =
-    /https?:\/\/[^\s]+|[\p{L}\d._%+-]+@[\p{L}\d.-]+\.[\p{L}]{2,}|["“][^"”]*["”]|«[^»]*»|\\(?:\{[^}]*\}|[\p{L}\d_]+)|(?<![\d.])\d{1,3}\.\d{1,3}\.\d(?![\d.])|[#@%][\p{L}\d_-]+/giu;
+    /https?:\/\/[^\s]+|[\p{L}\d._%+-]+@[\p{L}\d.-]+\.[\p{L}]{2,}|["“][^"”]*(?:["”]|$)|«[^»]*(?:»|$)|\\(?:\{[^}]*\}|[\p{L}\d_]+)|(?<![\d.])\d{1,3}\.\d{1,3}\.\d(?![\d.])/giu;
   return [...raw.matchAll(protectedPattern)].map((match) => ({
     start: match.index,
     end: match.index + match[0].length,
   }));
 }
+
+function protectedRanges(raw) {
+  return [
+    ...literalRanges(raw),
+    ...[...raw.matchAll(/[#@%][\p{L}\d_-]+/gu)].map((match) => ({
+      start: match.index,
+      end: match.index + match[0].length,
+    })),
+  ];
+}
+
+// Until extended-calendar support lands, reserve the entire unimplemented
+// clause. Otherwise "last Friday" can silently become an upcoming Friday.
+const deferredCalendar = pattern(
+  '(?:за\\s+(?:\\d{1,5}\\s+)?(?:' + alternatives(units) + ')\\s+до' +
+    '|через\\s+(?:\\d{1,5}\\s+)?(?:' + alternatives(units) + ')\\s+после' +
+    '|(?:in\\s+)?\\d{1,5}\\s+(?:' + alternatives(units) + ')\\s+(?:before|after)' +
+    '|(?:в\\s+|on\\s+)?(?:первую|вторую|третью|четвертую|четвёртую|пятую|последнюю|первый|второй|третий|четвертый|четвёртый|пятый|последний|first|second|third|fourth|fifth|last)\\s+(?:' +
+    alternatives(weekdays) + ')' +
+    '|позже\\s+на\\s+этой\\s+неделе|later\\s+this\\s+week|через\\s+день)',
+);
 
 /** One-off temporal grammar only. Recurrence, scope and duration are later stages. */
 export function parseTaskInput(raw, context) {
@@ -233,6 +255,17 @@ export function parseTaskInput(raw, context) {
       continue;
     }
     const rest = raw.slice(i);
+    if (deferredCalendar.test(rest)) {
+      candidates.push({
+        kind: 'schedule',
+        start: i,
+        end: raw.length,
+        text: rest,
+        status: 'unsupported',
+        value: null,
+      });
+      break;
+    }
     if (recurrenceStart.test(rest)) {
       // Do not steal a date from a recurrence whose lifecycle is not implemented.
       candidates.push({
@@ -331,13 +364,7 @@ export function resolveTaskInput(
       scheduleInstant = candidate.instant;
     consumedSpans.push({ start: candidate.start, end: candidate.end });
   }
-  let title = parsed.raw;
-  for (const { start, end } of [...consumedSpans].sort((a, b) => b.start - a.start)) {
-    const left = title.slice(0, start).trimEnd();
-    const right = title.slice(end).trimStart();
-    title = left + (left && right && !/^[,.;:!?)]/u.test(right) ? ' ' : '') + right;
-  }
-  title = title.trim();
+  const title = removeIntentSpans(parsed.raw, consumedSpans);
   if (!title) diagnostics.push({ code: 'empty_title' });
   return {
     title,
@@ -347,4 +374,14 @@ export function resolveTaskInput(
     consumedSpans,
     submitAllowed: Boolean(title),
   };
+}
+
+export function removeIntentSpans(raw, consumedSpans) {
+  let title = raw;
+  for (const { start, end } of [...consumedSpans].sort((a, b) => b.start - a.start)) {
+    const left = title.slice(0, start).trimEnd();
+    const right = title.slice(end).trimStart();
+    title = left + (left && right && !/^[,.;:!?)]/u.test(right) ? ' ' : '') + right;
+  }
+  return title.trim();
 }

@@ -23,6 +23,7 @@ import {
   sameIntentSpan,
 } from './model/temporal-draft.mjs';
 import { IntentHighlight, SmartIntentPreview } from './ui/SmartIntentPreview.jsx';
+import { TemporalFieldInput } from './ui/TemporalFieldInput.jsx';
 import { draftCache, getDraftKey } from './model/draft-store.mjs';
 import { statusOptions, priorities } from './model/options.mjs';
 import { labelColor } from '../../entities/task/presentation.mjs';
@@ -48,6 +49,8 @@ import {
 
 export { clearTaskDraft } from './model/draft-store.mjs';
 
+const EMPTY_INITIAL = Object.freeze({});
+
 export default function TaskEditor({
   record,
   defaults = {},
@@ -72,7 +75,7 @@ export default function TaskEditor({
   desktopMode = false,
   embedded = false,
 }) {
-  const initial = record?.data || defaults.data || {};
+  const initial = record?.data || defaults.data || EMPTY_INITIAL;
   const draftKey = getDraftKey(record, defaults);
   const cached = mobileField ? null : draftCache.get(draftKey);
   const instanceId = useId();
@@ -193,8 +196,9 @@ export default function TaskEditor({
         manualDueDate,
         manualRepeat,
         rejectedSpans,
+        legacyLabels: !inline && !record,
       }),
-    [title, reference, record, initial, manualSchedule, manualDueDate, manualRepeat, rejectedSpans],
+    [title, reference, record, initial, manualSchedule, manualDueDate, manualRepeat, rejectedSpans, inline],
   );
   const { dueDate, scheduledAt, hasTime, repeat } = temporal;
   const repeatError =
@@ -385,18 +389,8 @@ export default function TaskEditor({
     }
     if (!temporal.submitAllowed) return;
 
-    let cleanTitle = temporal.title;
-    const titleLabels =
-      inline || record
-        ? []
-        : [...cleanTitle.matchAll(/#([\p{L}\d_-]+)/gu)].map((match) => match[1]);
-    if (titleLabels.length)
-      cleanTitle = cleanTitle
-        .replace(/#[\p{L}\d_-]+/gu, ' ')
-        .replace(/\s{2,}/g, ' ')
-        .trim();
-    if (!cleanTitle) return;
-
+    const cleanTitle = temporal.title;
+    const titleLabels = temporal.titleLabels;
     const allLabels = [
       ...new Set([
         ...labels
@@ -759,6 +753,11 @@ export default function TaskEditor({
               activeOption={activeOption}
               setActiveOption={setActiveOption}
             >
+              <TemporalFieldInput
+                kind="deadline"
+                reference={reference}
+                onApply={({ dueDate: value }) => chooseDate(value)}
+              />
               <DayPicker
                 mode="single"
                 selected={parseLocalDate(dueDate)}
@@ -805,6 +804,15 @@ export default function TaskEditor({
               activeOption={activeOption}
               setActiveOption={setActiveOption}
             >
+              <TemporalFieldInput
+                kind="schedule"
+                reference={reference}
+                onApply={({ schedule }) => {
+                  setManualSchedule(schedule);
+                  setTimeError('');
+                  setActiveOption(null);
+                }}
+              />
               <DayPicker
                 mode="single"
                 selected={parseLocalDate(scheduledDay)}
