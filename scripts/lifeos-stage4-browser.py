@@ -171,8 +171,29 @@ with sync_playwright() as pw:
             activate(panel_b.locator(".study-subject-toggle"))
             expect(panel_b.get_by_role("button",name=note_b["title"],exact=False)).to_be_visible()
             page.unroute("**/api/lifeos/v1/list",fail_subject)
+            held=[]
+            def hold_subject(route):
+                if route.request.post_data_json.get("subject_id")==a["id"]:
+                    held.append((route,route.fetch()))
+                else:
+                    route.continue_()
+            page.route("**/api/lifeos/v1/list",hold_subject)
             activate(panel_a.get_by_role("button",name="Retry "+a["title"],exact=True))
+            ring=panel_a.locator(".study-subject-heading .ui-spinner")
+            expect(ring).to_be_visible()
+            expect(panel_b.locator(".study-subject-heading .ui-spinner")).to_have_count(0)
+            expect(panel_a.locator(".study-subject-heading")).to_have_attribute("aria-busy","true")
+            expect(panel_a.get_by_text("Loading…",exact=True)).to_have_count(0)
+            for _ in range(50):
+                if len(held)>=2: break
+                page.wait_for_timeout(50)
+            assert held
+            for route,response in held:
+                route.fulfill(response=response)
+            page.unroute("**/api/lifeos/v1/list",hold_subject)
             expect(panel_a.get_by_role("button",name=note["title"],exact=False)).to_be_visible()
+            expect(ring).to_have_count(0)
+            print("PASS contextual subject spinner, isolation and settling",device,flush=True)
             expect(panel_b.get_by_role("button",name=note_b["title"],exact=False)).to_be_visible()
             print("PASS UX24 IV STUDY-010 isolated subject retry",device,flush=True)
 
