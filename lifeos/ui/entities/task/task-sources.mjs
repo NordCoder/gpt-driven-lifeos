@@ -13,7 +13,9 @@ export function missingTaskSources(tasks, catalog = {}) {
     const key = kind + ':' + id;
     if (!known.has(key)) missing.set(key, { kind, id });
   }
-  return [...missing.values()].sort((a, b) => a.id.localeCompare(b.id) || a.kind.localeCompare(b.kind));
+  return [...missing.values()].sort(
+    (a, b) => a.id.localeCompare(b.id) || a.kind.localeCompare(b.kind),
+  );
 }
 
 export async function readTaskSources(references, request, isCurrent = () => true) {

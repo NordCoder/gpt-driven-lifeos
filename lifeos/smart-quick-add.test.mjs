@@ -58,3 +58,34 @@ test('manual clear preserves the conflicting title phrase', () => {
   assert.equal(actual.schedule, null);
   assert.equal(actual.diagnostics[0].code, 'manual_conflict');
 });
+
+test('unsupported time range and seconds stay intact until duration support is enabled', () => {
+  for (const input of ['Call tomorrow 09:00-10:30', 'Call tomorrow 12:30:45']) {
+    const actual = resolveTaskInput(parseTaskInput(input, fixture.reference));
+    assert.equal(actual.title, input);
+    assert.deepEqual(actual.consumedSpans, []);
+    assert.equal(actual.diagnostics[0].code, 'unsupported');
+  }
+});
+
+test('one rejected occurrence does not reject another identical phrase', () => {
+  const input = 'Review Friday, then Friday';
+  const parsed = parseTaskInput(input, fixture.reference);
+  assert.equal(parsed.candidates.length, 2);
+  const actual = resolveTaskInput(parsed, { rejectedSpans: [parsed.candidates[0]] });
+  assert.equal(actual.title, 'Review Friday, then');
+  assert.deepEqual(actual.schedule, { day: '2026-12-11', time: null });
+});
+
+test('ambiguous wall-clock time is explicit, relative time retains its actual instant', () => {
+  const reference = { now: '2027-10-31T02:30:00+03:00', zone: 'Europe/Tallinn' };
+  const fold = resolveTaskInput(parseTaskInput('Call today 03:30', reference));
+  assert.equal(fold.diagnostics[0].code, 'ambiguous_wall_time');
+  const relative = resolveTaskInput(parseTaskInput('Call in 2 hours', reference));
+  assert.equal(relative.scheduleInstant, '2027-10-31T01:30:00.000Z');
+  assert.deepEqual(relative.schedule, { day: '2027-10-31', time: '03:30' });
+});
+
+test('reference strings without an offset are rejected instead of using host time', () => {
+  assert.throws(() => makeClock({ now: '2026-12-09T12:00:00', zone: 'Europe/Tallinn' }));
+});

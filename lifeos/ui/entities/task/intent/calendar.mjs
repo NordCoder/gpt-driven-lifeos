@@ -44,7 +44,8 @@ export function dateWithoutYear(month, day, referenceDay) {
 
 export function makeClock({ now, zone, dateOrder = 'DMY', weekStart = 1, weekendStart = 6 }) {
   const instant = new Date(now);
-  if (!Number.isFinite(+instant) || !zone || !['DMY', 'MDY'].includes(dateOrder))
+  const explicitInstant = typeof now !== 'string' || /(?:Z|[+-]\d{2}:\d{2})$/iu.test(now);
+  if (!explicitInstant || !Number.isFinite(+instant) || !zone || !['DMY', 'MDY'].includes(dateOrder))
     throw new TypeError('An explicit reference instant, zone and valid date order are required');
   if (![weekStart, weekendStart].every((n) => Number.isInteger(n) && n >= 1 && n <= 7))
     throw new TypeError('Invalid week configuration');

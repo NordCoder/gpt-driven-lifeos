@@ -55,7 +55,7 @@ function readDate(input, clock) {
       const elapsed = count * (unit === 'hour' ? 60 : 1) * 60_000;
       const instant = new Date(+clock.instant + elapsed);
       const local = clock.local(instant);
-      return matched(m, local.day, local.time);
+      return { ...matched(m, local.day, local.time), instant: instant.toISOString() };
     }
     const day =
       unit === 'month' || unit === 'year'
@@ -67,6 +67,8 @@ function readDate(input, clock) {
   if (m) return matched(m, addDays(clock.day, relativeDays.get(normalizeWord(m[1]))));
   m = input.match(pattern('(?:на\\s+следующей\\s+неделе|следующая\\s+неделя|next\\s+week)'));
   if (m) return matched(m, nextWeekday(clock, clock.weekStart, true));
+  m = input.match(pattern('(?:на\\s+этой\\s+неделе|эта\\s+неделя|this\\s+week)'));
+  if (m) return matched(m, clock.day);
   m = input.match(
     pattern('(?:(' + nextWord + ')\\s+выходные|на\\s+выходных|(?:this\\s+)?weekend|next\\s+weekend)'),
   );
@@ -102,6 +104,9 @@ function readDate(input, clock) {
 function readTime(input) {
   const m = input.match(clockPattern);
   if (m && (m[1] || m[3] || m[4])) {
+    const seconds = input.slice(m[0].length).match(/^:\d{2}(?!\d)/u);
+    if (seconds)
+      return { length: m[0].length + seconds[0].length, status: 'unsupported' };
     let hour = Number(m[2]);
     const minute = Number(m[3] || 0);
     const suffix = normalizeWord(m[4] || '');
@@ -148,6 +153,14 @@ function readSchedule(input, clock) {
   return { length: time.length, value: { day, time: time.time }, status: time.status };
 }
 
+function timeRange(input, result) {
+  if (!result.value?.time) return result;
+  const tail = input.slice(result.length).match(/^\s*(?:-|–|—|до|to)\s*\d{1,2}:\d{2}(?!\d)/iu);
+  return tail
+    ? { ...result, length: result.length + tail[0].length, status: 'unsupported' }
+    : result;
+}
+
 function checked(result, clock, kind) {
   if (result.status !== 'valid') return result;
   const value = result.value;
@@ -156,8 +169,11 @@ function checked(result, clock, kind) {
       ? { ...result, value: value.day }
       : { ...result, status: 'unsupported' };
   }
-  if (value?.time && !wallInstants(value.day, value.time, clock).length)
-    return { ...result, status: 'nonexistent_wall_time' };
+  if (value?.time && !result.instant) {
+    const instants = wallInstants(value.day, value.time, clock);
+    if (!instants.length) return { ...result, status: 'nonexistent_wall_time' };
+    if (instants.length > 1) return { ...result, status: 'ambiguous_wall_time' };
+  }
   return result;
 }
 
@@ -180,7 +196,15 @@ export function parseTaskInput(raw, context) {
   const push = (kind, start, result) => {
     const value = checked(result, clock, kind);
     const end = start + result.length;
-    candidates.push({ kind, start, end, text: raw.slice(start, end), status: value.status, value: value.value });
+    candidates.push({
+      kind,
+      start,
+      end,
+      text: raw.slice(start, end),
+      status: value.status,
+      value: value.value,
+      ...(value.instant ? { instant: value.instant } : {}),
+    });
     return end;
   };
   const recurrenceStart = pattern(
@@ -234,7 +258,8 @@ export function parseTaskInput(raw, context) {
         continue;
       }
     }
-    const result = readSchedule(rest, clock);
+    const schedule = readSchedule(rest, clock);
+    const result = schedule && timeRange(rest, schedule);
     if (result) {
       // A matched span must not reach into literal quoted text or a shortcut.
       if (!ranges.some((range) => range.start < i + result.length && range.end > i)) {
@@ -248,12 +273,28 @@ export function parseTaskInput(raw, context) {
 }
 
 /** Resolve per-field conflicts and remove only applied original spans. */
-export function resolveTaskInput(parsed, { defaults = {}, manual = {}, reject } = {}) {
+function equalIntentValue(kind, left, right) {
+  if (kind !== 'schedule' || left === null || right === null) return left === right;
+  return left?.day === right?.day && (left?.time ?? null) === (right?.time ?? null);
+}
+
+export function resolveTaskInput(
+  parsed,
+  { defaults = {}, manual = {}, reject, rejectedSpans = [] } = {},
+) {
   const values = { schedule: null, deadline: null, ...defaults, ...manual };
   const diagnostics = [];
   const consumedSpans = [];
+  let scheduleInstant;
   const rejected = (candidate) =>
-    reject?.text === candidate.text && reject.kind === candidate.kind;
+    (reject?.text === candidate.text && reject.kind === candidate.kind) ||
+    rejectedSpans.some(
+      (span) =>
+        span.start === candidate.start &&
+        span.end === candidate.end &&
+        span.kind === candidate.kind &&
+        span.text === candidate.text,
+    );
   for (const kind of ['schedule', 'deadline', 'recurrence']) {
     const candidates = parsed.candidates.filter((candidate) => candidate.kind === kind && !rejected(candidate));
     if (!candidates.length) continue;
@@ -267,11 +308,13 @@ export function resolveTaskInput(parsed, { defaults = {}, manual = {}, reject } 
       continue;
     }
     const candidate = candidates[0];
-    if (Object.hasOwn(manual, kind) && JSON.stringify(manual[kind]) !== JSON.stringify(candidate.value)) {
+    if (Object.hasOwn(manual, kind) && !equalIntentValue(kind, manual[kind], candidate.value)) {
       diagnostics.push({ code: 'manual_conflict', kind });
       continue;
     }
     values[kind] = candidate.value;
+    if (kind === 'schedule' && candidate.instant && !Object.hasOwn(manual, kind))
+      scheduleInstant = candidate.instant;
     consumedSpans.push({ start: candidate.start, end: candidate.end });
   }
   let title = parsed.raw;
@@ -282,5 +325,12 @@ export function resolveTaskInput(parsed, { defaults = {}, manual = {}, reject } 
   }
   title = title.trim();
   if (!title) diagnostics.push({ code: 'empty_title' });
-  return { title, ...values, diagnostics, consumedSpans, submitAllowed: Boolean(title) };
+  return {
+    title,
+    ...values,
+    ...(scheduleInstant ? { scheduleInstant } : {}),
+    diagnostics,
+    consumedSpans,
+    submitAllowed: Boolean(title),
+  };
 }
