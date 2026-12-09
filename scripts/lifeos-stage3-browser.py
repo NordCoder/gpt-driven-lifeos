@@ -67,7 +67,8 @@ with sync_playwright() as pw:
             for row in (both,due,planned):
                 expect(today_view.locator('.task-row[data-task-id="'+row["id"]+'"]')).to_have_count(1)
             expect(today_view.locator('.today-overdue .task-row[data-task-id="'+late["id"]+'"]')).to_be_visible()
-            expect(today_view.locator('.task-row[data-task-id="'+missed["id"]+'"]')).to_have_count(0)
+            expect(today_view.locator('.today-overdue .task-row[data-task-id="'+missed["id"]+'"]')).to_be_visible()
+            expect(today_view.locator('.task-row[data-task-id="'+missed["id"]+'"]')).to_have_count(1)
             expect(today_view.get_by_role("button",name=event["title"],exact=False)).to_contain_text("Continues")
             print("PASS UX24 III TODAY-001..006 date semantics and spanning event",device,flush=True)
 

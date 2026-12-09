@@ -63,7 +63,13 @@ async def held(page, operation, predicate, outcome="ok"):
 
 async def ring(locator, reduced=False):
     await expect(locator).to_be_visible()
-    style = await locator.evaluate("""el => {
+    # A mobile keyboard/focus transition may briefly move the sheet after submit.
+    # Wait for the ring itself to settle inside the viewport; do not scroll it into view.
+    style = await locator.evaluate("""async el => {
+        const deadline = performance.now() + 1500;
+        let result;
+        do {
+        await new Promise(resolve => requestAnimationFrame(resolve));
         const s = getComputedStyle(el), r = el.getBoundingClientRect();
         let opacity = 1;
         for (let p = el; p; p = p.parentElement) {
@@ -72,13 +78,16 @@ async def ring(locator, reduced=False):
             opacity *= Number(c.opacity);
         }
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        return {width:r.width, height:r.height, opacity,
+        result = {width:r.width, height:r.height, opacity,
+            x:r.x, y:r.y, viewportHeight:visualViewport?.height, viewportTop:visualViewport?.offsetTop,
             visibleBorder: parseFloat(s.borderTopWidth) > 0 &&
                 s.borderTopColor !== 'transparent' && s.borderTopColor !== 'rgba(0, 0, 0, 0)',
             transparentEdge: [s.borderRightColor,s.borderBottomColor].some(
                 c => c === 'transparent' || c === 'rgba(0, 0, 0, 0)'),
             background:s.backgroundColor, animation:s.animationName,
             hit: hit === el || el.contains(hit) || (hit && hit === el.closest("button"))};
+        } while ((!result.hit || result.opacity < .9) && performance.now() < deadline);
+        return result;
     }""")
     # Rotation may enlarge the axis-aligned bounding box, not the actual ring.
     assert 10 <= style["width"] <= 36 and 10 <= style["height"] <= 36, style

@@ -267,6 +267,7 @@ with sync_playwright() as playwright:
         page.get_by_role("dialog", name="Add record").get_by_text("Task", exact=True).click()
         task_editor = page.get_by_role("dialog", name="Create task")
         expect(task_editor).to_be_visible()
+        task_editor.get_by_role("button", name="More properties", exact=True).click()
         expect(task_editor.get_by_role("button", name="Project", exact=True)).to_contain_text("Synthetic project")
         task_editor.get_by_role("button", name="Close quick add").click()
         expect(task_editor).to_have_count(0)

@@ -183,6 +183,7 @@ with sync_playwright() as pw:
             expect(lane).to_be_visible()
             lane.get_by_role("button",name="Add task",exact=True).tap()
             form=page.get_by_role("dialog",name="Create task",exact=True)
+            expect(form).to_be_visible()
             expect(form.locator(".quick-add-toolbar")).not_to_be_visible()
             expect(form.get_by_role("button",name="Add task",exact=True)).to_be_disabled()
             quick_title=prefix+" compact creation"

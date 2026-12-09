@@ -35,14 +35,14 @@ test('calendar layers are independent and distinguish deadlines from planned dat
   assert.equal(calendarEntries(records,{}).size,0);
 });
 
-test('today distinguishes overdue deadlines from past schedule and deduplicates tasks', () => {
+test('today includes overdue deadlines and past schedule and deduplicates tasks', () => {
   const tasks = [
     {id:'both',data:{due_date:'2026-12-06',scheduled_at:new Date(2026,11,7,9).toISOString()}},
     {id:'past-schedule',data:{scheduled_at:new Date(2026,11,6,9).toISOString()}},
     {id:'today',data:{due_date:'2026-12-07',scheduled_at:new Date(2026,11,7,12).toISOString()}},
   ];
   const result = overviewTasks(tasks,'2026-12-07',localDate);
-  assert.deepEqual(result.overdue.map((task)=>task.id),['both']);
+  assert.deepEqual(result.overdue.map((task)=>task.id),['both','past-schedule']);
   assert.deepEqual(result.due.map((task)=>task.id),['today']);
 });
 

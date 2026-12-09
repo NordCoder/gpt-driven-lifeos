@@ -300,7 +300,7 @@
   flex-wrap: nowrap;
   gap: 9px;
   position: sticky;
-  bottom: calc(-1 * (10px + env(safe-area-inset-bottom, 0px)));
+  bottom: 0;
   margin-top: 5px;
   padding: 7px 0 calc(7px + env(safe-area-inset-bottom, 0px));
   background: var(--color-surface-panel);
@@ -910,10 +910,7 @@
   overflow-y: auto;
 }
 
-.mobile-task-composer .quick-add-footer {
-  bottom: -10px;
-  padding-bottom: 7px;
-}
+
 
 .mobile-task-composer .mobile-field-header {
   grid-template-columns: minmax(60px, 1fr) minmax(0, 2fr) minmax(60px, 1fr);

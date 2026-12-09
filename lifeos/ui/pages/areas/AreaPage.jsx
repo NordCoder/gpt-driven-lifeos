@@ -1,4 +1,5 @@
 import React from 'react';
+import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { DataView } from '../../widgets/record-views/DataView.jsx';
 import { MultiKindView } from '../../widgets/record-views/MultiKindView.jsx';
 import { organizeArea } from '../../entities/goal/progress.mjs';
@@ -86,9 +87,9 @@ export function AreaPage({
           Retry goals and projects
         </button>
       ) : (
-        <p className="planning-caption" role="status">
-          Loading goals and projects…
-        </p>
+        <div className="ui-local-loading">
+          <Spinner label="Loading goals and projects" />
+        </div>
       )}
       {study && (
         <>

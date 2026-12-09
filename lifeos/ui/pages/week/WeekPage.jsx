@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import {
   DndContext,
   DragOverlay,
@@ -123,7 +124,7 @@ function Unscheduled({
       )}
       {(checked.length > 0 || batchBusy) && (
         <div className="week-batch-actions">
-          <span>{batchBusy ? 'Scheduling…' : checked.length + ' selected'}</span>
+          <span>{!batchBusy && checked.length + ' selected'}</span>
           <select
             aria-label="Schedule selected tasks"
             value={destination}
@@ -143,9 +144,10 @@ function Unscheduled({
             disabled={
               batchBusy || !checked.length || !dates.some((date) => date.key === destination)
             }
+            aria-busy={batchBusy || undefined}
             onClick={() => void onBatchMove(checked, destination)}
           >
-            Schedule selected
+            <BusyContent busy={batchBusy}>Schedule selected</BusyContent>
           </button>
         </div>
       )}

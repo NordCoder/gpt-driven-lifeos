@@ -37,7 +37,7 @@ test('visible-range expansion is bounded even for a many-year imported event', (
   assert.equal(calendarEntries({Event:[long]},{events:false},days).size,0);
 });
 
-test('Today includes exact scheduled or due date once; overdue deadline is distinct from missed schedule', () => {
+test('Today includes exact scheduled or due date once; missed schedule and missed deadline are overdue', () => {
   const task = (id,data) => ({id,kind:'Task',title:id,data});
   const rows = [
     task('due only',{due_date:day}),
@@ -51,7 +51,7 @@ test('Today includes exact scheduled or due date once; overdue deadline is disti
   ];
   const result = overviewTasks(rows,day,localDate);
   assert.deepEqual(result.due.map(row=>row.id),['due only','scheduled only','both','moved but due']);
-  assert.deepEqual(result.overdue.map(row=>row.id),['overdue']);
+  assert.deepEqual(result.overdue.map(row=>row.id),['overdue','past planned']);
 });
 
 test('checked day moves retain wall clock precision and reject invalid destination dates', () => {

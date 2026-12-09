@@ -251,7 +251,7 @@ with sync_playwright() as pw:
         assert len(replays)==1 and len(records("Project",reload_title))==1
         activate(b,recovery.get_by_role("button",name="Check Activity",exact=True))
         heading(b,"Activity")
-        expect(b.get_by_text(reload_title,exact=True)).to_be_visible()
+        expect(b.locator(".activity-row button").filter(has_text=reload_title)).to_be_visible()
         activate(b,recovery.locator("summary"))
         b.once("dialog",lambda dialog:dialog.accept())
         activate(b,recovery.get_by_role("button",name="Mark checked",exact=True))

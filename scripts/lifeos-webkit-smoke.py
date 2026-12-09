@@ -111,7 +111,7 @@ with sync_playwright() as playwright:
                 r.right<=v.offsetLeft+v.width+1 && r.bottom<=v.offsetTop+v.height+1;
         }""")
         actions.get_by_role("button", name="Rename section", exact=True).tap()
-        rename = lane.get_by_role("form", name="Rename section", exact=True)
+        rename = page.get_by_role("dialog", name="Rename section", exact=True)
         expect(rename.get_by_label("Section name", exact=True)).to_have_value("WebKit section")
         rename.get_by_label("Section name", exact=True).fill("WebKit renamed section")
         rename.get_by_role("button", name="Save", exact=True).tap()
