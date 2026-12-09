@@ -45,12 +45,13 @@ export function overviewTasks(tasks, today, toLocalDate) {
   const overdue = [],
     due = [];
   for (const task of open) {
-    if (task.data?.due_date && task.data.due_date < today) {
+    const deadline = task.data?.due_date;
+    const scheduled = toLocalDate(task.data?.scheduled_at);
+    if ((deadline && deadline < today) || (scheduled && scheduled < today)) {
       overdue.push(task);
       continue;
     }
-    if (task.data?.due_date === today || toLocalDate(task.data?.scheduled_at) === today)
-      due.push(task);
+    if (deadline === today || scheduled === today) due.push(task);
   }
   return { overdue, due };
 }
