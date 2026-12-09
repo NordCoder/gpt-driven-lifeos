@@ -28,6 +28,7 @@ import { matchesRecord } from '../../entities/task/query.mjs';
 import { isOpenTask, isTaskCancelled } from '../../entities/task/status.mjs';
 import { sortSections, nextSectionPosition } from '../../features/task-sections/section-order.mjs';
 import { TaskTree } from './TaskTree.jsx';
+import { SectionFormSurface } from '../../features/task-sections/SectionFormSurface.jsx';
 import { groupTasksBySection, childTaskDefaults } from '../../entities/task/tree.mjs';
 import { isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
 import { PendingContext, SectionsContext } from '../../entities/task/contexts.mjs';
@@ -201,6 +202,11 @@ export function TaskListView({
     }
   };
   const sectionForm = () => (
+    <SectionFormSurface
+      title={form.action === 'archive' ? 'Archive section' : form.record ? 'Rename section' : 'Create section'}
+      blocked={saving || uncertain}
+      onClose={cancelSection}
+    >
     <form
       className="section-form"
       aria-label={
@@ -253,6 +259,7 @@ export function TaskListView({
         </p>
       )}
     </form>
+    </SectionFormSurface>
   );
   const addChild = (parent) => onAdd('Task', childTaskDefaults(parent));
   const showStatus = !inbox && !hideStatusFilter && (statuses.length > 0 || filter !== 'all');

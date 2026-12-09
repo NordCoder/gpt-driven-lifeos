@@ -21,6 +21,7 @@ import {
 import { api } from '../../shared/api/client.mjs';
 import { readAll } from '../../shared/api/pagination.mjs';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
+import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
 import { PendingContext } from '../../entities/task/contexts.mjs';
 import { isOpenTask, isTaskCancelled, isTaskDone } from '../../entities/task/status.mjs';
 import { taskDates, taskPriority } from '../../entities/task/presentation.mjs';
@@ -137,7 +138,6 @@ export function MobileTaskView({
   onNext,
 }) {
   const panel = useRef(null);
-  const gesture = useRef(null);
   const [more, setMore] = useState(false);
   const [expanded, setExpanded] = useState(true);
   const [showDone, setShowDone] = useState(true);
@@ -198,6 +198,8 @@ export function MobileTaskView({
   const project = projects.find((item) => item.id === record.project_id);
   const section = sections.find((item) => item.id === data.section_id);
   const area = (catalog.Area || []).find((item) => item.id === record.area_id);
+  const destination = project?.title || (record.project_id ? 'Project' : area?.title || (record.area_id ? 'Area' : data.subject_id ? 'Subject' : 'Inbox'));
+  const destinationRoute = record.project_id ? 'project:' + record.project_id : data.subject_id ? 'subject:' + data.subject_id : record.area_id ? 'area:' + record.area_id : 'inbox';
   const dates = taskDates(data);
   const parent = rows.get(data.parent_id);
   const disabled =
@@ -297,25 +299,9 @@ export function MobileTaskView({
         aria-label="Edit task"
         tabIndex={-1}
       >
-        <div
-          className="mobile-task-grabber-area"
-          aria-hidden="true"
-          onPointerDown={(event) => {
-            gesture.current = { x: event.clientX, y: event.clientY };
-            event.currentTarget.setPointerCapture?.(event.pointerId);
-          }}
-          onPointerCancel={() => {
-            gesture.current = null;
-          }}
-          onPointerUp={(event) => {
-            const start = gesture.current;
-            gesture.current = null;
-            if (start && event.clientY - start.y > 55 && Math.abs(event.clientX - start.x) < 70)
-              onClose();
-          }}
-        >
-          <div className="mobile-task-grabber" />
-        </div>
+        {!desktop && (
+          <SheetGrabber panel={panel} disabled={Boolean(editingField)} onDismiss={onClose} />
+        )}
         <header className="mobile-task-view-header">
           {onBack && (
             <button
@@ -331,12 +317,12 @@ export function MobileTaskView({
           <button
             type="button"
             className="mobile-task-breadcrumb"
-            disabled={!project || !onNavigate || Boolean(editingField)}
-            onClick={() => onNavigate('project:' + project.id)}
+            disabled={!onNavigate || Boolean(editingField)}
+            onClick={() => onNavigate(destinationRoute)}
           >
             <FolderKanban size={16} aria-hidden="true" />
             <span>
-              {project?.title || (record.project_id ? 'Project' : 'Inbox')}
+              {destination}
               {section ? ' / ' + section.title : ''}
             </span>
           </button>

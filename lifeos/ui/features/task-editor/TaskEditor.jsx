@@ -26,6 +26,7 @@ import {
   shortDateLabel,
 } from '../../shared/lib/planning-dates.mjs';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
+import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
 import { OptionButton, MobileTaskOptions } from './ui/OptionButton.jsx';
 import { TaskChoiceSelect } from './ui/TaskChoiceSelect.jsx';
 import { ParentPicker } from './ui/ParentPicker.jsx';
@@ -126,7 +127,6 @@ export default function TaskEditor({
   const [statusDraft, setStatusDraft] = useState('');
   const [labelDraft, setLabelDraft] = useState('');
   const editorRef = useRef(null);
-  const sheetGesture = useRef(null);
   const scope = {
     project_id: selectedProject,
     area_id: selectedArea,
@@ -444,6 +444,8 @@ export default function TaskEditor({
   const scheduledDay = scheduledAt ? dateKey(new Date(scheduledAt)) : '';
   const sectionName = sections.find((section) => section.id === selectedSection)?.title;
   const projectName = projects.find((project) => project.id === selectedProject)?.title;
+  const areaName = (catalog.Area || []).find((area) => area.id === selectedArea)?.title;
+  const destinationName = projectName || (selectedProject ? 'Project' : areaName || (selectedArea ? 'Area' : selectedSubject ? 'Subject' : 'Inbox'));
   useEffect(() => {
     if (!embedded || !desktopField || mobileField === 'title') return;
     const frame = requestAnimationFrame(() => {
@@ -506,33 +508,14 @@ export default function TaskEditor({
       }
     >
       {compact && (
-        <div
-          className="mobile-task-grabber-area"
-          aria-hidden="true"
-          onPointerDown={(event) => {
-            sheetGesture.current = { x: event.clientX, y: event.clientY };
-            event.currentTarget.setPointerCapture?.(event.pointerId);
-          }}
-          onPointerCancel={() => {
-            sheetGesture.current = null;
-          }}
-          onPointerUp={(event) => {
-            const start = sheetGesture.current;
-            sheetGesture.current = null;
-            if (
-              !start ||
-              busy ||
-              onRetry ||
-              event.clientY - start.y <= 55 ||
-              Math.abs(event.clientX - start.x) >= 70
-            )
-              return;
+        <SheetGrabber
+          panel={editorRef}
+          disabled={busy || Boolean(onRetry)}
+          onDismiss={() => {
             if (activeOption && !mobileField) setSelectedOption(null);
             else close();
           }}
-        >
-          <div className="mobile-task-grabber" />
-        </div>
+        />
       )}
       {propertyEditor && !desktopField && (
         <div className="mobile-field-header">
@@ -900,7 +883,7 @@ export default function TaskEditor({
               id="project"
               label="Project"
               value={
-                projectName || (desktopComposer ? (selectedProject ? 'Project' : 'Inbox') : '')
+                selectedProject || selectedArea || selectedSubject || desktopComposer ? destinationName : ''
               }
               icon={FolderKanban}
               prefix={prefix}
@@ -915,7 +898,7 @@ export default function TaskEditor({
                   value={selectedProject}
                   onValueChange={(value) => changeScope('project_id', value)}
                 >
-                  <option value="">Inbox</option>
+                  <option value="">{selectedArea || selectedSubject ? 'No project' : 'Inbox'}</option>
                   {selectedProject &&
                     !projects.some((project) => project.id === selectedProject) && (
                       <option value={selectedProject}>Current project</option>
@@ -1250,7 +1233,7 @@ export default function TaskEditor({
             <span aria-hidden="true">···</span>
           </button>
         )}
-        <span>{projectName || (selectedProject ? 'Project' : 'Inbox')}</span>
+        <span>{destinationName}</span>
         {onArchive && (
           <button
             className="composer-cancel task-archive-action"

@@ -57,9 +57,14 @@ export function useMobileSheet(
         bottom: 'auto',
         height: viewport.height + 'px',
       });
-      const ratio = node.classList.contains('mobile-browse') ? 0.86 : 0.94;
+      const compact = node.matches('.mobile-task-composer, .mobile-task-view:not(.desktop-task-view), .section-mobile-sheet');
+      const ratio = compact
+        ? viewport.height < 500 ? 0.96 : 0.82
+        : node.classList.contains('mobile-browse') ? 0.86 : 0.94;
+      const style = getComputedStyle(backdrop);
+      const verticalPadding = parseFloat(style.paddingTop || '0') + parseFloat(style.paddingBottom || '0');
       node.style.maxHeight =
-        Math.max(1, Math.min(viewport.height * ratio, viewport.height - 8)) + 'px';
+        Math.max(1, Math.min(viewport.height * ratio, viewport.height - verticalPadding - 2)) + 'px';
     };
     if (fitsViewport) {
       fit();
