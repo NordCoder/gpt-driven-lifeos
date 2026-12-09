@@ -122,10 +122,14 @@ with sync_playwright() as pw:
                 if engine=="chromium":
                     session=context.new_cdp_session(page)
                     try:
-                        session.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":x,"y":y,"id":1}]})
-                        for step in range(1,6):
-                            session.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":x,"y":y+distance*step/5,"id":1}]})
-                        session.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+                        # Chromium's raw dispatchTouchEvent drag consumes the
+                        # next tap even on a static HTML page. Use its native
+                        # gesture synthesizer, which completes the gesture
+                        # lifecycle without suppressing the next activation.
+                        session.send("Input.synthesizeScrollGesture",{
+                            "x":x,"y":y,"xDistance":0,"yDistance":distance,
+                            "speed":500,"gestureSourceType":"touch","preventFling":True,
+                        })
                     finally:
                         session.detach()
                 else:
