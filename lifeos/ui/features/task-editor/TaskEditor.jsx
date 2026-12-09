@@ -15,7 +15,6 @@ import {
   Tags,
   X,
 } from 'lucide-react';
-import { isSupportedRepeat } from '../../task-intent.mjs';
 import {
   intentReference,
   remapRejectedSpans,
@@ -210,11 +209,7 @@ export default function TaskEditor({
       inline,
     ],
   );
-  const { dueDate, scheduledAt, hasTime, repeat } = temporal;
-  const repeatError =
-    repeat.trim() !== String(initial.repeat || '').trim() && !isSupportedRepeat(repeat)
-      ? 'Unsupported recurrence. Use daily, weekly, or a supported Russian weekday phrase.'
-      : '';
+  const { dueDate, scheduledAt, hasTime, repeat, recurrence, repeatText, repeatError } = temporal;
 
   function chooseIntent(candidate, applied) {
     setTitleDraft((current) => ({
@@ -233,7 +228,11 @@ export default function TaskEditor({
         setManualSchedule(null);
         setTimeError('');
       } else if (candidate.kind === 'deadline') setManualDueDate(null);
-      else if (candidate.kind === 'recurrence') setManualRepeat(null);
+      else if (candidate.kind === 'recurrence') {
+        setManualRepeat(null);
+        setManualSchedule(null);
+        setTimeError('');
+      }
     }
   }
   const knownLabels = useMemo(
@@ -422,6 +421,7 @@ export default function TaskEditor({
       labels: allLabels || null,
       status: status.trim() || 'todo',
       repeat: repeat.trim() || null,
+      ...(recurrence || initial.recurrence ? { recurrence } : {}),
       section_id: selectedSection || null,
       ...(selectedSubject || initial.subject_id ? { subject_id: selectedSubject || null } : {}),
       ...(selectedSection ||
@@ -1166,7 +1166,7 @@ export default function TaskEditor({
             <OptionButton
               id="repeat"
               label="Repeat"
-              value={repeat}
+              value={repeatText}
               icon={Repeat2}
               prefix={prefix}
               activeOption={activeOption}
@@ -1175,11 +1175,24 @@ export default function TaskEditor({
               <label className="quick-add-menu-label">
                 Repeat
                 <input
-                  value={repeat}
+                  value={repeatText}
                   onChange={(event) => setManualRepeat(event.target.value)}
                   placeholder="Daily, weekly, каждый день"
+                  maxLength={300}
                 />
               </label>
+              {recurrence && (
+                <p className="planning-caption">
+                  The schedule shows this occurrence. Moving it does not change the repeat rule.
+                </p>
+              )}
+              {repeatText && (
+                <div className="quick-add-choice-row">
+                  <button type="button" onClick={() => setManualRepeat('')}>
+                    Clear repeat
+                  </button>
+                </div>
+              )}
             </OptionButton>
             {!inlineDescription && (
               <OptionButton

@@ -1738,7 +1738,7 @@ with sync_playwright() as playwright:
             save_property(labels_panel)
             before_repeat = core_call("get", {"id": edit_fixture["id"]})["record"]
             repeat_panel = option("Repeat")
-            repeat_panel.get_by_placeholder("Daily, weekly, каждый день").fill("every 3 days")
+            repeat_panel.get_by_placeholder("Daily, weekly, каждый день").fill("every 0 days")
             expect(repeat_panel.get_by_text("Unsupported recurrence.", exact=False)).to_be_visible()
             expect(repeat_panel.get_by_role("button", name="Done", exact=True)).to_be_disabled()
             assert core_call("get", {"id": edit_fixture["id"]})["record"] == before_repeat

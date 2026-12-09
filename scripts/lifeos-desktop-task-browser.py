@@ -260,6 +260,55 @@ with sync_playwright() as pw:
         assert page.evaluate("!document.querySelector('.app-shell > main').inert")
         assert not errors,errors
         print("PASS DESKTOP subtask creation, completion, sibling navigation and close",flush=True)
+
+        # A structured recurrence is created through the real composer,
+        # completed through the circle and restored as one transaction.
+        page.locator("body").click(position={"x":1,"y":1})
+        page.keyboard.press("q")
+        form=page.get_by_role("dialog",name="Create task",exact=True)
+        recurring_title=prefix+" cadence"
+        form.get_by_role("textbox",name="Task name",exact=True).fill(recurring_title+" every 3 days from 2090-01-01 {2090-02-01}")
+        expect(form.locator(".quick-add-highlight mark")).to_have_count(2)
+        form.get_by_role("button",name="Add task",exact=True).click()
+        expect(form).to_have_count(0)
+        original=by_title(recurring_title)
+        assert original["data"]["recurrence"]["interval"]==3
+        assert original["data"]["scheduled_at"]=="2090-01-01T12:00:00.000Z"
+        assert original["data"]["due_date"]=="2090-02-01" and not original["data"].get("repeat")
+        page.goto(url+"/lifeos#inbox")
+        expect(row(original)).to_be_visible()
+        expect(row(original).locator(".task-row-repeat")).to_contain_text("Every 3 days")
+        row(original).get_by_role("button",name="Complete "+recurring_title,exact=True).click()
+        expect(page.get_by_role("button",name="Undo",exact=True)).to_be_visible()
+        rows=core("list",{"kind":"Task","query":recurring_title,"full":True,"limit":50})["items"]
+        assert len(rows)==2,rows
+        successor=next(item for item in rows if item["id"]!=original["id"])
+        assert successor["data"]["scheduled_at"]=="2090-01-04T12:00:00.000Z"
+        assert successor["data"]["due_date"]=="2090-02-01"
+        page.get_by_role("button",name="Undo",exact=True).click()
+        expect(row(original)).to_be_visible()
+        assert read(original)["data"]["status"]=="todo"
+        assert read(successor)["archived_at"]
+        row(original).get_by_role("button",name=recurring_title,exact=True).click()
+        detail().get_by_role("button",name="Repeat",exact=True).click()
+        panel=field("repeat")
+        panel.get_by_placeholder("Daily, weekly, каждый день").fill("every 2 weeks from 2090-01-02")
+        panel.get_by_role("button",name="Done",exact=True).click()
+        expect(panel).to_have_count(0)
+        updated=read(original)
+        assert updated["data"]["recurrence"]["unit"]=="week" and updated["data"]["recurrence"]["interval"]==2
+        assert updated["data"]["scheduled_at"]=="2090-01-02T12:00:00.000Z"
+        assert updated["data"]["due_date"]=="2090-02-01"
+        detail().get_by_role("button",name="Repeat",exact=True).click()
+        panel=field("repeat")
+        panel.get_by_role("button",name="Clear repeat",exact=True).click()
+        panel.get_by_role("button",name="Done",exact=True).click()
+        expect(panel).to_have_count(0)
+        cleared=read(original)
+        assert cleared["data"]["recurrence"] is None and cleared["data"]["scheduled_at"]==updated["data"]["scheduled_at"]
+        detail().get_by_role("button",name="Close task",exact=True).click()
+        assert not errors,errors
+        print("PASS DESKTOP structured recurrence create, complete, undo, edit and clear",flush=True)
     except Exception:
         page.screenshot(path=str(output/"desktop-task-failure.png"))
         raise

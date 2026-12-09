@@ -1,6 +1,5 @@
 // Strict whole-clause grammar. No partially recognized recurrence is saved.
-// This module is intentionally not wired to the composer until Core lifecycle
-// and additive schema support have passed acceptance.
+// The composer and explicit Repeat field use the same domain grammar.
 import { firstOccurrence, validateRecurrence } from '../../../../domain/recurrence.mjs';
 import { makeClock } from './calendar.mjs';
 import { normalizeWord, units, weekdays } from './lexicon.mjs';
@@ -176,6 +175,65 @@ export function parseRecurrencePhrase(raw, reference) {
   const first = firstOccurrence(rule, clock.instant.toISOString());
   if (first.status !== 'next') return { status: 'invalid', code: first.code || first.status };
   return { status: 'valid', rule, first };
+}
+
+// Expand the reserved tail into a rule and (if present) an independent
+// deadline candidate. No partial recurrence may be consumed.
+export function expandRecurrenceCandidates(parsed, reference) {
+  const span = parsed.candidates.find(
+    (candidate) =>
+      candidate.kind === 'recurrence' ||
+      (candidate.kind === 'schedule' && /^через день(?:\s|$)/iu.test(candidate.text)),
+  );
+  if (!span) return parsed;
+  const fail = (status = 'unsupported') => ({
+    ...parsed,
+    candidates: parsed.candidates.map((candidate) =>
+      candidate === span
+        ? { ...candidate, kind: 'recurrence', status, value: null }
+        : candidate.kind === 'schedule'
+          ? { ...candidate, status: 'ambiguous' }
+          : candidate,
+    ),
+  });
+  if (parsed.candidates.some((candidate) => candidate !== span && candidate.kind === 'schedule'))
+    return fail('ambiguous');
+  let phrase = span.text;
+  let deadline;
+  const braced = phrase.match(/\s+(\{[^{}]+\})$/u);
+  if (braced) {
+    const { candidates } = parseTaskInput(braced[1], reference);
+    const [candidate] = candidates;
+    if (
+      candidates.length !== 1 ||
+      candidate.kind !== 'deadline' ||
+      candidate.status !== 'valid' ||
+      candidate.start !== 0 ||
+      candidate.end !== braced[1].length
+    )
+      return fail();
+    const start = span.end - braced[1].length;
+    deadline = { ...candidate, start, end: span.end };
+    phrase = phrase.slice(0, -braced[0].length);
+  }
+  const result = parseRecurrencePhrase(phrase, reference);
+  if (result.status !== 'valid') return fail(result.status);
+  const expanded = {
+    ...span,
+    kind: 'recurrence',
+    text: phrase,
+    end: span.start + phrase.length,
+    status: 'valid',
+    value: result.rule,
+    first: result.first,
+  };
+  return {
+    ...parsed,
+    candidates: [
+      ...parsed.candidates.flatMap((candidate) => candidate === span ? [expanded] : [candidate]),
+      ...(deadline ? [deadline] : []),
+    ],
+  };
 }
 
 export function parseRecurringTaskInput(raw, reference) {

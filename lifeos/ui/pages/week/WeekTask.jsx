@@ -6,6 +6,7 @@ import { useDraggable } from '@dnd-kit/core';
 import { Circle, CircleCheck, GripVertical, Ellipsis } from 'lucide-react';
 import { taskDates, taskLabels, taskPriority } from '../../entities/task/presentation.mjs';
 import { TaskMetadata } from '../../entities/task/TaskMetadata.jsx';
+import { taskRepeatLabel } from '../../entities/task/recurrence-label.mjs';
 import { isPending } from './week-dates.mjs';
 
 export function WeekTaskCard({
@@ -30,7 +31,8 @@ export function WeekTaskCard({
   const dates = taskDates(record.data)
     .filter((date) => date.key === 'deadline' || showSchedule || date.time)
     .map((date) => (!showSchedule && date.time ? { ...date, label: date.time } : date));
-  const metadata = Boolean(destination || dates.length || record.data?.repeat || labels.length);
+  const repeat = taskRepeatLabel(record.data);
+  const metadata = Boolean(destination || dates.length || repeat || labels.length);
   const unconfirmed = !overlay && move?.status === 'unknown';
   return (
     <>
@@ -105,7 +107,7 @@ export function WeekTaskCard({
             id={metadataId}
             dates={dates}
             labels={labels}
-            repeat={record.data?.repeat}
+            repeat={repeat}
             destination={destination}
           />
           {unconfirmed && (

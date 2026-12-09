@@ -74,22 +74,28 @@ test('rejected recognition survives surrounding edits but not changes to the phr
   assert.deepEqual(remapRejectedSpans(next, 'Please Call Friday', rejectedSpans), []);
 });
 
-test('supported legacy recurrence remains usable, unsupported compound clause stays literal', () => {
+test('new title rules are structured and unsupported compound clauses stay literal', () => {
   const daily = draft('Почта каждый день');
   assert.equal(daily.title, 'Почта');
-  assert.equal(daily.repeat, 'каждый день');
-  const raw = 'Почта каждый понедельник и четверг';
-  const compound = draft(raw);
-  assert.equal(compound.title, raw);
-  assert.equal(compound.repeat, '');
-  assert.equal(compound.scheduledAt, '');
-  assert.equal(compound.diagnostics[0].code, 'unsupported');
+  assert.equal(daily.repeat, '');
+  assert.equal(daily.recurrence.unit, 'day');
+  assert.equal(daily.scheduledAt, '2026-12-09T10:00:00.000Z');
+  const compound = draft('Почта каждый понедельник и четверг');
+  assert.equal(compound.title, 'Почта');
+  assert.deepEqual(compound.recurrence.weekdays, [1, 4]);
+  const raw = 'Почта каждый понедельник каждый час';
+  const invalid = draft(raw);
+  assert.equal(invalid.title, raw);
+  assert.equal(invalid.recurrence, null);
+  assert.equal(invalid.scheduledAt, '');
+  assert.equal(invalid.diagnostics[0].code, 'unsupported');
 });
 
 test('manually replaced recurrence does not delete the conflicting old phrase', () => {
   const result = draft('Почта каждый день', { manualRepeat: 'weekly' });
   assert.equal(result.title, 'Почта каждый день');
-  assert.equal(result.repeat, 'weekly');
+  assert.equal(result.recurrence.unit, 'week');
+  assert.equal(result.repeat, '');
 });
 
 test('empty cleaned title is not submittable and can be kept as literal', () => {
@@ -133,4 +139,70 @@ test('natural field input requires a complete valid date and keeps the fields di
   assert.deepEqual(parseTemporalField('no date', 'deadline', reference), { dueDate: '' });
   for (const [phrase, kind] of [['Call tomorrow', 'schedule'], ['tomorrow 19:00', 'deadline'], ['Friday and Monday', 'schedule'], ['{2026-12-20}', 'schedule']])
     assert.ok(parseTemporalField(phrase, kind, reference).error, phrase);
+});
+
+test('recurrence and independent deadline have distinct rejectable spans', () => {
+  const title = 'Почта каждый пн и пт в 19:00 {31 декабря}';
+  const result = draft(title);
+  assert.equal(result.title, 'Почта');
+  assert.equal(result.applied.length, 2);
+  assert.equal(result.dueDate, '2026-12-31');
+  assert.equal(result.scheduledAt, '2026-12-11T17:00:00.000Z');
+  assert.equal(result.hasTime, true);
+  const rejected = draft(title, { rejectedSpans: result.candidates.filter(c => c.kind === 'recurrence') });
+  assert.equal(rejected.title, 'Почта каждый пн и пт в 19:00');
+  assert.equal(rejected.recurrence, null);
+  assert.equal(rejected.dueDate, '2026-12-31');
+  assert.equal(rejected.scheduledAt, '');
+});
+
+test('manual scheduled move preserves rule, clear rejects inferred rule without swallowing text', () => {
+  const title = 'Call every 3 days';
+  const moved = draft(title, { manualSchedule: { at: '2026-12-13T10:00:00Z', hasTime: false } });
+  assert.equal(moved.recurrence.interval, 3);
+  assert.equal(moved.recurrence.anchor, '2026-12-09');
+  assert.equal(moved.scheduledAt, '2026-12-13T10:00:00Z');
+  const cleared = draft(title, { manualSchedule: { at: '', hasTime: false } });
+  assert.equal(cleared.title, title);
+  assert.equal(cleared.recurrence, null);
+  assert.equal(cleared.scheduledAt, '');
+});
+
+test('structured existing rule keeps exact anchor and schedule across unrelated edits', () => {
+  const original = draft('Call every 3 days');
+  const initial = { recurrence: original.recurrence, scheduled_at: original.scheduledAt, scheduled_has_time: false };
+  const existing = draft('Call tomorrow', { initial, enabled: false });
+  assert.equal(existing.title, 'Call tomorrow');
+  assert.deepEqual(existing.recurrence, initial.recurrence);
+  assert.equal(existing.scheduledAt, initial.scheduled_at);
+  const invalidClear = draft('Call', { initial, enabled: false, manualSchedule: { at: '', hasTime: false } });
+  assert.ok(invalidClear.repeatError);
+  const removed = draft('Call', { initial, enabled: false, manualRepeat: '' });
+  assert.equal(removed.recurrence, null);
+  assert.equal(removed.scheduledAt, initial.scheduled_at);
+  const changed = draft('Call', { initial, enabled: false, manualRepeat: 'every 2 weeks' });
+  assert.equal(changed.recurrence.interval, 2);
+  assert.equal(changed.recurrence.unit, 'week');
+});
+
+test('simple legacy edit keeps legacy semantics; advanced edit upgrades explicitly', () => {
+  const initial = { repeat: 'weekly', due_date: '2026-12-20' };
+  const legacy = draft('Call', { initial, enabled: false, manualRepeat: 'daily' });
+  assert.equal(legacy.repeat, 'daily');
+  assert.equal(legacy.recurrence, null);
+  assert.equal(legacy.scheduledAt, '');
+  const advanced = draft('Call', { initial, enabled: false, manualRepeat: 'every 3 days' });
+  assert.equal(advanced.repeat, '');
+  assert.equal(advanced.recurrence.interval, 3);
+  assert.equal(advanced.dueDate, initial.due_date);
+  assert.ok(advanced.scheduledAt);
+  assert.ok(draft('Call', { initial, enabled: false, manualRepeat: 'every 0 days' }).repeatError);
+});
+
+test('conflicting explicit one-off and recurrence are not partially consumed', () => {
+  const title = 'Call tomorrow every 3 days';
+  const result = draft(title);
+  assert.equal(result.title, title);
+  assert.equal(result.scheduledAt, '');
+  assert.equal(result.recurrence, null);
 });

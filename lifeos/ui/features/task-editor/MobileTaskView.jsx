@@ -26,6 +26,7 @@ import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
 import { ActiveTaskWritesContext, PendingContext } from '../../entities/task/contexts.mjs';
 import { isOpenTask, isTaskCancelled, isTaskDone } from '../../entities/task/status.mjs';
 import { taskDates, taskPriority } from '../../entities/task/presentation.mjs';
+import { taskRepeatLabel } from '../../entities/task/recurrence-label.mjs';
 import { placePopover } from './ui/popover-placement.mjs';
 
 function DesktopPropertyPopover({ children }) {
@@ -273,7 +274,7 @@ export function MobileTaskView({
       icon: CircleDot,
       value: data.status && data.status !== 'todo' ? data.status : null,
     },
-    { field: 'repeat', label: 'Repeat', icon: Repeat2, value: data.repeat },
+    { field: 'repeat', label: 'Repeat', icon: Repeat2, value: taskRepeatLabel(data) },
     {
       field: 'parent',
       label: 'Parent task',

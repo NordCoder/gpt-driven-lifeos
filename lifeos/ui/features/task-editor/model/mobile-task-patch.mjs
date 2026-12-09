@@ -24,6 +24,17 @@ export function mobileTaskPatch(record, field, values) {
       repeat: ['repeat'],
     }[field] || [];
   keys.forEach(copy);
+  if (field === 'repeat') {
+    // Recurrence and its first planned occurrence are one property update.
+    // The existing structured object is passed through unchanged unless edited.
+    if (Object.hasOwn(values.data, 'recurrence') &&
+        JSON.stringify(initial.recurrence ?? null) !== JSON.stringify(values.data.recurrence ?? null))
+      data.recurrence = values.data.recurrence;
+    if (data.recurrence) {
+      copy('scheduled_at');
+      copy('scheduled_has_time');
+    }
+  }
   if (field === 'parent' && !same(initial.parent_id, values.data.parent_id)) {
     copy('parent_id');
     copy('position');

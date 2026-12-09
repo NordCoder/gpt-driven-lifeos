@@ -6,6 +6,11 @@ import {
   resolveTaskInput,
 } from '../../../entities/task/intent/one-off.mjs';
 import { isSupportedRepeat } from '../../../task-intent.mjs';
+import {
+  expandRecurrenceCandidates,
+  parseRecurrencePhrase,
+} from '../../../entities/task/intent/recurrence.mjs';
+import { recurrenceLabel, taskRepeatLabel } from '../../../entities/task/recurrence-label.mjs';
 
 export function intentReference(
   now = new Date(),
@@ -61,8 +66,8 @@ function appliedCandidates(parsed, resolved) {
 /**
  * Single projection for preview and submit. Manual overrides are independent
  * from generated values. An untouched schedule keeps its exact stored instant.
- * Only legacy repeat rules with a fully supported clause may be consumed until
- * the new recurrence lifecycle is implemented.
+ * Structured recurrence is authoritative. Legacy strings are preserved on
+ * untouched tasks and when editing a legacy rule to another legacy cadence.
  */
 export function resolveTemporalDraft({
   title,
@@ -83,22 +88,51 @@ export function resolveTemporalDraft({
   const defaults = {
     schedule: localSchedule(originalSchedule, clock),
     deadline: initial.due_date || null,
-    recurrence: initial.repeat || '',
+    recurrence: initial.recurrence || initial.repeat || '',
   };
   const manual = {};
   if (manualSchedule !== null) manual.schedule = localSchedule(manualSchedule, clock);
   if (manualDueDate !== null) manual.deadline = manualDueDate || null;
-  if (manualRepeat !== null) manual.recurrence = manualRepeat.trim();
+  const originalRepeatText = taskRepeatLabel(initial);
+  let manualFirst;
+  let repeatError = '';
+  const explicitRepeat = manualRepeat !== null && manualRepeat !== originalRepeatText;
+  if (explicitRepeat) {
+    const value = manualRepeat.trim();
+    if (!value) {
+      manual.recurrence = '';
+    } else if (initial.repeat && !initial.recurrence && isSupportedRepeat(value)) {
+      // Preserve old semantics when deliberately choosing another legacy rule.
+      manual.recurrence = value;
+    } else {
+      const result = parseRecurrencePhrase(value, reference);
+      if (result.status === 'valid') {
+        manual.recurrence = result.rule;
+        manualFirst = result.first;
+      } else {
+        repeatError = 'Unsupported recurrence. Enter a complete, valid repeating schedule.';
+        manual.recurrence = defaults.recurrence;
+      }
+    }
+  }
 
-  const parsed =
+  let parsed =
     enabled && title.length <= 300
-      ? parseTaskInput(title, reference)
+      ? expandRecurrenceCandidates(parseTaskInput(title, reference), reference)
       : { raw: title, candidates: [] };
-  parsed.candidates = parsed.candidates.map((candidate) => {
-    if (candidate.kind !== 'recurrence') return candidate;
-    const value = candidate.text.trim().toLowerCase();
-    return value && isSupportedRepeat(value) ? { ...candidate, value, status: 'valid' } : candidate;
-  });
+  if (initial.routine_id || initial.routine_date) {
+    parsed = {
+      ...parsed,
+      candidates: parsed.candidates.map((candidate) =>
+        candidate.kind === 'recurrence' ? { ...candidate, status: 'unsupported' } : candidate,
+      ),
+    };
+    if (manualFirst) repeatError = 'Routine tasks cannot have an independent recurrence.';
+  }
+  // An explicit schedule clear wins over a title-derived recurrence. Existing
+  // or explicitly edited rules, however, require an actual planned occurrence.
+  if (manualSchedule !== null && !manualSchedule.at && !explicitRepeat && !initial.recurrence)
+    manual.recurrence = initial.repeat || '';
 
   let resolved = resolveTaskInput(parsed, { defaults, manual, rejectedSpans });
   let applied = appliedCandidates(parsed, resolved);
@@ -126,6 +160,24 @@ export function resolveTemporalDraft({
     }
   }
 
+  const recurrence = resolved.recurrence && typeof resolved.recurrence === 'object'
+    ? resolved.recurrence
+    : null;
+  const repeat = typeof resolved.recurrence === 'string' ? resolved.recurrence : '';
+  const inferredRule = applied.find((candidate) => candidate.kind === 'recurrence');
+  const first = manualFirst || inferredRule?.first;
+  if (first && manualSchedule === null) {
+    schedule = { at: first.at, hasTime: first.hasTime };
+  }
+  if (recurrence && !schedule.at)
+    repeatError = 'Remove the recurrence before clearing its scheduled date.';
+  if (
+    explicitRepeat &&
+    ['done', 'completed'].includes(String(initial.status || '').toLowerCase()) &&
+    (initial.recurrence || recurrence)
+  )
+    repeatError = 'Undo completion before editing a structured recurrence.';
+
   const labels = legacyLabels
     ? legacyHashLabels(resolved.title)
     : { title: resolved.title, labels: [] };
@@ -139,7 +191,10 @@ export function resolveTemporalDraft({
     dueDate: resolved.deadline || '',
     scheduledAt: schedule.at,
     hasTime: Boolean(schedule.at && schedule.hasTime),
-    repeat: resolved.recurrence || '',
+    repeat,
+    recurrence,
+    repeatText: manualRepeat ?? (recurrence ? recurrenceLabel(recurrence) : repeat),
+    repeatError,
   };
 }
 

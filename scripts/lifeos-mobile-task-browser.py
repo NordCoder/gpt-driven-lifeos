@@ -405,6 +405,44 @@ with sync_playwright() as pw:
             page.screenshot(path=str(output/("task-row-desktop-"+engine+".png")))
             assert not errors,errors
             print("PASS mobile Todoist-style task geometry and source labels "+engine,flush=True)
+
+            page.set_viewport_size({"width":390,"height":844})
+            page.goto(url+"/lifeos#inbox")
+            expect(page.locator(".inbox-unified")).to_be_visible()
+            page.locator(".mobile-add").tap()
+            page.get_by_role("button",name="Task",exact=True).tap()
+            form=page.get_by_role("dialog",name="Create task",exact=True)
+            recurring_title=prefix+" cadence"
+            title=form.get_by_role("textbox",name="Task name",exact=True)
+            raw=recurring_title+" каждый пн и пт с 2090-01-01 {2090-02-01}"
+            title.fill(raw)
+            expect(form.locator(".quick-add-highlight mark")).to_have_count(2)
+            form.get_by_role("button",name="Keep каждый пн и пт с 2090-01-01 as text",exact=True).tap()
+            expect(form.locator(".quick-add-highlight mark")).to_have_count(1)
+            form.get_by_role("button",name="Use каждый пн и пт с 2090-01-01 as recurrence",exact=True).tap()
+            expect(form.locator(".quick-add-highlight mark")).to_have_count(2)
+            expect(title).to_have_value(raw)
+            form.get_by_role("button",name="Add task",exact=True).tap()
+            expect(form).to_have_count(0)
+            rows=core("list",{"kind":"Task","query":recurring_title,"full":True,"limit":50})["items"]
+            assert len(rows)==1 and rows[0]["title"]==recurring_title,rows
+            original=rows[0]
+            assert original["data"]["recurrence"]["weekdays"]==[1,5]
+            assert original["data"]["due_date"]=="2090-02-01"
+            recurrent_row=page.locator('.task-row[data-task-id="'+original["id"]+'"]')
+            expect(recurrent_row.locator(".task-row-repeat")).to_contain_text("Every Mon, Fri")
+            recurrent_row.get_by_role("button",name="Complete "+recurring_title,exact=True).tap()
+            expect(page.get_by_role("button",name="Undo",exact=True)).to_be_visible()
+            rows=core("list",{"kind":"Task","query":recurring_title,"full":True,"limit":50})["items"]
+            assert len(rows)==2,rows
+            successor=next(item for item in rows if item["id"]!=original["id"])
+            assert successor["data"]["scheduled_at"]>original["data"]["scheduled_at"]
+            assert successor["data"]["due_date"]=="2090-02-01"
+            page.get_by_role("button",name="Undo",exact=True).tap()
+            expect(recurrent_row).to_be_visible()
+            assert read(original)["data"]["status"]=="todo" and read(successor)["archived_at"]
+            assert not errors,errors
+            print("PASS mobile structured recurrence recognition, completion and undo "+engine,flush=True)
         except Exception:
             failures.append(engine)
             traceback.print_exc()
