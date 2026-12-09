@@ -125,8 +125,8 @@ with sync_playwright() as pw:
         composer=lane.get_by_role("form",name="Quick add task",exact=True)
         first_title=prefix+" inline first"
         second_title=prefix+" inline second"
-        composer.get_by_role("textbox",name="Task name",exact=True).fill(first_title+" 2027-01-15 16:30 {2027-01-20}")
-        expect(composer.locator(".quick-add-highlight mark")).to_have_count(2)
+        composer.get_by_role("textbox",name="Task name",exact=True).fill(first_title+" 2027-01-15 16:30 {2027-01-20} p2 %smart for 1h30m @blocked")
+        expect(composer.locator(".quick-add-highlight mark")).to_have_count(6)
         expect(composer.get_by_role("button",name="Scheduled",exact=True)).to_have_attribute("title","Scheduled: 15 Jan 16:30")
         expect(composer.get_by_role("button",name="Deadline",exact=True)).to_have_attribute("title","Deadline: 20 Jan")
         composer.get_by_role("textbox",name="Task name",exact=True).press("Enter")
@@ -146,6 +146,8 @@ with sync_playwright() as pw:
         smart=by_title(first_title)
         assert smart["data"]["scheduled_at"]=="2027-01-15T16:30:00.000Z"
         assert smart["data"]["scheduled_has_time"] is True and smart["data"]["due_date"]=="2027-01-20"
+        assert smart["data"]["priority"]=="high" and smart["data"]["labels"]=="smart"
+        assert smart["data"]["estimate_minutes"]==90 and smart["data"]["status"]=="blocked"
         assert not by_title(literal)["data"].get("scheduled_at")
         print("PASS DESKTOP consecutive inline creation, smart dates, literal rejection and inherited scope",flush=True)
 

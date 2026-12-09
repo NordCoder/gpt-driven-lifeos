@@ -4,8 +4,10 @@ import { sameIntentSpan } from '../model/temporal-draft.mjs';
 
 const messages = {
   ambiguous: 'Choose which phrase to use.',
-  invalid: 'Invalid date or time. Kept as text.',
+  invalid: 'Invalid expression. Kept as text.',
   unsupported: 'This expression is not supported yet. Kept as text.',
+  unsupported_reminder: 'Reminders are not supported. Kept as text.',
+  unsupported_assignee: 'Assignees are not supported. Kept as text.',
   manual_conflict: 'Manual choice takes priority.',
   nonexistent_wall_time: 'This local time does not exist. Kept as text.',
   ambiguous_wall_time: 'Choose an unambiguous local time.',

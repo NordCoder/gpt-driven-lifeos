@@ -303,3 +303,20 @@ test('task scope options preserve compatible sections and explicit independent r
   assert.equal(submitted[0].data.subject_id,'u1');
   assert.equal(submitted[0].data.section_id,'b');
 });
+
+test('smart quick add commits command preview and schedule as one task payload', async () => {
+  const window=setup();
+  const document=window.document;
+  const submitted=[];
+  mount(window,{onSubmit:value=>submitted.push(value)});
+  await tick();
+  type(window,document.querySelector('#task-editor-title'),'Read notes 2090-01-10 p1 %study for 45m');
+  await tick();
+  assert.equal(document.querySelectorAll('.quick-add-highlight mark').length,4);
+  document.querySelector('button[type="submit"]').click();
+  assert.equal(submitted[0].title,'Read notes');
+  assert.equal(submitted[0].data.priority,'urgent');
+  assert.equal(submitted[0].data.labels,'study');
+  assert.equal(submitted[0].data.estimate_minutes,45);
+  assert.ok(submitted[0].data.scheduled_at);
+});

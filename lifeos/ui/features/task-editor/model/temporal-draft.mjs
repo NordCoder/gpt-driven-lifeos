@@ -1,9 +1,7 @@
 import { makeClock, wallInstants } from '../../../entities/task/intent/calendar.mjs';
 import { readDayOfMonthField } from '../../../entities/task/intent/extended-calendar.mjs';
 import {
-  literalRanges,
   parseTaskInput,
-  removeIntentSpans,
   resolveTaskInput,
 } from '../../../entities/task/intent/one-off.mjs';
 import { isSupportedRepeat } from '../../../task-intent.mjs';
@@ -12,6 +10,13 @@ import {
   parseRecurrencePhrase,
 } from '../../../entities/task/intent/recurrence.mjs';
 import { recurrenceLabel, taskRepeatLabel } from '../../../entities/task/recurrence-label.mjs';
+import {
+  cleanShortcutTitle,
+  maskShortcuts,
+  mergeTemporalAndShortcuts,
+  resolveShortcuts,
+  scanShortcuts,
+} from '../../../entities/task/intent/shortcuts.mjs';
 
 export function intentReference(
   now = new Date(),
@@ -80,6 +85,11 @@ export function resolveTemporalDraft({
   manualRepeat = null,
   rejectedSpans = [],
   legacyLabels = false,
+  manualPriority = null,
+  manualStatus = null,
+  manualLabels = null,
+  statuses,
+  knownLabels,
 }) {
   const clock = makeClock(reference);
   const originalSchedule = {
@@ -117,9 +127,17 @@ export function resolveTemporalDraft({
     }
   }
 
+  const commands = enabled && title.length <= 300
+    ? scanShortcuts(title, { legacyLabels, statuses, knownLabels })
+    : [];
+  const masked = maskShortcuts(title, commands);
   let parsed =
     enabled && title.length <= 300
-      ? expandRecurrenceCandidates(parseTaskInput(title, reference), reference)
+      ? mergeTemporalAndShortcuts(
+          title,
+          expandRecurrenceCandidates(parseTaskInput(masked, reference), reference),
+          commands,
+        )
       : { raw: title, candidates: [] };
   if (initial.routine_id || initial.routine_date) {
     parsed = {
@@ -178,16 +196,26 @@ export function resolveTemporalDraft({
   )
     repeatError = 'Undo completion before editing a structured recurrence.';
 
-  const labels = legacyLabels
-    ? legacyHashLabels(resolved.title)
-    : { title: resolved.title, labels: [] };
+  const properties = resolveShortcuts(parsed.candidates, {
+    initial, manualPriority, manualStatus, manualLabels, rejectedSpans,
+  });
+  const allApplied = [...applied, ...properties.applied].sort((a, b) => a.start - b.start);
+  const cleanTitle = cleanShortcutTitle(title, allApplied);
+  if (recurrence && ['done', 'completed'].includes(String(properties.status).toLowerCase()) &&
+      !['done', 'completed'].includes(String(initial.status || '').toLowerCase()))
+    repeatError = 'Complete a recurring task through its completion control.';
   return {
-    title: labels.title,
-    titleLabels: labels.labels,
-    submitAllowed: Boolean(labels.title),
+    title: cleanTitle,
+    titleLabels: properties.titleLabels,
+    labels: properties.labels.join(', '),
+    priority: properties.priority,
+    status: properties.status,
+    estimateMinutes: properties.estimateMinutes,
+    submitAllowed: Boolean(cleanTitle),
     candidates: parsed.candidates,
-    applied,
-    diagnostics: resolved.diagnostics,
+    applied: allApplied,
+    diagnostics: [...resolved.diagnostics.filter(({ code }) => code !== 'empty_title'),
+      ...properties.diagnostics, ...(!cleanTitle ? [{ code: 'empty_title' }] : [])],
     dueDate: resolved.deadline || '',
     scheduledAt: schedule.at,
     hasTime: Boolean(schedule.at && schedule.hasTime),
@@ -195,23 +223,6 @@ export function resolveTemporalDraft({
     recurrence,
     repeatText: manualRepeat ?? (recurrence ? recurrenceLabel(recurrence) : repeat),
     repeatError,
-  };
-}
-
-function legacyHashLabels(title) {
-  const ranges = literalRanges(title);
-  const tokens = [...title.matchAll(/(?<![\p{L}\p{N}_])#([\p{L}\d_-]+)/gu)].filter(
-    (match) =>
-      !ranges.some(
-        (range) => range.start < match.index + match[0].length && range.end > match.index,
-      ),
-  );
-  return {
-    title: removeIntentSpans(
-      title,
-      tokens.map((match) => ({ start: match.index, end: match.index + match[0].length })),
-    ),
-    labels: [...new Set(tokens.map((match) => match[1]))],
   };
 }
 

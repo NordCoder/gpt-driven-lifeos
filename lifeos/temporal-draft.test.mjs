@@ -216,3 +216,96 @@ test('date field supports day-only input without interpreting bare numbers in a 
   assert.equal(draft('Lab 15').scheduledAt, '');
   assert.ok(parseTemporalField('32', 'deadline', reference).error);
 });
+
+test('explicit commands combine with dates and preserve the original source offsets', () => {
+  const raw = 'Проверить завтра %учёба p2 @blocked на 45 минут';
+  const result = draft(raw);
+  assert.equal(result.title, 'Проверить');
+  assert.equal(result.priority, 'high');
+  assert.equal(result.status, 'blocked');
+  assert.equal(result.labels, 'учёба');
+  assert.equal(result.estimateMinutes, 45);
+  assert.equal(result.scheduledAt, '2026-12-10T10:00:00.000Z');
+  assert.equal(result.applied.length, 5);
+  for (const span of result.applied) assert.equal(raw.slice(span.start, span.end), span.text);
+});
+
+test('all priority tokens are case-insensitive, bounded and rejectable', () => {
+  for (const [command, priority] of [['p1','urgent'],['P2','high'],['p3','normal'],['P4','low']]) {
+    const raw = 'Review ' + command;
+    const result = draft(raw);
+    assert.equal(result.title, 'Review');
+    assert.equal(result.priority, priority);
+    assert.equal(draft(raw, {rejectedSpans: result.applied}).title, raw);
+  }
+  for (const raw of ['Review p10', 'Review "p1"', 'Review \\p1', 'Review https://example.com/p2'])
+    assert.equal(draft(raw).title, raw);
+});
+
+test('manual priority and label override keep conflicting words literal', () => {
+  const raw = 'Review p1 %work tomorrow';
+  const result = draft(raw, {manualPriority:'low',manualLabels:'personal'});
+  assert.equal(result.title, 'Review p1 %work');
+  assert.equal(result.priority, 'low');
+  assert.equal(result.labels, 'personal');
+  assert.equal(result.scheduledAt, '2026-12-10T10:00:00.000Z');
+});
+
+test('labels are deduplicated and multiple independent labels remain selectable', () => {
+  const raw = 'Review %work %personal %work';
+  const result = draft(raw, {initial:{labels:'work'}});
+  assert.equal(result.title, 'Review');
+  assert.equal(result.labels, 'work, personal');
+  const rejected = draft(raw, {rejectedSpans:[result.applied[1]]});
+  assert.equal(rejected.title, 'Review %personal');
+  assert.equal(rejected.labels, 'work');
+});
+
+test('legacy hash behavior, known label/status collisions and unknown mentions remain explicit', () => {
+  assert.equal(draft('Review #docs').title, 'Review #docs');
+  assert.equal(draft('Review #docs',{legacyLabels:true}).labels, 'docs');
+  assert.equal(draft('Review @work',{knownLabels:['work']}).labels, 'work');
+  const ambiguous = draft('Review @blocked',{knownLabels:['blocked']});
+  assert.equal(ambiguous.title, 'Review @blocked');
+  assert.equal(ambiguous.status, 'todo');
+  assert.ok(ambiguous.diagnostics.some(({code})=>code==='ambiguous'));
+  assert.equal(draft('Review @unknown').title, 'Review @unknown');
+});
+
+test('duration phrases support hours and minutes without inventing time or reminders', () => {
+  const timed = draft('Read paper tomorrow 15:00 for 1h30m');
+  assert.equal(timed.title, 'Read paper');
+  assert.equal(timed.estimateMinutes, 90);
+  assert.equal(timed.scheduledAt, '2026-12-10T13:00:00.000Z');
+  assert.equal(draft('Review на 2 часа 15 минут').estimateMinutes, 135);
+  for (const raw of ['Review for 25 hours','Review for 0m','Review for 1h75m','Review !18:00','Review +Анна']) {
+    const result = draft(raw);
+    assert.equal(result.title, raw);
+    assert.equal(result.estimateMinutes, null);
+    assert.equal(result.scheduledAt, '');
+    assert.ok(result.diagnostics.length);
+  }
+});
+
+test('trailing commands coexist with recurrence, but cannot splice a calendar clause', () => {
+  const result = draft('Review every 3 days %work p2');
+  assert.equal(result.title, 'Review');
+  assert.equal(result.recurrence.interval, 3);
+  assert.equal(result.labels, 'work');
+  assert.equal(result.priority, 'high');
+  const raw = 'Review tomorrow p2 at 16:00';
+  const unsafe = draft(raw);
+  assert.equal(unsafe.title, raw);
+  assert.equal(unsafe.scheduledAt, '');
+});
+
+test('existing task names never activate commands and terminal recurrence is blocked', () => {
+  const raw = 'Review tomorrow p1 %work @blocked';
+  const literal = draft(raw,{enabled:false,initial:{priority:'low',labels:'old',status:'doing',estimate_minutes:20}});
+  assert.equal(literal.title,raw);
+  assert.equal(literal.priority,'low');
+  assert.equal(literal.labels,'old');
+  assert.equal(literal.status,'doing');
+  assert.equal(literal.estimateMinutes,20);
+  assert.ok(draft('Review every day @done').repeatError);
+});

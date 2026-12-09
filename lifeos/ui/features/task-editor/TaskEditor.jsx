@@ -99,9 +99,9 @@ export default function TaskEditor({
   const [manualDueDate, setManualDueDate] = useState(cached?.manualDueDate ?? null);
   const [manualSchedule, setManualSchedule] = useState(cached?.manualSchedule ?? null);
   const [timeError, setTimeError] = useState('');
-  const [priority, setPriority] = useState(cached?.priority ?? initial.priority ?? 'normal');
-  const [labels, setLabels] = useState(cached?.labels ?? String(initial.labels || ''));
-  const [status, setStatus] = useState(cached?.status ?? initial.status ?? 'todo');
+  const [manualPriority, setPriority] = useState(cached?.manualPriority ?? cached?.priority ?? null);
+  const [manualLabels, setLabels] = useState(cached?.manualLabels ?? cached?.labels ?? null);
+  const [manualStatus, setStatus] = useState(cached?.manualStatus ?? cached?.status ?? null);
   const [manualRepeat, setManualRepeat] = useState(cached?.manualRepeat ?? null);
   const [selectedProject, setSelectedProject] = useState(
     cached?.selectedProject ?? record?.project_id ?? defaults.project_id ?? projectId ?? '',
@@ -184,57 +184,6 @@ export default function TaskEditor({
     setSelectedSection((current) => sectionAfterScopeChange(current, sections, next));
   }
 
-  const temporal = useMemo(
-    () =>
-      resolveTemporalDraft({
-        title,
-        reference,
-        enabled: !record,
-        initial,
-        manualSchedule,
-        manualDueDate,
-        manualRepeat,
-        rejectedSpans,
-        legacyLabels: !inline && !record,
-      }),
-    [
-      title,
-      reference,
-      record,
-      initial,
-      manualSchedule,
-      manualDueDate,
-      manualRepeat,
-      rejectedSpans,
-      inline,
-    ],
-  );
-  const { dueDate, scheduledAt, hasTime, repeat, recurrence, repeatText, repeatError } = temporal;
-
-  function chooseIntent(candidate, applied) {
-    setTitleDraft((current) => ({
-      ...current,
-      rejectedSpans: applied
-        ? [...current.rejectedSpans, candidate]
-        : [
-            ...current.rejectedSpans.filter((span) => !sameIntentSpan(span, candidate)),
-            ...temporal.candidates.filter(
-              (span) => span.kind === candidate.kind && !sameIntentSpan(span, candidate),
-            ),
-          ],
-    }));
-    if (!applied) {
-      if (candidate.kind === 'schedule') {
-        setManualSchedule(null);
-        setTimeError('');
-      } else if (candidate.kind === 'deadline') setManualDueDate(null);
-      else if (candidate.kind === 'recurrence') {
-        setManualRepeat(null);
-        setManualSchedule(null);
-        setTimeError('');
-      }
-    }
-  }
   const knownLabels = useMemo(
     () => [
       ...new Set(
@@ -257,7 +206,79 @@ export default function TaskEditor({
     ],
     [taskRecords],
   );
-  const atTail = inline || record ? null : /(?:^|\s)@([\p{L}\d_-]*)$/u.exec(title);
+  const temporal = useMemo(
+    () =>
+      resolveTemporalDraft({
+        title,
+        reference,
+        enabled: !record,
+        initial,
+        manualSchedule,
+        manualDueDate,
+        manualRepeat,
+        rejectedSpans,
+        legacyLabels: !inline && !record,
+        manualPriority,
+        manualLabels,
+        manualStatus,
+        statuses: knownStatuses,
+        knownLabels,
+      }),
+    [
+      title,
+      reference,
+      record,
+      initial,
+      manualSchedule,
+      manualDueDate,
+      manualRepeat,
+      rejectedSpans,
+      inline,
+      manualPriority,
+      manualLabels,
+      manualStatus,
+      knownStatuses,
+      knownLabels,
+    ],
+  );
+  const {
+    dueDate, scheduledAt, hasTime, repeat, recurrence, repeatText, repeatError,
+    priority, labels, status, estimateMinutes,
+  } = temporal;
+
+  function chooseIntent(candidate, applied) {
+    setTitleDraft((current) => ({
+      ...current,
+      rejectedSpans: applied
+        ? [...current.rejectedSpans, candidate]
+        : [
+            ...current.rejectedSpans.filter((span) => !sameIntentSpan(span, candidate)),
+            ...temporal.candidates.filter(
+              (span) =>
+                candidate.kind !== 'label' &&
+                span.kind === candidate.kind &&
+                !sameIntentSpan(span, candidate),
+            ),
+          ],
+    }));
+    if (!applied) {
+      if (candidate.kind === 'schedule') {
+        setManualSchedule(null);
+        setTimeError('');
+      } else if (candidate.kind === 'deadline') setManualDueDate(null);
+      else if (candidate.kind === 'recurrence') {
+        setManualRepeat(null);
+        setManualSchedule(null);
+        setTimeError('');
+      } else if (candidate.kind === 'priority') setPriority(null);
+      else if (candidate.kind === 'status') setStatus(null);
+      else if (candidate.kind === 'label') setLabels(null);
+    }
+  }
+  const tail = inline || record ? null : /(?:^|\s)@([\p{L}\d_-]*)$/u.exec(title);
+  const atTail = tail && !temporal.candidates.some(
+    (candidate) => candidate.end === title.length && candidate.text.startsWith('@') && candidate.status === 'valid',
+  ) ? tail : null;
   const query = atTail?.[1] || '';
   const matchingStatuses = knownStatuses.filter(
     (value) => !query || value.toLocaleLowerCase().startsWith(query.toLocaleLowerCase()),
@@ -274,9 +295,9 @@ export default function TaskEditor({
       manualSchedule,
       rejectedSpans,
       intentReference: reference,
-      priority,
-      labels,
-      status,
+      manualPriority,
+      manualLabels,
+      manualStatus,
       manualRepeat,
       selectedProject,
       selectedArea,
@@ -399,16 +420,6 @@ export default function TaskEditor({
     if (!temporal.submitAllowed) return;
 
     const cleanTitle = temporal.title;
-    const titleLabels = temporal.titleLabels;
-    const allLabels = [
-      ...new Set([
-        ...labels
-          .split(',')
-          .map((value) => value.trim())
-          .filter(Boolean),
-        ...titleLabels,
-      ]),
-    ].join(', ');
     const data = {
       ...initial,
       ...changedParentFields(initial, selectedParent),
@@ -418,8 +429,9 @@ export default function TaskEditor({
         ? { scheduled_at: scheduledAt || null, scheduled_has_time: Boolean(scheduledAt && hasTime) }
         : {}),
       priority,
-      labels: allLabels || null,
+      labels: labels || null,
       status: status.trim() || 'todo',
+      ...(estimateMinutes !== null ? { estimate_minutes: estimateMinutes } : {}),
       repeat: repeat.trim() || null,
       ...(recurrence || initial.recurrence ? { recurrence } : {}),
       section_id: selectedSection || null,
