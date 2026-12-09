@@ -6,6 +6,7 @@ import { overviewTasks } from '../../overview.mjs';
 import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { TaskRow } from '../../entities/task/TaskRow.jsx';
 import { taskDestination } from '../../entities/task/presentation.mjs';
+import { useTaskSourceCatalog } from '../../entities/task/useTaskSourceCatalog.mjs';
 import { childTaskDefaults } from '../../entities/task/tree.mjs';
 import {
   clockLabel,
@@ -21,12 +22,14 @@ export function TodayPage({
   onComplete,
   onAdd,
   query,
-  catalog = {},
+  catalog,
+  catalogReady = true,
   sections = [],
 }) {
   const today = localDate(new Date().toISOString());
   const matches = (record) => matchesRecord(record, query);
   const { overdue, due } = overviewTasks((records.Task || []).filter(matches), today, localDate);
+  const sources = useTaskSourceCatalog([...overdue, ...due], catalog, catalogReady);
   const events = (records.Event || [])
     .filter(matches)
     .map((record) => ({ record, segment: eventDaySegment(record, today) }))
@@ -37,7 +40,7 @@ export function TodayPage({
     <TaskRow
       key={task.id}
       record={task}
-      destination={taskDestination(task, catalog, sections)}
+      destination={taskDestination(task, sources, sections)}
       onOpen={onOpen}
       onComplete={onComplete}
       onAddSubtask={(parent) => onAdd('Task', childTaskDefaults(parent))}

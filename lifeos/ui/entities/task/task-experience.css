@@ -388,6 +388,30 @@
   }
 }
 
+/* On desktop the two logical mobile groups share an intrinsic wrapping line.
+   Keep the same DOM order and the full source name in its accessible text. */
+@media (min-width: 761px) {
+  .task-row-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0 var(--space-2);
+  }
+
+  .task-meta-line,
+  .task-meta-items {
+    display: contents;
+  }
+
+  .task-meta-destination {
+    max-width: 48%;
+  }
+
+  .task-row-meta:not(:has(.task-meta-items)) .task-meta-destination {
+    max-width: 100%;
+  }
+}
+
 .task-row-date {
   display: inline-flex;
   align-items: center;

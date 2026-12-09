@@ -269,20 +269,7 @@
 
   .week-view-task {
     padding: var(--space-1) 0;
-  }
-
-  .week-view-task {
     --week-task-meta-indent: 0px;
-  }
-
-  .week-view-task-meta .task-meta-line {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-  }
-
-  .week-view-task-meta .task-meta-destination {
-    max-width: 100%;
   }
 }
 

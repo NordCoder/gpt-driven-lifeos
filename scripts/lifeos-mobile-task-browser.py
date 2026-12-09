@@ -374,6 +374,25 @@ with sync_playwright() as pw:
             page.set_viewport_size({"width":390,"height":844})
             today_row(tagged).scroll_into_view_if_needed()
             page.screenshot(path=str(output/("task-row-today-"+engine+".png")))
+            # At desktop widths the metadata groups use a single wrapping line.
+            # Test actual rectangles, not merely the CSS display value.
+            for width in (1440,1024,768):
+                page.set_viewport_size({"width":width,"height":844})
+                expect(today_row(tagged).locator(".task-row-meta")).to_have_css("display","flex")
+                assert today_row(tagged).evaluate("""el => {
+                    const date=el.querySelector('.task-row-date').getBoundingClientRect();
+                    const label=el.querySelector('.task-row-label').getBoundingClientRect();
+                    const source=el.querySelector('.task-meta-destination').getBoundingClientRect();
+                    const meta=el.querySelector('.task-row-meta').getBoundingClientRect();
+                    return Math.abs(date.top-label.top)<=1 &&
+                        label.left>=date.right &&
+                        source.right<=meta.right+1 &&
+                        el.scrollWidth<=el.clientWidth+1;
+                }""")
+                expect(today_row(tagged).locator(".task-meta-destination")).to_have_count(1)
+            page.set_viewport_size({"width":1440,"height":844})
+            today_row(tagged).scroll_into_view_if_needed()
+            page.screenshot(path=str(output/("task-row-desktop-"+engine+".png")))
             assert not errors,errors
             print("PASS mobile Todoist-style task geometry and source labels "+engine,flush=True)
         except Exception:

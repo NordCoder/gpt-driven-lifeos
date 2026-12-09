@@ -19,6 +19,7 @@ import { calendarBounds } from '../../config.mjs';
 import { moveDate, taskDate } from './week-dates.mjs';
 import { WeekTask, WeekTaskCard } from './WeekTask.jsx';
 import { taskDestination } from '../../entities/task/presentation.mjs';
+import { useTaskSourceCatalog } from '../../entities/task/useTaskSourceCatalog.mjs';
 import { WeekDay } from './WeekDay.jsx';
 import {
   filterUnscheduled,
@@ -198,7 +199,8 @@ function Unscheduled({
 function WeekPage({
   tasks = [],
   projects = [],
-  catalog = {},
+  catalog,
+  catalogReady = true,
   sections = [],
   onAdd,
   onOpen,
@@ -243,7 +245,8 @@ function WeekPage({
       : keys[0];
   const projected = projectWeekTasks(tasks, moves);
   const { grouped, unscheduled, otherDates } = groupWeekTasks(projected, keys);
-  const sourceCatalog = { ...catalog, Project: projects };
+  const sources = useTaskSourceCatalog(tasks, catalog, catalogReady);
+  const sourceCatalog = { Project: projects, ...sources };
   const destination = (task) => taskDestination(task, sourceCatalog, sections);
   const move = (id, destination) => {
     const record = tasks.find((task) => task.id === id);

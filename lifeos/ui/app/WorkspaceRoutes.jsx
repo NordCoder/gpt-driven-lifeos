@@ -209,7 +209,14 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
     case 'areas':
       return <AreasPage areas={areas} onOpen={open} onAdd={add} />;
     case 'today':
-      return <TodayPage {...common} catalog={catalog?.records} sections={workspace.sections} />;
+      return (
+        <TodayPage
+          {...common}
+          catalog={catalog?.records}
+          catalogReady={Boolean(catalog?.ready || catalog?.error)}
+          sections={workspace.sections}
+        />
+      );
     case 'week':
       return (
         <WeekView
@@ -225,6 +232,7 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
           onRetryMove={actions.retryMove}
           projects={catalog?.records?.Project || []}
           catalog={catalog?.records}
+          catalogReady={Boolean(catalog?.ready || catalog?.error)}
           sections={workspace.sections}
           pending={pendingTasks}
           partial={partial.Task}
