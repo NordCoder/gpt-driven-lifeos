@@ -339,6 +339,43 @@ with sync_playwright() as pw:
             assert page.evaluate("!document.querySelector('.app-shell > main').inert")
             assert not errors,errors
             print("PASS mobile compact creation, rotation, scope and exact replay "+engine,flush=True)
+
+            # A date and a label create distinct lines; multi-line titles grow
+            # naturally without moving the completion circle. Source text
+            # stays on the last metadata line even when it must be truncated.
+            date_only=create("Task","dated",{"due_date":"2000-01-03","section_id":section["id"]},project_id=project["id"])
+            tagged=create("Task","tagged",{"due_date":"2000-01-03","labels":"next action","section_id":section["id"]},project_id=project["id"])
+            long_task=create("Task","a very long task title that wraps naturally onto multiple lines on a compact mobile screen",{"due_date":"2000-01-03"},project_id=project["id"])
+            page.goto(url+"/lifeos#today")
+            expect(page.locator(".today-page")).to_be_visible()
+            def today_row(record):
+                return page.locator('.today-page .task-row[data-task-id="'+record["id"]+'"]')
+            for width in (390,320):
+                page.set_viewport_size({"width":width,"height":844})
+                for task_record in (date_only,tagged,long_task):
+                    task_row=today_row(task_record)
+                    expect(task_row.locator(".task-meta-destination-name")).to_contain_text(project["title"])
+                    expect(task_row.get_by_role("button",name=task_record["title"],exact=True)).to_be_visible()
+                    assert task_row.evaluate("""el => {
+                        const name=el.querySelector('.task-row-name').getBoundingClientRect();
+                        const circle=el.querySelector('.task-row-circle').getBoundingClientRect();
+                        const source=el.querySelector('.task-meta-destination').getBoundingClientRect();
+                        const last=el.querySelector('.task-meta-line:last-child').getBoundingClientRect();
+                        const title=el.querySelector('.task-row-title').getBoundingClientRect();
+                        return Math.abs(circle.top+circle.height/2-name.top-10.5)<=2 &&
+                            source.top>=last.top-1 && source.right<=title.right+1 &&
+                            el.scrollWidth<=el.clientWidth+1;
+                    }""")
+                expect(today_row(date_only).locator(".task-meta-line")).to_have_count(1)
+                expect(today_row(tagged).locator(".task-meta-line")).to_have_count(2)
+                assert today_row(tagged).locator(".task-row-meta").evaluate("el => el.getBoundingClientRect().height") > today_row(date_only).locator(".task-row-meta").evaluate("el => el.getBoundingClientRect().height")
+                assert today_row(long_task).locator(".task-row-name").evaluate("el => el.getBoundingClientRect().height")>=42
+                check_width()
+            page.set_viewport_size({"width":390,"height":844})
+            today_row(tagged).scroll_into_view_if_needed()
+            page.screenshot(path=str(output/("task-row-today-"+engine+".png")))
+            assert not errors,errors
+            print("PASS mobile Todoist-style task geometry and source labels "+engine,flush=True)
         except Exception:
             failures.append(engine)
             traceback.print_exc()

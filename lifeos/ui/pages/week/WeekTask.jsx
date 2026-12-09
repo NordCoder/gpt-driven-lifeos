@@ -1,21 +1,16 @@
-import React, { useContext } from 'react';
+import React, { useContext, useId } from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { ActiveTaskWritesContext, CompletionContext } from '../../entities/task/contexts.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 import { useDraggable } from '@dnd-kit/core';
-import { Circle, CircleCheck, GripVertical, Repeat2, Tag, Ellipsis } from 'lucide-react';
-import {
-  labelColor,
-  taskDates,
-  taskLabels,
-  taskPriority,
-} from '../../entities/task/presentation.mjs';
-import { TaskDate } from '../../entities/task/TaskDate.jsx';
+import { Circle, CircleCheck, GripVertical, Ellipsis } from 'lucide-react';
+import { taskDates, taskLabels, taskPriority } from '../../entities/task/presentation.mjs';
+import { TaskMetadata } from '../../entities/task/TaskMetadata.jsx';
 import { isPending } from './week-dates.mjs';
 
 export function WeekTaskCard({
   record,
-  projectName,
+  destination,
   move,
   showSchedule = false,
   overlay = false,
@@ -27,19 +22,16 @@ export function WeekTaskCard({
   onChooseDay,
   onRetry,
 }) {
+  const metadataId = useId();
   const activeWrite = useContext(ActiveTaskWritesContext).has(record.id);
   const complete = isTaskDone(record);
   const priority = taskPriority(record.data?.priority);
   const labels = taskLabels(record.data?.labels);
-  const dates = taskDates(record.data).filter(
-    (date) => date.key === 'deadline' || showSchedule || date.time,
-  );
-  const metadata =
-    projectName ||
-    dates.length ||
-    record.data?.repeat ||
-    labels.length ||
-    move?.status === 'unknown';
+  const dates = taskDates(record.data)
+    .filter((date) => date.key === 'deadline' || showSchedule || date.time)
+    .map((date) => (!showSchedule && date.time ? { ...date, label: date.time } : date));
+  const metadata = Boolean(destination || dates.length || record.data?.repeat || labels.length);
+  const unconfirmed = !overlay && move?.status === 'unknown';
   return (
     <>
       <div className="week-view-task-main">
@@ -88,6 +80,7 @@ export function WeekTaskCard({
           <button
             type="button"
             className="week-view-title"
+            aria-describedby={metadata ? metadataId : undefined}
             disabled={busy}
             onClick={() => onOpen?.('Task', record)}
           >
@@ -106,34 +99,16 @@ export function WeekTaskCard({
           </button>
         )}
       </div>
-      {Boolean(metadata) && (
+      {(metadata || unconfirmed) && (
         <div className="week-view-task-meta">
-          {projectName && (
-            <span className="week-project-name" title={projectName}>
-              {projectName}
-            </span>
-          )}
-          {dates.map((date) => (
-            <TaskDate
-              key={date.key}
-              date={!showSchedule && date.time ? { ...date, label: date.time } : date}
-            />
-          ))}
-          {record.data?.repeat && (
-            <span className="week-repeat" title={record.data.repeat}>
-              <Repeat2 size={12} aria-hidden="true" /> Repeat
-            </span>
-          )}
-          {labels.length > 0 && (
-            <div className="week-labels">
-              {labels.map((label) => (
-                <span key={label} className={'label-' + labelColor(label)}>
-                  <Tag size={11} aria-hidden="true" /> {label}
-                </span>
-              ))}
-            </div>
-          )}
-          {!overlay && move?.status === 'unknown' && (
+          <TaskMetadata
+            id={metadataId}
+            dates={dates}
+            labels={labels}
+            repeat={record.data?.repeat}
+            destination={destination}
+          />
+          {unconfirmed && (
             <div className="week-move-state" role="status">
               Not confirmed{' '}
               <button type="button" onClick={() => onRetry(record.id)}>

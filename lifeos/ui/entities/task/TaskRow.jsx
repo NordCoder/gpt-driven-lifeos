@@ -48,7 +48,9 @@ export function TaskRow({
     data.status && !['todo', 'done', 'completed'].includes(data.status.toLowerCase())
       ? data.status
       : '';
-  const hasMetadata = Boolean(dates.length || labels.length || status || data.repeat || destination);
+  const hasMetadata = Boolean(
+    dates.length || labels.length || status || data.repeat || destination,
+  );
   const actions = [
     { label: 'Edit task', onSelect: () => onOpen('Task', record) },
     ...(desktopEdit ? [{ label: 'Edit inline', onSelect: startEdit }] : []),

@@ -18,6 +18,7 @@ import { weekRangeLabel, dayLabel } from '../../shared/lib/planning-dates.mjs';
 import { calendarBounds } from '../../config.mjs';
 import { moveDate, taskDate } from './week-dates.mjs';
 import { WeekTask, WeekTaskCard } from './WeekTask.jsx';
+import { taskDestination } from '../../entities/task/presentation.mjs';
 import { WeekDay } from './WeekDay.jsx';
 import {
   filterUnscheduled,
@@ -197,6 +198,8 @@ function Unscheduled({
 function WeekPage({
   tasks = [],
   projects = [],
+  catalog = {},
+  sections = [],
   onAdd,
   onOpen,
   onComplete,
@@ -240,9 +243,8 @@ function WeekPage({
       : keys[0];
   const projected = projectWeekTasks(tasks, moves);
   const { grouped, unscheduled, otherDates } = groupWeekTasks(projected, keys);
-  const projectNames = new Map(projects.map((record) => [record.id, record.title]));
-  const projectName = (task) =>
-    task.project_id ? projectNames.get(task.project_id) || 'Project' : 'Inbox';
+  const sourceCatalog = { ...catalog, Project: projects };
+  const destination = (task) => taskDestination(task, sourceCatalog, sections);
   const move = (id, destination) => {
     const record = tasks.find((task) => task.id === id);
     if (!record || moves?.has(id) || pending?.has?.(id)) return 'skipped';
@@ -270,7 +272,7 @@ function WeekPage({
   const taskProps = (task) => ({
     pending,
     move: moves?.get(task.id),
-    projectName: projectName(task),
+    destination: destination(task),
     showSchedule: otherDates.some((record) => record.id === task.id),
     onOpen,
     onComplete,
@@ -446,7 +448,7 @@ function WeekPage({
             >
               <WeekTaskCard
                 record={dragged}
-                projectName={projectName(dragged)}
+                destination={destination(dragged)}
                 showSchedule={otherDates.some((record) => record.id === dragged.id)}
                 overlay
               />

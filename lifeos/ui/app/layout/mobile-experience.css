@@ -490,19 +490,6 @@
     scroll-margin-top: calc(76px + env(safe-area-inset-top, 0px));
   }
 
-  .week-view-drag {
-    display: inline-grid;
-    min-width: 32px;
-  }
-
-  .week-view-task {
-    padding: var(--space-1) 0;
-  }
-
-  .week-view-task-meta {
-    margin-left: var(--control-touch);
-  }
-
   .study-complete,
   .study-subject-edit,
   .study-subject-toggle,
