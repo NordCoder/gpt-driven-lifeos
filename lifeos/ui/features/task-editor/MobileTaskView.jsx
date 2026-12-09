@@ -23,7 +23,7 @@ import { api } from '../../shared/api/client.mjs';
 import { readAll } from '../../shared/api/pagination.mjs';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
-import { PendingContext } from '../../entities/task/contexts.mjs';
+import { ActiveTaskWritesContext, PendingContext } from '../../entities/task/contexts.mjs';
 import { isOpenTask, isTaskCancelled, isTaskDone } from '../../entities/task/status.mjs';
 import { taskDates, taskPriority } from '../../entities/task/presentation.mjs';
 import { placePopover } from './ui/popover-placement.mjs';
@@ -146,6 +146,7 @@ export function MobileTaskView({
   const [snapshot, setSnapshot] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const pending = useContext(PendingContext);
+  const activeWrites = useContext(ActiveTaskWritesContext);
   const id = record.id;
   // Refresh after the app-level completion journal starts or settles. A read
   // never guesses the result of a write or overwrites an open draft.
@@ -423,7 +424,7 @@ export function MobileTaskView({
               </div>
             ))}
             <div className="mobile-task-view-title">
-              <CompletionButton record={record} disabled={disabled} busy={pending.has(id) && !retries?.has(id)} onComplete={onComplete} />
+              <CompletionButton record={record} disabled={disabled} busy={activeWrites.has(id)} onComplete={onComplete} />
               {desktop && editingField === 'title' ? (
                 editorContent
               ) : (
@@ -497,7 +498,7 @@ export function MobileTaskView({
                           record={row}
                           onComplete={onComplete}
                           disabled={pending.has(row.id) || disabled}
-                          busy={pending.has(row.id) && !retries?.has(row.id)}
+                          busy={activeWrites.has(row.id)}
                         />
                         <button
                           type="button"

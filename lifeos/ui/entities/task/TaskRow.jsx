@@ -6,6 +6,7 @@ import {
   CompletionContext,
   InlineTaskContext,
   PendingContext,
+  ActiveTaskWritesContext,
 } from './contexts.mjs';
 import TaskEditor from '../../features/task-editor/TaskEditor.jsx';
 import { isTaskDone, isTaskCancelled } from './status.mjs';
@@ -27,6 +28,7 @@ export function TaskRow({ record, onOpen, onComplete, onAddSubtask, extraActions
     if (desktopEdit && !pending) inline.openEdit(editKey, record);
   };
   const pending = useContext(PendingContext).has(record.id);
+  const activeWrite = useContext(ActiveTaskWritesContext).has(record.id);
   const phase = useContext(CompletionContext).get(record.id);
   const complete = isTaskDone(record);
   const cancelled = isTaskCancelled(record);
@@ -88,10 +90,10 @@ export function TaskRow({ record, onOpen, onComplete, onAddSubtask, extraActions
                 : priority + ' priority'
           }
           disabled={!onComplete || pending || cancelled}
-          aria-busy={pending || undefined}
+          aria-busy={activeWrite || undefined}
           onClick={() => onComplete?.(record)}
         >
-          {pending && phase !== 'unknown' ? <Spinner /> : (
+          {activeWrite ? <Spinner /> : (
             <span className="task-row-circle">
               <Check size={13} strokeWidth={2.2} aria-hidden="true" />
             </span>

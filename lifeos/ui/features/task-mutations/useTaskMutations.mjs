@@ -501,6 +501,7 @@ export function useTaskMutations({
     moveTaskDate,
     moves,
     retryMove,
+    activeTaskWrites: pendingTasks,
     pendingTasks: new Set([
       ...pendingTasks,
       ...moves.keys(),

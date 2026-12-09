@@ -85,7 +85,7 @@ test('Calendar paints immediately, caches loaded data, rejects stale fetches, an
     await waitFor(()=>pending.some(item=>item.args.kind==='Task')&&pending.some(item=>item.args.kind==='Event'));
     assert.ok(window.document.querySelector('.calendar-view'),'calendar grid is visible before network responses settle');
     assert.equal(window.document.querySelectorAll('.month-day').length,42);
-    assert.equal(window.document.querySelector('.calendar-loading')?.textContent,'Loading calendar…');
+    assert.ok(window.document.querySelector('.planning-title .ui-spinner[aria-label="Loading calendar"]'));
     assert.doesNotMatch(window.document.querySelector('.calendar-view').textContent,/Calendar task|Calendar event/,'unresolved calendar starts without stale records');
     resolvePending('Task');
     resolvePending('Event');
@@ -99,7 +99,7 @@ test('Calendar paints immediately, caches loaded data, rejects stale fetches, an
     await waitFor(()=>pending.some(item=>item.args.kind==='Task'));
     navButton('Calendar').click();
     await waitFor(()=>window.document.querySelector('.calendar-view')?.textContent.includes('Calendar event'));
-    assert.doesNotMatch(window.document.querySelector('.calendar-view').textContent,/Loading calendar/,'cached calendar returns immediately');
+    assert.equal(window.document.querySelector('.calendar-title-spinner'),null,'cached calendar returns immediately');
     window.document.querySelector('[aria-label="Calendar view"] button[aria-pressed="false"]').click();
     await waitFor(()=>window.document.querySelector('.calendar-view')?.textContent.includes('Calendar task'));
     resolvePending('Task');

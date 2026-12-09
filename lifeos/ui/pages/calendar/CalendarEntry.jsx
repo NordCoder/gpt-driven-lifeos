@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useContext } from 'react';
+import { ActiveTaskWritesContext } from '../../entities/task/contexts.mjs';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { CalendarDays, Clock, Flag, GripVertical } from 'lucide-react';
 import { useDraggable } from '@dnd-kit/core';
@@ -36,6 +37,7 @@ export function CalendarEntry({
   busy = false,
   unconfirmed = false,
 }) {
+  const activeWrite = useContext(ActiveTaskWritesContext).has(entry.record.id);
   const Glyph = layerIcons[entry.type];
   const draggable = dragEnabled && entry.type === 'scheduled';
   const drag = useDraggable({
@@ -54,10 +56,10 @@ export function CalendarEntry({
       className={'calendar-entry calendar-' + entry.type + (timeline ? ' timeline-entry' : '')}
       title={layerNames[entry.type] + ': ' + entry.record.title}
       disabled={busy}
-      aria-busy={(busy && !unconfirmed) || undefined}
+      aria-busy={activeWrite || undefined}
       onClick={() => onOpen(entry.record.kind, entry.record)}
     >
-      {busy && !unconfirmed ? <Spinner size="xs" /> : <Glyph size={13} aria-hidden="true" />}
+      {activeWrite ? <Spinner size="xs" /> : <Glyph size={13} aria-hidden="true" />}
       <span>{entry.record.title}</span>
       {(detailed || timeline) && (
         <small>

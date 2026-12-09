@@ -4,6 +4,7 @@ import { ArchiveRestore } from 'lucide-react';
 import {
   CompletionContext,
   PendingContext,
+  ActiveTaskWritesContext,
   SectionsContext,
 } from '../../entities/task/contexts.mjs';
 import { matchesRecord } from '../../entities/task/query.mjs';
@@ -13,6 +14,7 @@ import { kindLabels } from '../../shared/config/record-labels.mjs';
 
 function ArchivedTask({ task, onRestore }) {
   const pending = useContext(PendingContext).has(task.id);
+  const activeWrite = useContext(ActiveTaskWritesContext).has(task.id);
   const phase = useContext(CompletionContext).get(task.id);
   return (
     <div
@@ -29,10 +31,10 @@ function ArchivedTask({ task, onRestore }) {
           className="ghost-button"
           aria-label={'Restore ' + task.title}
           disabled={pending}
-          aria-busy={(pending && phase !== 'unknown') || undefined}
+          aria-busy={activeWrite || undefined}
           onClick={() => onRestore(task)}
         >
-          <BusyContent busy={pending && phase !== 'unknown'}><ArchiveRestore size={16} aria-hidden="true" /> Restore</BusyContent>
+          <BusyContent busy={activeWrite}><ArchiveRestore size={16} aria-hidden="true" /> Restore</BusyContent>
         </button>
       </div>
     </div>

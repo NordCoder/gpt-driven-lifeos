@@ -28,6 +28,7 @@ import {
   ArchiveContext,
   InlineTaskContext,
   PendingContext,
+  ActiveTaskWritesContext,
   SectionsContext,
 } from '../entities/task/contexts.mjs';
 import { isSubjectCollection } from '../pages/areas/area-model.mjs';
@@ -118,6 +119,7 @@ export function App() {
     moves,
     retryMove,
     pendingTasks,
+    activeTaskWrites,
     completionPhases,
     retries,
     exits,
@@ -407,6 +409,7 @@ export function App() {
   };
 
   return (
+    <ActiveTaskWritesContext.Provider value={activeTaskWrites}>
     <PendingContext.Provider value={pendingTasks}>
       <CompletionContext.Provider value={visiblePhases(taskRecords, exits, completionPhases)}>
         <ArchiveContext.Provider value={archiveTask}>
@@ -518,5 +521,6 @@ export function App() {
         </ArchiveContext.Provider>
       </CompletionContext.Provider>
     </PendingContext.Provider>
+    </ActiveTaskWritesContext.Provider>
   );
 }

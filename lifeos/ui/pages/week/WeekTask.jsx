@@ -1,6 +1,6 @@
 import React, { useContext } from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
-import { CompletionContext } from '../../entities/task/contexts.mjs';
+import { ActiveTaskWritesContext, CompletionContext } from '../../entities/task/contexts.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 import { useDraggable } from '@dnd-kit/core';
 import { Circle, CircleCheck, GripVertical, Repeat2, Tag, Ellipsis } from 'lucide-react';
@@ -27,6 +27,7 @@ export function WeekTaskCard({
   onChooseDay,
   onRetry,
 }) {
+  const activeWrite = useContext(ActiveTaskWritesContext).has(record.id);
   const complete = isTaskDone(record);
   const priority = taskPriority(record.data?.priority);
   const labels = taskLabels(record.data?.labels);
@@ -71,7 +72,7 @@ export function WeekTaskCard({
             disabled={!onComplete || busy}
             onClick={() => onComplete(record)}
           >
-            {busy && move?.status !== 'unknown' && phase !== 'unknown' ? (
+            {activeWrite ? (
               <Spinner />
             ) : complete || phase === 'leaving' ? (
               <CircleCheck size={17} aria-hidden="true" />

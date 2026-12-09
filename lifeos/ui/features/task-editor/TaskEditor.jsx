@@ -1257,6 +1257,7 @@ export default function TaskEditor({
         )}
         <button
           type="submit"
+          aria-label={onRetry ? retryLabel : record ? (propertyEditor && mobileField !== 'title' ? 'Done' : 'Save') : 'Add task'}
           aria-busy={busy || undefined}
           disabled={
             busy ||
