@@ -206,3 +206,13 @@ test('conflicting explicit one-off and recurrence are not partially consumed', (
   assert.equal(result.scheduledAt, '');
   assert.equal(result.recurrence, null);
 });
+
+test('date field supports day-only input without interpreting bare numbers in a task title', () => {
+  assert.deepEqual(parseTemporalField('15', 'deadline', reference), { dueDate: '2026-12-15' });
+  assert.deepEqual(parseTemporalField('5-е', 'schedule', reference), {
+    schedule: { at: '2027-01-05T10:00:00.000Z', hasTime: false },
+  });
+  assert.equal(draft('Lab 15').title, 'Lab 15');
+  assert.equal(draft('Lab 15').scheduledAt, '');
+  assert.ok(parseTemporalField('32', 'deadline', reference).error);
+});

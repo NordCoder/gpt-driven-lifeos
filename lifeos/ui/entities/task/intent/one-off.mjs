@@ -17,6 +17,8 @@ import {
   weekdays,
 } from './lexicon.mjs';
 
+import { readExtendedDate } from './extended-calendar.mjs';
+
 const boundary = '(?![\\p{L}\\p{N}_])';
 const pattern = (value) => new RegExp('^' + value + boundary, 'iu');
 const nextWord = 'next|следующ(?:ий|ая|ую|ее|ие|ем|ей)';
@@ -55,7 +57,7 @@ function nextWeekday(clock, day, next = false) {
   return addDays(start, (day - clock.weekStart + 7) % 7);
 }
 
-function readDate(input, clock) {
+function readBasicDate(input, clock) {
   let m = input.match(unitsPattern);
   if (m) {
     const count = Number(m[1] || 1);
@@ -146,7 +148,10 @@ function readTime(input) {
 function readSchedule(input, clock) {
   const clear = input.match(clearPattern);
   if (clear) return { length: clear[0].length, value: null, status: 'valid' };
-  const date = readDate(input, clock);
+  const extended = readExtendedDate(input, clock, readBasicDate);
+  const date = extended || (deferredCalendar.test(input)
+    ? { length: input.length, status: 'unsupported', value: null }
+    : readBasicDate(input, clock));
   if (date) {
     if (date.status !== 'valid' || date.value.time) return date;
     const space = input.slice(date.length).match(/^\s+/u)?.[0] || '';
@@ -209,8 +214,8 @@ function protectedRanges(raw) {
   ];
 }
 
-// Until extended-calendar support lands, reserve the entire unimplemented
-// clause. Otherwise "last Friday" can silently become an upcoming Friday.
+// Reserve malformed or not-yet-supported compound expressions after the
+// extended grammar has had a chance to match them. Never steal the anchor.
 const deferredCalendar = pattern(
   '(?:за\\s+(?:\\d{1,5}\\s+)?(?:' +
     alternatives(units) +
@@ -262,17 +267,6 @@ export function parseTaskInput(raw, context) {
       continue;
     }
     const rest = raw.slice(i);
-    if (deferredCalendar.test(rest)) {
-      candidates.push({
-        kind: 'schedule',
-        start: i,
-        end: raw.length,
-        text: rest,
-        status: 'unsupported',
-        value: null,
-      });
-      break;
-    }
     if (recurrenceStart.test(rest)) {
       // Do not steal a date from a recurrence whose lifecycle is not implemented.
       candidates.push({

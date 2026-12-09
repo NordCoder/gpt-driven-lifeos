@@ -1,4 +1,5 @@
 import { makeClock, wallInstants } from '../../../entities/task/intent/calendar.mjs';
+import { readDayOfMonthField } from '../../../entities/task/intent/extended-calendar.mjs';
 import {
   literalRanges,
   parseTaskInput,
@@ -219,7 +220,11 @@ export function parseTemporalField(value, kind, reference) {
   const raw = value.trim();
   if (!raw) return { error: 'Enter a date or time.' };
   if (raw.length > 300) return { error: 'Date expression is too long.' };
-  const parsed = parseTaskInput(raw, reference);
+  const clock = makeClock(reference);
+  const ordinal = readDayOfMonthField(raw, clock);
+  const parsed = ordinal
+    ? { candidates: [{ kind: 'schedule', start: 0, end: raw.length, status: 'valid', value: { day: ordinal, time: null } }] }
+    : parseTaskInput(raw, reference);
   const [candidate] = parsed.candidates;
   if (
     parsed.candidates.length !== 1 ||
@@ -239,7 +244,7 @@ export function parseTemporalField(value, kind, reference) {
   if (candidate.kind !== 'schedule') return { error: 'Use a scheduled date or time.' };
   if (selected === null) return { schedule: { at: '', hasTime: false } };
   const { day, time } = selected;
-  const at = candidate.instant || wallInstants(day, time || '12:00', makeClock(reference))[0];
+  const at = candidate.instant || wallInstants(day, time || '12:00', clock)[0];
   return at
     ? { schedule: { at, hasTime: Boolean(time) } }
     : { error: 'This local date or time is unavailable.' };

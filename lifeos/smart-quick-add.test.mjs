@@ -6,7 +6,7 @@ import { addMonths, civilDay, makeClock, wallInstants } from './ui/entities/task
 
 const fixture = JSON.parse(readFileSync(new URL('../docs/development/smart-quick-add-cases.json', import.meta.url), 'utf8'));
 
-for (const item of fixture.cases.filter(({ phase }) => phase === 'C1')) {
+for (const item of fixture.cases.filter(({ phase }) => ['C1', 'C2'].includes(phase))) {
   test(item.id + ': ' + item.input, () => {
     const parsed = parseTaskInput(item.input, item.reference || fixture.reference);
     const actual = resolveTaskInput(parsed, item);
@@ -93,11 +93,10 @@ test('reference strings without an offset are rejected instead of using host tim
 test('deferred calendar clauses cannot be partially consumed as another date', () => {
   for (const raw of [
     'Call last Friday',
-    'Сдать отчёт за 2 недели до 24 декабря',
-    'Сдать отчёт через 4 дня после 20 декабря',
-    'Встреча в третью пятницу января',
-    'Call later this week',
-    'Сдать отчёт позже на этой неделе',
+    'Сдать отчёт за 2 недели до неизвестной даты',
+    'Сдать отчёт через 4 дня после 31 февраля 2027',
+    'Встреча в третью пятницу',
+    'Call 2 hours before tomorrow',
     'Проверять почту через день',
   ]) {
     const actual = resolveTaskInput(parseTaskInput(raw, fixture.reference));
@@ -113,4 +112,57 @@ test('unfinished quotes stay literal and unambiguous 24-hour times work without 
   const actual = resolveTaskInput(parseTaskInput('Встреча пятница в 19', fixture.reference));
   assert.equal(actual.title, 'Встреча');
   assert.deepEqual(actual.schedule, { day: '2026-12-11', time: '19:00' });
+});
+
+test('extended calendar rules resolve explicit years, month boundaries and ordinal weekdays', () => {
+  for (const [raw, day] of [
+    ['Call end of February 2028', '2028-02-29'],
+    ['Call last Friday of January 2027', '2027-01-29'],
+    ['Call first Monday of next month', '2027-01-04'],
+    ['Сдать отчёт в конце следующего месяца', '2027-01-31'],
+    ['Call 2 weeks before 2027-01-07', '2026-12-24'],
+    ['Call 1 month after 2027-01-31', '2027-02-28'],
+    ['Call 2 days after yesterday', '2026-12-10'],
+    ['Call Halloween', '2027-10-31'],
+  ]) {
+    const actual = resolveTaskInput(parseTaskInput(raw, fixture.reference));
+    assert.deepEqual(actual.schedule, { day, time: null }, raw);
+    assert.ok(actual.title === 'Call' || actual.title === 'Сдать отчёт', raw);
+  }
+});
+
+test('impossible ordinal month date and nested offsets are not partially interpreted', () => {
+  for (const raw of [
+    'Call fifth Monday of February 2027',
+    'Call 2 days after 3 days before 2027-01-01',
+    'Call 2 months after 2027-02-31',
+  ]) {
+    const actual = resolveTaskInput(parseTaskInput(raw, fixture.reference));
+    assert.equal(actual.title, raw);
+    assert.equal(actual.schedule, null);
+    assert.deepEqual(actual.consumedSpans, []);
+  }
+});
+
+test('extended dates combine with times and independent deadlines', () => {
+  const raw = 'Call first Monday of January 2027 at 17:00 {end of January 2027}';
+  const actual = resolveTaskInput(parseTaskInput(raw, fixture.reference));
+  assert.equal(actual.title, 'Call');
+  assert.deepEqual(actual.schedule, { day: '2027-01-04', time: '17:00' });
+  assert.equal(actual.deadline, '2027-01-31');
+});
+
+test('relative named month and later-this-week roll forward only when appropriate', () => {
+  const reference = { ...fixture.reference, now: '2027-01-30T12:00:00+02:00' };
+  const parse = (raw) => resolveTaskInput(parseTaskInput('Call ' + raw, reference)).schedule;
+  assert.equal(parse('middle of January').day, '2028-01-15');
+  assert.equal(parse('middle of January 2027').day, '2027-01-15');
+  assert.equal(parse('end of this month').day, '2027-01-31');
+  assert.equal(parse('later this week').day, '2027-02-05');
+});
+
+test('quoted, embedded and unfinished extended phrases do not consume unrelated dates', () => {
+  for (const raw of ['Read "end of January"', 'Read somedayish', 'Read halloweenish']) {
+    assert.deepEqual(parseTaskInput(raw, fixture.reference).candidates, []);
+  }
 });
