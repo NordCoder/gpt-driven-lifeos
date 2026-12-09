@@ -1,0 +1,1617 @@
+{
+  "status": "proposed acceptance contract, not executable or a pass report",
+  "reference": {
+    "now": "2026-12-09T12:00:00+02:00",
+    "zone": "Europe/Tallinn",
+    "dateOrder": "DMY",
+    "weekStart": 1,
+    "weekendStart": 6
+  },
+  "notes": [
+    "Expected schedule values are local civil day/time, not API instants. Adapter tests must convert via zone-aware date helpers.",
+    "Absent keys mean no assertion/no inferred change; null means explicit absence or clear depending on context.",
+    "Recurrence shapes are semantic examples, not final persisted schema. Invalid/ambiguous spans must remain literal."
+  ],
+  "cases": [
+    {
+      "id": "SQA-001",
+      "phase": "C1",
+      "input": "Подготовить отчёт сегодня",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-09",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-002",
+      "phase": "C1",
+      "input": "Подготовить отчёт завтра",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-10",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-003",
+      "phase": "C1",
+      "input": "Подготовить отчёт послезавтра",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-11",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-004",
+      "phase": "C1",
+      "input": "Подготовить отчёт вчера",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-08",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-005",
+      "phase": "C1",
+      "input": "Подготовить отчёт пятница",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-11",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-006",
+      "phase": "C1",
+      "input": "Подготовить отчёт в пятницу",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-11",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-007",
+      "phase": "C1",
+      "input": "Подготовить отчёт в пт",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-11",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-008",
+      "phase": "C1",
+      "input": "Подготовить отчёт среда",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-09",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-009",
+      "phase": "C1",
+      "input": "Подготовить отчёт следующая пятница",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-18",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-010",
+      "phase": "C1",
+      "input": "Подготовить отчёт следующий понедельник",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-14",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-011",
+      "phase": "C1",
+      "input": "Подготовить отчёт на следующей неделе",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-14",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-012",
+      "phase": "C1",
+      "input": "Подготовить отчёт на выходных",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-12",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-013",
+      "phase": "C1",
+      "input": "Подготовить отчёт следующие выходные",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-19",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-014",
+      "phase": "C1",
+      "input": "Подготовить отчёт через неделю",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-16",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-015",
+      "phase": "C1",
+      "input": "Подготовить отчёт через 2 недели",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-23",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-016",
+      "phase": "C1",
+      "input": "Подготовить отчёт через месяц",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2027-01-09",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-017",
+      "phase": "C1",
+      "input": "Подготовить отчёт через 3 дня",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-12",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-018",
+      "phase": "C1",
+      "input": "Подготовить отчёт через год",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2027-12-09",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-019",
+      "phase": "C1",
+      "input": "Подготовить отчёт в следующем году",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2027-01-01",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-020",
+      "phase": "C1",
+      "input": "Подготовить отчёт в следующем месяце",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2027-01-09",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-021",
+      "phase": "C1",
+      "input": "Подготовить отчёт 17 декабря",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-17",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-022",
+      "phase": "C1",
+      "input": "Подготовить отчёт 17 дек",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-17",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-023",
+      "phase": "C1",
+      "input": "Подготовить отчёт 12 января",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2027-01-12",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-024",
+      "phase": "C1",
+      "input": "Подготовить отчёт 16.12",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-16",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-025",
+      "phase": "C1",
+      "input": "Подготовить отчёт 11/01/2027",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2027-01-11",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-026",
+      "phase": "C1",
+      "input": "Подготовить отчёт 2027-01-14",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2027-01-14",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-027",
+      "phase": "C1",
+      "input": "Подготовить отчёт завтра в 16:30",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-10",
+          "time": "16:30"
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-028",
+      "phase": "C1",
+      "input": "Подготовить отчёт пт 19:15",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-11",
+          "time": "19:15"
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-029",
+      "phase": "C1",
+      "input": "Подготовить отчёт завтра утром",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-10",
+          "time": "09:00"
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-030",
+      "phase": "C1",
+      "input": "Подготовить отчёт завтра днём",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-10",
+          "time": "12:00"
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-031",
+      "phase": "C1",
+      "input": "Подготовить отчёт завтра вечером",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-10",
+          "time": "19:00"
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-032",
+      "phase": "C1",
+      "input": "Подготовить отчёт завтра ночью",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-10",
+          "time": "22:00"
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-033",
+      "phase": "C1",
+      "input": "Подготовить отчёт через 2 часа",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-09",
+          "time": "14:00"
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-034",
+      "phase": "C1",
+      "input": "Подготовить отчёт через 45 минут",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-09",
+          "time": "12:45"
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-035",
+      "phase": "C1",
+      "input": "Подготовить отчёт 18:20",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-09",
+          "time": "18:20"
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-036",
+      "phase": "C1",
+      "input": "Подготовить отчёт 08:30",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-10",
+          "time": "08:30"
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-037",
+      "phase": "C1",
+      "input": "Подготовить отчёт завтра в полночь",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-10",
+          "time": "00:00"
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-038",
+      "phase": "C1",
+      "input": "Подготовить отчёт в пятницу в 4 утра",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-11",
+          "time": "04:00"
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-039",
+      "phase": "C1",
+      "input": "Подготовить отчёт в пятницу в 4 вечера",
+      "expected": {
+        "title": "Подготовить отчёт",
+        "schedule": {
+          "day": "2026-12-11",
+          "time": "16:00"
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-040",
+      "phase": "C1",
+      "input": "Review notes today",
+      "expected": {
+        "title": "Review notes",
+        "schedule": {
+          "day": "2026-12-09",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-041",
+      "phase": "C1",
+      "input": "Review notes tom",
+      "expected": {
+        "title": "Review notes",
+        "schedule": {
+          "day": "2026-12-10",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-042",
+      "phase": "C1",
+      "input": "Review notes day after tomorrow",
+      "expected": {
+        "title": "Review notes",
+        "schedule": {
+          "day": "2026-12-11",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-043",
+      "phase": "C1",
+      "input": "Review notes Fri",
+      "expected": {
+        "title": "Review notes",
+        "schedule": {
+          "day": "2026-12-11",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-044",
+      "phase": "C1",
+      "input": "Review notes next Fri",
+      "expected": {
+        "title": "Review notes",
+        "schedule": {
+          "day": "2026-12-18",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-045",
+      "phase": "C1",
+      "input": "Review notes next Monday",
+      "expected": {
+        "title": "Review notes",
+        "schedule": {
+          "day": "2026-12-14",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-046",
+      "phase": "C1",
+      "input": "Review notes next week",
+      "expected": {
+        "title": "Review notes",
+        "schedule": {
+          "day": "2026-12-14",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-047",
+      "phase": "C1",
+      "input": "Review notes this weekend",
+      "expected": {
+        "title": "Review notes",
+        "schedule": {
+          "day": "2026-12-12",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-048",
+      "phase": "C1",
+      "input": "Review notes next weekend",
+      "expected": {
+        "title": "Review notes",
+        "schedule": {
+          "day": "2026-12-19",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-049",
+      "phase": "C1",
+      "input": "Review notes in 4 days",
+      "expected": {
+        "title": "Review notes",
+        "schedule": {
+          "day": "2026-12-13",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-050",
+      "phase": "C1",
+      "input": "Review notes +3 days",
+      "expected": {
+        "title": "Review notes",
+        "schedule": {
+          "day": "2026-12-12",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-051",
+      "phase": "C1",
+      "input": "Review notes in 2 hours",
+      "expected": {
+        "title": "Review notes",
+        "schedule": {
+          "day": "2026-12-09",
+          "time": "14:00"
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-052",
+      "phase": "C1",
+      "input": "Review notes Jan 12",
+      "expected": {
+        "title": "Review notes",
+        "schedule": {
+          "day": "2027-01-12",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-053",
+      "phase": "C1",
+      "input": "Review notes tomorrow 5pm",
+      "expected": {
+        "title": "Review notes",
+        "schedule": {
+          "day": "2026-12-10",
+          "time": "17:00"
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-054",
+      "phase": "C1",
+      "input": "Review notes Friday at noon",
+      "expected": {
+        "title": "Review notes",
+        "schedule": {
+          "day": "2026-12-11",
+          "time": "12:00"
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-055",
+      "phase": "C1",
+      "input": "Review notes tomorrow at 12am",
+      "expected": {
+        "title": "Review notes",
+        "schedule": {
+          "day": "2026-12-10",
+          "time": "00:00"
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-056",
+      "phase": "C1",
+      "input": "Review notes next month",
+      "expected": {
+        "title": "Review notes",
+        "schedule": {
+          "day": "2027-01-09",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-057",
+      "phase": "C1",
+      "input": "Review notes next year",
+      "expected": {
+        "title": "Review notes",
+        "schedule": {
+          "day": "2027-01-01",
+          "time": null
+        },
+        "deadline": null
+      }
+    },
+    {
+      "id": "SQA-058",
+      "phase": "C1",
+      "input": "Сдать проект пятница {18 декабря}",
+      "expected": {
+        "title": "Сдать проект",
+        "schedule": {
+          "day": "2026-12-11",
+          "time": null
+        },
+        "deadline": "2026-12-18"
+      }
+    },
+    {
+      "id": "SQA-059",
+      "phase": "C1",
+      "input": "Submit report {2026-12-20}",
+      "expected": {
+        "title": "Submit report",
+        "deadline": "2026-12-20"
+      }
+    },
+    {
+      "id": "SQA-060",
+      "phase": "C1",
+      "input": "Закончить лабу к пятнице",
+      "expected": {
+        "title": "Закончить лабу",
+        "deadline": "2026-12-11"
+      }
+    },
+    {
+      "id": "SQA-061",
+      "phase": "C1",
+      "input": "Купить кофе без даты",
+      "expected": {
+        "title": "Купить кофе",
+        "schedule": null,
+        "deadline": "2026-12-20"
+      },
+      "defaults": {
+        "schedule": {
+          "day": "2026-12-09",
+          "time": null
+        },
+        "deadline": "2026-12-20"
+      }
+    },
+    {
+      "id": "SQA-062",
+      "phase": "C1",
+      "input": "Read paper no date",
+      "expected": {
+        "title": "Read paper",
+        "schedule": null
+      },
+      "defaults": {
+        "schedule": {
+          "day": "2026-12-09",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-063",
+      "phase": "C1",
+      "input": "Лаба 3",
+      "expected": {
+        "title": "Лаба 3",
+        "consumedSpans": [],
+        "diagnostic": "literal"
+      }
+    },
+    {
+      "id": "SQA-064",
+      "phase": "C1",
+      "input": "Купить кофе за 500 рублей",
+      "expected": {
+        "title": "Купить кофе за 500 рублей",
+        "consumedSpans": [],
+        "diagnostic": "literal"
+      }
+    },
+    {
+      "id": "SQA-065",
+      "phase": "C1",
+      "input": "Версия 2.1.0",
+      "expected": {
+        "title": "Версия 2.1.0",
+        "consumedSpans": [],
+        "diagnostic": "literal"
+      }
+    },
+    {
+      "id": "SQA-066",
+      "phase": "C1",
+      "input": "Написать на mail@example.com",
+      "expected": {
+        "title": "Написать на mail@example.com",
+        "consumedSpans": [],
+        "diagnostic": "literal"
+      }
+    },
+    {
+      "id": "SQA-067",
+      "phase": "C1",
+      "input": "Прочитать https://example.com/2027-01-01",
+      "expected": {
+        "title": "Прочитать https://example.com/2027-01-01",
+        "consumedSpans": [],
+        "diagnostic": "literal"
+      }
+    },
+    {
+      "id": "SQA-068",
+      "phase": "C1",
+      "input": "Посмотреть фильм \"Пятница\"",
+      "expected": {
+        "title": "Посмотреть фильм \"Пятница\"",
+        "consumedSpans": [],
+        "diagnostic": "literal"
+      }
+    },
+    {
+      "id": "SQA-069",
+      "phase": "C1",
+      "input": "Обновить 2026-13-07",
+      "expected": {
+        "title": "Обновить 2026-13-07",
+        "consumedSpans": [],
+        "diagnostic": "invalid"
+      }
+    },
+    {
+      "id": "SQA-070",
+      "phase": "C1",
+      "input": "Проверить 31.02.2027",
+      "expected": {
+        "title": "Проверить 31.02.2027",
+        "consumedSpans": [],
+        "diagnostic": "invalid"
+      }
+    },
+    {
+      "id": "SQA-071",
+      "phase": "C1",
+      "input": "Отчёт завтра в 25:00",
+      "expected": {
+        "title": "Отчёт завтра в 25:00",
+        "consumedSpans": [],
+        "diagnostic": "invalid"
+      }
+    },
+    {
+      "id": "SQA-072",
+      "phase": "C1",
+      "input": "Проверить завтра и пятницу",
+      "expected": {
+        "title": "Проверить завтра и пятницу",
+        "consumedSpans": [],
+        "diagnostic": "ambiguous"
+      }
+    },
+    {
+      "id": "SQA-073",
+      "phase": "C1",
+      "input": "Позвонить завтра в 4",
+      "expected": {
+        "title": "Позвонить завтра в 4",
+        "consumedSpans": [],
+        "diagnostic": "ambiguous"
+      }
+    },
+    {
+      "id": "SQA-074",
+      "phase": "C1",
+      "input": "Отчёт {завтра 18:00}",
+      "expected": {
+        "title": "Отчёт {завтра 18:00}",
+        "consumedSpans": [],
+        "diagnostic": "unsupported"
+      }
+    },
+    {
+      "id": "SQA-075",
+      "phase": "C1",
+      "input": "Позвонить завтра",
+      "expected": {
+        "title": "Позвонить завтра",
+        "schedule": {
+          "day": "2026-12-12",
+          "time": null
+        },
+        "diagnostic": "manual_conflict"
+      },
+      "manual": {
+        "schedule": {
+          "day": "2026-12-12",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-076",
+      "phase": "C1",
+      "input": "Посмотреть Пятница",
+      "expected": {
+        "title": "Посмотреть Пятница",
+        "consumedSpans": []
+      },
+      "reject": {
+        "text": "Пятница",
+        "kind": "schedule"
+      }
+    },
+    {
+      "id": "SQA-077",
+      "phase": "C1",
+      "input": "завтра",
+      "expected": {
+        "title": "",
+        "diagnostic": "empty_title",
+        "submitAllowed": false
+      }
+    },
+    {
+      "id": "SQA-078",
+      "phase": "C1",
+      "input": "Встреча 2027-03-28 в 03:30",
+      "expected": {
+        "diagnostic": "nonexistent_wall_time",
+        "consumedSpans": []
+      },
+      "reference": {
+        "now": "2027-03-27T12:00:00+02:00",
+        "zone": "Europe/Tallinn"
+      }
+    },
+    {
+      "id": "SQA-079",
+      "phase": "C2",
+      "input": "Разобрать документы в конце месяца",
+      "expected": {
+        "title": "Разобрать документы",
+        "schedule": {
+          "day": "2026-12-31",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-080",
+      "phase": "C2",
+      "input": "Разобрать документы в середине января",
+      "expected": {
+        "title": "Разобрать документы",
+        "schedule": {
+          "day": "2027-01-15",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-081",
+      "phase": "C2",
+      "input": "Разобрать документы в начале января",
+      "expected": {
+        "title": "Разобрать документы",
+        "schedule": {
+          "day": "2027-01-01",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-082",
+      "phase": "C2",
+      "input": "Разобрать документы через 4 дня после 20 декабря",
+      "expected": {
+        "title": "Разобрать документы",
+        "schedule": {
+          "day": "2026-12-24",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-083",
+      "phase": "C2",
+      "input": "Разобрать документы за 2 недели до 24 декабря",
+      "expected": {
+        "title": "Разобрать документы",
+        "schedule": {
+          "day": "2026-12-10",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-084",
+      "phase": "C2",
+      "input": "Разобрать документы в третью пятницу января",
+      "expected": {
+        "title": "Разобрать документы",
+        "schedule": {
+          "day": "2027-01-15",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-085",
+      "phase": "C2",
+      "input": "Разобрать документы на Новый год",
+      "expected": {
+        "title": "Разобрать документы",
+        "schedule": {
+          "day": "2027-01-01",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-086",
+      "phase": "C2",
+      "input": "Разобрать документы когда-нибудь",
+      "expected": {
+        "title": "Разобрать документы",
+        "schedule": {
+          "day": "2027-02-09",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-087",
+      "phase": "C2",
+      "input": "Разобрать документы позже на этой неделе",
+      "expected": {
+        "title": "Разобрать документы",
+        "schedule": {
+          "day": "2026-12-11",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-088",
+      "phase": "C3",
+      "input": "Проверить почту ежедневно",
+      "expected": {
+        "title": "Проверить почту",
+        "recurrence": {
+          "unit": "day",
+          "interval": 1
+        },
+        "schedule": {
+          "day": "2026-12-09",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-089",
+      "phase": "C3",
+      "input": "Проверить почту каждую неделю",
+      "expected": {
+        "title": "Проверить почту",
+        "recurrence": {
+          "unit": "week",
+          "interval": 1
+        },
+        "schedule": {
+          "day": "2026-12-09",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-090",
+      "phase": "C3",
+      "input": "Проверить почту ежемесячно",
+      "expected": {
+        "title": "Проверить почту",
+        "recurrence": {
+          "unit": "month",
+          "interval": 1
+        },
+        "schedule": {
+          "day": "2026-12-09",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-091",
+      "phase": "C3",
+      "input": "Проверить почту ежегодно",
+      "expected": {
+        "title": "Проверить почту",
+        "recurrence": {
+          "unit": "year",
+          "interval": 1
+        },
+        "schedule": {
+          "day": "2026-12-09",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-092",
+      "phase": "C3",
+      "input": "Проверить почту по будням",
+      "expected": {
+        "title": "Проверить почту",
+        "recurrence": {
+          "unit": "week",
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        "schedule": {
+          "day": "2026-12-09",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-093",
+      "phase": "C3",
+      "input": "Проверить почту каждые выходные",
+      "expected": {
+        "title": "Проверить почту",
+        "recurrence": {
+          "unit": "week",
+          "weekdays": [
+            6,
+            7
+          ]
+        },
+        "schedule": {
+          "day": "2026-12-12",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-094",
+      "phase": "C3",
+      "input": "Проверить почту каждые 3 дня",
+      "expected": {
+        "title": "Проверить почту",
+        "recurrence": {
+          "unit": "day",
+          "interval": 3
+        },
+        "schedule": {
+          "day": "2026-12-09",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-095",
+      "phase": "C3",
+      "input": "Проверить почту через день",
+      "expected": {
+        "title": "Проверить почту",
+        "recurrence": {
+          "unit": "day",
+          "interval": 2
+        },
+        "schedule": {
+          "day": "2026-12-09",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-096",
+      "phase": "C3",
+      "input": "Проверить почту каждый квартал",
+      "expected": {
+        "title": "Проверить почту",
+        "recurrence": {
+          "unit": "month",
+          "interval": 3
+        },
+        "schedule": {
+          "day": "2026-12-09",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-097",
+      "phase": "C3",
+      "input": "Проверить почту каждый пн и пт",
+      "expected": {
+        "title": "Проверить почту",
+        "recurrence": {
+          "unit": "week",
+          "weekdays": [
+            1,
+            5
+          ]
+        },
+        "schedule": {
+          "day": "2026-12-11",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-098",
+      "phase": "C3",
+      "input": "Проверить почту каждые! 2 недели",
+      "expected": {
+        "title": "Проверить почту",
+        "recurrence": {
+          "unit": "week",
+          "interval": 2,
+          "basis": "completion"
+        },
+        "schedule": {
+          "day": "2026-12-09",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-099",
+      "phase": "C3",
+      "input": "Проверить почту каждый день с 15 декабря до 20 декабря",
+      "expected": {
+        "title": "Проверить почту",
+        "recurrence": {
+          "unit": "day",
+          "interval": 1,
+          "start": "2026-12-15",
+          "until": "2026-12-20"
+        },
+        "schedule": {
+          "day": "2026-12-15",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-100",
+      "phase": "C3",
+      "input": "Проверить почту каждый последний рабочий день",
+      "expected": {
+        "title": "Проверить почту",
+        "recurrence": {
+          "unit": "month",
+          "businessOrdinal": -1
+        },
+        "schedule": {
+          "day": "2026-12-31",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-101",
+      "phase": "C3",
+      "input": "Проверить почту каждую первую пятницу месяца",
+      "expected": {
+        "title": "Проверить почту",
+        "recurrence": {
+          "unit": "month",
+          "weekdayOrdinal": {
+            "weekday": 5,
+            "ordinal": 1
+          }
+        },
+        "schedule": {
+          "day": "2027-01-01",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-102",
+      "phase": "C3",
+      "input": "Проверить почту каждое 10-е и 25-е число",
+      "expected": {
+        "title": "Проверить почту",
+        "recurrence": {
+          "unit": "month",
+          "monthDays": [
+            10,
+            25
+          ]
+        },
+        "schedule": {
+          "day": "2026-12-10",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-103",
+      "phase": "C3",
+      "input": "Проверить почту every 2 weeks",
+      "expected": {
+        "title": "Проверить почту",
+        "recurrence": {
+          "unit": "week",
+          "interval": 2
+        },
+        "schedule": {
+          "day": "2026-12-09",
+          "time": null
+        }
+      }
+    },
+    {
+      "id": "SQA-104",
+      "phase": "C3",
+      "input": "Проверить почту every tue, thu at 7pm",
+      "expected": {
+        "title": "Проверить почту",
+        "recurrence": {
+          "unit": "week",
+          "weekdays": [
+            2,
+            4
+          ]
+        },
+        "schedule": {
+          "day": "2026-12-10",
+          "time": "19:00"
+        }
+      }
+    },
+    {
+      "id": "SQA-105",
+      "phase": "C3",
+      "input": "Проверить почту every! 4 hours",
+      "expected": {
+        "title": "Проверить почту",
+        "recurrence": {
+          "unit": "hour",
+          "interval": 4,
+          "basis": "completion"
+        },
+        "schedule": {
+          "day": "2026-12-09",
+          "time": "12:00"
+        }
+      }
+    },
+    {
+      "id": "SQA-106",
+      "phase": "C3",
+      "input": "Проверить почту каждый день {31 декабря}",
+      "expected": {
+        "title": "Проверить почту",
+        "recurrence": {
+          "unit": "day",
+          "interval": 1
+        },
+        "schedule": {
+          "day": "2026-12-09",
+          "time": null
+        },
+        "deadline": "2026-12-31"
+      },
+      "lifecycle": "fixed deadline does not advance"
+    },
+    {
+      "id": "SQA-107",
+      "phase": "C3",
+      "input": "Проверить каждый понедельник каждый час",
+      "expected": {
+        "diagnostic": "unsupported",
+        "consumedSpans": []
+      }
+    },
+    {
+      "id": "SQA-108",
+      "phase": "C3",
+      "input": "Проверить каждый пн в 8 и чт в 9",
+      "expected": {
+        "diagnostic": "unsupported",
+        "consumedSpans": []
+      }
+    },
+    {
+      "id": "SQA-109",
+      "phase": "C3",
+      "input": "Прочитать ежемесячный отчёт",
+      "expected": {
+        "title": "Прочитать ежемесячный отчёт",
+        "consumedSpans": []
+      }
+    },
+    {
+      "id": "SQA-110",
+      "phase": "C4",
+      "input": "Проверить почту p1",
+      "expected": {
+        "title": "Проверить почту",
+        "priority": "urgent"
+      }
+    },
+    {
+      "id": "SQA-111",
+      "phase": "C4",
+      "input": "Проверить почту P2",
+      "expected": {
+        "title": "Проверить почту",
+        "priority": "high"
+      }
+    },
+    {
+      "id": "SQA-112",
+      "phase": "C4",
+      "input": "Проверить почту p3",
+      "expected": {
+        "title": "Проверить почту",
+        "priority": "normal"
+      }
+    },
+    {
+      "id": "SQA-113",
+      "phase": "C4",
+      "input": "Проверить почту P4",
+      "expected": {
+        "title": "Проверить почту",
+        "priority": "low"
+      }
+    },
+    {
+      "id": "SQA-114",
+      "phase": "C4",
+      "input": "Проверить завтра %учёба p2",
+      "expected": {
+        "title": "Проверить",
+        "schedule": {
+          "day": "2026-12-10",
+          "time": null
+        },
+        "labels": [
+          "учёба"
+        ],
+        "priority": "high"
+      }
+    },
+    {
+      "id": "SQA-115",
+      "phase": "C4",
+      "input": "Разобрать почту @blocked",
+      "expected": {
+        "title": "Разобрать почту",
+        "status": "blocked"
+      }
+    },
+    {
+      "id": "SQA-116",
+      "phase": "C4",
+      "input": "Сделать отчёт #Work /Next",
+      "expected": {
+        "title": "Сделать отчёт",
+        "project_id": "fixture-project",
+        "section_id": "fixture-section"
+      },
+      "catalog": "unique project Work and compatible section Next; compatibility policy enabled"
+    },
+    {
+      "id": "SQA-117",
+      "phase": "C4",
+      "input": "Сделать отчёт #Work",
+      "expected": {
+        "title": "Сделать отчёт #Work",
+        "diagnostic": "ambiguous_project"
+      },
+      "catalog": "two projects named Work"
+    },
+    {
+      "id": "SQA-118",
+      "phase": "C4",
+      "input": "Обновить #Unknown",
+      "expected": {
+        "title": "Обновить #Unknown",
+        "diagnostic": "unknown_project"
+      }
+    },
+    {
+      "id": "SQA-119",
+      "phase": "C4",
+      "input": "Проверить \\#Work",
+      "expected": {
+        "title": "Проверить #Work",
+        "consumedSpans": []
+      }
+    },
+    {
+      "id": "SQA-120",
+      "phase": "C4",
+      "input": "Написать отчёт на 45 минут",
+      "expected": {
+        "title": "Написать отчёт",
+        "estimate_minutes": 45
+      }
+    },
+    {
+      "id": "SQA-121",
+      "phase": "C4",
+      "input": "Read paper tomorrow 15:00 for 1h30m",
+      "expected": {
+        "title": "Read paper",
+        "schedule": {
+          "day": "2026-12-10",
+          "time": "15:00"
+        },
+        "estimate_minutes": 90
+      }
+    },
+    {
+      "id": "SQA-122",
+      "phase": "C4",
+      "input": "Встреча завтра 09:00-10:30",
+      "expected": {
+        "title": "Встреча",
+        "schedule": {
+          "day": "2026-12-10",
+          "time": "09:00"
+        },
+        "estimate_minutes": 90
+      }
+    },
+    {
+      "id": "SQA-123",
+      "phase": "C4",
+      "input": "Проверить отчёт !18:00",
+      "expected": {
+        "title": "Проверить отчёт !18:00",
+        "diagnostic": "unsupported_reminder",
+        "consumedSpans": []
+      }
+    },
+    {
+      "id": "SQA-124",
+      "phase": "C4",
+      "input": "Проверить отчёт +Анна",
+      "expected": {
+        "title": "Проверить отчёт +Анна",
+        "diagnostic": "unsupported_assignee",
+        "consumedSpans": []
+      }
+    }
+  ]
+}
