@@ -40,6 +40,9 @@ def run(script, url):
 if "--desktop-task-only" in sys.argv:
     with fixture("scripts/lifeos-ui-browser-fixture.mjs", "--active-ui") as url:
         run("scripts/lifeos-desktop-task-browser.py", url)
+elif "--spinner-only" in sys.argv:
+    with fixture("scripts/lifeos-ui-browser-fixture.mjs", "--active-ui") as url:
+        run("scripts/lifeos-spinner-browser.py", url)
 elif "--mobile-task-only" in sys.argv:
     with fixture("scripts/lifeos-ui-browser-fixture.mjs", "--active-ui") as url:
         run("scripts/lifeos-mobile-task-browser.py", url)

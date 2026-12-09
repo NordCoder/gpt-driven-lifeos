@@ -347,7 +347,7 @@
   height: 34px;
 }
 
-.desktop-task-view .mobile-task-check span {
+.desktop-task-view .mobile-task-check .mobile-task-circle {
   width: 19px;
   height: 19px;
 }

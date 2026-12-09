@@ -70,6 +70,7 @@ export function WeekTaskCard({
             className={'week-view-complete priority-' + priority}
             aria-label={(complete ? 'Reopen ' : 'Complete ') + record.title}
             disabled={!onComplete || busy}
+            aria-busy={activeWrite || undefined}
             onClick={() => onComplete(record)}
           >
             {activeWrite ? (
@@ -148,6 +149,7 @@ export function WeekTaskCard({
 
 export function WeekTask({ record, pending, move, ...props }) {
   const busy = isPending(pending, record) || Boolean(move);
+  const activeWrite = useContext(ActiveTaskWritesContext).has(record.id);
   const phase = useContext(CompletionContext).get(record.id);
   const drag = useDraggable({ id: record.id, disabled: busy });
   return (
@@ -156,7 +158,7 @@ export function WeekTask({ record, pending, move, ...props }) {
       data-task-id={record.id}
       className={`week-view-task${drag.isDragging ? ' is-dragging' : ''}${phase ? ' is-' + phase : ''}`}
       data-completion-phase={phase}
-      aria-busy={busy || undefined}
+      aria-busy={activeWrite || undefined}
     >
       <div className="week-task-body">
         <WeekTaskCard

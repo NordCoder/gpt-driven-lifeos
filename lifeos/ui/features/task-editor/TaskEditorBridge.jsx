@@ -4,7 +4,7 @@ import { MobileTaskView } from './MobileTaskView.jsx';
 import { api, mutationKey, isUnknownOutcome } from '../../shared/api/client.mjs';
 import { inlineCreateRequest } from './model/inline-create.mjs';
 import { mobileTaskPatch, mobileSubtaskDefaults } from './model/mobile-task-patch.mjs';
-import { ArchiveContext, PendingContext } from '../../entities/task/contexts.mjs';
+import { ActiveTaskWritesContext, ArchiveContext, PendingContext } from '../../entities/task/contexts.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 
 export function TaskEditorBridge({
@@ -32,7 +32,9 @@ export function TaskEditorBridge({
   const record = detail ? (creatingChild ? null : detailRecord) : editor.record;
   const defaults = creatingChild ? mobileSubtaskDefaults(detailRecord, sections) : editor.defaults;
   const archive = useContext(ArchiveContext);
-  const taskPending = useContext(PendingContext).has((record || detailRecord)?.id);
+  const taskId = (record || detailRecord)?.id;
+  const taskPending = useContext(PendingContext).has(taskId);
+  const taskWriting = useContext(ActiveTaskWritesContext).has(taskId);
   const [saving, setSaving] = useState(false),
     [error, setError] = useState(''),
     [uncertain, setUncertain] = useState(false);
@@ -161,6 +163,7 @@ export function TaskEditorBridge({
       onClose={closeEditor}
       onSubmit={submit}
       busy={saving || taskPending}
+      spinning={saving || taskWriting}
       error={error}
       onRetry={uncertain ? () => send(pending.current) : undefined}
       retryLabel={uncertain ? 'Retry request' : 'Save task'}

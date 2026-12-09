@@ -61,6 +61,7 @@ export function TaskRow({ record, onOpen, onComplete, onAddSubtask, extraActions
           sections={inline.sections}
           catalog={inline.catalog}
           busy={Boolean(own && inline.pending.phase === 'saving') || pending}
+          spinning={Boolean(own && inline.pending.phase === 'saving') || activeWrite}
           submitDisabled={Boolean(inline.pending && !own)}
           error={unknown ? 'Result unknown. Retry uses the same request.' : draft.error}
           onRetry={unknown ? inline.retry : undefined}

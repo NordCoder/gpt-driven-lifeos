@@ -57,6 +57,9 @@ jobs:
       - name: Desktop task experience acceptance
         if: always() && steps.browsers.outcome == 'success'
         run: python scripts/run-browser-tests.py --desktop-task-only
+      - name: Loading indicator acceptance
+        if: always() && steps.browsers.outcome == 'success'
+        run: python scripts/run-browser-tests.py --spinner-only
       - name: Mobile task experience acceptance
         if: always() && steps.browsers.outcome == 'success'
         run: python scripts/run-browser-tests.py --mobile-task-only

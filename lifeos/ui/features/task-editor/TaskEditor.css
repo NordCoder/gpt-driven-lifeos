@@ -613,7 +613,7 @@
   border-color: var(--color-action-hover);
 }
 
-.quick-add-footer button:disabled {
+.quick-add-footer button:disabled:not([aria-busy='true']) {
   opacity: 0.5;
   cursor: default;
 }

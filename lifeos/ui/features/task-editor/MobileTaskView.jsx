@@ -112,7 +112,13 @@ function CompletionButton({ record, onComplete, disabled, busy = false }) {
       aria-busy={busy || undefined}
       onClick={() => onComplete(record)}
     >
-      {busy ? <Spinner /> : <span>{done && <Check size={14} strokeWidth={2.5} aria-hidden="true" />}</span>}
+      {busy ? (
+        <Spinner />
+      ) : (
+        <span className="mobile-task-circle">
+          {done && <Check size={14} strokeWidth={2.5} aria-hidden="true" />}
+        </span>
+      )}
     </button>
   );
 }
@@ -473,6 +479,7 @@ export function MobileTaskView({
               >
                 <ChevronDown size={17} className={expanded ? '' : 'is-folded'} aria-hidden="true" />
                 <strong>Subtasks</strong>
+                {!snapshot && expanded && <Spinner label="Loading subtasks" />}
                 <small>
                   {childDone}/{children.length}
                   {snapshot?.partial ? '+' : ''}
@@ -511,11 +518,6 @@ export function MobileTaskView({
                         <ChevronRight size={16} aria-hidden="true" />
                       </div>
                     ))}
-                  {!snapshot && (
-                    <p className="planning-caption" role="status">
-                      Loading subtasks…
-                    </p>
-                  )}
                   {snapshot?.partial && (
                     <p className="planning-caption">
                       Task list is partial (up to 250 loaded). More subtasks may exist.

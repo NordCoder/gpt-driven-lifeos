@@ -55,6 +55,7 @@ export default function TaskEditor({
   onRetry,
   onArchive,
   busy = false,
+  spinning = busy,
   error = '',
   retryLabel = 'Retry request',
   inline = false,
@@ -1257,8 +1258,16 @@ export default function TaskEditor({
         )}
         <button
           type="submit"
-          aria-label={onRetry ? retryLabel : record ? (propertyEditor && mobileField !== 'title' ? 'Done' : 'Save') : 'Add task'}
-          aria-busy={busy || undefined}
+          aria-label={
+            onRetry
+              ? retryLabel
+              : record
+                ? propertyEditor && mobileField !== 'title'
+                  ? 'Done'
+                  : 'Save'
+                : 'Add task'
+          }
+          aria-busy={spinning || undefined}
           disabled={
             busy ||
             submitDisabled ||
@@ -1266,23 +1275,23 @@ export default function TaskEditor({
             (!title.trim() && !onRetry)
           }
         >
-          <BusyContent busy={busy}>
-          {compactCreate && !onRetry ? (
-            <>
-              <ArrowUp size={21} aria-hidden="true" />
-              <span className="mobile-visually-hidden">Add task</span>
-            </>
-          ) : error ? (
-            retryLabel
-          ) : record ? (
-            propertyEditor && mobileField !== 'title' ? (
-              'Done'
+          <BusyContent busy={spinning}>
+            {compactCreate && !onRetry ? (
+              <>
+                <ArrowUp size={21} aria-hidden="true" />
+                <span className="mobile-visually-hidden">Add task</span>
+              </>
+            ) : onRetry ? (
+              retryLabel
+            ) : record ? (
+              propertyEditor && mobileField !== 'title' ? (
+                'Done'
+              ) : (
+                'Save'
+              )
             ) : (
-              'Save'
-            )
-          ) : (
-            'Add task'
-          )}
+              'Add task'
+            )}
           </BusyContent>
         </button>
       </div>

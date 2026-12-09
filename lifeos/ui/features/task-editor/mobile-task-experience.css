@@ -541,7 +541,7 @@
   cursor: pointer;
 }
 
-.mobile-task-check span {
+.mobile-task-check .mobile-task-circle {
   display: grid;
   place-items: center;
   width: 23px;
@@ -560,7 +560,7 @@
   color: var(--color-label-blue);
 }
 
-.mobile-task-check.is-done span {
+.mobile-task-check.is-done .mobile-task-circle {
   background: var(--color-success-text);
   border-color: var(--color-success-text);
   color: var(--color-canvas);
@@ -777,7 +777,7 @@
   font: inherit;
 }
 
-.mobile-task-view button:disabled:not(.mobile-task-breadcrumb) {
+.mobile-task-view button:disabled:not(.mobile-task-breadcrumb, [aria-busy='true']) {
   opacity: 0.45;
   cursor: default;
 }
