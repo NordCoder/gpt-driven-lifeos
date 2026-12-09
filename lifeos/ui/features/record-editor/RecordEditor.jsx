@@ -377,6 +377,10 @@ export function RecordEditor({
       mutation_key: mutationKey(),
     });
   };
+  const activeOperation = pending.current?.op;
+  const archiveBusy = saving && ['archive', 'restore'].includes(activeOperation) && !retry;
+  const transferBusy = saving && activeOperation === 'capture_transfer' && !retry;
+  const saveBusy = saving && !archiveBusy && !transferBusy;
   return (
     <div
       className="modal-backdrop"
@@ -693,8 +697,8 @@ export function RecordEditor({
         <div className="modal-footer">
           <div>
             {record && !readOnly && (
-              <button className="danger-button" disabled={saving || retry} onClick={archive}>
-                {record.archived_at ? 'Restore' : 'Archive'}
+              <button className="danger-button" disabled={saving || retry} aria-busy={archiveBusy || undefined} onClick={archive}>
+                <BusyContent busy={archiveBusy}>{record.archived_at ? 'Restore' : 'Archive'}</BusyContent>
               </button>
             )}
           </div>
@@ -703,8 +707,8 @@ export function RecordEditor({
               record &&
               !record.archived_at &&
               record.data.status !== 'processed' && (
-                <button className="cancel" disabled={saving || retry} onClick={transfer}>
-                  Move to tasks
+                <button className="cancel" disabled={saving || retry} aria-busy={transferBusy || undefined} onClick={transfer}>
+                  <BusyContent busy={transferBusy}>Move to tasks</BusyContent>
                 </button>
               )}
             <button
@@ -715,8 +719,8 @@ export function RecordEditor({
               {readOnly ? 'Close' : 'Cancel'}
             </button>
             {!readOnly && (!record?.archived_at || retry) && (
-              <button ref={saveButton} className="add" disabled={saving} aria-busy={saving || undefined} onClick={save}>
-                <BusyContent busy={saving}>{retry ? 'Retry request' : record ? 'Save changes' : 'Create'}</BusyContent>
+              <button ref={saveButton} className="add" disabled={saving} aria-busy={saveBusy || undefined} onClick={save}>
+                <BusyContent busy={saveBusy}>{retry ? 'Retry request' : record ? 'Save changes' : 'Create'}</BusyContent>
               </button>
             )}
           </div>

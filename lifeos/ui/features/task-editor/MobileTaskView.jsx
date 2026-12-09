@@ -328,6 +328,7 @@ export function MobileTaskView({
               {section ? ' / ' + section.title : ''}
             </span>
           </button>
+          {!snapshot && !editingField && <Spinner label="Loading task details" />}
           {desktop && (
             <div className="desktop-task-navigation">
               <button

@@ -106,3 +106,10 @@
     animation: none;
   }
 }
+
+.ui-field-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}

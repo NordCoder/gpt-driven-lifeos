@@ -80,7 +80,8 @@ with sync_playwright() as pw:
         a.route("**/api/lifeos/v1/create",hold_create)
         button=form.get_by_role("button",name="Create",exact=True)
         button.evaluate("el=>{el.click();el.click()}")
-        expect(form.get_by_role("button",name="Saving…",exact=True)).to_be_disabled()
+        expect(form.get_by_role("button",name="Create",exact=True)).to_be_disabled()
+        expect(form.locator('button[aria-busy="true"] .ui-spinner')).to_be_visible()
         expect(form.get_by_role("button",name="Cancel",exact=True)).to_be_disabled()
         for _ in range(50):
             if held: break
@@ -190,7 +191,8 @@ with sync_playwright() as pw:
                 route.continue_()
         a.route("**/api/lifeos/v1/create",hold_page)
         activate(a,form.get_by_role("button",name="Create",exact=True))
-        expect(form.get_by_role("button",name="Saving…",exact=True)).to_be_disabled()
+        expect(form.get_by_role("button",name="Create",exact=True)).to_be_disabled()
+        expect(form.locator('button[aria-busy="true"] .ui-spinner')).to_be_visible()
         for _ in range(50):
             if page_receipts: break
             a.wait_for_timeout(50)

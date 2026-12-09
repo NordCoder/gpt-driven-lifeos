@@ -2148,7 +2148,7 @@ with sync_playwright() as playwright:
                     route.continue_()
             page.route("**/api/lifeos/v1/get", delay_collection_read)
             activate(hit)
-            expect(palette.get_by_text("Loading collection…", exact=True)).to_be_visible()
+            expect(palette.get_by_role("status",name="Loading collection",exact=True)).to_be_visible()
             expect(search).to_be_disabled()
             assert len(delayed) == 1
             activate(palette.get_by_role("button", name="Close command palette", exact=True))

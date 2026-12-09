@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
+import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { Search, X } from 'lucide-react';
 import { api } from '../../shared/api/client.mjs';
 import { commandResults, loadCommandIndex } from './command-model.mjs';
@@ -153,6 +154,7 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) 
             }}
           />
         </label>
+        {locked ? <Spinner label="Loading collection" /> : started && !index ? <Spinner label="Searching workspace" /> : null}
         <button
           type="button"
           className="ghost-button"
@@ -162,11 +164,6 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) 
           <X size={18} aria-hidden="true" />
         </button>
       </div>
-      {locked && (
-        <p className="command-hint" role="status">
-          Loading collection…
-        </p>
-      )}
       {error && (
         <p className="form-error" role="alert">
           {error}
@@ -189,15 +186,10 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) 
             <small>{entry.detail}</small>
           </button>
         ))}
-        {!results.length && (
-          <p className="planning-empty">{started && !index ? 'Searching…' : 'No matches.'}</p>
+        {!results.length && !(started && !index) && (
+          <p className="planning-empty">No matches.</p>
         )}
       </div>
-      {started && !index && (
-        <p className="command-hint" role="status">
-          Loading workspace records…
-        </p>
-      )}
       {index && (index.partial.length > 0 || index.failed.length > 0) && (
         <p className="warning">
           Search is partial. Some sources exceeded the record limit or could not be loaded.

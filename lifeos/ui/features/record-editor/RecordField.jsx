@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { readAll } from '../../shared/api/pagination.mjs';
 import { datetimeInputValue, parseDatetimeInput } from '../../shared/lib/planning-dates.mjs';
 import { labels } from '../../shared/config/record-labels.mjs';
@@ -27,8 +28,9 @@ function RelationField({ label, target, value, onChange, multiple = false }) {
   return (
     <div className="field-label">
       <label className="field-label">
-        {label}
+        <span className="ui-field-heading">{label}{!snapshot && <Spinner size="xs" label="Loading related records" />}</span>
         <select
+          aria-busy={!snapshot || undefined}
           aria-label={label}
           value={multiple ? '' : value || ''}
           onChange={(event) => {
@@ -67,7 +69,6 @@ function RelationField({ label, target, value, onChange, multiple = false }) {
             </button>
           </div>
         ))}
-      {!snapshot && <span role="status">Loading related records…</span>}
       {snapshot?.partial && <small>Only the first 250 records are available here.</small>}
       {snapshot?.error && (
         <button type="button" className="ghost-button" onClick={() => setAttempt((n) => n + 1)}>
