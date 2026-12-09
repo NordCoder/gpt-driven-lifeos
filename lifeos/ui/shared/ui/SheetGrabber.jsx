@@ -63,7 +63,7 @@ export function SheetGrabber({ panel, onDismiss, disabled = false }) {
         move('touch', touch.identifier, touch.clientX, touch.clientY);
       }}
       onTouchEnd={(event) => {
-        const touch = [...event.changedTouches].find((item) => item.identifier === gesture.current?.id);
+        const touch = Array.from(event.changedTouches).find((item) => item.identifier === gesture.current?.id);
         if (touch) finish('touch', touch.identifier, touch.clientX, touch.clientY);
       }}
       onTouchCancel={reset}

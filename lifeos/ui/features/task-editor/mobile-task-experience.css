@@ -826,3 +826,181 @@
 .mobile-task-composer .quick-add-priority-list .priority-low svg {
   color: var(--color-priority-low);
 }
+
+/* Mobile sheets fit their content and retain a visible surrounding workspace.
+   The visualViewport hook further limits height when the keyboard opens. */
+.task-editor-backdrop.mobile-task-view-backdrop:not(.desktop-task-view-backdrop),
+.task-editor-backdrop:has(.mobile-task-composer),
+.modal-backdrop.section-sheet-backdrop {
+  box-sizing: border-box;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: end center;
+  padding: max(8px, env(safe-area-inset-top, 0px)) 8px max(8px, env(safe-area-inset-bottom, 0px));
+}
+
+.task-editor.quick-add.mobile-task-composer,
+.mobile-task-view:not(.desktop-task-view),
+.section-mobile-sheet {
+  box-sizing: border-box;
+  width: min(100%, 520px);
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  max-height: min(82dvh, 100%);
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.task-editor.quick-add.mobile-task-composer {
+  padding: 0 12px 10px;
+}
+
+.mobile-task-view:not(.desktop-task-view) {
+  overflow: hidden;
+}
+
+.mobile-task-view:not(.desktop-task-view) .desktop-task-view-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mobile-task-view:not(.desktop-task-view) .mobile-task-view-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 12px 12px 16px;
+  overflow-wrap: anywhere;
+}
+
+.mobile-task-view:not(.desktop-task-view) .mobile-task-view-header {
+  flex: none;
+  padding: 0 8px 4px;
+}
+
+.mobile-task-view:not(.desktop-task-view) .mobile-task-name {
+  font-size: 19px;
+  line-height: 1.35;
+}
+
+.mobile-task-view:not(.desktop-task-view) .mobile-task-empty-properties {
+  margin-bottom: 12px;
+}
+
+.mobile-task-composer .composer-fields,
+.mobile-task-composer .mobile-option-host,
+.mobile-task-composer .quick-add-popover,
+.mobile-task-composer .quick-add-menu-label,
+.mobile-task-composer .quick-add-title-wrap {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mobile-task-composer .quick-add-popover {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+
+.mobile-task-composer .quick-add-title-wrap textarea {
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.mobile-task-composer .quick-add-footer {
+  bottom: -10px;
+  padding-bottom: 7px;
+}
+
+.mobile-task-composer .mobile-field-header {
+  grid-template-columns: minmax(60px, 1fr) minmax(0, 2fr) minmax(60px, 1fr);
+}
+
+.mobile-task-composer .mobile-field-header strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A generous touch target around the visual grip, separate from scrolling. */
+.mobile-task-grabber-area,
+.mobile-task-composer .mobile-task-grabber-area {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 100%;
+  height: 30px;
+  padding: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.mobile-task-grabber-area > .mobile-task-grabber {
+  margin: 0;
+  pointer-events: none;
+}
+
+.is-sheet-dragging .mobile-task-grabber-area {
+  cursor: grabbing;
+}
+
+/* A section rename/create is a small modal sheet, not a stretched inline form. */
+.section-mobile-sheet {
+  padding: 0 14px 14px;
+  background: var(--color-surface-panel);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-editor);
+}
+
+.section-mobile-sheet h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.section-mobile-sheet .section-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.section-mobile-sheet .section-form > input,
+.section-mobile-sheet .section-form > p {
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.section-mobile-sheet .section-form > input {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.section-mobile-sheet .section-form > button {
+  min-height: 44px;
+  min-width: 0;
+  width: 100%;
+  border-radius: 8px;
+  white-space: normal;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-task-composer,
+  .mobile-task-view:not(.desktop-task-view),
+  .section-mobile-sheet {
+    transition: translate 160ms ease-out;
+  }
+
+  .is-sheet-dragging {
+    transition: none;
+  }
+}

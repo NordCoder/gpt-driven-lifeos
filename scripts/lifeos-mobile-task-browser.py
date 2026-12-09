@@ -61,6 +61,44 @@ with sync_playwright() as pw:
             check_width()
             print("PASS mobile task read view "+engine,flush=True)
 
+            def swipe_grip(sheet, distance):
+                grip=sheet.locator(".mobile-task-grabber-area")
+                box=grip.bounding_box()
+                assert box and box["height"]>=28
+                x=box["x"]+box["width"]/2
+                y=box["y"]+box["height"]/2
+                if engine=="chromium":
+                    session=context.new_cdp_session(page)
+                    try:
+                        session.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":x,"y":y,"id":1}]})
+                        for step in range(1,6):
+                            session.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":x,"y":y+distance*step/5,"id":1}]})
+                        session.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+                    finally:
+                        session.detach()
+                else:
+                    # Browser-level touch events exercise the WebKit touch path.
+                    grip.evaluate("""(element, dy) => {
+                      const r=element.getBoundingClientRect();
+                      const x=r.left+r.width/2, y=r.top+r.height/2;
+                      const emit=(type,offset,ended=false)=>{
+                        const touch=new Touch({identifier:1,target:element,clientX:x,clientY:y+offset});
+                        element.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,touches:ended?[]:[touch],targetTouches:ended?[]:[touch],changedTouches:[touch]}));
+                      };
+                      emit('touchstart',0);emit('touchmove',dy);emit('touchend',dy,true);
+                    }""",distance)
+
+            assert view().evaluate("el=>el.getBoundingClientRect().height <= visualViewport.height*.84+2")
+            assert view().evaluate("el=>el.getBoundingClientRect().left >= 7 && el.getBoundingClientRect().right <= innerWidth-7")
+            swipe_grip(view(),24)
+            expect(view()).to_be_visible()
+            swipe_grip(view(),110)
+            expect(view()).to_have_count(0)
+            page.locator('.task-row[data-task-id="'+parent["id"]+'"]').get_by_role("button",name=parent["title"],exact=True).tap()
+            expect(view()).to_be_visible()
+            print("PASS mobile compact read sheet and swipe dismissal "+engine,flush=True)
+
+
             view().get_by_role("button",name="Priority",exact=True).tap()
             priority=field("priority")
             expect(priority).to_be_visible()
@@ -90,6 +128,14 @@ with sync_playwright() as pw:
             assert read(parent)["data"]["description"]=="Preserve description"
             print("PASS mobile title edit and cancelled description "+engine,flush=True)
 
+            view().get_by_role("button",name="Edit task name",exact=True).tap()
+            name=field("title")
+            name.get_by_role("textbox",name="Task name",exact=True).fill("Discarded swipe edit")
+            swipe_grip(name,110)
+            expect(view().get_by_role("button",name="Edit task name",exact=True)).to_have_text(renamed)
+            assert read(parent)["title"]==renamed
+
+
             view().get_by_role("button",name="Add subtask",exact=True).tap()
             form=page.get_by_role("dialog",name="Create task",exact=True)
             title=form.locator("#task-editor-title")
@@ -117,6 +163,20 @@ with sync_playwright() as pw:
             view().get_by_role("button",name="Close task",exact=True).tap()
             expect(view()).to_have_count(0)
             print("PASS mobile subtask creation, navigation and completion "+engine,flush=True)
+
+            # Section editing remains compact and a cancelled swipe does not write.
+            lane=page.locator('.task-section[data-section-key="'+section["id"]+'"]')
+            lane.get_by_role("button",name="Actions for section "+section["title"],exact=True).tap()
+            page.get_by_role("button",name="Rename section",exact=True).tap()
+            sheet=page.get_by_role("dialog",name="Rename section",exact=True)
+            expect(sheet).to_be_visible()
+            expect(sheet.get_by_role("textbox",name="Section name",exact=True)).to_have_value(section["title"])
+            assert sheet.evaluate("el=>el.getBoundingClientRect().height < visualViewport.height*.7")
+            sheet.get_by_role("textbox",name="Section name",exact=True).fill("Discarded section rename")
+            swipe_grip(sheet,110)
+            expect(sheet).to_have_count(0)
+            assert read(section)["title"]==section["title"]
+            print("PASS mobile compact section editor "+engine,flush=True)
 
             # A section add uses the same compact sheet, preserving the section.
             lane=page.locator('.task-section[data-section-key="'+section["id"]+'"]')
