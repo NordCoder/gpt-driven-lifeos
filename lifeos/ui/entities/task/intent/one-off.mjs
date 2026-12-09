@@ -1,0 +1,286 @@
+import {
+  addDays,
+  addMonths,
+  civilDay,
+  dateWithoutYear,
+  makeClock,
+  wallInstants,
+  weekday,
+} from './calendar.mjs';
+import { alternatives, dayParts, months, normalizeWord, relativeDays, units, weekdays } from './lexicon.mjs';
+
+const boundary = '(?![\\p{L}\\p{N}_])';
+const pattern = (value) => new RegExp('^' + value + boundary, 'iu');
+const nextWord = 'next|следующ(?:ий|ая|ую|ее|ие|ем|ей)';
+const weekdayPattern = pattern(
+  '(?:(?:в|во|on)\\s+)?(?:(' + nextWord + '|this)\\s+)?(' + alternatives(weekdays) + ')',
+);
+const relativePattern = pattern('(' + alternatives(relativeDays) + ')');
+const unitsPattern = pattern(
+  '(?:через\\s+|in\\s+|\\+)(?:(\\d{1,5})\\s+)?(' + alternatives(units) + ')',
+);
+const monthPattern = alternatives(months);
+const monthAfter = pattern('(\\d{1,2})(?:st|nd|rd|th)?\\s+(' + monthPattern + ')(?:\\s+(\\d{4}))?');
+const monthBefore = pattern('(' + monthPattern + ')\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?');
+const timePartPattern = pattern('(?:(?:в|at|in the)\\s+)?(' + alternatives(dayParts) + ')');
+const clockPattern = pattern(
+  '(?:(в|at)\\s+)?(\\d{1,2})(?::(\\d{2}))?(?:\\s*(am|pm|утра|вечера|дня|ночи))?',
+);
+const clearPattern = pattern('(?:без даты|без срока|no date|no schedule)');
+const isoPattern = /^\d{4}-\d{1,2}-\d{1,2}(?![\p{L}\d./-])/u;
+const numericPattern = /^(\d{1,2})([./-])(\d{1,2})(?:\2(\d{2}|\d{4}))?(?![\p{L}\d./-])/u;
+
+function matched(match, day, time = null, status = 'valid') {
+  return { length: match[0].length, value: { day, time }, status: day ? status : 'invalid' };
+}
+
+function dateKey(year, month, day, clock) {
+  return year ? civilDay(Number(year), month, day) : dateWithoutYear(month, day, clock.day);
+}
+
+function nextWeekday(clock, day, next = false) {
+  const from = weekday(clock.day);
+  if (!next) return addDays(clock.day, (day - from + 7) % 7);
+  const start = addDays(clock.day, -(from - clock.weekStart + 7) % 7 + 7);
+  return addDays(start, (day - clock.weekStart + 7) % 7);
+}
+
+function readDate(input, clock) {
+  let m = input.match(unitsPattern);
+  if (m) {
+    const count = Number(m[1] || 1);
+    const unit = units.get(normalizeWord(m[2]));
+    if (count > 10_000) return matched(m, null);
+    if (unit === 'hour' || unit === 'minute') {
+      const elapsed = count * (unit === 'hour' ? 60 : 1) * 60_000;
+      const instant = new Date(+clock.instant + elapsed);
+      const local = clock.local(instant);
+      return matched(m, local.day, local.time);
+    }
+    const day =
+      unit === 'month' || unit === 'year'
+        ? addMonths(clock.day, count * (unit === 'year' ? 12 : 1))
+        : addDays(clock.day, count * (unit === 'week' ? 7 : 1));
+    return matched(m, day);
+  }
+  m = input.match(relativePattern);
+  if (m) return matched(m, addDays(clock.day, relativeDays.get(normalizeWord(m[1]))));
+  m = input.match(pattern('(?:на\\s+следующей\\s+неделе|следующая\\s+неделя|next\\s+week)'));
+  if (m) return matched(m, nextWeekday(clock, clock.weekStart, true));
+  m = input.match(
+    pattern('(?:(' + nextWord + ')\\s+выходные|на\\s+выходных|(?:this\\s+)?weekend|next\\s+weekend)'),
+  );
+  if (m) return matched(m, nextWeekday(clock, clock.weekendStart, Boolean(m[1] || /^next/i.test(m[0]))));
+  m = input.match(pattern('(?:в\\s+следующем\\s+месяце|следующий\\s+месяц|next\\s+month)'));
+  if (m) return matched(m, addMonths(clock.day, 1));
+  m = input.match(pattern('(?:в\\s+следующем\\s+году|следующий\\s+год|next\\s+year)'));
+  if (m) return matched(m, civilDay(Number(clock.day.slice(0, 4)) + 1, 1, 1));
+  m = input.match(weekdayPattern);
+  if (m) {
+    const next = m[1] && normalizeWord(m[1]) !== 'this';
+    return matched(m, nextWeekday(clock, weekdays.get(normalizeWord(m[2])), next));
+  }
+  m = input.match(isoPattern);
+  if (m) {
+    const [year, month, day] = m[0].split('-').map(Number);
+    return matched(m, civilDay(year, month, day));
+  }
+  m = input.match(numericPattern);
+  if (m) {
+    const [first, second] = [Number(m[1]), Number(m[3])];
+    const [day, month] = clock.dateOrder === 'DMY' ? [first, second] : [second, first];
+    const year = m[4]?.length === 2 ? '20' + m[4] : m[4];
+    return matched(m, dateKey(year, month, day, clock));
+  }
+  m = input.match(monthAfter);
+  if (m) return matched(m, dateKey(m[3], months.get(normalizeWord(m[2])), Number(m[1]), clock));
+  m = input.match(monthBefore);
+  if (m) return matched(m, dateKey(m[3], months.get(normalizeWord(m[1])), Number(m[2]), clock));
+  return null;
+}
+
+function readTime(input) {
+  const m = input.match(clockPattern);
+  if (m && (m[1] || m[3] || m[4])) {
+    let hour = Number(m[2]);
+    const minute = Number(m[3] || 0);
+    const suffix = normalizeWord(m[4] || '');
+    if (suffix) {
+      if (hour < 1 || hour > 12 || minute > 59)
+        return { length: m[0].length, status: 'invalid' };
+      hour %= 12;
+      if (['pm', 'вечера', 'дня'].includes(suffix)) hour += 12;
+    } else if (hour > 23 || minute > 59) {
+      return { length: m[0].length, status: 'invalid' };
+    } else if (!m[3]) {
+      return { length: m[0].length, status: 'ambiguous' };
+    }
+    return {
+      length: m[0].length,
+      time: String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0'),
+      status: 'valid',
+    };
+  }
+  const part = input.match(timePartPattern);
+  return part
+    ? { length: part[0].length, time: dayParts.get(normalizeWord(part[1])), status: 'valid' }
+    : null;
+}
+
+function readSchedule(input, clock) {
+  const clear = input.match(clearPattern);
+  if (clear) return { length: clear[0].length, value: null, status: 'valid' };
+  const date = readDate(input, clock);
+  if (date) {
+    if (date.status !== 'valid' || date.value.time) return date;
+    const space = input.slice(date.length).match(/^\s+/u)?.[0] || '';
+    const time = space && readTime(input.slice(date.length + space.length));
+    if (time) {
+      const length = date.length + space.length + time.length;
+      if (time.status !== 'valid') return { ...date, length, status: time.status };
+      return { ...date, length, value: { ...date.value, time: time.time } };
+    }
+    return date;
+  }
+  const time = readTime(input);
+  if (!time) return null;
+  const day = time.time && time.time < clock.time ? addDays(clock.day, 1) : clock.day;
+  return { length: time.length, value: { day, time: time.time }, status: time.status };
+}
+
+function checked(result, clock, kind) {
+  if (result.status !== 'valid') return result;
+  const value = result.value;
+  if (kind === 'deadline') {
+    return value?.day && !value.time
+      ? { ...result, value: value.day }
+      : { ...result, status: 'unsupported' };
+  }
+  if (value?.time && !wallInstants(value.day, value.time, clock).length)
+    return { ...result, status: 'nonexistent_wall_time' };
+  return result;
+}
+
+function protectedRanges(raw) {
+  // URLs, emails, quoted/escaped text and dotted versions stay literal.
+  const protectedPattern = /https?:\/\/[^\s]+|[\p{L}\d._%+-]+@[\p{L}\d.-]+\.[\p{L}]{2,}|["“][^"”]*["”]|«[^»]*»|\\(?:\{[^}]*\}|[\p{L}\d_]+)|(?<![\d.])\d{1,3}\.\d{1,3}\.\d(?![\d.])|[#@%][\p{L}\d_-]+/giu;
+  return [...raw.matchAll(protectedPattern)].map((match) => ({
+    start: match.index,
+    end: match.index + match[0].length,
+  }));
+}
+
+/** One-off temporal grammar only. Recurrence, scope and duration are later stages. */
+export function parseTaskInput(raw, context) {
+  if (typeof raw !== 'string' || raw.length > 300)
+    throw new TypeError('Task input must contain at most 300 UTF-16 code units');
+  const clock = makeClock(context);
+  const candidates = [];
+  const ranges = protectedRanges(raw);
+  const push = (kind, start, result) => {
+    const value = checked(result, clock, kind);
+    const end = start + result.length;
+    candidates.push({ kind, start, end, text: raw.slice(start, end), status: value.status, value: value.value });
+    return end;
+  };
+  const recurrenceStart = pattern(
+    '(?:every!?|daily|weekly|monthly|yearly|ежедневно|еженедельно|ежемесячно|ежегодно|кажд(?:ый|ую|ое|ые|ые!)|по будням)',
+  );
+  for (let i = 0; i < raw.length; ) {
+    const protectedRange = ranges.find((range) => i >= range.start && i < range.end);
+    if (protectedRange) {
+      i = protectedRange.end;
+      continue;
+    }
+    if (i && /[\p{L}\p{N}_.:/-]/u.test(raw[i - 1])) {
+      i++;
+      continue;
+    }
+    const rest = raw.slice(i);
+    if (recurrenceStart.test(rest)) {
+      // Do not steal a date from a recurrence whose lifecycle is not implemented.
+      candidates.push({
+        kind: 'recurrence',
+        start: i,
+        end: raw.length,
+        text: rest,
+        status: 'unsupported',
+        value: null,
+      });
+      break;
+    }
+    if (rest[0] === '{') {
+      const end = rest.indexOf('}');
+      if (end > 0) {
+        const inner = rest.slice(1, end).trim();
+        const result = readSchedule(inner, clock);
+        if (result) {
+          i = push('deadline', i, {
+            ...result,
+            length: end + 1,
+            status: result.length === inner.length ? result.status : 'unsupported',
+          });
+          continue;
+        }
+        i += end + 1;
+        continue;
+      }
+    }
+    const prefix = rest.match(/^(?:к|до|дедлайн|by|deadline)\s+/iu);
+    if (prefix) {
+      const result = readSchedule(rest.slice(prefix[0].length), clock);
+      if (result) {
+        i = push('deadline', i, { ...result, length: result.length + prefix[0].length });
+        continue;
+      }
+    }
+    const result = readSchedule(rest, clock);
+    if (result) {
+      // A matched span must not reach into literal quoted text or a shortcut.
+      if (!ranges.some((range) => range.start < i + result.length && range.end > i)) {
+        i = push('schedule', i, result);
+        continue;
+      }
+    }
+    i++;
+  }
+  return { raw, candidates };
+}
+
+/** Resolve per-field conflicts and remove only applied original spans. */
+export function resolveTaskInput(parsed, { defaults = {}, manual = {}, reject } = {}) {
+  const values = { schedule: null, deadline: null, ...defaults, ...manual };
+  const diagnostics = [];
+  const consumedSpans = [];
+  const rejected = (candidate) =>
+    reject?.text === candidate.text && reject.kind === candidate.kind;
+  for (const kind of ['schedule', 'deadline', 'recurrence']) {
+    const candidates = parsed.candidates.filter((candidate) => candidate.kind === kind && !rejected(candidate));
+    if (!candidates.length) continue;
+    const invalid = candidates.find((candidate) => candidate.status !== 'valid');
+    if (invalid) {
+      diagnostics.push({ code: invalid.status, kind, start: invalid.start, end: invalid.end });
+      continue;
+    }
+    if (candidates.length > 1) {
+      diagnostics.push({ code: 'ambiguous', kind });
+      continue;
+    }
+    const candidate = candidates[0];
+    if (Object.hasOwn(manual, kind) && JSON.stringify(manual[kind]) !== JSON.stringify(candidate.value)) {
+      diagnostics.push({ code: 'manual_conflict', kind });
+      continue;
+    }
+    values[kind] = candidate.value;
+    consumedSpans.push({ start: candidate.start, end: candidate.end });
+  }
+  let title = parsed.raw;
+  for (const { start, end } of [...consumedSpans].sort((a, b) => b.start - a.start)) {
+    const left = title.slice(0, start).trimEnd();
+    const right = title.slice(end).trimStart();
+    title = left + (left && right && !/^[,.;:!?)]/u.test(right) ? ' ' : '') + right;
+  }
+  title = title.trim();
+  if (!title) diagnostics.push({ code: 'empty_title' });
+  return { title, ...values, diagnostics, consumedSpans, submitAllowed: Boolean(title) };
+}
