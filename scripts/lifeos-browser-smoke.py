@@ -1364,7 +1364,7 @@ with sync_playwright() as playwright:
             lane = page.locator('.task-section[data-section-key="' + section_record["id"] + '"]')
             expect(lane).to_be_visible()
             activate(lane.get_by_role("button", name="Add task", exact=True))
-            composer = lane.get_by_role("form", name="Quick add task", exact=True)
+            composer = page.get_by_role("dialog", name="Create task", exact=True) if touch else lane.get_by_role("form", name="Quick add task", exact=True)
             task_title = "UX24 " + device + " linked task"
             composer.get_by_role("textbox", name="Task name").fill(task_title)
             activate(composer.get_by_role("button", name="Add task", exact=True))
@@ -1416,7 +1416,7 @@ with sync_playwright() as playwright:
             expect(menu).to_be_visible()
             page.screenshot(path=str(output / ("ux24-menu-" + device + ".png")))
             activate(rename_action)
-            form = lane.get_by_role("form", name="Rename section", exact=True)
+            form = page.get_by_role("dialog", name="Rename section", exact=True) if touch else lane.get_by_role("form", name="Rename section", exact=True)
             expect(form).to_be_visible()
             expect(form.get_by_label("Section name", exact=True)).to_have_value(section_title)
             new_title = section_title + " renamed"
@@ -1667,91 +1667,127 @@ with sync_playwright() as playwright:
             edit_title = edit_fixture["title"]
             new_edit_title = prefix + " renamed завтра #буквально"
             activate(page.locator(".project-view").get_by_role("button", name=edit_title, exact=True))
-            edit_form = page.get_by_role("dialog", name="Edit task", exact=True)
-            edit_form.get_by_role("textbox",name="Task name",exact=True).fill(new_edit_title)
-            def close_editor_option():
-                opened=edit_form.locator(".quick-add-popover")
-                if opened.count():
-                    activate(opened.locator(".mobile-option-heading button"))
-                    expect(opened).to_have_count(0)
+            edit_form = page.locator(".mobile-task-view")
+
+            def property_editor(field, trigger):
+                expect(edit_form).to_be_visible()
+                activate(edit_form.get_by_role("button", name=trigger, exact=True))
+                surface = "mobile" if touch else "desktop"
+                form = page.locator(f'.{surface}-task-field[data-{surface}-field="{field}"]')
+                expect(form).to_be_visible()
+                return form
 
             def option(label):
-                # Native desktop popovers can cover other toolbar controls.
-                # Use the same explicit Done action available on touch.
-                close_editor_option()
-                activate(edit_form.get_by_role("button",name=label,exact=True))
-                return edit_form.get_by_role("group",name=label,exact=True)
+                field, trigger = {
+                    "Description": ("description", "Edit description"),
+                    "Status": ("status", "Status"),
+                    "Priority": ("priority", "Priority"),
+                    "Labels": ("labels", "Labels"),
+                    "Repeat": ("repeat", "Repeat"),
+                    "Scheduled": ("schedule", "Scheduled"),
+                    "Deadline": ("date", "Deadline"),
+                    "Project": ("project", "Move to"),
+                    "Section": ("section", "Section"),
+                    "Parent task": ("parent", "Parent task"),
+                }[label]
+                return property_editor(field, trigger)
+
+            def name_editor():
+                return property_editor("title", "Edit task name")
+
+            def save_property(form, title=False):
+                activate(form.get_by_role("button", name="Save" if title else "Done", exact=True))
+                expect(form).to_have_count(0)
+                expect(edit_form).to_be_visible()
+
+            def close_detail():
+                activate(edit_form.get_by_role("button", name="Close task", exact=True))
+                expect(edit_form).to_have_count(0)
+
+            def change_name(name):
+                form = name_editor()
+                form.get_by_role("textbox", name="Task name", exact=True).fill(name)
+                save_property(form, title=True)
+
+            change_name(new_edit_title)
             description_panel = option("Description")
             description_panel.get_by_placeholder("Add details").fill("First paragraph\n\n<literal>Second paragraph</literal>")
-            option("Status").get_by_label("Status",exact=True).fill("reviewing")
-            option("Priority").get_by_role("button",name="High",exact=True).click()
+            save_property(description_panel)
+            status_panel = option("Status")
+            status_panel.get_by_label("Status", exact=True).fill("reviewing")
+            save_property(status_panel)
+            priority_panel = option("Priority")
+            activate(priority_panel.get_by_role("button", name="High", exact=True))
+            save_property(priority_panel)
             labels_panel = option("Labels")
             labels_panel.get_by_placeholder("work, personal").fill("alpha, beta, alpha")
             labels_panel.get_by_placeholder("Add label").fill("beta")
-            labels_panel.get_by_role("button",name="Add",exact=True).click()
+            activate(labels_panel.get_by_role("button", name="Add", exact=True))
+            save_property(labels_panel)
+            before_repeat = core_call("get", {"id": edit_fixture["id"]})["record"]
             repeat_panel = option("Repeat")
             repeat_panel.get_by_placeholder("Daily, weekly, каждый день").fill("every 3 days")
-            expect(edit_form.get_by_text("Unsupported recurrence.",exact=False)).to_be_visible()
-            expect(edit_form.get_by_role("button",name="Save",exact=True)).to_be_disabled()
-            assert core_call("get",{"id":edit_fixture["id"]})["record"] == edit_fixture
+            expect(repeat_panel.get_by_text("Unsupported recurrence.", exact=False)).to_be_visible()
+            expect(repeat_panel.get_by_role("button", name="Done", exact=True)).to_be_disabled()
+            assert core_call("get", {"id": edit_fixture["id"]})["record"] == before_repeat
             repeat_panel.get_by_placeholder("Daily, weekly, каждый день").fill("daily")
-            activate(repeat_panel.get_by_role("button",name="Close Repeat options",exact=True))
-            activate(edit_form.get_by_role("button",name="Save",exact=True))
-            expect(edit_form).to_have_count(0)
-            edited = core_call("get",{"id":edit_fixture["id"]})["record"]
-            assert edited["id"] == edit_fixture["id"] and edited["revision"] == edit_fixture["revision"]+1
+            save_property(repeat_panel)
+            close_detail()
+            edited = core_call("get", {"id": edit_fixture["id"]})["record"]
+            assert edited["id"] == edit_fixture["id"] and edited["revision"] == edit_fixture["revision"] + 6
             assert edited["title"] == new_edit_title
             assert edited["data"]["description"] == "First paragraph\n\n<literal>Second paragraph</literal>"
             assert edited["data"]["status"] == "reviewing" and edited["data"]["priority"] == "high"
             assert edited["data"]["labels"] == "alpha, beta" and edited["data"]["repeat"] == "daily"
             assert edited["data"]["due_date"] == "2027-01-10"
             page.reload()
-            activate(page.locator(".project-view").get_by_role("button",name=new_edit_title,exact=True))
-            expect(edit_form.get_by_role("textbox",name="Task name",exact=True)).to_have_value(new_edit_title)
-            option("Description").get_by_placeholder("Add details").fill("Final description")
-            option("Priority").get_by_role("button",name="Normal",exact=True).click()
+            activate(page.locator(".project-view").get_by_role("button", name=new_edit_title, exact=True))
+            expect(edit_form.get_by_role("button", name="Edit task name", exact=True)).to_have_text(new_edit_title)
+            description_panel = option("Description")
+            description_panel.get_by_placeholder("Add details").fill("Final description")
+            save_property(description_panel)
+            priority_panel = option("Priority")
+            activate(priority_panel.get_by_role("button", name="Normal", exact=True))
+            save_property(priority_panel)
             labels_panel = option("Labels")
             labels_panel.get_by_placeholder("work, personal").fill("beta")
-            activate(labels_panel.get_by_role("button",name="Close Labels options",exact=True))
-            activate(edit_form.get_by_role("button",name="Save",exact=True))
-            expect(edit_form).to_have_count(0)
-            edited = core_call("get",{"id":edit_fixture["id"]})["record"]
+            save_property(labels_panel)
+            close_detail()
+            edited = core_call("get", {"id": edit_fixture["id"]})["record"]
             assert edited["title"] == new_edit_title and edited["data"]["priority"] == "normal" and edited["data"]["labels"] == "beta"
             assert edited["data"]["due_date"] == "2027-01-10" and edited["data"]["repeat"] == "daily"
             print("PASS UX24 TASK-002/003/004/005/006/010 literal edit, fields and recurrence validation "+device)
 
             # Dates are independent, including midnight as an explicit time.
-            activate(page.locator(".project-view").get_by_role("button",name=new_edit_title,exact=True))
-            schedule_panel=option("Scheduled")
-            schedule_panel.get_by_label("Planned day",exact=True).fill("2027-01-08")
-            schedule_panel.get_by_label("Scheduled time",exact=True).fill("00:00")
-            activate(schedule_panel.get_by_role("button",name="Close Scheduled options",exact=True))
-            activate(edit_form.get_by_role("button",name="Save",exact=True))
-            expect(edit_form).to_have_count(0)
-            edited=core_call("get",{"id":edit_fixture["id"]})["record"]
-            assert edited["data"]["due_date"]=="2027-01-10"
+            activate(page.locator(".project-view").get_by_role("button", name=new_edit_title, exact=True))
+            schedule_panel = option("Scheduled")
+            schedule_panel.get_by_label("Planned day", exact=True).fill("2027-01-08")
+            schedule_panel.get_by_label("Scheduled time", exact=True).fill("00:00")
+            save_property(schedule_panel)
+            edited = core_call("get", {"id": edit_fixture["id"]})["record"]
+            assert edited["data"]["due_date"] == "2027-01-10"
             assert edited["data"]["scheduled_has_time"] is True
-            planned_at=edited["data"]["scheduled_at"]
-            assert page.evaluate("(date) => {const d=new Date(date);return d.getDate()===8 && d.getHours()===0 && d.getMinutes()===0;}",planned_at)
-            activate(page.locator(".project-view").get_by_role("button",name=new_edit_title,exact=True))
-            activate(option("Deadline").get_by_role("button",name="Clear",exact=True))
-            activate(edit_form.get_by_role("button",name="Save",exact=True))
-            expect(edit_form).to_have_count(0)
-            edited=core_call("get",{"id":edit_fixture["id"]})["record"]
-            assert not edited["data"].get("due_date") and edited["data"]["scheduled_at"]==planned_at
+            planned_at = edited["data"]["scheduled_at"]
+            assert page.evaluate("(date) => {const d=new Date(date);return d.getDate()===8 && d.getHours()===0 && d.getMinutes()===0;}", planned_at)
+            deadline_panel = option("Deadline")
+            activate(deadline_panel.get_by_role("button", name="Clear", exact=True))
+            save_property(deadline_panel)
+            edited = core_call("get", {"id": edit_fixture["id"]})["record"]
+            assert not edited["data"].get("due_date") and edited["data"]["scheduled_at"] == planned_at
+            close_detail()
             page.reload()
-            activate(page.locator(".project-view").get_by_role("button",name=new_edit_title,exact=True))
-            schedule_panel=option("Scheduled")
-            expect(schedule_panel.get_by_label("Planned day",exact=True)).to_have_value("2027-01-08")
-            expect(schedule_panel.get_by_label("Scheduled time",exact=True)).to_have_value("00:00")
-            activate(schedule_panel.get_by_role("button",name="Clear",exact=True))
-            deadline_panel=option("Deadline")
-            deadline_panel.get_by_label("Due date",exact=True).fill("2027-01-10")
-            activate(deadline_panel.get_by_role("button",name="Close Deadline options",exact=True))
-            activate(edit_form.get_by_role("button",name="Save",exact=True))
-            expect(edit_form).to_have_count(0)
-            edited=core_call("get",{"id":edit_fixture["id"]})["record"]
-            assert edited["data"]["due_date"]=="2027-01-10" and not edited["data"].get("scheduled_at")
+            activate(page.locator(".project-view").get_by_role("button", name=new_edit_title, exact=True))
+            schedule_panel = option("Scheduled")
+            expect(schedule_panel.get_by_label("Planned day", exact=True)).to_have_value("2027-01-08")
+            expect(schedule_panel.get_by_label("Scheduled time", exact=True)).to_have_value("00:00")
+            activate(schedule_panel.get_by_role("button", name="Clear", exact=True))
+            save_property(schedule_panel)
+            deadline_panel = option("Deadline")
+            deadline_panel.get_by_label("Due date", exact=True).fill("2027-01-10")
+            save_property(deadline_panel)
+            close_detail()
+            edited = core_call("get", {"id": edit_fixture["id"]})["record"]
+            assert edited["data"]["due_date"] == "2027-01-10" and not edited["data"].get("scheduled_at")
             assert edited["data"]["scheduled_has_time"] is False
             print("PASS UX24 TASK-007/008 independent deadline and explicit midnight scheduling "+device)
 
@@ -1839,61 +1875,65 @@ with sync_playwright() as playwright:
             def open_moving_task():
                 activate(page.get_by_role("button",name=subject_task_title,exact=True))
                 expect(edit_form).to_be_visible()
-            def select_scope(label, value):
-                panel = option("Project")
-                field = panel.get_by_label(label,exact=True)
-                expect(field).to_be_visible()
-                expect(field.locator("option[value='"+value+"']")).to_have_count(1)
-                field.select_option(value)
-            def scope_field(panel,label,value):
-                field=panel.get_by_label(label,exact=True)
-                expect(field.locator("option[value='"+value+"']")).to_have_count(1)
-                field.select_option(value)
-            def save_move():
-                close_editor_option()
-                activate(edit_form.get_by_role("button",name="Save",exact=True))
-                expect(edit_form).to_have_count(0)
-                return core_call("get",{"id":subject_task["id"]})["record"]
+            def choice(panel, label, value):
+                return panel.get_by_role("listbox", name=label, exact=True).locator(
+                    '[role="option"][data-value="' + value + '"]'
+                )
+
+            def scope_field(panel, label, value):
+                target = choice(panel, label, value)
+                expect(target).to_have_count(1)
+                activate(target)
+                expect(target).to_have_attribute("aria-selected", "true")
+
+            def save_move(panel):
+                save_property(panel)
+                close_detail()
+                return core_call("get", {"id": subject_task["id"]})["record"]
 
             open_moving_task()
-            select_scope("Project",project_record["id"])
-            scope_field(option("Section"),"Section",saved_section["id"])
-            moved=save_move()
+            panel = option("Project")
+            scope_field(panel, "Project", project_record["id"])
+            scope_field(panel, "Section", saved_section["id"])
+            moved = save_move(panel)
             assert moved["project_id"]==project_record["id"] and moved["area_id"]==subject_table["area_id"]
             assert moved["data"]["subject_id"]==subject["id"] and moved["data"]["section_id"]==saved_section["id"]
-            visit("project:"+project_record["id"],".project-view")
+            visit("project:"+project_record["id"], ".project-view")
             open_moving_task()
-            panel=option("Project")
-            scope_field(panel,"Project",linked_project["id"])
-            scope_field(panel,"Area",linked_area["id"])
-            section_panel=option("Section")
-            expect(section_panel.get_by_label("Section",exact=True)).to_have_value("")
-            expect(section_panel.locator("option[value='"+saved_section["id"]+"']")).to_have_count(0)
-            scope_field(section_panel,"Section",area_section["id"])
-            moved=save_move()
+            panel = option("Project")
+            scope_field(panel, "Project", linked_project["id"])
+            scope_field(panel, "Area", linked_area["id"])
+            expect(choice(panel, "Section", "")).to_have_attribute("aria-selected", "true")
+            expect(choice(panel, "Section", saved_section["id"])).to_have_count(0)
+            scope_field(panel, "Section", area_section["id"])
+            moved = save_move(panel)
             assert moved["project_id"]==linked_project["id"] and moved["area_id"]==linked_area["id"]
             assert moved["data"]["subject_id"]==subject["id"] and moved["data"]["section_id"]==area_section["id"]
-            visit("project:"+linked_project["id"],".project-view")
+            visit("project:"+linked_project["id"], ".project-view")
             open_moving_task()
-            select_scope("Project","")
-            expect(option("Section").get_by_label("Section",exact=True)).to_have_value(area_section["id"])
-            moved=save_move()
+            panel = option("Project")
+            scope_field(panel, "Project", "")
+            expect(choice(panel, "Section", area_section["id"])).to_have_attribute("aria-selected", "true")
+            moved = save_move(panel)
             assert not moved.get("project_id") and moved["area_id"]==linked_area["id"]
             assert moved["data"]["subject_id"]==subject["id"] and moved["data"]["section_id"]==area_section["id"]
-            visit("inbox",".inbox-unified")
+            # Inbox is unscoped; a subject task remains reachable from its subject.
+            visit("inbox", ".inbox-unified")
+            expect(page.locator(".inbox-unified").get_by_role("button", name=subject_task_title, exact=True)).to_have_count(0)
+            visit("subject:"+subject["id"], ".subject-view")
             open_moving_task()
-            select_scope("Area",subject_table["area_id"])
-            section_panel=option("Section")
-            expect(section_panel.get_by_label("Section",exact=True)).to_have_value("")
-            scope_field(section_panel,"Section",subject_section["id"])
-            moved=save_move()
+            panel = option("Project")
+            scope_field(panel, "Area", subject_table["area_id"])
+            expect(choice(panel, "Section", "")).to_have_attribute("aria-selected", "true")
+            scope_field(panel, "Section", subject_section["id"])
+            moved = save_move(panel)
             assert moved["area_id"]==subject_table["area_id"] and moved["data"]["section_id"]==subject_section["id"]
             open_moving_task()
-            panel=option("Project")
-            scope_field(panel,"Subject collection",subject_table["id"])
-            scope_field(panel,"Subject",second_subject["id"])
-            expect(option("Section").get_by_label("Section",exact=True)).to_have_value("")
-            moved=save_move()
+            panel = option("Project")
+            scope_field(panel, "Subject collection", subject_table["id"])
+            scope_field(panel, "Subject", second_subject["id"])
+            expect(choice(panel, "Section", "")).to_have_attribute("aria-selected", "true")
+            moved = save_move(panel)
             assert moved["data"]["subject_id"]==second_subject["id"] and not moved["data"].get("section_id")
             assert moved["area_id"]==subject_table["area_id"] and not moved.get("project_id")
             visit("subject:"+second_subject["id"],".subject-view")
@@ -1916,18 +1956,15 @@ with sync_playwright() as playwright:
             visit("project:"+linked_project["id"],".project-view")
             activate(page.locator(".project-view").get_by_role("button",name=child["title"],exact=True))
             parent_panel=option("Parent task")
-            parent_field=parent_panel.get_by_label("Parent",exact=True)
-            expect(parent_field.locator("option[value='"+other_parent["id"]+"']")).to_have_count(1)
-            expect(parent_field).to_have_value(linked_task["id"])
-            for prohibited in (child,grandchild):
-                expect(parent_field.locator("option[value='"+prohibited["id"]+"']")).to_have_count(0)
-            parent_panel.get_by_label("Search parent tasks",exact=True).fill(other_parent["title"])
-            activate(parent_panel.get_by_role("button",name="Find tasks",exact=True))
-            expect(parent_field.locator("option[value='"+other_parent["id"]+"']")).to_have_count(1)
-            parent_field.select_option(other_parent["id"])
-            activate(parent_panel.get_by_role("button",name="Close Parent task options",exact=True))
-            activate(edit_form.get_by_role("button",name="Save",exact=True))
-            expect(edit_form).to_have_count(0)
+            expect(choice(parent_panel, "Parent", other_parent["id"])).to_have_count(1)
+            expect(choice(parent_panel, "Parent", linked_task["id"])).to_have_attribute("aria-selected", "true")
+            for prohibited in (child, grandchild):
+                expect(choice(parent_panel, "Parent", prohibited["id"])).to_have_count(0)
+            parent_panel.get_by_label("Search parent tasks", exact=True).fill(other_parent["title"])
+            activate(parent_panel.get_by_role("button", name="Find tasks", exact=True))
+            scope_field(parent_panel, "Parent", other_parent["id"])
+            save_property(parent_panel)
+            close_detail()
             moved_child=core_call("get",{"id":child["id"]})["record"]
             assert moved_child["data"]["parent_id"]==other_parent["id"] and moved_child["data"].get("position") is None
             assert moved_child["area_id"]==linked_area["id"] and moved_child["project_id"]==linked_project["id"]
@@ -1935,11 +1972,10 @@ with sync_playwright() as playwright:
             page.reload()
             activate(page.locator(".project-view").get_by_role("button",name=child["title"],exact=True))
             parent_panel=option("Parent task")
-            expect(parent_panel.get_by_label("Parent",exact=True)).to_have_value(other_parent["id"])
-            parent_panel.get_by_label("Parent",exact=True).select_option("")
-            activate(parent_panel.get_by_role("button",name="Close Parent task options",exact=True))
-            activate(edit_form.get_by_role("button",name="Save",exact=True))
-            expect(edit_form).to_have_count(0)
+            expect(choice(parent_panel, "Parent", other_parent["id"])).to_have_attribute("aria-selected", "true")
+            scope_field(parent_panel, "Parent", "")
+            save_property(parent_panel)
+            close_detail()
             promoted=core_call("get",{"id":child["id"]})["record"]
             assert promoted["data"]["parent_id"] is None and promoted["data"]["position"] is None
             assert promoted["project_id"]==child["project_id"] and promoted["area_id"]==child["area_id"]
@@ -1954,18 +1990,15 @@ with sync_playwright() as playwright:
             move_nested=make_tree_task("move_nested",{"parent_id":move_child["id"],"status":"doing"})
             page.reload()
             activate(page.locator(".project-view").get_by_role("button",name=move_root["title"],exact=True))
-            scope_panel=option("Project")
-            scope_panel.get_by_label("Project",exact=True).select_option(project_record["id"])
-            activate(scope_panel.get_by_role("button",name="Close Project options",exact=True))
-            section_panel=option("Section")
-            section_panel.get_by_label("Section",exact=True).select_option(saved_section["id"])
-            activate(section_panel.get_by_role("button",name="Close Section options",exact=True))
-            whole_tree=edit_form.get_by_role("checkbox",name="Move task and its subtasks",exact=True)
+            scope_panel = option("Project")
+            scope_field(scope_panel, "Project", project_record["id"])
+            scope_field(scope_panel, "Section", saved_section["id"])
+            whole_tree = scope_panel.get_by_role("checkbox", name="Move task and its subtasks", exact=True)
             expect(whole_tree).not_to_be_checked()
             activate(whole_tree)
             expect(whole_tree).to_be_checked()
-            activate(edit_form.get_by_role("button",name="Save",exact=True))
-            expect(edit_form).to_have_count(0)
+            save_property(scope_panel)
+            close_detail()
             for original in (move_root,move_child,move_nested):
                 current=core_call("get",{"id":original["id"]})["record"]
                 assert current["project_id"]==project_record["id"] and current["area_id"]==original["area_id"]
@@ -1982,12 +2015,11 @@ with sync_playwright() as playwright:
             expect(tree_lane.get_by_role("button",name=move_nested["title"],exact=True)).to_be_visible()
             # Same tree through the normal editor with opt-in left off.
             activate(tree_lane.get_by_role("button",name=move_root["title"],exact=True))
-            scope_panel=option("Project")
-            scope_panel.get_by_label("Project",exact=True).select_option(linked_project["id"])
-            activate(scope_panel.get_by_role("button",name="Close Project options",exact=True))
-            expect(edit_form.get_by_role("checkbox",name="Move task and its subtasks",exact=True)).not_to_be_checked()
-            activate(edit_form.get_by_role("button",name="Save",exact=True))
-            expect(edit_form).to_have_count(0)
+            scope_panel = option("Project")
+            scope_field(scope_panel, "Project", linked_project["id"])
+            expect(scope_panel.get_by_role("checkbox", name="Move task and its subtasks", exact=True)).not_to_be_checked()
+            save_property(scope_panel)
+            close_detail()
             assert core_call("get",{"id":move_root["id"]})["record"]["project_id"]==linked_project["id"]
             assert core_call("get",{"id":move_child["id"]})["record"]["project_id"]==project_record["id"]
             assert core_call("get",{"id":move_nested["id"]})["record"]["project_id"]==project_record["id"]
@@ -2030,11 +2062,10 @@ with sync_playwright() as playwright:
                 page.keyboard.press("Enter")
             expect(project_view.get_by_role("button",name=lifecycle_nested["title"],exact=True)).to_be_visible()
             activate(project_view.get_by_role("button",name=lifecycle_child["title"],exact=True))
-            description=option("Description")
+            description = option("Description")
             description.get_by_placeholder("Add details").fill("Independent child edit")
-            close_editor_option()
-            activate(edit_form.get_by_role("button",name="Save",exact=True))
-            expect(edit_form).to_have_count(0)
+            save_property(description)
+            close_detail()
             lifecycle_child=core_call("get",{"id":lifecycle_child["id"]})["record"]
             assert lifecycle_child["data"]["description"]=="Independent child edit"
             assert core_call("get",{"id":lifecycle_root["id"]})["record"]==lifecycle_root
@@ -2331,10 +2362,10 @@ with sync_playwright() as playwright:
             expect(lane).to_have_count(0)
             activate(page.locator(".project-view").get_by_role("button",name=task_title,exact=True))
             expect(edit_form).to_be_visible()
-            option("Description").get_by_placeholder("Add details").fill("Edited while section archived")
-            activate(edit_form.get_by_role("button",name="Close Description options",exact=True))
-            activate(edit_form.get_by_role("button",name="Save",exact=True))
-            expect(edit_form).to_have_count(0)
+            description = option("Description")
+            description.get_by_placeholder("Add details").fill("Edited while section archived")
+            save_property(description)
+            close_detail()
             member_edited=core_call("get",{"id":task["id"]})["record"]
             assert member_edited["data"]["section_id"]==saved_section["id"]
             assert member_edited["data"]["description"]=="Edited while section archived"
@@ -2642,42 +2673,44 @@ with sync_playwright() as playwright:
                 expect(section_lane(section_created).get_by_role("button",name=name+" renamed",exact=True)).to_be_visible()
             print("PASS UX24 SEC-001/005 global, area and subject section creation and rename "+device)
 
-            # Duplicate titles are disambiguated by record identity. Unsaved
-            # drafts remain independent between inspector openings.
+            # Duplicate titles are disambiguated by record identity. Property
+            # cancellation discards its draft; it must never affect another task.
             same_title=prefix+" одинаковое название"
             twin_a=fixture_task("twin a",{"description":"first record"},title=same_title)
             twin_b=fixture_task("twin b",{"description":"second record"},title=same_title)
             visit("project:"+order_project["id"],".project-view")
+            for twin, draft in ((twin_a, "draft one"), (twin_b, "draft two")):
+                activate(task_row(twin).get_by_role("button", name=same_title, exact=True))
+                name_form = name_editor()
+                name_form.get_by_role("textbox", name="Task name", exact=True).fill(prefix+" "+draft)
+                activate(name_form.get_by_role("button", name="Cancel", exact=True))
+                expect(name_form).to_have_count(0)
+                close_detail()
+                assert core_call("get", {"id": twin["id"]})["record"] == twin
             activate(task_row(twin_a).get_by_role("button",name=same_title,exact=True))
-            edit_form.get_by_role("textbox",name="Task name",exact=True).fill(prefix+" draft one")
-            page.keyboard.press("Escape")
-            expect(edit_form).to_have_count(0)
-            activate(task_row(twin_b).get_by_role("button",name=same_title,exact=True))
-            edit_form.get_by_role("textbox",name="Task name",exact=True).fill(prefix+" draft two")
-            page.keyboard.press("Escape")
-            expect(edit_form).to_have_count(0)
-            activate(task_row(twin_a).get_by_role("button",name=same_title,exact=True))
-            expect(edit_form.get_by_role("textbox",name="Task name",exact=True)).to_have_value(prefix+" draft one")
+            name_form = name_editor()
+            expect(name_form.get_by_role("textbox",name="Task name",exact=True)).to_have_value(same_title)
             long_title=("Длинная задача <tag> "+prefix+" ")*7+"@literal"
             assert len(long_title)<300
-            edit_form.get_by_role("textbox",name="Task name",exact=True).fill(long_title)
-            status_panel=option("Status")
-            status_panel.get_by_label("Status",exact=True).fill("reviewing")
-            close_editor_option()
-            expect(edit_form.get_by_role("textbox",name="Task name",exact=True)).to_have_value(long_title)
-            description=option("Description")
+            name_form.get_by_role("textbox", name="Task name", exact=True).fill(long_title)
+            save_property(name_form, title=True)
+            status_panel = option("Status")
+            status_panel.get_by_label("Status", exact=True).fill("reviewing")
+            save_property(status_panel)
+            description = option("Description")
             description.get_by_placeholder("Add details").fill("<img src=x onerror=alert(1)>\nОписание")
-            close_editor_option()
-            activate(edit_form.get_by_role("button",name="Save",exact=True))
-            expect(edit_form).to_have_count(0)
+            save_property(description)
+            close_detail()
             edited_twin=core_call("get",{"id":twin_a["id"]})["record"]
             assert edited_twin["title"]==long_title and edited_twin["data"]["description"]=="<img src=x onerror=alert(1)>\nОписание"
             assert edited_twin["data"]["status"]=="reviewing"
             assert core_call("get",{"id":twin_b["id"]})["record"]==twin_b
             activate(task_row(twin_b).get_by_role("button",name=same_title,exact=True))
-            expect(edit_form.get_by_role("textbox",name="Task name",exact=True)).to_have_value(prefix+" draft two")
-            activate(edit_form.get_by_role("button",name="Save",exact=True))
-            expect(edit_form).to_have_count(0)
+            name_form = name_editor()
+            expect(name_form.get_by_role("textbox",name="Task name",exact=True)).to_have_value(same_title)
+            name_form.get_by_role("textbox",name="Task name",exact=True).fill(prefix+" draft two")
+            save_property(name_form, title=True)
+            close_detail()
             assert core_call("get",{"id":twin_b["id"]})["record"]["title"]==prefix+" draft two"
             page.reload()
             expect(task_row(twin_a).get_by_role("button",name=long_title,exact=True)).to_be_visible()
@@ -2699,10 +2732,10 @@ with sync_playwright() as playwright:
             page.reload()
             expect(task_row(cancelled)).to_be_visible()
             activate(task_row(cancelled).get_by_role("button",name=cancelled["title"],exact=True))
-            option("Status").get_by_label("Status",exact=True).fill("cancelled")
-            close_editor_option()
-            activate(edit_form.get_by_role("button",name="Save",exact=True))
-            expect(edit_form).to_have_count(0)
+            status_panel = option("Status")
+            status_panel.get_by_label("Status",exact=True).fill("cancelled")
+            save_property(status_panel)
+            close_detail()
             expect(task_row(cancelled)).to_have_count(0)
             assert core_call("get",{"id":cancelled["id"]})["record"]["data"]["status"]=="cancelled"
             visit("completed",".header h1")
@@ -2835,9 +2868,8 @@ with sync_playwright() as playwright:
             activate(task_row(cancelled).get_by_role("button",name=cancelled["title"],exact=True))
             status_panel=option("Status")
             status_panel.get_by_label("Status",exact=True).fill("todo")
-            close_editor_option()
-            activate(edit_form.get_by_role("button",name="Save",exact=True))
-            expect(edit_form).to_have_count(0)
+            save_property(status_panel)
+            close_detail()
             expect(panel.get_by_text("No matching tasks.",exact=True)).to_be_visible()
             status_field.select_option("")
             check_filter([filter_due,filter_planned,filter_late,filter_none,cancelled])
@@ -2848,7 +2880,7 @@ with sync_playwright() as playwright:
             # when those criteria are cleared.
             expect(panel.get_by_text("New tasks use normal creation defaults",exact=False)).to_be_visible()
             activate(panel.get_by_role("button",name="New task",exact=True))
-            quick=panel.get_by_role("form",name="Quick add task",exact=True)
+            quick=page.get_by_role("dialog",name="Create task",exact=True) if touch else panel.get_by_role("form",name="Quick add task",exact=True)
             plain_name=prefix+" plain title"
             quick.get_by_role("textbox",name="Task name",exact=True).fill(plain_name)
             activate(quick.get_by_role("button",name="Add task",exact=True))
@@ -2976,7 +3008,7 @@ with sync_playwright() as playwright:
                     surface=page.locator(".area-task-list" if source=="area" else selector)
                     opener=surface.get_by_role("button",name="New task",exact=True)
                 activate(opener)
-                creation=page.get_by_role("form",name="Quick add task",exact=True) if kind=="inline" else page.get_by_role("dialog",name="Create task",exact=True)
+                creation=page.get_by_role("form",name="Quick add task",exact=True) if kind=="inline" and not touch else page.get_by_role("dialog",name="Create task",exact=True)
                 name=prefix+" create from "+source
                 creation.get_by_role("textbox",name="Task name",exact=True).fill(name)
                 with page.expect_response(lambda response: response.url.endswith("/api/lifeos/v1/create") and response.request.post_data_json.get("title")==name) as created_response:
@@ -3044,10 +3076,11 @@ with sync_playwright() as playwright:
                     target=surface.get_by_role("button",name=title,exact=True)
                 activate(target)
                 name=title+" "+source
-                expect(edit_form.get_by_role("textbox",name="Task name",exact=True)).to_have_value(title)
-                edit_form.get_by_role("textbox",name="Task name",exact=True).fill(name)
-                activate(edit_form.get_by_role("button",name="Save",exact=True))
-                expect(edit_form).to_have_count(0)
+                name_form = name_editor()
+                expect(name_form.get_by_role("textbox",name="Task name",exact=True)).to_have_value(title)
+                name_form.get_by_role("textbox",name="Task name",exact=True).fill(name)
+                save_property(name_form, title=True)
+                close_detail()
                 saved_task=core_call("get",{"id":matrix_task["id"]})["record"]
                 assert saved_task["title"]==name and saved_task["revision"]>current["revision"]
                 assert saved_task["project_id"]==current["project_id"] and saved_task["area_id"]==current["area_id"]
@@ -3082,6 +3115,7 @@ with sync_playwright() as playwright:
             activate(page.get_by_role("button",name="Undo",exact=True))
             expect(task_row(current)).to_be_visible()
             activate(task_row(current).get_by_role("button",name=current["title"],exact=True))
+            activate(edit_form.get_by_role("button", name="Task actions", exact=True))
             activate(edit_form.get_by_role("button",name="Archive task",exact=True))
             expect(edit_form).to_have_count(0)
             expect(page.get_by_text("Task archived",exact=True)).to_be_visible()
