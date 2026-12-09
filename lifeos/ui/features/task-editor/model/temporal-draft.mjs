@@ -156,7 +156,9 @@ export function resolveTemporalDraft({
   const active = parsed.candidates.filter(
     (candidate) => !rejectedSpans.some((span) => sameIntentSpan(span, candidate)),
   );
-  const hasRange = active.some((candidate) => candidate.kind === 'schedule' && candidate.durationMinutes);
+  const hasRange = active.some(
+    (candidate) => candidate.kind === 'schedule' && candidate.durationMinutes,
+  );
   const hasDuration = active.some((candidate) => candidate.kind === 'duration');
   const displayCandidates = parsed.candidates;
   if (hasRange && hasDuration) {
@@ -164,8 +166,7 @@ export function resolveTemporalDraft({
     parsed = {
       ...parsed,
       candidates: parsed.candidates.map((candidate) =>
-        active.includes(candidate) &&
-        (candidate.durationMinutes || candidate.kind === 'duration')
+        active.includes(candidate) && (candidate.durationMinutes || candidate.kind === 'duration')
           ? { ...candidate, status: 'ambiguous' }
           : candidate,
       ),

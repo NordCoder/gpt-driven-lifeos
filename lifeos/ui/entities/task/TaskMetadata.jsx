@@ -1,5 +1,5 @@
 import React from 'react';
-import { Hash, Inbox, Repeat2, Tag } from 'lucide-react';
+import { Clock, Hash, Inbox, Repeat2, Tag } from 'lucide-react';
 import { labelColor } from './presentation.mjs';
 import { TaskDate } from './TaskDate.jsx';
 
@@ -18,10 +18,18 @@ function MetadataLine({ children, destination }) {
   );
 }
 
-// Keep date/status and labels on separate lines, regardless of available width.
+// Preserve semantic groups: mobile uses separate lines; desktop wraps naturally.
 // The destination belongs to the last line and never expands the task width.
-export function TaskMetadata({ id, dates = [], labels = [], status, repeat, destination }) {
-  const details = Boolean(dates.length || status || repeat);
+export function TaskMetadata({
+  id,
+  dates = [],
+  labels = [],
+  status,
+  repeat,
+  duration,
+  destination,
+}) {
+  const details = Boolean(dates.length || status || repeat || duration);
   if (!details && !labels.length && !destination) return null;
   return (
     <span className="task-row-meta" id={id}>
@@ -30,6 +38,11 @@ export function TaskMetadata({ id, dates = [], labels = [], status, repeat, dest
           {dates.map((date) => (
             <TaskDate key={date.key} date={date} />
           ))}
+          {duration && (
+            <span className="task-row-duration" title="Estimated duration">
+              <Clock size={12} aria-hidden="true" /> {duration}
+            </span>
+          )}
           {status && <span className="task-row-status">{status}</span>}
           {repeat && (
             <span className="task-row-repeat" title={String(repeat)}>

@@ -10,7 +10,7 @@ import {
 } from './contexts.mjs';
 import TaskEditor from '../../features/task-editor/TaskEditor.jsx';
 import { isTaskDone, isTaskCancelled } from './status.mjs';
-import { taskDates, taskLabels, taskPriority } from './presentation.mjs';
+import { taskDates, taskDurationLabel, taskLabels, taskPriority } from './presentation.mjs';
 import { statusText } from '../record/presentation.mjs';
 import { TaskMetadata } from './TaskMetadata.jsx';
 import { taskRepeatLabel } from './recurrence-label.mjs';
@@ -50,7 +50,10 @@ export function TaskRow({
       ? data.status
       : '';
   const repeat = taskRepeatLabel(data);
-  const hasMetadata = Boolean(dates.length || labels.length || status || repeat || destination);
+  const duration = taskDurationLabel(data.estimate_minutes);
+  const hasMetadata = Boolean(
+    dates.length || labels.length || status || repeat || duration || destination,
+  );
   const actions = [
     { label: 'Edit task', onSelect: () => onOpen('Task', record) },
     ...(desktopEdit ? [{ label: 'Edit inline', onSelect: startEdit }] : []),
@@ -142,6 +145,7 @@ export function TaskRow({
               labels={labels}
               status={status ? statusText(status) : undefined}
               repeat={repeat}
+              duration={duration}
               destination={destination}
             />
           </button>

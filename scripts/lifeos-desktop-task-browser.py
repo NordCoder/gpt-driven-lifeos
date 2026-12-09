@@ -132,7 +132,8 @@ with sync_playwright() as pw:
         scoped=by_title(scoped_title)
         assert scoped["project_id"]==project["id"] and scoped["data"]["section_id"]==section["id"]
         assert scoped["data"]["scheduled_at"]=="2090-01-10T09:00:00.000Z" and scoped["data"]["estimate_minutes"]==90
-        print("PASS DESKTOP explicit destination and time range",flush=True)
+        expect(row(scoped).locator(".task-row-duration")).to_have_text("1h 30m")
+        print("PASS DESKTOP explicit destination, time range and saved duration metadata",flush=True)
 
         # Inline Enter continues in the same section; explicit button closes.
         lane=page.locator('.task-section[data-section-key="'+section["id"]+'"]')

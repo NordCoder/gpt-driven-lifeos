@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { labelColor, taskDates, taskDestination, taskLabels, taskPriority } from './ui/entities/task/presentation.mjs';
+import { labelColor, taskDates, taskDestination, taskDurationLabel, taskLabels, taskPriority } from './ui/entities/task/presentation.mjs';
 import { completionExitDelay } from './ui/features/task-mutations/completion-motion.mjs';
 
 test('task metadata omits empty labels and normalizes duplicate labels', () => {
@@ -63,4 +63,11 @@ test('task destination distinguishes project, area, subject and unscoped Inbox',
   assert.deepEqual(taskDestination({project_id:'missing'},catalog,sections),
     {kind:'project',label:'Project'});
   assert.deepEqual(taskDestination({data:{}},catalog,sections),{kind:'inbox',label:'Inbox'});
+});
+
+test('duration labels stay compact and preserve older long estimates', () => {
+  for (const [minutes, label] of [[45,'45m'],[60,'1h'],[90,'1h 30m'],[1440,'24h'],[10080,'168h']])
+    assert.equal(taskDurationLabel(minutes),label);
+  for (const invalid of [null,undefined,0,-1,1.5,NaN,'90',10081])
+    assert.equal(taskDurationLabel(invalid),'');
 });

@@ -29,6 +29,14 @@ export function taskPriority(value) {
   return priorities.has(value) ? value : 'normal';
 }
 
+// Estimates use the existing minute field, not a calendar event or a deadline.
+export function taskDurationLabel(minutes) {
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 10080) return '';
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours && hours + 'h', rest && rest + 'm'].filter(Boolean).join(' ');
+}
+
 export function taskDates(data = {}, now = new Date()) {
   const dates = [];
   if (data.due_date) {

@@ -198,6 +198,13 @@
   color: var(--color-date-upcoming);
 }
 
+.task-row-duration {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
 .task-row-status {
   color: var(--color-label-purple);
 }

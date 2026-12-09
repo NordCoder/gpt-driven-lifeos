@@ -9,7 +9,8 @@ const boundary = '(?![\\p{L}\\p{N}_-])';
 const match = (source) => new RegExp('^(?:' + source + ')' + boundary, 'iu');
 const tokenPattern = /^(?:([#%@])([\p{L}\d_-]+)|([#%@])"([^"\r\n]+)")/u;
 const priorityPattern = match('p[1-4]');
-const scopePattern = /^(#project:|\/)("[^"\r\n]+"|[\p{L}\d_-]+)(?![\p{L}\d_-])/iu;
+// Do not consume a prefix of a filesystem path or a dotted filename.
+const scopePattern = /^(#project:|\/)("[^"\r\n]+"|[\p{L}\d_-]+)(?=$|[\s,;!?)]|\.(?=\s|$))/iu;
 const durationPattern = match(
   '(?:for|на)\\s+(?:(\\d{1,4})\\s*(?:hours?|hrs?|h|час(?:а|ов)?)' +
     '(?:\\s*(\\d{1,4})\\s*(?:minutes?|mins?|m|минут(?:у|ы)?))?' +

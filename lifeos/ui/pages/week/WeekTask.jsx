@@ -4,7 +4,12 @@ import { ActiveTaskWritesContext, CompletionContext } from '../../entities/task/
 import { isTaskDone } from '../../entities/task/status.mjs';
 import { useDraggable } from '@dnd-kit/core';
 import { Circle, CircleCheck, GripVertical, Ellipsis } from 'lucide-react';
-import { taskDates, taskLabels, taskPriority } from '../../entities/task/presentation.mjs';
+import {
+  taskDates,
+  taskDurationLabel,
+  taskLabels,
+  taskPriority,
+} from '../../entities/task/presentation.mjs';
 import { TaskMetadata } from '../../entities/task/TaskMetadata.jsx';
 import { taskRepeatLabel } from '../../entities/task/recurrence-label.mjs';
 import { isPending } from './week-dates.mjs';
@@ -32,7 +37,8 @@ export function WeekTaskCard({
     .filter((date) => date.key === 'deadline' || showSchedule || date.time)
     .map((date) => (!showSchedule && date.time ? { ...date, label: date.time } : date));
   const repeat = taskRepeatLabel(record.data);
-  const metadata = Boolean(destination || dates.length || repeat || labels.length);
+  const duration = taskDurationLabel(record.data?.estimate_minutes);
+  const metadata = Boolean(destination || dates.length || repeat || labels.length || duration);
   const unconfirmed = !overlay && move?.status === 'unknown';
   return (
     <>
@@ -108,6 +114,7 @@ export function WeekTaskCard({
             dates={dates}
             labels={labels}
             repeat={repeat}
+            duration={duration}
             destination={destination}
           />
           {unconfirmed && (

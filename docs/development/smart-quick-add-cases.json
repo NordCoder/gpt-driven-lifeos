@@ -1,5 +1,5 @@
 {
-  "status": "proposed acceptance contract, not executable or a pass report",
+  "status": "executable acceptance specification for C1–C4; results are reported by CI, not this file",
   "reference": {
     "now": "2026-12-09T12:00:00+02:00",
     "zone": "Europe/Tallinn",
@@ -10,7 +10,8 @@
   "notes": [
     "Expected schedule values are local civil day/time, not API instants. Adapter tests must convert via zone-aware date helpers.",
     "Absent keys mean no assertion/no inferred change; null means explicit absence or clear depending on context.",
-    "Recurrence shapes are semantic examples, not final persisted schema. Invalid/ambiguous spans must remain literal."
+    "Recurrence shapes are semantic examples, not final persisted schema. Invalid/ambiguous spans must remain literal.",
+    "Final compatibility policy: #project: selects projects, historical bare # remains a label on existing supported surfaces. Escaped text is stored literally including the backslash; the old proposed # project and escape-removal expectations were replaced with this explicit policy."
   ],
   "cases": [
     {
@@ -1522,20 +1523,20 @@
     {
       "id": "SQA-116",
       "phase": "C4",
-      "input": "Сделать отчёт #Work /Next",
+      "input": "Сделать отчёт #project:Work /Next",
       "expected": {
         "title": "Сделать отчёт",
         "project_id": "fixture-project",
         "section_id": "fixture-section"
       },
-      "catalog": "unique project Work and compatible section Next; compatibility policy enabled"
+      "catalog": "unique active project Work and compatible section Next; explicit project syntax"
     },
     {
       "id": "SQA-117",
       "phase": "C4",
-      "input": "Сделать отчёт #Work",
+      "input": "Сделать отчёт #project:Work",
       "expected": {
-        "title": "Сделать отчёт #Work",
+        "title": "Сделать отчёт #project:Work",
         "diagnostic": "ambiguous_project"
       },
       "catalog": "two projects named Work"
@@ -1543,9 +1544,9 @@
     {
       "id": "SQA-118",
       "phase": "C4",
-      "input": "Обновить #Unknown",
+      "input": "Обновить #project:Unknown",
       "expected": {
-        "title": "Обновить #Unknown",
+        "title": "Обновить #project:Unknown",
         "diagnostic": "unknown_project"
       }
     },
@@ -1554,7 +1555,7 @@
       "phase": "C4",
       "input": "Проверить \\#Work",
       "expected": {
-        "title": "Проверить #Work",
+        "title": "Проверить \\#Work",
         "consumedSpans": []
       }
     },

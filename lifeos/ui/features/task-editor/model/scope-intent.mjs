@@ -28,6 +28,16 @@ export function resolveScopeCommands(
   for (const kind of ['project', 'section']) {
     const group = candidates.filter((candidate) => candidate.kind === kind && !rejected(candidate));
     if (!group.length) continue;
+    // A section attached to an unresolved project must not be interpreted
+    // against the old destination. Reject the project first to opt into that.
+    if (
+      kind === 'section' &&
+      candidates.some((candidate) => candidate.kind === 'project' && !rejected(candidate)) &&
+      !applied.some((candidate) => candidate.kind === 'project')
+    ) {
+      diagnostics.push({ code: 'manual_conflict', kind });
+      continue;
+    }
     const invalid = group.find((candidate) => candidate.status !== 'valid');
     if (invalid) {
       diagnostics.push({ code: invalid.status, kind });
