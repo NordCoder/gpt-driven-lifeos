@@ -1,12 +1,24 @@
 /* Canonical task rows, separate from legacy capture/table rows. */
 .task.task-row {
+  --task-row-text-offset: 40px;
+  position: relative;
   display: grid;
   grid-template-rows: 1fr;
   min-height: 0;
   gap: 0;
   padding: 0;
-  border-bottom: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid transparent;
   background: transparent;
+}
+
+.task.task-row::after {
+  content: '';
+  position: absolute;
+  inset-inline: var(--task-row-text-offset) 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--color-border-subtle);
+  pointer-events: none;
 }
 
 .task-row-inner {
@@ -15,7 +27,7 @@
   gap: var(--space-2);
   min-height: 0;
   min-width: 0;
-  padding: 3px 0;
+  padding: 0;
 }
 
 .task-row-check {
@@ -80,14 +92,16 @@
 .task-row-content {
   flex: 1;
   min-width: 0;
-  display: grid;
-  gap: var(--space-0-5);
-  padding-block: 6px;
 }
 
 .task-row-title {
+  display: grid;
+  align-content: start;
+  gap: var(--space-0-5);
   width: 100%;
-  padding: 0;
+  min-width: 0;
+  min-height: 32px;
+  padding: 6px 0;
   border: 0;
   background: transparent;
   color: var(--color-text-primary);
@@ -95,30 +109,77 @@
   font-weight: var(--font-weight-400);
   line-height: 20px;
   text-align: left;
-  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
-.task-row-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-0-5) var(--space-2);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-11);
-  line-height: 16px;
+.task-row-name {
+  display: block;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-.task-row-meta > * {
+.task-row-meta {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-400);
+  line-height: 18px;
+}
+
+.task-meta-line {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.task-meta-items {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  min-width: 0;
+}
+
+.task-meta-items > * {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  min-width: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
 }
 
+.task-meta-destination {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 48%;
+  margin-inline-start: auto;
+  color: var(--color-text-secondary);
+}
+
+.task-meta-destination:only-child {
+  max-width: 100%;
+}
+
+.task-meta-destination-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .task-row-meta svg {
   flex: none;
+  width: 12px;
+  height: 12px;
 }
 
 .task-row-date.tone-overdue {
@@ -176,9 +237,9 @@
   color: var(--color-label-cyan);
 }
 
-.task-row.is-complete .task-row-title,
-.task-row.is-checking:not(.is-complete) .task-row-title,
-.task-row.is-leaving:not(.is-complete) .task-row-title {
+.task-row.is-complete .task-row-name,
+.task-row.is-checking:not(.is-complete) .task-row-name,
+.task-row.is-leaving:not(.is-complete) .task-row-name {
   text-decoration: line-through;
   color: var(--color-text-muted);
 }
@@ -295,16 +356,35 @@
     min-height: var(--control-touch);
   }
 
-  .task-row-inner {
-    gap: var(--space-1);
+  .task.task-row {
+    --task-row-text-offset: 36px;
   }
 
-  .task-row-content {
-    padding-block: var(--space-3);
+  .task-row-inner {
+    gap: 0;
+  }
+
+  .task-row-check {
+    height: var(--control-touch);
+    margin-inline-start: -8px;
+  }
+
+  .task-row-circle {
+    width: 22px;
+    height: 22px;
   }
 
   .task-row-title {
-    min-height: 24px;
+    min-height: var(--control-touch);
+    padding-block: 11px 9px;
+    gap: 3px;
+    font-size: var(--font-size-16);
+    line-height: 21px;
+  }
+
+  .task-row-meta {
+    font-size: var(--font-size-13);
+    line-height: 19px;
   }
 }
 

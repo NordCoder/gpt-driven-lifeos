@@ -337,7 +337,13 @@ with sync_playwright() as playwright:
         compact_row = page.locator(".task-row").filter(has_text="Browser acceptance task")
         expect(compact_row.locator(".task-row-title")).to_have_css("font-size", "14px")
         expect(compact_row.locator(".task-row-circle")).to_have_css("width", "18px")
-        expect(compact_row).to_have_css("border-bottom-width", "1px")
+        assert compact_row.evaluate("""el => {
+            const divider = getComputedStyle(el, '::after');
+            const title = el.querySelector('.task-row-name').getBoundingClientRect();
+            const row = el.getBoundingClientRect();
+            return divider.height === '1px' &&
+                Math.abs(parseFloat(divider.insetInlineStart) - (title.left - row.left)) <= 1;
+        }""")
         assert compact_row.bounding_box()["height"] <= 42, compact_row.bounding_box()
         # Existing task opens in the current two-column desktop Task View.
         page.get_by_role("button", name="Browser acceptance task", exact=True).click()

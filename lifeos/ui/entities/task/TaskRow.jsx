@@ -1,6 +1,6 @@
-import React, { useContext } from 'react';
+import React, { useContext, useId } from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
-import { CalendarDays, Check, Pencil, Repeat2, Tag } from 'lucide-react';
+import { CalendarDays, Check, Pencil } from 'lucide-react';
 import {
   ArchiveContext,
   CompletionContext,
@@ -10,12 +10,20 @@ import {
 } from './contexts.mjs';
 import TaskEditor from '../../features/task-editor/TaskEditor.jsx';
 import { isTaskDone, isTaskCancelled } from './status.mjs';
-import { labelColor, taskDates, taskLabels, taskPriority } from './presentation.mjs';
+import { taskDates, taskLabels, taskPriority } from './presentation.mjs';
 import { statusText } from '../record/presentation.mjs';
-import { TaskDate } from './TaskDate.jsx';
+import { TaskMetadata } from './TaskMetadata.jsx';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 
-export function TaskRow({ record, onOpen, onComplete, onAddSubtask, extraActions = [] }) {
+export function TaskRow({
+  record,
+  onOpen,
+  onComplete,
+  onAddSubtask,
+  extraActions = [],
+  destination,
+}) {
+  const metadataId = useId();
   const archive = useContext(ArchiveContext);
   const inline = useContext(InlineTaskContext);
   const editKey = inline?.active + ':edit:' + record.id;
@@ -40,6 +48,7 @@ export function TaskRow({ record, onOpen, onComplete, onAddSubtask, extraActions
     data.status && !['todo', 'done', 'completed'].includes(data.status.toLowerCase())
       ? data.status
       : '';
+  const hasMetadata = Boolean(dates.length || labels.length || status || data.repeat || destination);
   const actions = [
     { label: 'Edit task', onSelect: () => onOpen('Task', record) },
     ...(desktopEdit ? [{ label: 'Edit inline', onSelect: startEdit }] : []),
@@ -106,6 +115,8 @@ export function TaskRow({ record, onOpen, onComplete, onAddSubtask, extraActions
           <button
             type="button"
             className="task-row-title"
+            aria-label={record.title}
+            aria-describedby={hasMetadata ? metadataId : undefined}
             disabled={pending}
             onClick={(event) => {
               if (desktopEdit && event.altKey) startEdit();
@@ -122,26 +133,16 @@ export function TaskRow({ record, onOpen, onComplete, onAddSubtask, extraActions
               }
             }}
           >
-            {record.title}
+            <span className="task-row-name">{record.title}</span>
+            <TaskMetadata
+              id={metadataId}
+              dates={dates}
+              labels={labels}
+              status={status ? statusText(status) : undefined}
+              repeat={data.repeat}
+              destination={destination}
+            />
           </button>
-          {(dates.length > 0 || labels.length > 0 || status || data.repeat) && (
-            <div className="task-row-meta">
-              {dates.map((date) => (
-                <TaskDate key={date.key} date={date} />
-              ))}
-              {status && <span className="task-row-status">{statusText(status)}</span>}
-              {data.repeat && (
-                <span className="task-row-repeat" title={String(data.repeat)}>
-                  <Repeat2 size={13} aria-hidden="true" /> {data.repeat}
-                </span>
-              )}
-              {labels.map((label) => (
-                <span className={'task-row-label label-' + labelColor(label)} key={label}>
-                  <Tag size={12} aria-hidden="true" /> {label}
-                </span>
-              ))}
-            </div>
-          )}
         </div>
         {desktopEdit && (
           <div className="task-row-desktop-actions">

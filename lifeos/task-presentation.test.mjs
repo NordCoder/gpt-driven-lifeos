@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { labelColor, taskDates, taskLabels, taskPriority } from './ui/entities/task/presentation.mjs';
+import { labelColor, taskDates, taskDestination, taskLabels, taskPriority } from './ui/entities/task/presentation.mjs';
 import { completionExitDelay } from './ui/features/task-mutations/completion-motion.mjs';
 
 test('task metadata omits empty labels and normalizes duplicate labels', () => {
@@ -49,4 +49,18 @@ test('shared labels stay compact and distinguish deadlines from planned dates', 
   assert.equal(taskDates({due_date:'2026-12-14'},now)[0].label,'Monday');
   assert.equal(taskDates({due_date:'2027-01-02'},now)[0].label,'2 Jan 2027');
   assert.equal(taskDates({scheduled_at:new Date(2026,11,6,12).toISOString()},now)[0].tone,'far');
+});
+
+test('task destination distinguishes project, area, subject and unscoped Inbox', () => {
+  const catalog = {Project: [{id:'p',title:'Work'}],Area:[{id:'a',title:'Study'}]};
+  const sections = [{id:'s',title:'Next'}];
+  assert.deepEqual(taskDestination({project_id:'p',area_id:'a',data:{section_id:'s'}},catalog,sections),
+    {kind:'project',label:'Work / Next'});
+  assert.deepEqual(taskDestination({area_id:'a',data:{subject_id:'subject'}},catalog,sections),
+    {kind:'area',label:'Study'});
+  assert.deepEqual(taskDestination({data:{subject_id:'subject'}},catalog,sections),
+    {kind:'subject',label:'Subject'});
+  assert.deepEqual(taskDestination({project_id:'missing'},catalog,sections),
+    {kind:'project',label:'Project'});
+  assert.deepEqual(taskDestination({data:{}},catalog,sections),{kind:'inbox',label:'Inbox'});
 });

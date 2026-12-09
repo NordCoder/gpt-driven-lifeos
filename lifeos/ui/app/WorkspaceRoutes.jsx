@@ -209,7 +209,9 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
     case 'areas':
       return <AreasPage areas={areas} onOpen={open} onAdd={add} />;
     case 'today':
-      return <TodayPage {...common} partial={partial} />;
+      return (
+        <TodayPage {...common} catalog={catalog?.records} sections={workspace.sections} />
+      );
     case 'week':
       return (
         <WeekView

@@ -105,7 +105,28 @@ with sync_playwright() as pw:
             child=create("Task","existing child",{"parent_id":parent["id"],"section_id":section["id"]},project_id=project["id"])
             page.goto(url+"/lifeos#project:"+project["id"])
             expect(page.locator(".project-view")).to_be_visible()
-            page.locator('.task-row[data-task-id="'+parent["id"]+'"]').get_by_role("button",name=parent["title"],exact=True).tap()
+            parent_row=page.locator('.task-row[data-task-id="'+parent["id"]+'"]')
+            expect(parent_row.locator(".task-row-name")).to_have_css("font-size","16px")
+            expect(parent_row.locator(".task-row-circle")).to_have_css("width","22px")
+            expect(parent_row.locator(".task-row-meta")).to_have_css("font-size","13px")
+            expect(parent_row.locator(".task-meta-line")).to_have_count(2)
+            assert parent_row.evaluate("""el => {
+                const name=el.querySelector('.task-row-name').getBoundingClientRect();
+                const title=el.querySelector('.task-row-title').getBoundingClientRect();
+                const check=el.querySelector('.task-row-check').getBoundingClientRect();
+                const circle=el.querySelector('.task-row-circle').getBoundingClientRect();
+                const dates=el.querySelector('.task-meta-line:first-child').getBoundingClientRect();
+                const labels=el.querySelector('.task-meta-line:last-child').getBoundingClientRect();
+                const divider=getComputedStyle(el,'::after');
+                return title.height>=44 && check.height>=44 && check.width>=44 &&
+                    Math.abs(circle.top+circle.height/2-name.top-10.5)<=2 &&
+                    dates.top>=name.bottom && labels.top>=dates.bottom &&
+                    Math.abs(dates.left-name.left)<=1 && Math.abs(labels.left-name.left)<=1 &&
+                    Math.abs(parseFloat(divider.insetInlineStart)-(name.left-el.getBoundingClientRect().left))<=1 &&
+                    divider.height==='1px';
+            }""")
+            page.screenshot(path=str(output/("task-row-"+engine+".png")))
+            parent_row.get_by_role("button",name=parent["title"],exact=True).tap()
             expect(view()).to_be_visible()
             expect(view().get_by_role("textbox")).to_have_count(0)
             expect(view().get_by_role("button",name=child["title"],exact=True)).to_be_visible()

@@ -55,3 +55,28 @@ export function taskDates(data = {}, now = new Date()) {
   }
   return dates;
 }
+
+// Source labels use the confirmed navigation catalog. A scoped task must not
+// masquerade as an Inbox task just because its project is absent or unresolved.
+export function taskDestination(record, catalog = {}, sections = []) {
+  const data = record.data || {};
+  const project = catalog.Project?.find((row) => row.id === record.project_id);
+  const area = catalog.Area?.find((row) => row.id === record.area_id);
+  const section = sections.find((row) => row.id === data.section_id);
+  const kind = record.project_id
+    ? 'project'
+    : record.area_id
+      ? 'area'
+      : data.subject_id
+        ? 'subject'
+        : 'inbox';
+  const name =
+    kind === 'project'
+      ? project?.title || 'Project'
+      : kind === 'area'
+        ? area?.title || 'Area'
+        : kind === 'subject'
+          ? 'Subject'
+          : 'Inbox';
+  return { kind, label: section?.title ? name + ' / ' + section.title : name };
+}

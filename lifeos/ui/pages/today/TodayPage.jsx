@@ -5,6 +5,7 @@ import { localDate } from '../../config.mjs';
 import { overviewTasks } from '../../overview.mjs';
 import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { TaskRow } from '../../entities/task/TaskRow.jsx';
+import { taskDestination } from '../../entities/task/presentation.mjs';
 import { childTaskDefaults } from '../../entities/task/tree.mjs';
 import {
   clockLabel,
@@ -13,7 +14,16 @@ import {
   localNoon,
 } from '../../shared/lib/planning-dates.mjs';
 
-export function TodayPage({ records, partial, onOpen, onComplete, onAdd, query }) {
+export function TodayPage({
+  records,
+  partial,
+  onOpen,
+  onComplete,
+  onAdd,
+  query,
+  catalog = {},
+  sections = [],
+}) {
   const today = localDate(new Date().toISOString());
   const matches = (record) => matchesRecord(record, query);
   const { overdue, due } = overviewTasks((records.Task || []).filter(matches), today, localDate);
@@ -27,6 +37,7 @@ export function TodayPage({ records, partial, onOpen, onComplete, onAdd, query }
     <TaskRow
       key={task.id}
       record={task}
+      destination={taskDestination(task, catalog, sections)}
       onOpen={onOpen}
       onComplete={onComplete}
       onAddSubtask={(parent) => onAdd('Task', childTaskDefaults(parent))}
