@@ -2540,26 +2540,67 @@ with sync_playwright() as playwright:
             expect(roots).to_have_count(2)
             before_drag=section_lane(rank_b).locator(".task-row[data-task-id]").evaluate_all("nodes => nodes.map(n => n.dataset.taskId)")
             handle=roots.last.locator(".task-order-handle")
-            handle.scroll_into_view_if_needed()
-            roots.first.scroll_into_view_if_needed()
-            source=handle.bounding_box()
-            target=roots.first.bounding_box()
-            assert source and target
-            sx,sy=source["x"]+source["width"]/2,source["y"]+source["height"]/2
-            tx,ty=target["x"]+target["width"]/2,target["y"]+target["height"]/2
+            expect(handle).to_be_enabled()
             if touch:
+                # Geometric visibility alone is not enough: fixed navigation
+                # can cover a row that is inside the layout viewport. Bring
+                # both adjacent roots into the usable viewport together.
+                section_lane(rank_b).locator(".section-rows").evaluate(
+                    "el => el.scrollIntoView({block:'center', inline:'nearest', behavior:'instant'})"
+                )
+            else:
+                handle.scroll_into_view_if_needed()
+                roots.first.scroll_into_view_if_needed()
+            points=roots.evaluate_all("""rows => {
+                const point = el => {
+                    const r = el.getBoundingClientRect();
+                    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+                    const hit = document.elementFromPoint(x, y);
+                    return {x, y, receivesPointer: el.contains(hit),
+                        hit: hit?.outerHTML.slice(0, 180) ?? null, rect: r.toJSON()};
+                };
+                return {source: point(rows[1].querySelector('.task-order-handle')),
+                    target: point(rows[0]), viewport: {width: innerWidth, height: innerHeight}};
+            }""")
+            source,target=points["source"],points["target"]
+            assert source["receivesPointer"] and target["receivesPointer"], points
+            sx,sy=source["x"],source["y"]
+            tx,ty=target["x"],target["y"]
+            if touch:
+                # A native gesture completes the touch lifecycle. The raw
+                # dispatchTouchEvent sequence can suppress the following tap.
+                # Observe the actual drag overlay during the gesture, rather
+                # than requiring it to remain mounted after the drop.
+                probe=handle.evaluate_handle("""handle => {
+                    const state = {started: false, cancelled: false, overlayVisible: false};
+                    const controller = new AbortController();
+                    document.addEventListener('pointerdown', event => {
+                        state.started = event.pointerType === 'touch' && handle.contains(event.target);
+                    }, {capture: true, signal: controller.signal});
+                    document.addEventListener('pointercancel', () => {
+                        state.cancelled = true;
+                    }, {capture: true, signal: controller.signal});
+                    const observer = new MutationObserver(() => {
+                        const overlay = document.querySelector('.task-order-overlay');
+                        if (overlay?.getClientRects().length &&
+                            getComputedStyle(overlay).visibility !== 'hidden')
+                            state.overlayVisible = true;
+                    });
+                    observer.observe(document.body, {childList: true, subtree: true});
+                    return {state, stop: () => { observer.disconnect(); controller.abort(); }};
+                }""")
                 session=page.context.new_cdp_session(page)
-                def finger(kind,x=None,y=None):
-                    session.send("Input.dispatchTouchEvent",{"type":kind,"touchPoints":[] if x is None else [{"x":x,"y":y,"id":1}]})
                 try:
-                    finger("touchStart",sx,sy)
-                    finger("touchMove",sx+10,sy)
-                    expect(page.locator(".task-order-overlay")).to_be_visible()
-                    for index in range(1,13):
-                        finger("touchMove",sx+10+(tx-sx-10)*index/12,sy+(ty-sy)*index/12)
-                    finger("touchEnd")
+                    session.send("Input.synthesizeScrollGesture",{
+                        "x":sx,"y":sy,"xDistance":tx-sx,"yDistance":ty-sy,
+                        "speed":350,"gestureSourceType":"touch","preventFling":True,
+                    })
+                    trace=probe.evaluate("probe => probe.state")
+                    assert trace["started"] and trace["overlayVisible"] and not trace["cancelled"], {**points, **trace}
                 finally:
                     session.detach()
+                    probe.evaluate("probe => probe.stop()")
+                    probe.dispose()
             else:
                 page.mouse.move(sx,sy)
                 page.mouse.down()

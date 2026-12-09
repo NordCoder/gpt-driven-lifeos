@@ -169,8 +169,7 @@ export function TaskListView({
     // The mobile sheet restores its invoker after releasing the background.
     // The nonmodal desktop form can return focus immediately.
     const invoker = sectionInvoker.current;
-    if (invoker?.isConnected && !invoker.closest('[inert]'))
-      invoker.focus({ preventScroll: true });
+    if (invoker?.isConnected && !invoker.closest('[inert]')) invoker.focus({ preventScroll: true });
   };
   const saveSection = async (event) => {
     event.preventDefault();
