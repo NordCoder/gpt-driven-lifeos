@@ -51,7 +51,10 @@ export function SmartIntentPreview({ candidates, applied, diagnostics, onChoose 
               title={label}
               onClick={() => onChoose(candidate, active)}
             >
-              <span>{candidate.text}</span>
+              <span>
+                {candidate.text}
+                {candidate.durationMinutes ? ' · ' + candidate.durationMinutes + ' min' : ''}
+              </span>
               {active ? <X size={12} aria-hidden="true" /> : <span aria-hidden="true">+</span>}
             </button>
           );

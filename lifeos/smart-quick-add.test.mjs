@@ -59,12 +59,12 @@ test('manual clear preserves the conflicting title phrase', () => {
   assert.equal(actual.diagnostics[0].code, 'manual_conflict');
 });
 
-test('unsupported time range and seconds stay intact until duration support is enabled', () => {
-  for (const input of ['Call tomorrow 09:00-10:30', 'Call tomorrow 12:30:45']) {
+test('unsupported seconds and reversed time ranges stay intact', () => {
+  for (const input of ['Call tomorrow 12:30:45', 'Call tomorrow 09:00-08:30']) {
     const actual = resolveTaskInput(parseTaskInput(input, fixture.reference));
     assert.equal(actual.title, input);
     assert.deepEqual(actual.consumedSpans, []);
-    assert.equal(actual.diagnostics[0].code, 'unsupported');
+    assert.ok(['unsupported', 'invalid'].includes(actual.diagnostics[0].code));
   }
 });
 
@@ -164,5 +164,26 @@ test('relative named month and later-this-week roll forward only when appropriat
 test('quoted, embedded and unfinished extended phrases do not consume unrelated dates', () => {
   for (const raw of ['Read "end of January"', 'Read somedayish', 'Read halloweenish']) {
     assert.deepEqual(parseTaskInput(raw, fixture.reference).candidates, []);
+  }
+});
+
+test('ranges are atomic schedule plus duration and use the exact source span', () => {
+  for (const raw of ['Call tomorrow 09:00-10:30','Call завтра с 09:00 до 10:30','Call tomorrow from 09:00 to 10:30']) {
+    const parsed=parseTaskInput(raw,fixture.reference);
+    const actual=resolveTaskInput(parsed);
+    assert.equal(actual.title,'Call');
+    assert.deepEqual(actual.schedule,{day:'2026-12-10',time:'09:00'});
+    assert.equal(actual.estimate_minutes,90);
+    assert.equal(parsed.candidates.length,1);
+    assert.equal(resolveTaskInput(parsed,{rejectedSpans:parsed.candidates}).title,raw);
+  }
+});
+
+test('DST gaps and folds at either endpoint reject the complete range', () => {
+  for(const raw of ['Call 2027-03-28 02:30-03:30','Call 2027-10-31 02:30-03:30']){
+    const actual=resolveTaskInput(parseTaskInput(raw,fixture.reference));
+    assert.equal(actual.title,raw);
+    assert.equal(actual.schedule,null);
+    assert.equal(actual.estimate_minutes,undefined);
   }
 });

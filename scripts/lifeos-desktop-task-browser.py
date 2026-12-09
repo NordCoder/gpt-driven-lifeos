@@ -119,6 +119,21 @@ with sync_playwright() as pw:
         assert overridden["data"]["due_date"]=="2027-01-20"
         print("PASS DESKTOP explicit natural field choice overrides title without losing text",flush=True)
 
+        # Resolve explicit project and section from the same raw title.
+        page.locator("body").click(position={"x":1,"y":1})
+        page.keyboard.press("q")
+        form=page.get_by_role("dialog",name="Create task",exact=True)
+        scoped_title=prefix+" scoped"
+        title=form.get_by_role("textbox",name="Task name",exact=True)
+        title.fill(scoped_title+' #project:"'+project["title"]+'" /"'+section["title"]+'" 2090-01-10 09:00-10:30')
+        expect(form.locator(".quick-add-highlight mark")).to_have_count(3)
+        form.get_by_role("button",name="Add task",exact=True).click()
+        expect(form).to_have_count(0)
+        scoped=by_title(scoped_title)
+        assert scoped["project_id"]==project["id"] and scoped["data"]["section_id"]==section["id"]
+        assert scoped["data"]["scheduled_at"]=="2090-01-10T09:00:00.000Z" and scoped["data"]["estimate_minutes"]==90
+        print("PASS DESKTOP explicit destination and time range",flush=True)
+
         # Inline Enter continues in the same section; explicit button closes.
         lane=page.locator('.task-section[data-section-key="'+section["id"]+'"]')
         lane.get_by_role("button",name="Add task",exact=True).click()

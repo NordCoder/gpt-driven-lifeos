@@ -353,3 +353,27 @@ test('scope command ambiguity, unknown references, manual selection and parent c
   assert.equal(draft('Review /Missing',{scopeOptions:scopeFixture}).title,'Review /Missing');
   assert.equal(draft('Review #Work',{scopeOptions:scopeFixture,legacyLabels:true}).labels,'Work');
 });
+
+test('range duration is applied only when its whole schedule is accepted', () => {
+  const raw='Call завтра с 14:00 до 15:30';
+  const result=draft(raw);
+  assert.equal(result.title,'Call');
+  assert.equal(result.scheduledAt,'2026-12-10T12:00:00.000Z');
+  assert.equal(result.estimateMinutes,90);
+  assert.equal(draft(raw,{rejectedSpans:result.applied}).estimateMinutes,null);
+  const manual=draft(raw,{manualSchedule:{at:'2026-12-10T16:00:00Z',hasTime:true}});
+  assert.equal(manual.title,raw);
+  assert.equal(manual.estimateMinutes,null);
+  assert.ok(parseTemporalField('tomorrow 09:00-10:30','schedule',reference).error);
+});
+
+test('range and independent duration never silently override each other', () => {
+  const raw='Call tomorrow 09:00-10:30 for 45m';
+  const result=draft(raw);
+  assert.equal(result.title,raw);
+  assert.equal(result.estimateMinutes,null);
+  assert.equal(result.scheduledAt,'');
+  const rejected=draft(raw,{rejectedSpans:result.candidates.filter(c=>c.kind==='duration')});
+  assert.equal(rejected.title,'Call for 45m');
+  assert.equal(rejected.estimateMinutes,90);
+});

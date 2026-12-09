@@ -153,6 +153,24 @@ export function resolveTemporalDraft({
   if (manualSchedule !== null && !manualSchedule.at && !explicitRepeat && !initial.recurrence)
     manual.recurrence = initial.repeat || '';
 
+  const active = parsed.candidates.filter(
+    (candidate) => !rejectedSpans.some((span) => sameIntentSpan(span, candidate)),
+  );
+  const hasRange = active.some((candidate) => candidate.kind === 'schedule' && candidate.durationMinutes);
+  const hasDuration = active.some((candidate) => candidate.kind === 'duration');
+  const displayCandidates = parsed.candidates;
+  if (hasRange && hasDuration) {
+    // Preserve both conflicting phrases until the user chooses one.
+    parsed = {
+      ...parsed,
+      candidates: parsed.candidates.map((candidate) =>
+        active.includes(candidate) &&
+        (candidate.durationMinutes || candidate.kind === 'duration')
+          ? { ...candidate, status: 'ambiguous' }
+          : candidate,
+      ),
+    };
+  }
   let resolved = resolveTaskInput(parsed, { defaults, manual, rejectedSpans });
   let applied = appliedCandidates(parsed, resolved);
   let schedule = manualSchedule ?? originalSchedule;
@@ -220,9 +238,13 @@ export function resolveTemporalDraft({
     labels: properties.labels.join(', '),
     priority: properties.priority,
     status: properties.status,
-    estimateMinutes: properties.estimateMinutes,
+    estimateMinutes: resolved.estimate_minutes ?? properties.estimateMinutes,
     submitAllowed: Boolean(cleanTitle),
-    candidates: scopeResult.candidates,
+    candidates: scopeResult.candidates.map((candidate) =>
+      hasRange && hasDuration && (candidate.durationMinutes || candidate.kind === 'duration')
+        ? displayCandidates.find((original) => sameIntentSpan(original, candidate)) || candidate
+        : candidate,
+    ),
     projectId: scopeResult.projectId,
     sectionId: scopeResult.sectionId,
     applied: allApplied,
@@ -268,6 +290,7 @@ export function parseTemporalField(value, kind, reference) {
     candidate.start !== 0 ||
     candidate.end !== raw.length ||
     candidate.status !== 'valid' ||
+    candidate.durationMinutes ||
     candidate.kind === 'recurrence'
   )
     return { error: 'Enter one supported, unambiguous date or time.' };

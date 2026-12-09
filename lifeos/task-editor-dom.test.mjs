@@ -320,3 +320,33 @@ test('smart quick add commits command preview and schedule as one task payload',
   assert.equal(submitted[0].data.estimate_minutes,45);
   assert.ok(submitted[0].data.scheduled_at);
 });
+
+test('explicit destination suggestion and compatible section persist with range in one payload',async()=>{
+ const window=setup(),document=window.document,submitted=[];
+ mount(window,{
+   defaults:{project_id:'old',area_id:'area',data:{section_id:'old-section',subject_id:'subject'}},
+   projects:[{id:'old',title:'Old'},{id:'work',title:'Work Space'}],
+   sections:[{id:'old-section',title:'Old Section',data:{scope_type:'project',scope_id:'old'}},
+     {id:'next',title:'Next',data:{scope_type:'project',scope_id:'work'}}],
+   onSubmit:value=>submitted.push(value)
+ });
+ await tick();
+ const title=document.querySelector('#task-editor-title');
+ type(window,title,'Review #project:Wo');
+ await tick();
+ const suggestion=[...document.querySelectorAll('[aria-label="Destination suggestions"] [role="option"]')].find(x=>x.textContent.trim()==='Work Space');
+ assert.ok(suggestion);
+ suggestion.click();
+ await tick();
+ assert.equal(title.value,'Review #project:"Work Space" ');
+ type(window,title,title.value+'/Next 2090-01-10 09:00-10:30');
+ await tick();
+ assert.equal(document.querySelectorAll('.quick-add-highlight mark').length,3);
+ document.querySelector('button[type="submit"]').click();
+ assert.equal(submitted[0].title,'Review');
+ assert.equal(submitted[0].project_id,'work');
+ assert.equal(submitted[0].area_id,'area');
+ assert.equal(submitted[0].data.subject_id,'subject');
+ assert.equal(submitted[0].data.section_id,'next');
+ assert.equal(submitted[0].data.estimate_minutes,90);
+});

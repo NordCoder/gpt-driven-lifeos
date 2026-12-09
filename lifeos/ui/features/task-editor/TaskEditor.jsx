@@ -292,7 +292,9 @@ export default function TaskEditor({
             ...temporal.candidates.filter(
               (span) =>
                 candidate.kind !== 'label' &&
-                span.kind === candidate.kind &&
+                (span.kind === candidate.kind ||
+                  (candidate.durationMinutes && span.kind === 'duration') ||
+                  (candidate.kind === 'duration' && span.durationMinutes)) &&
                 !sameIntentSpan(span, candidate),
             ),
           ],

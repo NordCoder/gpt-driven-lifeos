@@ -121,7 +121,8 @@ function readWholeTime(text, reference) {
     c.end === raw.length &&
     c.kind === 'schedule' &&
     c.status === 'valid' &&
-    c.value?.time
+    c.value?.time &&
+    !c.durationMinutes
     ? c.value.time
     : null;
 }

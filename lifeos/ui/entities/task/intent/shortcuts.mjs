@@ -52,6 +52,11 @@ export function scanShortcuts(
       i = push(kind, i, scope[0], name);
       continue;
     }
+    // Never consume an unfinished explicit project as a legacy #project label.
+    if (/^#project:/iu.test(rest)) {
+      i = push('project', i, rest, null, 'unsupported');
+      break;
+    }
     const token = rest.match(tokenPattern);
     if (token) {
       const symbol = token[1] || token[3];

@@ -145,6 +145,37 @@ function readTime(input) {
     : null;
 }
 
+function readRange(input, day, clock) {
+  // A range is a single atomic schedule+estimate expression. Require two
+  // explicit wall times; an inverted or overnight range is not guessed.
+  const range = input.match(
+    /^(?:(?:с|from|в|at)\s+)?(\d{1,2}):(\d{2})\s*(?:-|–|—|до|to)\s*(\d{1,2}):(\d{2})(?![\p{L}\d:])/iu,
+  );
+  if (!range) return null;
+  const length = range[0].length;
+  const [sh, sm, eh, em] = range.slice(1).map(Number);
+  const invalid = (status) => ({ length, value: { day, time: null }, status });
+  if (sh > 23 || eh > 23 || sm > 59 || em > 59 || eh * 60 + em <= sh * 60 + sm)
+    return invalid('invalid');
+  const start = String(sh).padStart(2, '0') + ':' + String(sm).padStart(2, '0');
+  const end = String(eh).padStart(2, '0') + ':' + String(em).padStart(2, '0');
+  const targetDay = day || (start < clock.time ? addDays(clock.day, 1) : clock.day);
+  const from = wallInstants(targetDay, start, clock);
+  const to = wallInstants(targetDay, end, clock);
+  if (!from.length || !to.length) return invalid('nonexistent_wall_time');
+  if (from.length !== 1 || to.length !== 1) return invalid('ambiguous_wall_time');
+  const durationMinutes = (Date.parse(to[0]) - Date.parse(from[0])) / 60_000;
+  if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 1440)
+    return invalid('invalid');
+  return {
+    length,
+    value: { day: targetDay, time: start },
+    instant: from[0],
+    durationMinutes,
+    status: 'valid',
+  };
+}
+
 function readSchedule(input, clock) {
   const clear = input.match(clearPattern);
   if (clear) return { length: clear[0].length, value: null, status: 'valid' };
@@ -157,7 +188,10 @@ function readSchedule(input, clock) {
   if (date) {
     if (date.status !== 'valid' || date.value.time) return date;
     const space = input.slice(date.length).match(/^\s+/u)?.[0] || '';
-    const time = space && readTime(input.slice(date.length + space.length));
+    const tail = input.slice(date.length + space.length);
+    const range = space && readRange(tail, date.value.day, clock);
+    if (range) return { ...range, length: date.length + space.length + range.length };
+    const time = space && readTime(tail);
     if (time) {
       const length = date.length + space.length + time.length;
       if (time.status !== 'valid') return { ...date, length, status: time.status };
@@ -165,6 +199,8 @@ function readSchedule(input, clock) {
     }
     return date;
   }
+  const range = readRange(input, null, clock);
+  if (range) return range;
   const time = readTime(input);
   if (!time) return null;
   const day = time.time && time.time < clock.time ? addDays(clock.day, 1) : clock.day;
@@ -172,7 +208,7 @@ function readSchedule(input, clock) {
 }
 
 function timeRange(input, result) {
-  if (!result.value?.time) return result;
+  if (result.durationMinutes || !result.value?.time) return result;
   const tail = input.slice(result.length).match(/^\s*(?:-|–|—|до|to)\s*\d{1,2}:\d{2}(?!\d)/iu);
   return tail
     ? { ...result, length: result.length + tail[0].length, status: 'unsupported' }
@@ -252,6 +288,7 @@ export function parseTaskInput(raw, context) {
       status: value.status,
       value: value.value,
       ...(value.instant ? { instant: value.instant } : {}),
+      ...(value.durationMinutes ? { durationMinutes: value.durationMinutes } : {}),
     });
     return end;
   };
@@ -334,6 +371,7 @@ export function resolveTaskInput(
   const diagnostics = [];
   const consumedSpans = [];
   let scheduleInstant;
+  let estimateMinutes;
   const rejected = (candidate) =>
     (reject?.text === candidate.text && reject.kind === candidate.kind) ||
     rejectedSpans.some(
@@ -365,6 +403,8 @@ export function resolveTaskInput(
     values[kind] = candidate.value;
     if (kind === 'schedule' && candidate.instant && !Object.hasOwn(manual, kind))
       scheduleInstant = candidate.instant;
+    if (kind === 'schedule' && candidate.durationMinutes)
+      estimateMinutes = candidate.durationMinutes;
     consumedSpans.push({ start: candidate.start, end: candidate.end });
   }
   const title = removeIntentSpans(parsed.raw, consumedSpans);
@@ -373,6 +413,7 @@ export function resolveTaskInput(
     title,
     ...values,
     ...(scheduleInstant ? { scheduleInstant } : {}),
+    ...(estimateMinutes ? { estimate_minutes: estimateMinutes } : {}),
     diagnostics,
     consumedSpans,
     submitAllowed: Boolean(title),
