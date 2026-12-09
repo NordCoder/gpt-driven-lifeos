@@ -156,9 +156,9 @@ export function TaskListView({
         })),
     ];
   };
-  const openSectionForm = (next) => {
+  const openSectionForm = (next, invoker) => {
     if (sectionBusy || sectionRequest.current) return;
-    sectionInvoker.current = document.activeElement;
+    sectionInvoker.current = invoker;
     setSectionError('');
     setForm(next);
   };
@@ -166,7 +166,11 @@ export function TaskListView({
     if (saving || sectionRequest.current) return;
     setSectionError('');
     setForm(null);
-    sectionInvoker.current?.focus({ preventScroll: true });
+    // The mobile sheet restores its invoker after releasing the background.
+    // The nonmodal desktop form can return focus immediately.
+    const invoker = sectionInvoker.current;
+    if (invoker?.isConnected && !invoker.closest('[inert]'))
+      invoker.focus({ preventScroll: true });
   };
   const saveSection = async (event) => {
     event.preventDefault();
@@ -213,6 +217,7 @@ export function TaskListView({
       }
       blocked={saving || uncertain}
       onClose={cancelSection}
+      returnFocus={sectionInvoker}
     >
       <form
         className="section-form"
@@ -396,18 +401,24 @@ export function TaskListView({
                           {
                             label: 'Rename section',
                             disabled: sectionBusy,
-                            onSelect: () =>
-                              openSectionForm({ record: section.record, title: section.title }),
+                            onSelect: (invoker) =>
+                              openSectionForm(
+                                { record: section.record, title: section.title },
+                                invoker,
+                              ),
                           },
                           {
                             label: 'Archive section',
                             disabled: sectionBusy,
-                            onSelect: () =>
-                              openSectionForm({
-                                action: 'archive',
-                                record: section.record,
-                                title: section.title,
-                              }),
+                            onSelect: (invoker) =>
+                              openSectionForm(
+                                {
+                                  action: 'archive',
+                                  record: section.record,
+                                  title: section.title,
+                                },
+                                invoker,
+                              ),
                           },
                           {
                             label: 'Move up',
@@ -509,7 +520,7 @@ export function TaskListView({
         <button
           className="add-section-inline"
           disabled={sectionBusy}
-          onClick={() => openSectionForm({ title: '' })}
+          onClick={(event) => openSectionForm({ title: '' }, event.currentTarget)}
         >
           <span>Add section</span>
         </button>

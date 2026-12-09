@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
 
-export function SectionFormSurface({ title, blocked, onClose, children }) {
+export function SectionFormSurface({ title, blocked, onClose, returnFocus, children }) {
   const panel = useRef(null);
   const close = () => {
     if (!blocked) onClose();
@@ -11,6 +11,7 @@ export function SectionFormSurface({ title, blocked, onClose, children }) {
   const mobile = useMobileSheet(panel, {
     onEscape: close,
     initialFocus: 'input:not(:disabled), button:not(:disabled)',
+    returnFocus,
   });
   if (!mobile) return children;
   return createPortal(

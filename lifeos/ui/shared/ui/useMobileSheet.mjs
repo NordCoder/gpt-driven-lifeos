@@ -22,7 +22,7 @@ function preserveProperties(element, names) {
 
 export function useMobileSheet(
   panel,
-  { onEscape, initialFocus = 'button', enabled = true, desktop = false } = {},
+  { onEscape, initialFocus = 'button', returnFocus, enabled = true, desktop = false } = {},
 ) {
   const [mobile, setMobile] = useState(() => window.matchMedia?.(media).matches ?? false);
   const escape = useRef(onEscape);
@@ -94,6 +94,9 @@ export function useMobileSheet(
     if (!active || !panel.current) return;
     const node = panel.current;
     const previous = document.activeElement;
+    // Auto-focus can run before this effect. Prefer the actual invoker when
+    // a caller already knows it, rather than a field inside the new sheet.
+    const restoreTarget = returnFocus?.current ?? previous;
     const background = [
       ...document.querySelectorAll(
         '.app-shell > main, .app-shell > .sidebar, .app-shell > .mobile-nav',
@@ -154,13 +157,14 @@ export function useMobileSheet(
       if (current && !node.contains(current) && current.closest('[role="dialog"], dialog[open]'))
         return;
       if (
-        previous?.isConnected &&
-        !node.contains(previous) &&
-        previous !== document.body &&
-        previous.getClientRects().length &&
-        !previous.closest('[inert]')
+        restoreTarget?.isConnected &&
+        !node.contains(restoreTarget) &&
+        restoreTarget !== document.body &&
+        restoreTarget.getClientRects().length &&
+        !restoreTarget.closest('[inert]') &&
+        !restoreTarget.disabled
       ) {
-        previous.focus({ preventScroll: true });
+        restoreTarget.focus({ preventScroll: true });
       } else if (
         !document.activeElement ||
         document.activeElement === document.body ||
@@ -172,6 +176,6 @@ export function useMobileSheet(
         (fallback || document.getElementById('main-content'))?.focus({ preventScroll: true });
       }
     };
-  }, [active, panel, initialFocus]);
+  }, [active, panel, initialFocus, returnFocus]);
   return mobile;
 }

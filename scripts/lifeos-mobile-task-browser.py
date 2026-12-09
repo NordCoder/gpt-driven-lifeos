@@ -224,16 +224,36 @@ with sync_playwright() as pw:
 
             # Section editing remains compact and a cancelled swipe does not write.
             lane=page.locator('.task-section[data-section-key="'+section["id"]+'"]')
-            lane.get_by_role("button",name="Actions for section "+section["title"],exact=True).tap()
-            page.get_by_role("button",name="Rename section",exact=True).tap()
+            trigger=lane.get_by_role("button",name="Actions for section "+section["title"],exact=True)
             sheet=page.get_by_role("dialog",name="Rename section",exact=True)
-            expect(sheet).to_be_visible()
-            expect(sheet.get_by_role("textbox",name="Section name",exact=True)).to_have_value(section["title"])
-            assert sheet.evaluate("el=>el.getBoundingClientRect().height < visualViewport.height*.7")
-            sheet.get_by_role("textbox",name="Section name",exact=True).fill("Discarded section rename")
-            swipe_grip(sheet,110)
-            expect(sheet).to_have_count(0)
-            assert read(section)["title"]==section["title"]
+            for dismiss in ("swipe", "cancel", "escape", "backdrop"):
+                trigger.tap()
+                page.get_by_role("button",name="Rename section",exact=True).tap()
+                expect(sheet).to_be_visible()
+                name=sheet.get_by_role("textbox",name="Section name",exact=True)
+                expect(name).to_have_value(section["title"])
+                expect(name).to_be_focused()
+                assert sheet.evaluate("el=>el.getBoundingClientRect().height < visualViewport.height*.7")
+                name.fill("Discarded section rename")
+                if dismiss=="swipe":
+                    swipe_grip(sheet,110)
+                elif dismiss=="cancel":
+                    sheet.get_by_role("button",name="Cancel",exact=True).tap()
+                elif dismiss=="escape":
+                    page.keyboard.press("Escape")
+                else:
+                    page.locator(".section-sheet-backdrop").tap(position={"x": 4, "y": 4})
+                expect(sheet).to_have_count(0)
+                expect(trigger).to_be_focused()
+                assert page.evaluate("!document.querySelector('.app-shell > main').inert")
+                assert read(section)==section
+            add_section=page.get_by_role("button",name="Add section",exact=True)
+            add_section.tap()
+            create_section=page.get_by_role("dialog",name="Create section",exact=True)
+            expect(create_section.get_by_role("textbox",name="Section name",exact=True)).to_be_focused()
+            create_section.get_by_role("button",name="Cancel",exact=True).tap()
+            expect(create_section).to_have_count(0)
+            expect(add_section).to_be_focused()
             print("PASS mobile compact section editor "+engine,flush=True)
 
             # A section add uses the same compact sheet, preserving the section.

@@ -171,7 +171,7 @@ export function ActionMenu({ label, actions, disabled = false }) {
                 onClick={() => {
                   setOpen(false);
                   trigger.current?.focus({ preventScroll: true });
-                  onSelect();
+                  onSelect(trigger.current);
                 }}
               >
                 {title}
