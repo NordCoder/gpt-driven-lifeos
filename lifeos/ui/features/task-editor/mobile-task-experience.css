@@ -910,8 +910,6 @@
   overflow-y: auto;
 }
 
-
-
 .mobile-task-composer .mobile-field-header {
   grid-template-columns: minmax(60px, 1fr) minmax(0, 2fr) minmax(60px, 1fr);
 }
