@@ -8,7 +8,7 @@ import {
   useDroppable,
 } from '@dnd-kit/core';
 import { PanelRight, ChevronDown } from 'lucide-react';
-import { useTaskDragSensors } from '../../features/task-sections/task-drag.mjs';
+import { useTaskDragSensors, usesTouchTaskDrag } from '../../features/task-sections/task-drag.mjs';
 import { DateNavigation } from '../../shared/ui/DateNavigation.jsx';
 import { weekRangeLabel, dayLabel } from '../../shared/lib/planning-dates.mjs';
 import { calendarBounds } from '../../config.mjs';
@@ -454,7 +454,10 @@ function WeekPage({
         <DragOverlay dropAnimation={null}>
           {dragged && (
             <article
-              className="week-view-task week-drag-overlay"
+              className={
+                'week-view-task week-drag-overlay' +
+                (usesTouchTaskDrag() ? ' is-touch-week-task' : '')
+              }
               aria-hidden="true"
               style={{ width: dragging.width }}
             >

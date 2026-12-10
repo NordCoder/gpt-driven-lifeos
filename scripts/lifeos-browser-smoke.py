@@ -6,6 +6,7 @@ import sys
 import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from task_touch_gesture import long_press_drag
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -2601,7 +2602,11 @@ with sync_playwright() as playwright:
                 expect(edit_form.get_by_role("button",name="Move to Unsectioned",exact=True)).to_have_count(0)
                 close_detail()
             project_option("Manual order","Sorting")
-            expect(page.locator(".project-view .task-order-handle").first).to_be_visible()
+            if touch:
+                expect(page.locator(".project-view .task-order-handle")).to_have_count(0)
+                expect(page.locator(".project-view .is-touch-order").first).to_be_visible()
+            else:
+                expect(page.locator(".project-view .task-order-handle").first).to_be_visible()
             assert [core_call("get",{"id":item["id"]})["record"] for item in rank_records]==rank_snapshot
             print("PASS UX24 SEC-004/006/007/008/009/016 collapsed rename, rank movement and visual sort "+device)
 
@@ -2610,7 +2615,7 @@ with sync_playwright() as playwright:
             roots=section_lane(rank_b).locator(".task-order-root")
             expect(roots).to_have_count(2)
             before_drag=section_lane(rank_b).locator(".task-row[data-task-id]").evaluate_all("nodes => nodes.map(n => n.dataset.taskId)")
-            handle=roots.last.locator(".task-order-handle")
+            handle=roots.last.locator(".task-row-title" if touch else ".task-order-handle").first
             expect(handle).to_be_enabled()
             if touch:
                 # Geometric visibility alone is not enough: fixed navigation
@@ -2630,7 +2635,7 @@ with sync_playwright() as playwright:
                     return {x, y, receivesPointer: el.contains(hit),
                         hit: hit?.outerHTML.slice(0, 180) ?? null, rect: r.toJSON()};
                 };
-                return {source: point(rows[1].querySelector('.task-order-handle')),
+                return {source: point(rows[1].querySelector('.task-order-handle') || rows[1].querySelector('.task-row-title')),
                     target: point(rows[0]), viewport: {width: innerWidth, height: innerHeight}};
             }""")
             source,target=points["source"],points["target"]
@@ -2638,40 +2643,8 @@ with sync_playwright() as playwright:
             sx,sy=source["x"],source["y"]
             tx,ty=target["x"],target["y"]
             if touch:
-                # A native gesture completes the touch lifecycle. The raw
-                # dispatchTouchEvent sequence can suppress the following tap.
-                # Observe the actual drag overlay during the gesture, rather
-                # than requiring it to remain mounted after the drop.
-                probe=handle.evaluate_handle("""handle => {
-                    const state = {started: false, cancelled: false, overlayVisible: false};
-                    const controller = new AbortController();
-                    document.addEventListener('pointerdown', event => {
-                        state.started = event.pointerType === 'touch' && handle.contains(event.target);
-                    }, {capture: true, signal: controller.signal});
-                    document.addEventListener('pointercancel', () => {
-                        state.cancelled = true;
-                    }, {capture: true, signal: controller.signal});
-                    const observer = new MutationObserver(() => {
-                        const overlay = document.querySelector('.task-order-overlay');
-                        if (overlay?.getClientRects().length &&
-                            getComputedStyle(overlay).visibility !== 'hidden')
-                            state.overlayVisible = true;
-                    });
-                    observer.observe(document.body, {childList: true, subtree: true});
-                    return {state, stop: () => { observer.disconnect(); controller.abort(); }};
-                }""")
-                session=page.context.new_cdp_session(page)
-                try:
-                    session.send("Input.synthesizeScrollGesture",{
-                        "x":sx,"y":sy,"xDistance":tx-sx,"yDistance":ty-sy,
-                        "speed":350,"gestureSourceType":"touch","preventFling":True,
-                    })
-                    trace=probe.evaluate("probe => probe.state")
-                    assert trace["started"] and trace["overlayVisible"] and not trace["cancelled"], {**points, **trace}
-                finally:
-                    session.detach()
-                    probe.evaluate("probe => probe.stop()")
-                    probe.dispose()
+                long_press_drag(page,handle,roots.first,page.locator(".task-order-overlay"))
+                expect(page.locator(".mobile-task-view")).to_have_count(0)
             else:
                 page.mouse.move(sx,sy)
                 page.mouse.down()

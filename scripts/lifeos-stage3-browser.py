@@ -5,6 +5,7 @@ import os
 import sys
 import uuid
 from playwright.sync_api import sync_playwright, expect
+from task_touch_gesture import long_press_drag
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -212,6 +213,23 @@ with sync_playwright() as pw:
                 assert row["data"]["scheduled_at"][:10]==key
                 assert not row["data"].get("due_date") and row["data"].get("scheduled_has_time") is not True
                 expect(lane.get_by_role("button",name=name,exact=True)).to_be_visible()
+            if touch:
+                saturday=(monday+timedelta(days=5)).isoformat()
+                sunday=(monday+timedelta(days=6)).isoformat()
+                activate(week.get_by_role("button",name="Jump to "+saturday,exact=True))
+                source=week.locator("#week-day-"+saturday).get_by_role("button",name=prefix+" day 5",exact=True)
+                target=week.locator("#week-day-"+sunday+" .week-view-day-label")
+                expect(source).to_be_visible()
+                expect(week.locator(".week-view-drag")).to_have_count(0)
+                source.scroll_into_view_if_needed()
+                target.scroll_into_view_if_needed()
+                with page.expect_response(lambda r:r.url.endswith("/api/lifeos/v1/update") and r.request.post_data_json.get("id")==created[-2]) as drag_receipt:
+                    long_press_drag(page,source,target,page.locator(".week-drag-overlay"))
+                assert drag_receipt.value.json()["status"]=="ok"
+                expect(week.locator("#week-day-"+sunday).get_by_role("button",name=prefix+" day 5",exact=True)).to_be_visible()
+                expect(page.locator(".mobile-task-view")).to_have_count(0)
+                assert read({"id":created[-2]})["data"]["scheduled_at"][:10]==sunday
+                print("PASS UX24 III native Week long-press date move",flush=True)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
             print("PASS UX24 III WEEK-002/010 all seven dates and contained scroll",device,flush=True)
             assert not errors,errors

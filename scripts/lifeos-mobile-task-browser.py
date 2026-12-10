@@ -6,6 +6,7 @@ import sys
 import traceback
 import uuid
 from playwright.sync_api import sync_playwright, expect
+from task_touch_gesture import TaskTouch, long_press_drag
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -173,6 +174,62 @@ with sync_playwright() as pw:
                 assert rect["width"]>=44 and rect["height"]>=44 and rect["x"]+rect["width"]<=width+1,rect
                 check_width()
             print("PASS mobile native project menu, status, sorting and geometry "+engine,flush=True)
+            # Isolated fixtures keep the remaining parent/child tests unchanged.
+            gesture_project=create("Project","gesture project",{})
+            source_section=create("Section","gesture source",{"scope_type":"project","scope_id":gesture_project["id"],"position":1000})
+            dest_section=create("Section","gesture destination",{"scope_type":"project","scope_id":gesture_project["id"],"position":2000})
+            first_drag=create("Task","gesture first",{"section_id":source_section["id"],"position":1024},project_id=gesture_project["id"])
+            second_drag=create("Task","gesture second",{"section_id":source_section["id"],"position":2048},project_id=gesture_project["id"])
+            drag_child=create("Task","gesture child",{"section_id":source_section["id"],"parent_id":second_drag["id"]},project_id=gesture_project["id"])
+            page.goto(url+"/lifeos#project:"+gesture_project["id"])
+            expect(page.locator(".header h1")).to_have_text(gesture_project["title"])
+            source_lane=page.locator('.task-section[data-section-key="'+source_section["id"]+'"]')
+            dest_lane=page.locator('.task-section[data-section-key="'+dest_section["id"]+'"]')
+            title=source_lane.get_by_role("button",name=second_drag["title"],exact=True)
+            expect(source_lane.locator(".task-order-handle")).to_have_count(0)
+            expect(source_lane.locator(".is-touch-order")).to_have_count(2)
+            title.tap()
+            expect(view()).to_be_visible()
+            view().get_by_role("button",name="Close task",exact=True).tap()
+            expect(view()).to_have_count(0)
+            overlay=page.locator(".task-order-overlay")
+            # Movement before activation cancels drag and must not reorder.
+            title.scroll_into_view_if_needed()
+            early=TaskTouch(page,title,engine)
+            try:
+                early.start()
+                early.move(early.x,early.y-28,steps=1)
+                page.wait_for_timeout(350)
+                expect(overlay).to_have_count(0)
+                early.end()
+            finally:
+                early.close()
+            assert read(second_drag)==second_drag
+            expect(view()).to_have_count(0)
+            child_title=source_lane.get_by_role("button",name=drag_child["title"],exact=True)
+            child_title.scroll_into_view_if_needed()
+            child_touch=TaskTouch(page,child_title,engine)
+            try:
+                child_touch.start()
+                page.wait_for_timeout(350)
+                expect(overlay).to_have_count(0)
+            finally:
+                child_touch.close()
+            assert read(drag_child)==drag_child
+            title.scroll_into_view_if_needed()
+            dest_lane.get_by_role("button",name=dest_section["title"],exact=True).scroll_into_view_if_needed()
+            long_press_drag(page,title,dest_lane.get_by_role("button",name=dest_section["title"],exact=True),overlay,engine)
+            expect(page.get_by_text("Task order saved",exact=True)).to_be_visible()
+            expect(dest_lane.get_by_role("button",name=second_drag["title"],exact=True)).to_be_visible()
+            expect(dest_lane.get_by_role("button",name=drag_child["title"],exact=True)).to_be_visible()
+            expect(view()).to_have_count(0)
+            assert read(second_drag)["data"]["section_id"]==dest_section["id"]
+            assert read(drag_child)["data"]["section_id"]==dest_section["id"]
+            assert read(drag_child)["data"]["parent_id"]==second_drag["id"]
+            assert read(first_drag)==first_drag
+            page.goto(url+"/lifeos#project:"+project["id"])
+            expect(page.locator(".header h1")).to_have_text(project["title"])
+            print("PASS mobile long-press section move and gesture isolation "+engine,flush=True)
             parent_row=page.locator('.task-row[data-task-id="'+parent["id"]+'"]')
             expect(parent_row.locator(".task-row-name")).to_have_css("font-size","16px")
             expect(parent_row.locator(".task-row-circle")).to_have_css("width","22px")
