@@ -333,8 +333,35 @@ with sync_playwright() as pw:
             lane.get_by_role("button",name="Add task",exact=True).tap()
             form=page.get_by_role("dialog",name="Create task",exact=True)
             expect(form).to_be_visible()
-            expect(form.locator(".quick-add-toolbar")).not_to_be_visible()
+            tools=form.locator(".quick-add-toolbar")
+            expect(tools).to_be_visible()
+            expect(form.get_by_role("button",name="More properties",exact=True)).to_have_count(0)
+            for option in ("Deadline","Scheduled","Priority","Project","Section","Status","Labels","Repeat"):
+                expect(tools.get_by_role("button",name=option,exact=True)).to_be_visible()
             expect(form.get_by_role("button",name="Add task",exact=True)).to_be_disabled()
+            for width,height in ((390,844),(320,640),(320,440)):
+                page.set_viewport_size({"width":width,"height":height})
+                assert tools.evaluate("""el => {
+                    const r=el.getBoundingClientRect();
+                    const buttons=[...el.querySelectorAll('.quick-add-tool')];
+                    return el.scrollWidth<=el.clientWidth+1 &&
+                      buttons.every(b=>{
+                        const t=b.getBoundingClientRect();
+                        return t.left>=r.left-1 && t.right<=r.right+1 && t.height>=44;
+                      }) && new Set(buttons.map(b=>b.getBoundingClientRect().top)).size>1;
+                }""")
+                assert form.get_by_role("button",name="Add task",exact=True).evaluate(
+                    "el => { const r=el.getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight+1; }"
+                )
+                check_width()
+            page.set_viewport_size({"width":390,"height":844})
+            # Open an advanced property before typing anything and return to the draft.
+            tools.get_by_role("button",name="Status",exact=True).tap()
+            status_panel=form.get_by_role("group",name="Status",exact=True)
+            expect(status_panel).to_be_visible()
+            status_panel.get_by_role("button",name="Close Status options",exact=True).tap()
+            expect(tools).to_be_visible()
+            expect(form.locator("#task-editor-title")).to_have_value("")
             quick_title=prefix+" compact creation"
             title=form.locator("#task-editor-title")
             raw_title=quick_title+" 2027-01-15 16:30 {2027-01-20} p2 %smart на 45 минут"

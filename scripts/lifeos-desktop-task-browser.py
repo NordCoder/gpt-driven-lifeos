@@ -162,15 +162,26 @@ with sync_playwright() as pw:
         expect(page.locator(".project-view")).to_be_visible()
         print("PASS DESKTOP destination alignment, wrapping, hover stability and unchanged records",flush=True)
 
-        # Q opens global Quick Add, with the project context and a progressive composer.
+        # Q opens global Quick Add with all applicable properties immediately available.
         page.locator("body").click(position={"x":1,"y":1})
         page.keyboard.press("q")
         form=page.get_by_role("dialog",name="Create task",exact=True)
         expect(form).to_be_visible()
         title=form.get_by_role("textbox",name="Task name",exact=True)
         expect(title).to_be_focused()
-        expect(form.locator(".quick-add-toolbar")).not_to_be_visible()
+        tools=form.locator(".quick-add-toolbar")
+        expect(tools).to_be_visible()
+        expect(form.get_by_role("button",name="More properties",exact=True)).to_have_count(0)
+        for option in ("Deadline","Scheduled","Priority","Project","Section","Status","Labels","Repeat"):
+            expect(tools.get_by_role("button",name=option,exact=True)).to_be_visible()
         expect(form.get_by_role("button",name="Add task",exact=True)).to_be_disabled()
+        tools.get_by_role("button",name="Status",exact=True).click()
+        status_panel=form.get_by_role("group",name="Status",exact=True)
+        expect(status_panel).to_be_visible()
+        status_panel.get_by_role("button",name="Close Status options",exact=True).click()
+        expect(title).to_have_value("")
+        expect(tools).to_be_visible()
+        title.focus()
         assert page.evaluate("document.querySelector('.app-shell > main').inert")
         quick_title=prefix+" quick"
         title.fill(quick_title)
@@ -179,7 +190,6 @@ with sync_playwright() as pw:
         desc=form.get_by_role("textbox",name="Description",exact=True)
         expect(desc).to_be_focused()
         desc.fill("Quick add description")
-        form.get_by_role("button",name="More properties",exact=True).click()
         form.get_by_role("button",name="Project",exact=True).click()
         picker=form.get_by_role("group",name="Project",exact=True)
         picker.get_by_role("textbox",name="Search project",exact=True).fill(project["title"])
@@ -243,6 +253,10 @@ with sync_playwright() as pw:
         lane=page.locator('.task-section[data-section-key="'+section["id"]+'"]')
         lane.get_by_role("button",name="Add task",exact=True).click()
         composer=lane.get_by_role("form",name="Quick add task",exact=True)
+        expect(composer.locator(".quick-add-toolbar")).to_be_visible()
+        expect(composer.get_by_role("button",name="More properties",exact=True)).to_have_count(0)
+        for option in ("Deadline","Scheduled","Priority","Project","Section","Status","Labels","Repeat"):
+            expect(composer.locator(".quick-add-toolbar").get_by_role("button",name=option,exact=True)).to_be_visible()
         first_title=prefix+" inline first"
         second_title=prefix+" inline second"
         composer.get_by_role("textbox",name="Task name",exact=True).fill(first_title+" 2027-01-15 16:30 {2027-01-20} p2 %smart for 1h30m @blocked")

@@ -267,7 +267,7 @@ with sync_playwright() as playwright:
         page.get_by_role("dialog", name="Add record").get_by_text("Task", exact=True).click()
         task_editor = page.get_by_role("dialog", name="Create task")
         expect(task_editor).to_be_visible()
-        task_editor.get_by_role("button", name="More properties", exact=True).click()
+        expect(task_editor.get_by_role("button", name="More properties", exact=True)).to_have_count(0)
         expect(task_editor.get_by_role("button", name="Project", exact=True)).to_contain_text("Synthetic project")
         task_editor.get_by_role("button", name="Cancel", exact=True).click()
         expect(task_editor).to_have_count(0)
@@ -922,7 +922,7 @@ with sync_playwright() as playwright:
         expect(sheet).to_have_attribute("aria-modal", "true")
         assert page.evaluate("document.querySelector('.app-shell > main').inert")
         sheet.get_by_role("textbox", name="Task name").fill("Mobile acceptance task")
-        sheet.get_by_role("button", name="More properties", exact=True).click()
+        expect(sheet.get_by_role("button", name="More properties", exact=True)).to_have_count(0)
         for option in ("Deadline", "Scheduled", "Labels"):
             sheet.get_by_role("button", name=option, exact=True).click()
             panel = sheet.locator(".quick-add-popover")

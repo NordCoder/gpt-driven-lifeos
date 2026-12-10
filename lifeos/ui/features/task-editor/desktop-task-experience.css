@@ -111,16 +111,12 @@
 }
 
 .desktop-task-composer .quick-add-toolbar {
-  display: none;
+  display: flex;
   gap: 5px;
   flex-wrap: wrap;
   align-items: center;
   padding: 4px 0;
   border: 0;
-}
-
-.desktop-task-composer .quick-add-toolbar.mobile-tools-visible {
-  display: flex;
 }
 
 .desktop-task-composer .quick-add-option[data-task-option='project'] {
@@ -134,18 +130,6 @@
 }
 .desktop-task-composer .quick-add-option[data-task-option='priority'] {
   order: -2;
-}
-
-.desktop-task-composer
-  .quick-add-toolbar:not(.mobile-tools-expanded)
-  .quick-add-option:is(
-    [data-task-option='section'],
-    [data-task-option='parent'],
-    [data-task-option='status'],
-    [data-task-option='labels'],
-    [data-task-option='repeat']
-  ):not(:has(.has-value, .is-open)) {
-  display: none;
 }
 
 .desktop-task-composer .quick-add-tool {
@@ -228,16 +212,9 @@
 }
 
 .desktop-task-composer .quick-add-footer .composer-cancel,
-.desktop-task-field .quick-add-footer .composer-cancel,
-.desktop-task-composer .quick-add-footer .mobile-more-tools {
+.desktop-task-field .quick-add-footer .composer-cancel {
   background: var(--color-surface-hover);
   color: var(--color-text-primary);
-}
-
-.desktop-task-composer .quick-add-footer .mobile-more-tools {
-  min-width: 32px;
-  padding: 0;
-  font-size: 21px;
 }
 
 .desktop-task-composer .quick-add-priority-list .priority-urgent svg,

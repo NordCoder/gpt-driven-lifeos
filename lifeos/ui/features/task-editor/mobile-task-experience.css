@@ -123,29 +123,19 @@
 }
 
 .mobile-quick-create .quick-add-toolbar {
-  display: none;
-  align-items: center;
-  gap: 7px;
-  overflow-x: auto;
-  padding: 5px 2px 6px;
-  border: 0;
-  scrollbar-width: none;
-  overscroll-behavior-inline: contain;
-  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 8px), transparent 100%);
-  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 8px), transparent 100%);
-}
-
-.mobile-quick-create .quick-add-toolbar.mobile-tools-visible {
   display: flex;
-  flex-wrap: nowrap;
-}
-
-.mobile-quick-create .quick-add-toolbar::-webkit-scrollbar {
-  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 0 6px;
+  border: 0;
 }
 
 .mobile-quick-create .quick-add-option {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .mobile-quick-create .quick-add-option[data-task-option='schedule'] {
@@ -159,17 +149,6 @@
 }
 .mobile-quick-create .quick-add-option[data-task-option='date'] {
   order: -1;
-}
-
-.mobile-quick-create
-  .quick-add-toolbar:not(.mobile-tools-expanded)
-  .quick-add-option:is(
-    [data-task-option='section'],
-    [data-task-option='status'],
-    [data-task-option='labels'],
-    [data-task-option='repeat']
-  ) {
-  display: none;
 }
 
 .mobile-task-composer .quick-add-tool {
@@ -193,6 +172,15 @@
   max-width: 145px;
   padding: 0;
   color: var(--color-text-primary);
+}
+
+.mobile-task-composer.mobile-quick-create .quick-add-tool {
+  min-height: var(--control-touch);
+  max-width: 100%;
+}
+
+.mobile-task-composer.mobile-quick-create .quick-add-tool-value {
+  min-width: 0;
 }
 
 .mobile-task-composer .quick-add-tool.has-value .mobile-option-label {
@@ -337,19 +325,6 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-}
-
-.mobile-task-composer .quick-add-footer .mobile-more-tools {
-  display: grid;
-  place-items: center;
-  padding: 0;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--color-surface-hover);
-  color: var(--color-text-primary);
-  font-size: 25px;
-  line-height: 1;
 }
 
 .mobile-visually-hidden {

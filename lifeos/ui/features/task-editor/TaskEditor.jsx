@@ -133,7 +133,6 @@ export default function TaskEditor({
   const [descriptionOpen, setDescriptionOpen] = useState(
     Boolean(cached?.description || initial.description),
   );
-  const [allTools, setAllTools] = useState(false);
   const activeOption = mobileField && mobileField !== 'title' ? mobileField : selectedOption;
   const setActiveOption = (value) => {
     if (!mobileField) setSelectedOption(value);
@@ -744,14 +743,10 @@ export default function TaskEditor({
                 if (
                   desktopComposer &&
                   event.key === 'ArrowDown' &&
+                  !event.shiftKey &&
                   !event.ctrlKey &&
                   !event.metaKey
                 ) {
-                  if (event.shiftKey) {
-                    event.preventDefault();
-                    setAllTools(true);
-                    return;
-                  }
                   if (!descriptionOpen) {
                     event.preventDefault();
                     setDescriptionOpen(true);
@@ -884,15 +879,7 @@ export default function TaskEditor({
               )}
             </div>
           )}
-          <div
-            className={
-              'quick-add-toolbar' +
-              ((compactCreate || desktopComposer) && (title.trim() || allTools || Boolean(record))
-                ? ' mobile-tools-visible'
-                : '') +
-              (allTools ? ' mobile-tools-expanded' : '')
-            }
-          >
+          <div className="quick-add-toolbar">
             <OptionButton
               id="date"
               label="Deadline"
@@ -1389,18 +1376,6 @@ export default function TaskEditor({
         </p>
       )}
       <div className="quick-add-footer">
-        {(compactCreate || desktopComposer) && (
-          <button
-            type="button"
-            className="mobile-more-tools"
-            aria-label="More properties"
-            aria-expanded={allTools}
-            disabled={busy || Boolean(onRetry)}
-            onClick={() => setAllTools((value) => !value)}
-          >
-            <span aria-hidden="true">···</span>
-          </button>
-        )}
         <span>{destinationName}</span>
         {onArchive && (
           <button
