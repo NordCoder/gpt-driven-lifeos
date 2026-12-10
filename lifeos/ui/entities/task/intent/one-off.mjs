@@ -1,3 +1,4 @@
+import { MAX_TASK_TITLE_JSON_BYTES } from '../../../../domain/task-title-limits.mjs';
 import {
   addDays,
   addMonths,
@@ -272,8 +273,8 @@ const deferredCalendar = pattern(
 
 /** One-off temporal grammar only. Recurrence, scope and duration are later stages. */
 export function parseTaskInput(raw, context) {
-  if (typeof raw !== 'string' || raw.length > 300)
-    throw new TypeError('Task input must contain at most 300 UTF-16 code units');
+  if (typeof raw !== 'string' || raw.length > MAX_TASK_TITLE_JSON_BYTES)
+    throw new TypeError('Task input exceeds the supported title budget');
   const clock = makeClock(context);
   const candidates = [];
   const ranges = protectedRanges(raw);

@@ -377,3 +377,12 @@ test('range and independent duration never silently override each other', () => 
   assert.equal(rejected.title,'Call for 45m');
   assert.equal(rejected.estimateMinutes,90);
 });
+
+test('smart parsing applies date and priority to long titles without losing literal text', () => {
+  const title = 'Длинное название '.repeat(400).trim();
+  const result = draft(title + ' 2090-01-10 p1');
+  assert.equal(result.title, title);
+  assert.equal(result.applied.length, 2);
+  assert.ok(result.applied.some((candidate) => candidate.kind === 'schedule'));
+  assert.ok(result.applied.some((candidate) => candidate.kind === 'priority'));
+});

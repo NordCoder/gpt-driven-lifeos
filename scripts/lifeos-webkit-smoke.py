@@ -118,7 +118,9 @@ with sync_playwright() as playwright:
         persisted = core("get", {"id":section["id"]})["record"]
         assert persisted["title"] == "WebKit renamed section"
         assert core("get", {"id":task["id"]})["record"] == task
-        page.reload()
+        # A committed navigation plus the persisted-record assertions below
+        # is the actual acceptance boundary, not the unrelated load event.
+        page.reload(wait_until="domcontentloaded")
         expect(lane.get_by_text("WebKit renamed section", exact=True)).to_be_visible()
         expect(lane.get_by_text(task["title"], exact=True)).to_be_visible()
         check_width()
@@ -150,7 +152,9 @@ with sync_playwright() as playwright:
             "mutation_key":"webkit_context_child",
             "data":{"parent_id":task["id"],"section_id":section["id"]}
         })["record"]
-        page.reload()
+        # A committed navigation plus the persisted-record assertions below
+        # is the actual acceptance boundary, not the unrelated load event.
+        page.reload(wait_until="domcontentloaded")
         expect(page.locator(".project-view")).to_be_visible()
         lane.get_by_role("button",name=task["title"],exact=True).tap()
         expect(inspector.locator("option").filter(has_text="Move to WebKit destination section")).to_be_enabled()

@@ -9,7 +9,8 @@ export const CORE_VERSION='0.6.0'
 export const MAX_DATA_BYTES=16384
 export const MAX_PAGE_BYTES=114688
 // Allow long task titles while leaving room for two full snapshots in history.
-export const MAX_TASK_TITLE_JSON_BYTES=32768
+import {MAX_TASK_TITLE_JSON_BYTES} from './domain/task-title-limits.mjs'
+export {MAX_TASK_TITLE_JSON_BYTES}
 export const fail=(code,field)=>Object.assign(new Error(code),{lifeosCode:code,...(field&&{field})})
 export const isObject=x=>x!==null&&typeof x==='object'&&!Array.isArray(x)&&Object.getPrototypeOf(x)===Object.prototype
 const own=(x,k)=>Object.hasOwn(x,k)

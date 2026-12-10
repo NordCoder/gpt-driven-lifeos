@@ -1,3 +1,4 @@
+import { MAX_TASK_TITLE_JSON_BYTES } from '../../../../domain/task-title-limits.mjs';
 import { makeClock, wallInstants } from '../../../entities/task/intent/calendar.mjs';
 import { readDayOfMonthField } from '../../../entities/task/intent/extended-calendar.mjs';
 import { parseTaskInput, resolveTaskInput } from '../../../entities/task/intent/one-off.mjs';
@@ -126,13 +127,11 @@ export function resolveTemporalDraft({
     }
   }
 
-  const commands =
-    enabled && title.length <= 300
-      ? scanShortcuts(title, { legacyLabels, statuses, knownLabels })
-      : [];
+  const parseEnabled = enabled && title.length <= MAX_TASK_TITLE_JSON_BYTES;
+  const commands = parseEnabled ? scanShortcuts(title, { legacyLabels, statuses, knownLabels }) : [];
   const masked = maskShortcuts(title, commands);
   let parsed =
-    enabled && title.length <= 300
+    parseEnabled
       ? mergeTemporalAndShortcuts(
           title,
           expandRecurrenceCandidates(parseTaskInput(masked, reference), reference),
