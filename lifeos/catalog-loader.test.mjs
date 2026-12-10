@@ -213,3 +213,21 @@ test('a missing ancestor triggers one bounded reconciliation even in a partial c
   await loader.ensureProject(project);
   assert.equal(calls, 2 * CATALOG_KINDS.length);
 });
+
+test('unmount invalidation prevents a waiting project reconciliation from starting a new read', async () => {
+  const requests = [];
+  let successes = 0;
+  const loader = createCatalogLoader({
+    read: ({ kind }) => new Promise((resolve) => requests.push({ kind, resolve })),
+    onSuccess: () => successes++,
+    onError: () => assert.fail('unexpected error'),
+  });
+  const first = loader.ensure();
+  const check = loader.ensureProject({ id: 'new', revision: 1, project_id: 'root' });
+  await Promise.resolve();
+  loader.invalidate();
+  for (const { resolve } of requests) resolve({ items: [], partial: false });
+  await Promise.all([first, check]);
+  assert.equal(requests.length, CATALOG_KINDS.length);
+  assert.equal(successes, 0);
+});

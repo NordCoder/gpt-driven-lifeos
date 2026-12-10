@@ -78,17 +78,15 @@ export function createCatalogLoader({
   // created or moved through MCP can invalidate an otherwise fresh snapshot.
   // Wait for a read already in flight before deciding whether it is stale.
   async function ensureProject(project) {
+    const current = generation;
     if (pending) await pending;
-    if (pending) return pending;
+    // A newer refresh (or unmount invalidation) owns the next snapshot.
+    if (generation !== current || pending) return pending;
     const byId = new Map(
       (confirmed.get('Project')?.items || []).map((record) => [record.id, record]),
     );
     const cached = byId.get(project.id);
-    if (
-      !cached ||
-      cached.revision < project.revision ||
-      cached.project_id !== project.project_id
-    ) {
+    if (!cached || cached.revision < project.revision || cached.project_id !== project.project_id) {
       return refresh();
     }
     const seen = new Set([cached.id]);
