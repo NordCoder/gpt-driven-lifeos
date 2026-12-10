@@ -441,6 +441,60 @@
   }
 }
 
+/* A desktop task's controls belong to the title line only. The content and
+   title button share the parent's tracks, so metadata can span the controls
+   without duplicating their widths or changing the click/focus surface. */
+@supports (grid-template-columns: subgrid) {
+  @media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+    .task-row-inner:has(.task-meta-destination) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: start;
+    }
+
+    .task-row-inner:has(.task-meta-destination):has(> .task-row-desktop-actions) {
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+    }
+
+    .task-row-inner:has(.task-meta-destination) > .task-row-check {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .task-row-inner:has(.task-meta-destination) > .task-row-content,
+    .task-row-inner:has(.task-meta-destination) .task-row-title {
+      display: grid;
+      grid-template-columns: subgrid;
+      grid-column: 2 / -1;
+      grid-row: 1;
+      column-gap: var(--space-2);
+    }
+
+    .task-row-inner:has(.task-meta-destination) .task-row-title {
+      grid-column: 1 / -1;
+      grid-row: auto;
+    }
+
+    .task-row-inner:has(.task-meta-destination) .task-row-name {
+      grid-column: 1;
+    }
+
+    .task-row-inner:has(.task-meta-destination) .task-row-meta {
+      grid-column: 1 / -1;
+    }
+
+    .task-row-inner:has(.task-meta-destination) > .task-row-desktop-actions {
+      grid-column: 3;
+      grid-row: 1;
+    }
+
+    .task-row-inner:has(.task-meta-destination) > .action-menu {
+      grid-column: -2 / -1;
+      grid-row: 1;
+    }
+  }
+}
+
 /* On desktop the two logical mobile groups share an intrinsic wrapping line.
    Keep the same DOM order and the full source name in its accessible text. */
 @media (min-width: 761px) {

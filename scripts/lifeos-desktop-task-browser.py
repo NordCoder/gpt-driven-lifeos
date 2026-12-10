@@ -98,6 +98,70 @@ with sync_playwright() as pw:
         expect(page.locator(".project-view")).to_be_visible()
         print("PASS DESKTOP Inbox nested sort menu, keyboard and unchanged records",flush=True)
 
+        # Destination labels use the full row width on desktop, not the
+        # title-only action columns. Verify real geometry, including wrapping.
+        long_project=create("Project","long source "+("LongProjectName "*12).strip(),{})
+        source_short=create("Task","source geometry",{"due_date":"2000-01-01"},project_id=project["id"])
+        source_long=create("Task","long title "+("longTaskName"*14),{
+            "due_date":"2000-01-01","scheduled_at":"2000-01-01T09:30:00.000Z",
+            "scheduled_has_time":True,"labels":"alpha, beta, gamma, delta, epsilon",
+            "status":"doing","estimate_minutes":90,
+        },project_id=long_project["id"])
+        source_rows=[source_short,source_long]
+        page.goto(url+"/lifeos#today")
+        expect(page.locator(".today-page")).to_be_visible()
+
+        def geometry(task):
+            return row(task).evaluate("""el => {
+                const rect = selector => {
+                    const {x,y,width,height,right,bottom}=el.querySelector(selector).getBoundingClientRect();
+                    return {x,y,width,height,right,bottom};
+                };
+                const name=el.querySelector('.task-meta-destination-name');
+                return {
+                    row:rect('.task-row-inner'), title:rect('.task-row-name'),
+                    metadata:rect('.task-row-meta'), destination:rect('.task-meta-destination'),
+                    action:rect('.task-row-desktop-actions'), menu:rect('.action-menu'),
+                    textOverflow:name.scrollWidth>name.clientWidth,
+                    lineHeight:parseFloat(getComputedStyle(el.querySelector('.task-row-name')).lineHeight)
+                };
+            }""")
+
+        for width in (1280,900):
+            page.set_viewport_size({"width":width,"height":800})
+            for task,source in zip(source_rows,(project,long_project)):
+                target=row(task)
+                target.scroll_into_view_if_needed()
+                expect(target.locator(".task-meta-destination-name")).to_have_text(source["title"])
+                expect(target.locator(".task-meta-destination")).to_have_attribute("title",source["title"])
+                page.mouse.move(1,1)
+                before=geometry(task)
+                assert abs(before["destination"]["right"]-before["row"]["right"])<=2,before
+                assert before["title"]["right"]<=before["action"]["x"]+1,before
+                assert before["metadata"]["y"]>=before["title"]["bottom"]-1,before
+                assert before["destination"]["y"]>=before["menu"]["bottom"]-2,before
+                target.hover()
+                after=geometry(task)
+                assert before==after,(before,after)
+                check_width()
+            narrow=geometry(source_long)
+            if width==900:
+                assert narrow["title"]["height"]>narrow["lineHeight"]*1.5,narrow
+                assert narrow["textOverflow"],narrow
+        page.set_viewport_size({"width":1280,"height":800})
+        row(source_short).get_by_role("button",name="Actions for "+source_short["title"],exact=True).click()
+        menu=page.get_by_role("group",name="Actions for "+source_short["title"],exact=True)
+        expect(menu.get_by_role("button",name="Edit task",exact=True)).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(menu).to_have_count(0)
+        for task in source_rows:
+            assert read(task)==task
+            core("archive",{"id":task["id"],"expected_revision":task["revision"],"mutation_key":uuid.uuid4().hex})
+        core("archive",{"id":long_project["id"],"expected_revision":long_project["revision"],"mutation_key":uuid.uuid4().hex})
+        page.goto(url+"/lifeos#project:"+project["id"])
+        expect(page.locator(".project-view")).to_be_visible()
+        print("PASS DESKTOP destination alignment, wrapping, hover stability and unchanged records",flush=True)
+
         # Q opens global Quick Add, with the project context and a progressive composer.
         page.locator("body").click(position={"x":1,"y":1})
         page.keyboard.press("q")
