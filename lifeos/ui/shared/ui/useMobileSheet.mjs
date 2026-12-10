@@ -171,7 +171,9 @@ export function useMobileSheet(
         node.contains(document.activeElement)
       ) {
         const fallback = [
-          ...document.querySelectorAll('.mobile-add, .header [aria-label="Add record"]'),
+          ...document.querySelectorAll(
+            'button.mobile-add, .mobile-add select, .header [aria-label="Add record"]',
+          ),
         ].find((element) => element.getClientRects().length && !element.closest('[inert]'));
         (fallback || document.getElementById('main-content'))?.focus({ preventScroll: true });
       }

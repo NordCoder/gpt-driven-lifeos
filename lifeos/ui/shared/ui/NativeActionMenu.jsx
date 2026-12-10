@@ -5,6 +5,7 @@ import { Spinner } from './Spinner.jsx';
 // Native command pickers are intended for mobile operating systems, not a
 // resized desktop browser where select arrow keys can immediately run actions.
 export function usesNativeActionMenu() {
+  if (typeof window === 'undefined') return false;
   const agent = window.navigator;
   return (
     /iPhone|iPad|iPod|Android/i.test(agent.userAgent) ||

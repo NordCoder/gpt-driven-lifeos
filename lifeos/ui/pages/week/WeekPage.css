@@ -395,6 +395,11 @@
   color: var(--color-text-primary);
 }
 
+.week-task-menu.native-action-menu {
+  width: var(--control-touch);
+  min-height: var(--control-touch);
+}
+
 .week-move-state {
   color: var(--color-text-muted);
 }

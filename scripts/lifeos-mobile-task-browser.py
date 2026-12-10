@@ -299,7 +299,6 @@ with sync_playwright() as pw:
             sheet=page.get_by_role("dialog",name="Rename section",exact=True)
             for dismiss in ("swipe", "cancel", "escape", "backdrop"):
                 trigger.select_option(label="Rename section")
-                expect(trigger).to_have_value("")
                 expect(sheet).to_be_visible()
                 name=sheet.get_by_role("textbox",name="Section name",exact=True)
                 expect(name).to_have_value(section["title"])
@@ -316,6 +315,7 @@ with sync_playwright() as pw:
                     page.locator(".section-sheet-backdrop").tap(position={"x": 4, "y": 4})
                 expect(sheet).to_have_count(0)
                 expect(trigger).to_be_focused()
+                expect(trigger).to_have_value("")
                 assert page.evaluate("!document.querySelector('.app-shell > main').inert")
                 assert read(section)==section
             add_section=page.get_by_role("button",name="Add section",exact=True)
