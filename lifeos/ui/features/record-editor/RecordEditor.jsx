@@ -14,6 +14,8 @@ import { isInvalidDatetimeDraft } from '../../shared/lib/planning-dates.mjs';
 import { projectParentOptions } from '../workspace-navigation/project-tree.mjs';
 import { AppearancePicker } from './AppearancePicker.jsx';
 import { supportsAppearance } from '../../../domain/appearance.mjs';
+import { ProjectEditor } from './ProjectEditor.jsx';
+import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
 
 export function RecordEditor({
   kind,
@@ -391,6 +393,10 @@ export function RecordEditor({
   const archiveBusy = saving && ['archive', 'restore'].includes(activeOperation) && !retry;
   const transferBusy = saving && activeOperation === 'capture_transfer' && !retry;
   const saveBusy = saving && !archiveBusy && !transferBusy;
+  const projectEditor = kind === 'Project';
+  const dismiss = () => {
+    if (!inFlight.current && !pending.current) onClose();
+  };
   return (
     <div
       className="modal-backdrop"
@@ -398,7 +404,11 @@ export function RecordEditor({
     >
       <div
         ref={modal}
-        className={'editor-modal' + (kind === 'WorkspacePage' ? ' page-editor-modal' : '')}
+        className={
+          'editor-modal' +
+          (kind === 'WorkspacePage' ? ' page-editor-modal' : '') +
+          (projectEditor ? ' project-editor-modal' : '')
+        }
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
@@ -408,6 +418,9 @@ export function RecordEditor({
         }
         onClick={(event) => event.stopPropagation()}
       >
+        {projectEditor && (
+          <SheetGrabber panel={modal} disabled={saving || retry} onDismiss={dismiss} />
+        )}
         <button
           className="modal-close"
           aria-label="Close"
@@ -416,14 +429,24 @@ export function RecordEditor({
         >
           ×
         </button>
-        <span className="kicker">
-          {readOnly ? 'READ ONLY' : record ? 'EDIT RECORD' : 'NEW RECORD'}
-        </span>
-        <h2>{kindLabels[kind] || kind}</h2>
+        {!projectEditor && (
+          <span className="kicker">
+            {readOnly ? 'READ ONLY' : record ? 'EDIT RECORD' : 'NEW RECORD'}
+          </span>
+        )}
+        <h2>
+          {projectEditor
+            ? record?.archived_at
+              ? 'Restore project'
+              : record
+                ? 'Edit project'
+                : 'Add project'
+            : kindLabels[kind] || kind}
+        </h2>
         {record?.archived_at && (
           <p className="planning-caption">
-            Restore {record.title}. Its original links are preserved. Restore an archived parent
-            collection before restoring its rows.
+            Restore {record.title}. Its original links are preserved.
+            {!projectEditor && ' Restore an archived parent collection before restoring its rows.'}
           </p>
         )}
         {readOnly && (
@@ -431,7 +454,24 @@ export function RecordEditor({
             This record reports integration or automation state. It cannot be changed here.
           </p>
         )}
-        {(!record?.archived_at || readOnly) && (
+        {projectEditor && !record?.archived_at && (
+          <ProjectEditor
+            title={title}
+            onTitleChange={updateTitle}
+            data={data}
+            onDataChange={(patch) => setData((current) => ({ ...current, ...patch }))}
+            areaId={areaId}
+            onAreaChange={setAreaId}
+            projectId={projectId}
+            onParentChange={setProjectId}
+            projectOptions={projectOptions}
+            catalog={catalog}
+            definition={definition}
+            disabled={saving || retry || readOnly}
+            onSave={save}
+          />
+        )}
+        {!projectEditor && (!record?.archived_at || readOnly) && (
           <fieldset className="record-editor-fields" disabled={saving || retry || readOnly}>
             <label className="field-label">
               Title
@@ -546,13 +586,13 @@ export function RecordEditor({
             )}
             {hasProject && (
               <label className="field-label">
-                {kind === 'Project' ? 'Parent project' : 'Project'}
+                Project
                 <select
-                  aria-label={kind === 'Project' ? 'Parent project' : 'Project'}
+                  aria-label="Project"
                   value={projectId}
                   onChange={(event) => setProjectId(event.target.value)}
                 >
-                  <option value="">{kind === 'Project' ? 'No parent' : 'No project'}</option>
+                  <option value="">No project</option>
                   {projectId && !projectOptions.some((item) => item.id === projectId) && (
                     <option value={projectId}>Current project (unavailable)</option>
                   )}
@@ -564,17 +604,6 @@ export function RecordEditor({
                 </select>
               </label>
             )}
-            {kind === 'Project' &&
-              areaId &&
-              data.goal_id &&
-              (catalog?.Goal || []).some(
-                (goal) => goal.id === data.goal_id && goal.area_id && goal.area_id !== areaId,
-              ) && (
-                <p className="warning">
-                  This goal belongs to another area. The project keeps its own area and goal links;
-                  existing tasks are not moved.
-                </p>
-              )}
             {kind === 'Collection' && (
               <CollectionFieldsEditor
                 value={fieldsText}
@@ -669,26 +698,6 @@ export function RecordEditor({
                           ))}
                       </select>
                     </label>
-                  ) : key === 'goal_id' && kind === 'Project' ? (
-                    <label key={key} className="field-label">
-                      Goal
-                      <select
-                        aria-label="Goal"
-                        value={data.goal_id || ''}
-                        onChange={(event) => setField(key, event.target.value || null)}
-                      >
-                        <option value="">No goal</option>
-                        {data.goal_id &&
-                          !(catalog?.Goal || []).some((goal) => goal.id === data.goal_id) && (
-                            <option value={data.goal_id}>Current goal</option>
-                          )}
-                        {(catalog?.Goal || []).map((goal) => (
-                          <option key={goal.id} value={goal.id}>
-                            {goal.title}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
                   ) : (
                     <Field
                       key={key}
@@ -749,7 +758,7 @@ export function RecordEditor({
               <button
                 ref={saveButton}
                 className="add"
-                disabled={saving}
+                disabled={saving || (projectEditor && !retry && !title.trim())}
                 aria-busy={saveBusy || undefined}
                 onClick={save}
               >

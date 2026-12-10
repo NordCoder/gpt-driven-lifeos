@@ -159,3 +159,206 @@
 .command-result > .record-appearance {
   flex: none;
 }
+
+/* Compact project editor. Keep the header and mutation controls outside the
+   scrollable fieldset, including when visualViewport shrinks for a keyboard. */
+.modal-backdrop .editor-modal.project-editor-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(460px, calc(100% - 32px));
+  max-height: min(90dvh, 760px);
+  padding: var(--space-5);
+  overflow: hidden;
+  border-radius: var(--radius-12);
+}
+
+.project-editor-modal > h2 {
+  flex: none;
+  margin: 0 0 var(--space-4);
+  padding: 0 44px 0 0;
+  font-size: var(--font-size-20);
+  letter-spacing: -0.02em;
+}
+
+.project-editor-modal > .modal-close {
+  top: 10px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+}
+
+.project-editor-modal > .mobile-task-grabber-area {
+  display: none;
+}
+
+.project-editor-modal > .project-editor-fields {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 2px;
+  border: 0;
+  gap: var(--space-3);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.project-editor-fields > * {
+  flex-shrink: 0;
+}
+
+.project-editor-fields .field-label {
+  min-width: 0;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--font-size-13);
+}
+
+.project-editor-fields .field-label :is(input, select, textarea) {
+  min-width: 0;
+  color: var(--color-text-primary);
+  background: var(--color-surface-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-7);
+}
+
+.project-editor-fields .field-label :is(input, select, textarea):focus-visible {
+  border-color: var(--color-text-muted);
+  outline: 1px solid var(--color-text-muted);
+  outline-offset: -1px;
+  box-shadow: none;
+}
+
+.project-editor-fields .field-label textarea {
+  min-height: 64px;
+  resize: vertical;
+}
+
+.appearance-picker-compact .appearance-name-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.appearance-picker-compact .project-name-field {
+  flex: 1;
+}
+
+.appearance-picker-compact .appearance-trigger {
+  order: -1;
+  flex: none;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: var(--radius-7);
+}
+
+.project-editor-fields .project-favorite {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-13);
+  cursor: pointer;
+}
+
+.project-favorite > span {
+  flex: 1;
+}
+
+.project-favorite > input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 36px;
+  height: 22px;
+  margin: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  background: var(--color-surface-control);
+  cursor: pointer;
+}
+
+.project-favorite > input[type='checkbox']::before {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: 2px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+}
+
+.project-favorite > input[type='checkbox']:checked {
+  background: var(--color-text-muted);
+}
+
+.project-favorite > input[type='checkbox']:checked::before {
+  transform: translateX(14px);
+  background: var(--color-canvas);
+}
+
+.project-editor-fields .project-advanced-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-2) 0;
+  border: 0;
+  border-top: 1px solid var(--color-border-subtle);
+  background: transparent;
+  color: var(--color-text-secondary);
+  text-align: left;
+}
+
+.project-advanced-toggle .is-expanded {
+  transform: rotate(90deg);
+}
+
+.project-advanced-fields {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.project-editor-modal > .form-error {
+  flex: none;
+  max-height: 72px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.project-editor-modal > .modal-footer {
+  position: static;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+@media (max-width: 760px) {
+  .modal-backdrop .editor-modal.project-editor-modal {
+    width: 100%;
+    padding: 0 var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    border-radius: var(--radius-20) var(--radius-20) 0 0;
+  }
+
+  .project-editor-modal > .mobile-task-grabber-area {
+    display: grid;
+  }
+
+  .project-editor-modal > .modal-close {
+    top: 30px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .project-editor-modal > h2 {
+    margin-bottom: var(--space-3);
+  }
+}
