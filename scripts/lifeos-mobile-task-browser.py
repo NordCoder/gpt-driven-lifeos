@@ -7,6 +7,7 @@ import traceback
 import uuid
 from playwright.sync_api import sync_playwright, expect
 from task_touch_gesture import TaskTouch, long_press_drag
+from project_tree_acceptance import verify_project_tree
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -53,6 +54,7 @@ with sync_playwright() as pw:
             })""")
 
         try:
+            verify_project_tree(page,core,url,mobile=True)
             # Observe the actual gesture/click and surface transitions without
             # changing application handlers, delaying taps, or forcing clicks.
             page.evaluate("""() => {
