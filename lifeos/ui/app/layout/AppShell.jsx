@@ -60,6 +60,7 @@ export function AppShell({
           heading={heading}
           favorite={favorite}
           onNavigate={onNavigate}
+          onSearch={onSearch}
           onAdd={onAdd}
           query={query}
           onQueryChange={onQueryChange}

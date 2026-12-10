@@ -85,7 +85,7 @@ const filterableViews = new Set([
   'automations',
 ]);
 
-/** Until global search is implemented, offer only a filter with a real route consumer. */
+/** The search dialog offers a local filter only where the route consumes it. */
 export function viewSupportsFilter(route) {
   return filterableViews.has(route) || /^(project|subject|collection):/.test(route);
 }

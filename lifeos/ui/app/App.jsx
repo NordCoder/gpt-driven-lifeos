@@ -5,7 +5,8 @@ import {
 } from '../features/task-filters/useFilterPreferences.mjs';
 import { CommandPalette } from '../features/workspace-search/CommandPalette.jsx';
 import { AppShell } from './layout/AppShell.jsx';
-import { normalizeRoute } from './navigation.mjs';
+import { normalizeRoute, viewSupportsFilter } from './navigation.mjs';
+import { rememberSearchResult } from '../features/workspace-search/command-model.mjs';
 import { WorkspaceRoutes } from './WorkspaceRoutes.jsx';
 import { WorkspaceEditors } from './WorkspaceEditors.jsx';
 import { useSpaceFavorite } from '../features/workspace-navigation/useSpaceFavorite.mjs';
@@ -50,6 +51,7 @@ export function App() {
   const [notice, setNotice] = useNotice();
   const [addMenu, setAddMenu] = useState(false);
   const [palette, setPalette] = useState(false);
+  const [recentSearch, setRecentSearch] = useState([]);
   const workspace = useWorkspaceData({ onNotice: setNotice });
   const {
     active,
@@ -528,6 +530,18 @@ export function App() {
                         {palette && (
                           <CommandPalette
                             catalog={catalog.records}
+                            loadedRecords={
+                              workspace.loadedView === active && !workspace.error
+                                ? workspace.records
+                                : {}
+                            }
+                            recent={recentSearch}
+                            onRemember={(entry) =>
+                              setRecentSearch((previous) => rememberSearchResult(previous, entry))
+                            }
+                            viewFilter={viewSupportsFilter(active) ? query : null}
+                            viewTitle={workspaceHeading(workspace, catalog)?.title}
+                            onFilter={setQuery}
                             onClose={() => setPalette(false)}
                             onNavigate={select}
                             onOpen={open}

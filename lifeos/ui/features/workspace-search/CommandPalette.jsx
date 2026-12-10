@@ -1,17 +1,39 @@
-import React, { useContext, useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
-import { Search, X } from 'lucide-react';
+import { Circle, FolderKanban, Layers2, FileText, ArrowRight, Plus, Search, X } from 'lucide-react';
 import { api } from '../../shared/api/client.mjs';
-import { commandResults, loadCommandIndex } from './command-model.mjs';
+import {
+  commandResults,
+  loadCommandIndex,
+  mergeSearchSources,
+  recentSearchResults,
+  searchCategories,
+  searchCategory,
+} from './command-model.mjs';
 import { FilterPreferences } from '../task-filters/useFilterPreferences.mjs';
 
-export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) {
+export function CommandPalette({
+  catalog,
+  loadedRecords,
+  recent = [],
+  onRemember,
+  viewFilter = null,
+  viewTitle,
+  onFilter,
+  onClose,
+  onNavigate,
+  onAdd,
+  onOpen,
+}) {
   const dialog = useRef(null);
   const input = useRef(null);
   const selection = useRef(null);
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState(0);
-  const [started, setStarted] = useState(false);
+  const [selectedId, setSelectedId] = useState(null);
+  const [mode, setMode] = useState('workspace');
+  const [category, setCategory] = useState('all');
+  const [localQuery, setLocalQuery] = useState(viewFilter || '');
+  const [started, setStarted] = useState(recent.length > 0);
   const [index, setIndex] = useState(null);
   const [locked, setLocked] = useState(false);
   const [error, setError] = useState('');
@@ -32,15 +54,39 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) 
       detail: 'Saved filter',
       filter,
     }));
-  const results = [...saved, ...commandResults(query, catalog, index)];
+  const sources = mergeSearchSources(catalog, loadedRecords, index);
+  const recentResults = query.trim()
+    ? []
+    : recentSearchResults(recent, sources).filter(
+        (entry) => category === 'all' || searchCategory(entry) === category,
+      );
+  const commands = commandResults(query, catalog, index, { loaded: loadedRecords, category });
+  const results = [
+    ...(category === 'all' || category === 'other' ? saved : []),
+    ...recentResults,
+    ...commands,
+  ];
+  const selected = Math.max(0, results.findIndex((entry) => entry.id === selectedId));
+  const showResults = mode === 'workspace';
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = dialog.current;
     const previous = document.activeElement;
     node.showModal();
     input.current?.focus();
+    const viewport = window.visualViewport;
+    const fit = () => {
+      if (!viewport) return;
+      node.style.setProperty('--search-viewport-height', viewport.height + 'px');
+      node.style.setProperty('--search-viewport-top', viewport.offsetTop + 'px');
+    };
+    fit();
+    viewport?.addEventListener('resize', fit);
+    viewport?.addEventListener('scroll', fit);
     return () => {
       selection.current = null;
+      viewport?.removeEventListener('resize', fit);
+      viewport?.removeEventListener('scroll', fit);
       node.close();
       if (document.activeElement !== document.body && !node.contains(document.activeElement))
         return;
@@ -48,6 +94,7 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) 
         previous,
         document.querySelector('.mobile-nav button[aria-expanded]'),
         document.querySelector('.sidebar button[aria-label="Search"]'),
+        document.querySelector('.header-search'),
       ].find(
         (element) =>
           element?.isConnected && element.getClientRects().length && !element.closest('[inert]'),
@@ -91,6 +138,7 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) 
       }
     }
     if (selection.current !== token || !dialog.current?.isConnected) return;
+    onRemember?.(entry);
     close();
     if (entry.filter) preferences.onApply(entry.filter);
     else if (entry.route) onNavigate(entry.route);
@@ -101,9 +149,21 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) 
   const move = (delta) => {
     if (!results.length) return;
     const next = (Math.min(selected, results.length - 1) + delta + results.length) % results.length;
-    setSelected(next);
+    setSelectedId(results[next].id);
     dialog.current?.querySelectorAll('.command-result')[next]?.scrollIntoView({ block: 'nearest' });
   };
+
+  function switchMode(next) {
+    setMode(next);
+    setError('');
+    setSelectedId(null);
+    input.current?.focus();
+  }
+
+  function applyFilter(value) {
+    onFilter?.(value);
+    close();
+  }
 
   return (
     <dialog
@@ -132,72 +192,153 @@ export function CommandPalette({ catalog, onClose, onNavigate, onAdd, onOpen }) 
           <Search size={20} aria-hidden="true" />
           <input
             ref={input}
-            aria-label="Search all records"
-            placeholder="Search or run a command…"
-            value={query}
+            aria-label={showResults ? 'Search all records' : 'Filter this view'}
+            placeholder={
+              showResults ? 'Search your workspace…' : 'Filter ' + (viewTitle || 'this view') + '…'
+            }
+            value={showResults ? query : localQuery}
             disabled={locked}
             onChange={(event) => {
+              if (!showResults) {
+                setLocalQuery(event.target.value);
+                return;
+              }
               setQuery(event.target.value);
-              setSelected(0);
+              setSelectedId(null);
               setError('');
               if (event.target.value.trim()) setStarted(true);
             }}
             onKeyDown={(event) => {
               if (event.nativeEvent?.isComposing) return;
-              if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              if (showResults && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
                 event.preventDefault();
                 move(event.key === 'ArrowDown' ? 1 : -1);
               } else if (event.key === 'Enter') {
                 event.preventDefault();
-                void choose(results[Math.min(selected, results.length - 1)]);
+                if (showResults) void choose(results[selected]);
+                else applyFilter(localQuery.trim());
               }
             }}
           />
         </label>
+        {(showResults ? query : localQuery) && !locked && (
+          <button
+            type="button"
+            className="ghost-button search-clear"
+            aria-label="Clear search text"
+            onClick={() => {
+              if (showResults) {
+                setQuery('');
+                setSelectedId(null);
+              } else setLocalQuery('');
+              input.current?.focus();
+            }}
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        )}
         {locked ? (
           <Spinner label="Loading collection" />
-        ) : started && !index ? (
+        ) : showResults && started && !index ? (
           <Spinner label="Searching workspace" />
         ) : null}
         <button
           type="button"
-          className="ghost-button"
+          className="ghost-button command-close"
           aria-label="Close command palette"
           onClick={close}
         >
           <X size={18} aria-hidden="true" />
+          <span>Cancel</span>
         </button>
       </div>
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="command-results">
-        {results.map((entry, position) => (
-          <button
-            type="button"
-            key={entry.id}
-            className={
-              'workspace-search-result command-result' +
-              (position === Math.min(selected, results.length - 1) ? ' is-selected' : '')
-            }
-            disabled={locked}
-            onMouseEnter={() => setSelected(position)}
-            onClick={() => void choose(entry)}
-          >
-            <span>{entry.title}</span>
-            <small>{entry.detail}</small>
+      {viewFilter !== null && (
+        <div className="command-modes" role="group" aria-label="Search scope">
+          <button type="button" aria-pressed={showResults} disabled={locked} onClick={() => switchMode('workspace')}>
+            Workspace
           </button>
-        ))}
-        {!results.length && !(started && !index) && <p className="planning-empty">No matches.</p>}
-      </div>
-      {index && (index.partial.length > 0 || index.failed.length > 0) && (
-        <p className="warning">
-          Search is partial. Some sources exceeded the record limit or could not be loaded.
-        </p>
+          <button type="button" aria-pressed={!showResults} disabled={locked} onClick={() => switchMode('view')}>
+            This view
+            {viewFilter && <span className="search-active-dot" aria-label="Active filter" />}
+          </button>
+        </div>
       )}
-      <div className="command-hint">↑ ↓ Navigate · Enter Open · Esc Close</div>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {showResults ? (
+        <>
+          <div className="command-categories" role="group" aria-label="Search category">
+            {searchCategories.map(([id, label]) => (
+              <button
+                type="button"
+                key={id}
+                aria-pressed={category === id}
+                disabled={locked}
+                onClick={() => {
+                  setCategory(id);
+                  setSelectedId(null);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="command-results">
+            {recentResults.length > 0 && <p className="command-section-label">Recent</p>}
+            {results.map((entry, position) => {
+              const Glyph =
+                entry.record?.kind === 'Task' ? Circle
+                  : entry.record?.kind === 'Project' ? FolderKanban
+                  : entry.record?.kind === 'Area' ? Layers2
+                  : entry.kind ? Plus : entry.route ? ArrowRight : FileText;
+              const section = position === recentResults.length && recentResults.length > 0;
+              return (
+                <React.Fragment key={entry.id}>
+                  {section && <p className="command-section-label">Quick actions</p>}
+                  <button
+                    type="button"
+                    className={
+                      'workspace-search-result command-result' +
+                      (position === selected ? ' is-selected' : '')
+                    }
+                    disabled={locked}
+                    onMouseEnter={() => setSelectedId(entry.id)}
+                    onClick={() => void choose(entry)}
+                  >
+                    <Glyph size={18} aria-hidden="true" />
+                    <span className="command-result-copy">
+                      <span>{entry.title}</span>
+                      <small>{entry.detail}</small>
+                    </span>
+                  </button>
+                </React.Fragment>
+              );
+            })}
+            {!results.length && !(started && !index) && (
+              <p className="planning-empty">
+                {query.trim() ? 'No matches.' : 'Type to search your workspace.'}
+              </p>
+            )}
+          </div>
+          {index && (index.partial.length > 0 || index.failed.length > 0) && (
+            <p className="warning">
+              Search is partial. Some sources exceeded the record limit or could not be loaded.
+            </p>
+          )}
+          <div className="command-hint">↑ ↓ Navigate · Enter Open · Esc Close</div>
+        </>
+      ) : (
+        <div className="command-local-filter">
+          <p>Filter only the current view. Other pages and records are unchanged.</p>
+          <div>
+            <button className="cancel" type="button" onClick={() => applyFilter('')}>
+              Clear filter
+            </button>
+            <button className="add" type="button" onClick={() => applyFilter(localQuery.trim())}>
+              Apply filter
+            </button>
+          </div>
+        </div>
+      )}
     </dialog>
   );
 }

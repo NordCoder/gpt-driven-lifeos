@@ -1,6 +1,5 @@
 /* Touch layout is deliberately separate from desktop component geometry. */
 .mobile-browse-backdrop,
-.header-actions > .mobile-filter-toggle,
 .mobile-option-label,
 .mobile-option-heading,
 .mobile-task-heading,
@@ -35,32 +34,13 @@
     flex: none;
   }
 
-  .header-actions > .mobile-filter-toggle,
+  .header-actions > .header-search,
   .header-actions > .workspace-refresh,
   .header-actions > .header-favorite {
     display: inline-grid;
     place-items: center;
     width: var(--control-touch);
     min-height: var(--control-touch);
-  }
-
-  .header .header-filter {
-    display: none;
-  }
-
-  .header.mobile-filter-open {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .header.mobile-filter-open .header-actions {
-    justify-content: stretch;
-  }
-
-  .header.mobile-filter-open .header-filter {
-    display: flex;
-    flex: 1;
-    max-width: none;
   }
 
   .main-scroll {

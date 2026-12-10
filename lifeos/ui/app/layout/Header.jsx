@@ -1,9 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
-import { ChevronRight, Star } from 'lucide-react';
-import { Icon } from '../../shared/ui/Icon.jsx';
+import { ChevronRight, Star, X } from 'lucide-react';
 import { IconButton } from '../../shared/ui/Button.jsx';
-import { getRouteTitle, viewSupportsFilter } from '../navigation.mjs';
+import { getRouteTitle } from '../navigation.mjs';
 import { InboxMenu } from '../../pages/inbox/InboxMenu.jsx';
 import { TaskViewMenu } from '../../features/task-sections/TaskViewMenu.jsx';
 
@@ -12,6 +11,7 @@ export function Header({
   heading,
   favorite,
   onNavigate,
+  onSearch,
   onAdd,
   query,
   onQueryChange,
@@ -23,17 +23,13 @@ export function Header({
   inboxSortDisabled,
   projectMenu,
 }) {
-  const [filterOpen, setFilterOpen] = useState(false);
-  const filter = useRef(null);
-  const expanded = filterOpen || Boolean(query);
   return (
     <header
       className={
         'header' +
         (active === 'inbox' ? ' inbox-header' : '') +
         (projectMenu ? ' project-header' : '') +
-        (projectMenu?.status && projectMenu.status !== 'all' ? ' has-task-status-filter' : '') +
-        (expanded ? ' mobile-filter-open' : '')
+        (projectMenu?.status && projectMenu.status !== 'all' ? ' has-task-status-filter' : '')
       }
     >
       <div className="header-title">
@@ -50,6 +46,18 @@ export function Header({
           </nav>
         )}
         <h1>{heading?.title || getRouteTitle(active)}</h1>
+        {query && (
+          <button
+            type="button"
+            className="view-filter-chip"
+            aria-label="Clear view filter"
+            title={'Filter: ' + query}
+            onClick={() => onQueryChange('')}
+          >
+            <span>{query}</span>
+            <X size={12} aria-hidden="true" />
+          </button>
+        )}
       </div>
       <div className="header-actions">
         {favorite?.record && (
@@ -68,36 +76,14 @@ export function Header({
             {favorite.phase === 'saving' ? <Spinner /> : <Star size={18} aria-hidden="true" />}
           </button>
         )}
-        {viewSupportsFilter(active) && (
-          <label className="search header-filter">
-            <Icon name="search" />
-            <input
-              ref={filter}
-              aria-label="Filter this view"
-              value={query}
-              onChange={(event) => onQueryChange(event.target.value)}
-              placeholder="Filter this view"
-            />
-          </label>
-        )}
-        {viewSupportsFilter(active) && (
-          <IconButton
-            icon="search"
-            label={expanded ? 'Close filter' : 'Filter this view'}
-            variant="ghost"
-            className="mobile-filter-toggle"
-            aria-expanded={expanded}
-            onClick={() => {
-              if (expanded) {
-                onQueryChange('');
-                setFilterOpen(false);
-              } else {
-                setFilterOpen(true);
-                requestAnimationFrame(() => filter.current?.focus());
-              }
-            }}
-          />
-        )}
+        <IconButton
+          icon="search"
+          label="Search workspace"
+          variant="ghost"
+          className="header-search"
+          aria-haspopup="dialog"
+          onClick={onSearch}
+        />
         {active === 'inbox' ? (
           <InboxMenu
             sort={inboxSort}

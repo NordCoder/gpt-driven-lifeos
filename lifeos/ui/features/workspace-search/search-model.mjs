@@ -24,28 +24,41 @@ export const searchKinds = [
   'AutomationRun',
 ];
 
-const normalize = (value) =>
+export const normalizeSearch = (value) =>
   String(value ?? '')
     .normalize('NFC')
     .toLocaleLowerCase();
 
+const containsAll = (text, tokens) => tokens.every((token) => text.includes(token));
+
+export function searchRank(record, query) {
+  const phrase = normalizeSearch(query).trim().replace(/\s+/g, ' ');
+  if (!phrase || record.archived_at) return null;
+  const tokens = phrase.split(' ');
+  const title = normalizeSearch(record.title).trim().replace(/\s+/g, ' ');
+  const data = record.data || {};
+  const description = normalizeSearch(
+    [data.description, data.body, data.notes, data.summary].filter(Boolean).join(' '),
+  );
+  const metadata = normalizeSearch([record.kind, ...Object.values(data).flat()].join(' '));
+  if (title === phrase) return 0;
+  if (title.startsWith(phrase)) return 1;
+  if (containsAll(title, tokens)) return 2;
+  if (containsAll(title + ' ' + description, tokens)) return 3;
+  if (containsAll(title + ' ' + metadata, tokens)) return 4;
+  return null;
+}
+
 export function searchRecords(records, query) {
-  const tokens = normalize(query).trim().split(/\s+/).filter(Boolean);
-  if (!tokens.length) return [];
-  return Object.values(records)
-    .flat()
-    .filter((record) => {
-      if (record.archived_at) return false;
-      const text = normalize(
-        [record.title, record.kind, ...Object.values(record.data || {}).flat()].join(' '),
-      );
-      return tokens.every((token) => text.includes(token));
-    })
-    .sort((a, b) => {
-      const titleMatch = (record) => {
-        const title = normalize(record.title);
-        return tokens.every((token) => title.includes(token)) ? 0 : 1;
-      };
-      return titleMatch(a) - titleMatch(b) || a.title.localeCompare(b.title);
-    });
+  const unique = new Map(
+    Object.values(records)
+      .flat()
+      .filter((record) => record?.id)
+      .map((record) => [record.id, record]),
+  );
+  return [...unique.values()]
+    .map((record) => ({ record, rank: searchRank(record, query) }))
+    .filter(({ rank }) => rank !== null)
+    .sort((a, b) => a.rank - b.rank || a.record.title.localeCompare(b.record.title))
+    .map(({ record }) => record);
 }
