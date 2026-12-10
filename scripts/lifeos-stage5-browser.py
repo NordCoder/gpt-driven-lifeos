@@ -155,6 +155,10 @@ with sync_playwright() as pw:
         # Lost committed receipt, then auth denial during replay, then exact replay.
         title2=title+" lost"
         form=new_project(b,title2)
+        form.get_by_label("Description",exact=True).fill("Frozen project description")
+        form.get_by_label("Pin to Favorites",exact=True).check()
+        activate(b,form.get_by_role("button",name="Advanced settings",exact=True))
+        form.get_by_label("Notes",exact=True).fill("Frozen advanced notes")
         requests=[]
         def lose_then_deny(route):
             args=route.request.post_data_json
@@ -175,6 +179,13 @@ with sync_playwright() as pw:
         retry=form.get_by_role("button",name="Retry request",exact=True)
         expect(retry).to_be_visible()
         expect(form.get_by_label("Title",exact=True)).to_be_disabled()
+        for label in ("Area","Parent project","Description","Pin to Favorites","Notes"):
+            expect(form.get_by_label(label,exact=True)).to_be_disabled()
+        expect(form.get_by_role("button",name="Choose icon and color",exact=True)).to_be_disabled()
+        expect(form.get_by_role("button",name="Advanced settings",exact=True)).to_be_disabled()
+        expect(form.get_by_role("button",name="Cancel",exact=True)).to_be_disabled()
+        b.keyboard.press("Escape")
+        expect(form).to_be_visible()
         activate(b,retry)
         expect(form.get_by_role("alert")).to_contain_text("Result unknown")
         expect(retry).to_be_enabled()
@@ -184,6 +195,9 @@ with sync_playwright() as pw:
         assert len(records("Project",title2))==1
         row2=records("Project",title2)[0]
         assert row2["revision"]==1
+        assert row2["data"]["description"]=="Frozen project description"
+        assert row2["data"]["favorite"] is True
+        assert row2["data"]["notes"]=="Frozen advanced notes"
         b.unroute("**/api/lifeos/v1/create",lose_then_deny)
         print("PASS UX24 V SAVE-002/009 exact replay survives auth failure touch",flush=True)
 

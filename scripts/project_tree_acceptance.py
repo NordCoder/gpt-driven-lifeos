@@ -49,7 +49,7 @@ def verify_project_tree(page, core, url, mobile=False):
     expect(page.locator(".header h1")).to_have_text(child["title"])
     expect(page.locator('.task-row[data-task-id="'+task["id"]+'"]')).to_be_visible()
     command("Add subproject")
-    dialog=page.get_by_role("dialog",name="Create Projects",exact=True)
+    dialog=page.get_by_role("dialog",name="Create projects",exact=True)
     expect(dialog.get_by_label("Parent project",exact=True)).to_have_value(child["id"])
     new_title=prefix+" created"
     dialog.get_by_label("Title",exact=True).fill(new_title)
@@ -59,7 +59,7 @@ def verify_project_tree(page, core, url, mobile=False):
     assert created["project_id"]==child["id"]
     # The editor excludes the project itself and its descendants.
     command("Edit project")
-    edit=page.get_by_role("dialog",name="Edit Projects",exact=True)
+    edit=page.get_by_role("dialog",name="Edit projects",exact=True)
     picker=edit.get_by_label("Parent project",exact=True)
     expect(picker.locator('option[value="'+child["id"]+'"]')).to_have_count(0)
     expect(picker.locator('option[value="'+grand["id"]+'"]')).to_have_count(0)

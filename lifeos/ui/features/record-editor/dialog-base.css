@@ -246,6 +246,10 @@
   flex: 1;
 }
 
+.appearance-picker-compact .project-name-field input {
+  min-height: 44px;
+}
+
 .appearance-picker-compact .appearance-trigger {
   order: -1;
   flex: none;
@@ -331,7 +335,7 @@
   overflow-wrap: anywhere;
 }
 
-.project-editor-modal > .modal-footer {
+.editor-modal.project-editor-modal > .modal-footer {
   position: static;
   flex: none;
   flex-wrap: wrap;

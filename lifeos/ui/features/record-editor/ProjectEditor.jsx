@@ -7,7 +7,11 @@ function ScopeSelect({ label, empty, unavailable, value, options, onChange }) {
   return (
     <label className="field-label">
       {label}
-      <select aria-label={label} value={value || ''} onChange={(event) => onChange(event.target.value)}>
+      <select
+        aria-label={label}
+        value={value || ''}
+        onChange={(event) => onChange(event.target.value)}
+      >
         <option value="">{empty}</option>
         {value && !options.some((item) => item.id === value) && (
           <option value={value}>{unavailable}</option>

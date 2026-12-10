@@ -26,7 +26,7 @@ def verify_appearance(page, core, url, mobile=False):
                 page.get_by_role("group",name="Project options",exact=True).get_by_role("button",name="Edit project",exact=True).click()
         else:
             activate(page.get_by_role("button",name="Edit area",exact=True))
-        modal=page.get_by_role("dialog",name="Edit "+("Projects" if record["kind"]=="Project" else "Areas"),exact=True)
+        modal=page.get_by_role("dialog",name="Edit "+("projects" if record["kind"]=="Project" else "areas"),exact=True)
         expect(modal).to_be_visible()
         activate(modal.get_by_role("button",name="Choose icon and color",exact=True))
         return modal
