@@ -350,3 +350,26 @@ test('explicit destination suggestion and compatible section persist with range 
  assert.equal(submitted[0].data.section_id,'next');
  assert.equal(submitted[0].data.estimate_minutes,90);
 });
+
+
+test('long pasted task titles are not truncated and smart parsing still preserves literal text', async () => {
+  const window=setup();
+  const document=window.document;
+  const submitted=[];
+  mount(window,{onSubmit:value=>submitted.push(value)});
+  await tick();
+  const textarea=document.querySelector('#task-editor-title');
+  assert.equal(textarea.maxLength,-1);
+  const title='Длинно'.repeat(1000);
+  type(window,textarea,title+' 2090-01-10 p1');
+  await tick();
+  assert.equal(textarea.value,title+' 2090-01-10 p1');
+  assert.equal(document.querySelectorAll('.quick-add-highlight mark').length,2);
+  textarea.scrollTop=100;
+  textarea.dispatchEvent(new window.Event('scroll'));
+  assert.equal(document.querySelector('.quick-add-highlight').scrollTop,100);
+  document.querySelector('button[type="submit"]').click();
+  assert.equal(submitted[0].title,title);
+  assert.equal(submitted[0].data.priority,'urgent');
+  window.close();
+});

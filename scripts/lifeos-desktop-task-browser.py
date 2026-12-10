@@ -495,6 +495,36 @@ with sync_playwright() as pw:
         detail().get_by_role("button",name="Close task",exact=True).click()
         assert not errors,errors
         print("PASS DESKTOP structured recurrence create, complete, undo, edit and clear",flush=True)
+
+        # Long titles must remain editable without allowing the composer to grow offscreen.
+        lane.get_by_role("button",name="Add task",exact=True).click()
+        form=lane.get_by_role("form",name="Quick add task",exact=True)
+        marker=prefix+" extended"
+        long_title=marker+" "+"Длинно"*400
+        textarea=form.get_by_role("textbox",name="Task name",exact=True)
+        textarea.fill(long_title)
+        expect(textarea).to_have_value(long_title)
+        assert textarea.evaluate("el=>el.maxLength===-1 && el.scrollHeight>el.clientHeight && el.clientHeight<=160")
+        textarea.evaluate("el=>{el.scrollTop=el.scrollHeight;}")
+        page.wait_for_function("""() => {const t=document.querySelector('.quick-add-title-wrap textarea'), h=document.querySelector('.quick-add-highlight');return t&&h&&t.scrollTop>0&&Math.abs(t.scrollTop-h.scrollTop)<3;}""")
+        check_width()
+        form.get_by_role("button",name="Add task",exact=True).click()
+        expect(form).to_have_count(0)
+        long_record=next(item for item in core("list",{"kind":"Task","query":marker,"full":True})["items"] if item["title"]==long_title)
+        expect(row(long_record).locator(".task-row-name")).to_have_text(long_title)
+        row(long_record).locator(".task-row-title").click()
+        detail().get_by_role("button",name="Edit task name",exact=True).click()
+        title_form=field("title")
+        renamed=long_title+" Завершение"
+        title_form.get_by_role("textbox",name="Task name",exact=True).fill(renamed)
+        title_form.get_by_role("button",name="Save",exact=True).click()
+        expect(detail().get_by_role("button",name="Edit task name",exact=True)).to_have_text(renamed)
+        assert read(long_record)["title"]==renamed
+        detail().get_by_role("button",name="Close task",exact=True).click()
+        page.reload()
+        expect(row(long_record).locator(".task-row-name")).to_have_text(renamed)
+        check_width()
+        print("PASS DESKTOP long title create, edit, scroll and reload",flush=True)
     except Exception:
         page.screenshot(path=str(output/"desktop-task-failure.png"))
         raise

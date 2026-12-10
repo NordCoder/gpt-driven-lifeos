@@ -626,6 +626,39 @@ with sync_playwright() as pw:
             assert read(original)["data"]["status"]=="todo" and read(successor)["archived_at"]
             assert not errors,errors
             print("PASS mobile structured recurrence recognition, completion and undo "+engine,flush=True)
+
+            lane.get_by_role("button",name="Add task",exact=True).tap()
+            form=page.get_by_role("dialog",name="Create task",exact=True)
+            marker=prefix+" extended"
+            long_title=marker+" "+"Длинно"*200
+            textarea=form.get_by_role("textbox",name="Task name",exact=True)
+            textarea.fill(long_title)
+            expect(textarea).to_have_value(long_title)
+            for width in (320,390):
+                page.set_viewport_size({"width":width,"height":640})
+                assert textarea.evaluate("el=>el.maxLength===-1 && el.scrollHeight>el.clientHeight && el.clientHeight<=160")
+                assert form.get_by_role("button",name="Add task",exact=True).evaluate("el=>el.getBoundingClientRect().bottom<=innerHeight+1")
+                check_width()
+            textarea.evaluate("el=>{el.scrollTop=el.scrollHeight;}")
+            page.wait_for_function("""() => {const t=document.querySelector('.quick-add-title-wrap textarea'), h=document.querySelector('.quick-add-highlight');return t&&h&&t.scrollTop>0&&Math.abs(t.scrollTop-h.scrollTop)<3;}""")
+            form.get_by_role("button",name="Add task",exact=True).tap()
+            expect(form).to_have_count(0)
+            long_record=next(item for item in core("list",{"kind":"Task","query":marker,"full":True})["items"] if item["title"]==long_title)
+            long_row=page.locator('.task-row[data-task-id="'+long_record["id"]+'"]')
+            expect(long_row.locator(".task-row-name")).to_have_text(long_title)
+            long_row.locator(".task-row-title").tap()
+            view().get_by_role("button",name="Edit task name",exact=True).tap()
+            name=field("title")
+            renamed=long_title+" Завершение"
+            name.get_by_role("textbox",name="Task name",exact=True).fill(renamed)
+            name.get_by_role("button",name="Save",exact=True).tap()
+            expect(view().get_by_role("button",name="Edit task name",exact=True)).to_have_text(renamed)
+            assert read(long_record)["title"]==renamed
+            view().get_by_role("button",name="Close task",exact=True).tap()
+            page.reload()
+            expect(long_row.locator(".task-row-name")).to_have_text(renamed)
+            check_width()
+            print("PASS mobile long title create, edit, scroll and reload "+engine,flush=True)
         except Exception:
             failures.append(engine)
             traceback.print_exc()

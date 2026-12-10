@@ -31,3 +31,23 @@ test('missing audit refuses writes; uncertain commit is recoverable by same key'
 test('protocol parse and invalid envelope do not run LifeOS; request size bounded',async()=>{const f=transport();const msg={jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'lifeos_create',arguments:{kind:'Task',title:'No',mutation_key:'stage02_bad_proto'}}};for(const m of [{...msg,jsonrpc:'1.0'},{...msg,id:null},{...msg,id:undefined}]){const r=await f.rpc(m);assert.equal(r.status,400);assert.equal((await r.json()).error.code,-32600)}const bad=await f.rpc(msg,{body:'{'});assert.equal((await bad.json()).error.code,-32700);const big=await f.rpc(msg,{body:' '.repeat(40000)});assert.equal(big.status,413);assert.equal(count(f,'lifeos_requests'),0)})
 test('original Telegram dispatch, native blocks and fallback routes stay intact',async()=>{const f=transport();const rpc=(name,args)=>f.rpc({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}});const media=await(await rpc('telegram_media_probe',{format:'image'})).json();assert.equal(media.result.content[1].type,'image');const denial=await(await rpc('telegram_status',{})).json();assert.equal(denial.result.structuredContent.terminal_error.code,'AUTH_REQUIRED');assert.equal((await(await rpc('ping',{})).json()).result.legacy,true);assert.equal((await(await rpc('lifeos_unknown',{})).json()).result.legacy,true);assert.equal((await f.rpc({}, {path:'/admin',method:'GET'})).status,202);assert.equal(f.calls.length,2);assert.equal(count(f,'lifeos_requests'),0)})
 test('LifeOS operations never change Telegram coordinator or access state',async()=>{const f=transport();f.sqlite.exec("UPDATE telegram_gate SET generation=42,owner='synthetic-lease' WHERE slot=1");const snapshot=()=>JSON.stringify([f.sqlite.prepare('SELECT * FROM telegram_gate').all(),f.sqlite.prepare('SELECT * FROM telegram_access_state').all()]);const before=snapshot();const c=await f.callMcp('create',{mutation_key:'stage02_isolated',kind:'Capture',title:'Synthetic',data:{body:'Test'}});assertOk(c);assertOk(await f.callMcp('archive',{id:c.record.id,expected_revision:1,mutation_key:'stage02_isolated_archive'}));assert.equal(snapshot(),before);assert.equal(f.calls.length,0)})
+
+
+test('MCP advertises and accepts long task titles without relaxing other record validation',async()=>{
+ const f=transport();
+ for(const op of ['create','update']){
+  const title=lifeosTools.find(t=>t.name==='lifeos_'+op).inputSchema.properties.title;
+  assert.equal(title.type,'string');assert.equal(Object.hasOwn(title,'maxLength'),false);
+ }
+ const title='Д'.repeat(10000);
+ const args={kind:'Task',title,mutation_key:'mcp_long_title_create'};
+ const created=await f.callMcp('create',args);assertOk(created);assert.equal(created.record.title,title);
+ const replay=await f.callMcp('create',args);assert.equal(replay.replayed,true);assert.deepEqual(replay.record,created.record);
+ const nextTitle='Ж'.repeat(10000);
+ const updated=await f.callMcp('update',{id:created.record.id,expected_revision:1,title:nextTitle,mutation_key:'mcp_long_title_update'});assertOk(updated);
+ assert.equal((await f.call('get',{id:created.record.id})).record.title,nextTitle);
+ const history=await f.callMcp('history',{id:created.record.id,limit:1});
+ assertOk(history);assert.equal(history.items[0].before.title,title);assert.equal(history.items[0].after.title,nextTitle);
+ expectError(await f.callMcp('create',{kind:'Project',title:'x'.repeat(301),mutation_key:'mcp_long_project'}),'INVALID_ARGUMENT');
+ f.sqlite.close();
+});
