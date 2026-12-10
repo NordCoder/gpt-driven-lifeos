@@ -38,7 +38,9 @@ export function WeekTaskCard({
   const priority = taskPriority(record.data?.priority);
   const labels = taskLabels(record.data?.labels);
   const dates = taskRecordDates(record)
-    .filter((date) => date.key === 'deadline' || showSchedule || date.time || date.tone === 'overdue')
+    .filter(
+      (date) => date.key === 'deadline' || showSchedule || date.time || date.tone === 'overdue',
+    )
     .map((date) =>
       !showSchedule && date.time && date.tone !== 'overdue' ? { ...date, label: date.time } : date,
     );

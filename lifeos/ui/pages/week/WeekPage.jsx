@@ -287,12 +287,12 @@ function WeekPage({
         children: [
           ...dates.map((date) => ({
             label: dayLabel(date.key),
-            selected: taskDate(task) === date.key,
+            disabled: taskDate(task) === date.key,
             onSelect: () => move(task.id, date.key),
           })),
           {
             label: 'Unscheduled',
-            selected: !taskDate(task),
+            disabled: !taskDate(task),
             onSelect: () => move(task.id, null),
           },
         ],

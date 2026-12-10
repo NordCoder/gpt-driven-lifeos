@@ -1,4 +1,11 @@
-import React, { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, {
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import {
   AlignLeft,

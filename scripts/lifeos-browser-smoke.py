@@ -1534,59 +1534,61 @@ with sync_playwright() as playwright:
             section_head = lane.get_by_role("button", name=new_title, exact=True)
             if section_head.get_attribute("aria-expanded") != "true":
                 activate(section_head)
-            task_trigger = lane.get_by_role("button", name="Actions for " + task_title, exact=True)
-            task_trigger.scroll_into_view_if_needed()
-            activate(task_trigger)
-            task_menu = page.get_by_role("group", name="Actions for " + task_title, exact=True)
-            expect(task_menu).to_be_visible()
-            expect(task_menu.get_by_role("button", name="Edit task", exact=True)).to_be_focused()
-            assert task_menu.evaluate("el => el.scrollHeight > el.clientHeight")
-            # Desktop exposes an additional inline editor; retain the explicit
-            # reachability contract instead of assuming the old menu order.
-            page.keyboard.press("ArrowDown")
-            if not touch:
-                expect(task_menu.get_by_role("button", name="Edit inline", exact=True)).to_be_focused()
-                page.keyboard.press("ArrowDown")
-            else:
-                expect(task_menu.get_by_role("button", name="Edit inline", exact=True)).to_have_count(0)
-            expect(task_menu.get_by_role("button", name="Add subtask", exact=True)).to_be_focused()
-            page.keyboard.press("End")
-            expect(task_menu.get_by_role("button", name="Archive task", exact=True)).to_be_focused()
-            assert task_menu.evaluate("el => el.scrollTop > 0")
-            page.keyboard.press("ArrowDown")
-            expect(task_menu.get_by_role("button", name="Edit task", exact=True)).to_be_focused()
-            page.keyboard.press("ArrowUp")
-            expect(task_menu.get_by_role("button", name="Archive task", exact=True)).to_be_focused()
-            page.keyboard.press("Home")
-            expect(task_menu.get_by_role("button", name="Edit task", exact=True)).to_be_focused()
-            print("PASS UX24 MENU-006/007 long keyboard navigable menu " + device)
             if touch:
+                task_button=lane.get_by_role("button",name=task_title,exact=True)
+                expect(lane.get_by_role("button",name="Actions for "+task_title,exact=True)).not_to_be_visible()
+                activate(task_button)
+                inspector=page.locator(".mobile-task-view")
+                expect(inspector).to_be_visible()
+                activate(inspector.get_by_role("button",name="Task actions",exact=True))
+                task_menu=inspector.get_by_role("group",name="Task actions",exact=True)
+                expect(task_menu.get_by_role("button",name="Move to "+extra_sections[-1]["title"],exact=True)).to_be_visible()
+                expect(task_menu.get_by_role("button",name="Archive task",exact=True)).to_be_visible()
+                assert task_menu.evaluate("el => el.scrollHeight > el.clientHeight")
                 page.set_viewport_size({"width":844,"height":390})
-                # The menu may dismiss if the trigger is outside the viewport.
-                if task_menu.count():
-                    assert task_menu.evaluate("el => { const r=el.getBoundingClientRect(); return r.left>=0 && r.top>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1; }")
+                expect(inspector).to_be_visible()
                 page.set_viewport_size({"width":390,"height":844})
-                if task_menu.count():
-                    page.keyboard.press("Escape")
-                expect(task_menu).to_have_count(0)
-                print("PASS UX24 MENU-012 menu through emulated rotation touch")
-            else:
+                expect(task_menu).to_be_visible()
                 page.keyboard.press("Escape")
                 expect(task_menu).to_have_count(0)
-            task_trigger.scroll_into_view_if_needed()
-            activate(task_trigger)
-            expect(task_menu).to_be_visible()
-            # Simulate a disclosure closing without an outside pointer event.
-            section_head.evaluate("el => el.click()")
-            expect(task_menu).to_have_count(0)
-            expect(section_head).to_have_attribute("aria-expanded","false")
-            activate(section_head)
-            expect(task_trigger).to_be_visible()
-            activate(task_trigger)
-            expect(task_menu).to_be_visible()
-            page.keyboard.press("Escape")
-            expect(task_menu).to_have_count(0)
-            print("PASS UX24 MENU-009 disclosure invalidates portaled action menu " + device)
+                activate(inspector.get_by_role("button",name="Close task",exact=True))
+                expect(inspector).to_have_count(0)
+                print("PASS UX24 mobile inspector commands, scrolling and rotation")
+            else:
+                task_trigger = lane.get_by_role("button", name="Actions for " + task_title, exact=True)
+                task_trigger.scroll_into_view_if_needed()
+                activate(task_trigger)
+                task_menu = page.get_by_role("group", name="Actions for " + task_title, exact=True)
+                expect(task_menu).to_be_visible()
+                expect(task_menu.get_by_role("button", name="Edit task", exact=True)).to_be_focused()
+                assert task_menu.evaluate("el => el.scrollHeight > el.clientHeight")
+                page.keyboard.press("ArrowDown")
+                expect(task_menu.get_by_role("button", name="Edit inline", exact=True)).to_be_focused()
+                page.keyboard.press("ArrowDown")
+                expect(task_menu.get_by_role("button", name="Add subtask", exact=True)).to_be_focused()
+                page.keyboard.press("End")
+                expect(task_menu.get_by_role("button", name="Archive task", exact=True)).to_be_focused()
+                assert task_menu.evaluate("el => el.scrollTop > 0")
+                page.keyboard.press("ArrowDown")
+                expect(task_menu.get_by_role("button", name="Edit task", exact=True)).to_be_focused()
+                page.keyboard.press("ArrowUp")
+                expect(task_menu.get_by_role("button", name="Archive task", exact=True)).to_be_focused()
+                page.keyboard.press("Home")
+                expect(task_menu.get_by_role("button", name="Edit task", exact=True)).to_be_focused()
+                page.keyboard.press("Escape")
+                expect(task_menu).to_have_count(0)
+                activate(task_trigger)
+                expect(task_menu).to_be_visible()
+                section_head.evaluate("el => el.click()")
+                expect(task_menu).to_have_count(0)
+                expect(section_head).to_have_attribute("aria-expanded","false")
+                activate(section_head)
+                expect(task_trigger).to_be_visible()
+                activate(task_trigger)
+                expect(task_menu).to_be_visible()
+                page.keyboard.press("Escape")
+                expect(task_menu).to_have_count(0)
+                print("PASS UX24 MENU-006/007/009 desktop keyboard and disclosure")
 
             # Exercise the actual portaled menu at controlled viewport corners.
             # Test-only fixed anchor coordinates isolate placement from page layout.
@@ -2076,14 +2078,20 @@ with sync_playwright() as playwright:
             page.reload()
             project_view=page.locator(".project-view")
             def create_lifecycle_child(parent, suffix):
-                label="Actions for "+parent["title"]
-                activate(project_view.get_by_role("button",name=label,exact=True))
-                activate(page.get_by_role("group",name=label,exact=True).get_by_role("button",name="Add subtask",exact=True))
+                if touch:
+                    activate(project_view.get_by_role("button",name=parent["title"],exact=True))
+                    activate(edit_form.get_by_role("button",name="Add subtask",exact=True))
+                else:
+                    label="Actions for "+parent["title"]
+                    activate(project_view.get_by_role("button",name=label,exact=True))
+                    activate(page.get_by_role("group",name=label,exact=True).get_by_role("button",name="Add subtask",exact=True))
                 child_form=page.get_by_role("dialog",name="Create task",exact=True)
                 name=prefix+" "+suffix
                 child_form.get_by_role("textbox",name="Task name",exact=True).fill(name)
                 activate(child_form.get_by_role("button",name="Add task",exact=True))
                 expect(child_form).to_have_count(0)
+                if touch:
+                    close_detail()
                 records=core_call("list",{"kind":"Task","project_id":linked_project["id"],"query":name,"full":True,"limit":50})["items"]
                 record=next(row for row in records if row["title"]==name)
                 assert record["data"]["parent_id"]==parent["id"]
@@ -2144,9 +2152,14 @@ with sync_playwright() as playwright:
             page.reload()
             child_before=core_call("get",{"id":lifecycle_child["id"]})["record"]
             nested_before=core_call("get",{"id":lifecycle_nested["id"]})["record"]
-            label="Actions for "+lifecycle_root["title"]
-            activate(project_view.get_by_role("button",name=label,exact=True))
-            activate(page.get_by_role("group",name=label,exact=True).get_by_role("button",name="Archive task",exact=True))
+            if touch:
+                activate(project_view.get_by_role("button",name=lifecycle_root["title"],exact=True))
+                activate(edit_form.get_by_role("button",name="Task actions",exact=True))
+                activate(edit_form.get_by_role("button",name="Archive task",exact=True))
+            else:
+                label="Actions for "+lifecycle_root["title"]
+                activate(project_view.get_by_role("button",name=label,exact=True))
+                activate(page.get_by_role("group",name=label,exact=True).get_by_role("button",name="Archive task",exact=True))
             expect(page.get_by_text("Task archived",exact=True)).to_be_visible()
             expect(project_view.get_by_role("button",name=lifecycle_root["title"],exact=True)).to_have_count(0)
             expect(project_view.get_by_role("button",name=lifecycle_nested["title"],exact=True)).to_be_visible()
@@ -2507,8 +2520,15 @@ with sync_playwright() as playwright:
                 activate(page.get_by_role("group",name=label,exact=True).get_by_role("button",name=action,exact=True))
             def row_action(record,action):
                 label="Actions for "+record["title"]
-                activate(task_row(record).get_by_role("button",name=label,exact=True))
-                activate(page.get_by_role("group",name=label,exact=True).get_by_role("button",name=action,exact=True))
+                if touch:
+                    expect(task_row(record).get_by_role("button",name=label,exact=True)).not_to_be_visible()
+                    activate(task_row(record).get_by_role("button",name=record["title"],exact=True))
+                    activate(edit_form.get_by_role("button",name="Task actions",exact=True))
+                    activate(edit_form.get_by_role("group",name="Task actions",exact=True).get_by_role("button",name=action,exact=True))
+                    expect(edit_form).to_have_count(0)
+                else:
+                    activate(task_row(record).get_by_role("button",name=label,exact=True))
+                    activate(page.get_by_role("group",name=label,exact=True).get_by_role("button",name=action,exact=True))
 
             rank_a=order_section("A rank")
             rank_b=order_section("B rank")
@@ -2567,6 +2587,12 @@ with sync_playwright() as playwright:
             expect(page.locator(".project-view .task-order-handle")).to_have_count(0)
             ids=section_lane(rank_b).locator(".task-row[data-task-id]").evaluate_all("nodes => nodes.map(n => n.dataset.taskId)")
             assert ids==[first_order["id"],second_order["id"]],ids
+            if touch:
+                activate(task_row(first_order).get_by_role("button",name=first_order["title"],exact=True))
+                activate(edit_form.get_by_role("button",name="Task actions",exact=True))
+                expect(edit_form.get_by_role("button",name="Move task down",exact=True)).to_have_count(0)
+                expect(edit_form.get_by_role("button",name="Move to Unsectioned",exact=True)).to_have_count(0)
+                close_detail()
             sort.select_option("manual")
             expect(page.locator(".project-view .task-order-handle").first).to_be_visible()
             assert [core_call("get",{"id":item["id"]})["record"] for item in rank_records]==rank_snapshot
@@ -3015,8 +3041,15 @@ with sync_playwright() as playwright:
             expect(page.locator(".week-view")).to_be_visible()
             if touch:
                 activate(page.get_by_role("button",name="Jump to "+today,exact=True))
-            activate(page.locator('.week-view-task[data-task-id="'+week_task["id"]+'"]').get_by_role("button",name="Move "+week_task["title"],exact=True))
-            activate(page.get_by_role("dialog",name="Move "+week_task["title"],exact=True).get_by_role("button",name="Archive task",exact=True))
+            week_card=page.locator('.week-view-task[data-task-id="'+week_task["id"]+'"]')
+            if touch:
+                expect(week_card.get_by_role("button",name="Move "+week_task["title"],exact=True)).not_to_be_visible()
+                activate(week_card.get_by_role("button",name=week_task["title"],exact=True))
+                activate(edit_form.get_by_role("button",name="Task actions",exact=True))
+                activate(edit_form.get_by_role("button",name="Archive task",exact=True))
+            else:
+                activate(week_card.get_by_role("button",name="Move "+week_task["title"],exact=True))
+                activate(page.get_by_role("dialog",name="Move "+week_task["title"],exact=True).get_by_role("button",name="Archive task",exact=True))
             expect(page.get_by_text("Task archived",exact=True)).to_be_visible()
             visit("archive",".archive-page")
             activate(page.get_by_role("button",name="Restore "+week_task["title"],exact=True))

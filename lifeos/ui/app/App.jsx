@@ -212,7 +212,14 @@ export function App() {
       })();
       return;
     }
-    setEditor({ origin: active, kind, record, collection: selectedCollection, taskField, taskActions });
+    setEditor({
+      origin: active,
+      kind,
+      record,
+      collection: selectedCollection,
+      taskField,
+      taskActions,
+    });
   };
 
   const canCreateHere = () => {

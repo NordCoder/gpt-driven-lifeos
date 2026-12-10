@@ -37,7 +37,9 @@ export const emptyTaskActionSource = {
 };
 
 export function taskContextActions(snapshot, record) {
-  return snapshot?.id === record.id && snapshot.revision === record.revision ? snapshot.actions : [];
+  return snapshot?.id === record.id && snapshot.revision === record.revision
+    ? snapshot.actions
+    : [];
 }
 
 export function resolveTaskContextAction(snapshot, record, path) {

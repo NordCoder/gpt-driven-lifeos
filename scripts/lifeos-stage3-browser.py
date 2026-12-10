@@ -152,8 +152,15 @@ with sync_playwright() as pw:
                 activate(week.get_by_role("button",name="Jump to "+target,exact=True))
             card = week.locator('.week-view-task[data-task-id="'+both["id"]+'"]')
             expect(card).to_be_visible()
-            activate(card.get_by_role("button",name="Move "+both["title"],exact=True))
-            dialog=page.get_by_role("dialog",name="Move "+both["title"],exact=True)
+            if touch:
+                expect(card.get_by_role("button",name="Move "+both["title"],exact=True)).not_to_be_visible()
+                activate(card.get_by_role("button",name=both["title"],exact=True))
+                inspector=page.locator(".mobile-task-view")
+                activate(inspector.get_by_role("button",name="Task actions",exact=True))
+                dialog=inspector.get_by_role("group",name="Task actions",exact=True)
+            else:
+                activate(card.get_by_role("button",name="Move "+both["title"],exact=True))
+                dialog=page.get_by_role("dialog",name="Move "+both["title"],exact=True)
             with page.expect_response(lambda r:r.url.endswith("/api/lifeos/v1/update") and r.request.post_data_json.get("id")==both["id"]) as moved:
                 activate(dialog.get_by_role("button",name="Unscheduled",exact=True))
             assert moved.value.json()["status"]=="ok"
@@ -165,8 +172,14 @@ with sync_playwright() as pw:
             pool.get_by_label("Unscheduled project",exact=True).select_option(project["id"])
             pool.get_by_label("Search unscheduled tasks",exact=True).fill(both["title"])
             expect(pool.locator('.week-view-task[data-task-id="'+both["id"]+'"]')).to_be_visible()
-            activate(pool.locator('.week-view-task[data-task-id="'+both["id"]+'"]').get_by_role("button",name="Move "+both["title"],exact=True))
-            dialog=page.get_by_role("dialog",name="Move "+both["title"],exact=True)
+            card=pool.locator('.week-view-task[data-task-id="'+both["id"]+'"]')
+            if touch:
+                activate(card.get_by_role("button",name=both["title"],exact=True))
+                activate(inspector.get_by_role("button",name="Task actions",exact=True))
+                dialog=inspector.get_by_role("group",name="Task actions",exact=True)
+            else:
+                activate(card.get_by_role("button",name="Move "+both["title"],exact=True))
+                dialog=page.get_by_role("dialog",name="Move "+both["title"],exact=True)
             label=page.evaluate("d => new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long'})",day)
             with page.expect_response(lambda r:r.url.endswith("/api/lifeos/v1/update") and r.request.post_data_json.get("id")==both["id"]) as moved:
                 activate(dialog.get_by_role("button",name=label,exact=True))
