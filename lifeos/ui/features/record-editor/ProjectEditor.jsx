@@ -90,6 +90,7 @@ export function ProjectEditor({
         <label className="field-label">
           Description
           <textarea
+            aria-label="Description"
             rows={2}
             placeholder="Optional description"
             value={data.description ?? ''}

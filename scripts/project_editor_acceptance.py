@@ -106,7 +106,7 @@ def verify_project_editor(page, core, url, mobile=False):
     edit=page.get_by_role("dialog",name="Edit projects",exact=True)
     expect(edit.locator("h2")).to_have_text("Edit project")
     expect(edit.get_by_label("Notes",exact=True)).to_have_count(0)
-    expect(edit.get_by_label("Description",exact=True)).to_have_value(expected["description"])
+    expect(edit.get_by_role("textbox",name="Description",exact=True)).to_have_value(expected["description"])
     expect(edit.get_by_label("Pin to Favorites",exact=True)).to_be_checked()
     expect(edit.get_by_label("Title",exact=True)).to_have_value(draft)
     renamed=draft+" renamed"

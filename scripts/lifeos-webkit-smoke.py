@@ -15,8 +15,6 @@ with sync_playwright() as playwright:
     errors = []
     csp_violations = []
     unsupported_viewport = 'Viewport argument key "interactive-widget" not recognized and ignored.'
-    page.on("pageerror", lambda error: errors.append(str(error)))
-
     def on_console(message):
         if message.text.startswith("LIFEOS_CSP_DIAGNOSTIC "):
             csp_violations.append(message.text)
@@ -28,8 +26,7 @@ with sync_playwright() as playwright:
             # assertions still run and no actual CSP diagnostic is suppressed.
             print("WEBKIT unsupported interactive-widget viewport directive", flush=True)
 
-    page.on("console", on_console)
-    page.add_init_script("""() => {
+    context.add_init_script("""() => {
         document.addEventListener('securitypolicyviolation', event => {
             console.warn('LIFEOS_CSP_DIAGNOSTIC ' + JSON.stringify({
                 directive:event.effectiveDirective, blocked:event.blockedURI,
@@ -38,6 +35,12 @@ with sync_playwright() as playwright:
             }));
         });
     }""")
+
+    def observe(page):
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on("console", on_console)
+
+    observe(page)
 
     def core(operation, args):
         result = page.evaluate("""async ({operation, args}) => {
@@ -152,10 +155,21 @@ with sync_playwright() as playwright:
             "mutation_key":"webkit_context_child",
             "data":{"parent_id":task["id"],"section_id":section["id"]}
         })["record"]
-        # A committed navigation plus the persisted-record assertions below
-        # is the actual acceptance boundary, not the unrelated load event.
-        page.reload(wait_until="domcontentloaded")
+        # The previous reload already proved same-page persistence. Open an
+        # independent document to verify newly added records and context actions.
+        # Keep the error/CSP observers on both documents; do not ignore timeouts.
+        previous = page
+        page = context.new_page()
+        observe(page)
+        page.goto(url + "/lifeos#project:" + project["id"], wait_until="domcontentloaded")
         expect(page.locator(".project-view")).to_be_visible()
+        lane = page.locator('.task-section[data-section-key="' + section["id"] + '"]')
+        expect(lane.get_by_role("button",name=child["title"],exact=True)).to_be_visible()
+        expect(page.locator('.task-section[data-section-key="' + destination["id"] + '"]')).to_be_visible()
+        previous.close()
+        nav = page.locator(".mobile-nav")
+        add = nav.get_by_role("combobox", name="Add record", exact=True)
+        inspector = page.get_by_role("combobox", name="Task actions", exact=True)
         lane.get_by_role("button",name=task["title"],exact=True).tap()
         expect(inspector.locator("option").filter(has_text="Move to WebKit destination section")).to_be_enabled()
         inspector.select_option(label="Move to WebKit destination section")

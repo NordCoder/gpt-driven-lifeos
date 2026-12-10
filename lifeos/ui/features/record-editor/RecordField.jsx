@@ -239,6 +239,7 @@ export function RecordField({ name, definition, value, onChange, custom = false 
           </>
         ) : (definition.max || 0) > 1000 ? (
           <textarea
+            aria-label={label}
             value={value ?? ''}
             onChange={(event) => onChange(event.target.value || null)}
             placeholder={label}
