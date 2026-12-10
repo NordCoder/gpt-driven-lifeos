@@ -3,7 +3,7 @@ import { readAll } from '../../shared/api/pagination.mjs';
 import { buildNavigationCatalog } from './catalog.mjs';
 import { createCatalogLoader } from './catalog-loader.mjs';
 
-export function useNavigationCatalog(active) {
+export function useNavigationCatalog(active, selectedProject = null) {
   const [records, setRecords] = useState({});
   const [partial, setPartial] = useState(false);
   const [error, setError] = useState(false);
@@ -29,8 +29,12 @@ export function useNavigationCatalog(active) {
     };
   }, [loader]);
   useEffect(() => {
-    void loader.ensure();
-  }, [active, loader]);
+    if (selectedProject && active === 'project:' + selectedProject.id) {
+      void loader.ensureProject(selectedProject);
+    } else {
+      void loader.ensure();
+    }
+  }, [active, selectedProject, loader]);
   const tree = useMemo(() => buildNavigationCatalog(records), [records]);
   return { records, tree, partial, error, ready, refresh: loader.refresh };
 }

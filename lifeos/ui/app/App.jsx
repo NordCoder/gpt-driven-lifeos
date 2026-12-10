@@ -85,7 +85,7 @@ export function App() {
     selectedProject?.id === projectId;
   const changeProjectView = (patch) =>
     setProjectPreferences((previous) => updateTaskViewPreferences(previous, projectId, patch));
-  const catalog = useNavigationCatalog(active);
+  const catalog = useNavigationCatalog(active, selectedProject);
   const filterPreferences = useFilterPreferences({
     onNavigate: () => {
       navigate('tasks');

@@ -74,5 +74,35 @@ export function createCatalogLoader({
     return refresh();
   }
 
-  return { ensure, refresh, invalidate };
+  // A route GET is independent of the catalog TTL. A confirmed project
+  // created or moved through MCP can invalidate an otherwise fresh snapshot.
+  // Wait for a read already in flight before deciding whether it is stale.
+  async function ensureProject(project) {
+    if (pending) await pending;
+    if (pending) return pending;
+    const byId = new Map(
+      (confirmed.get('Project')?.items || []).map((record) => [record.id, record]),
+    );
+    const cached = byId.get(project.id);
+    if (
+      !cached ||
+      cached.revision < project.revision ||
+      cached.project_id !== project.project_id
+    ) {
+      return refresh();
+    }
+    const seen = new Set([cached.id]);
+    let parentId = cached.project_id;
+    while (parentId && !seen.has(parentId)) {
+      const parent = byId.get(parentId);
+      // A parent might have been archived or be outside the bounded catalog.
+      // Reconcile once for this route snapshot, not on every catalog render.
+      if (!parent) return refresh();
+      seen.add(parentId);
+      parentId = parent.project_id;
+    }
+    return ensure();
+  }
+
+  return { ensure, ensureProject, refresh, invalidate };
 }

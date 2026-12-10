@@ -117,3 +117,99 @@ test('partial refresh retains only failed source snapshot and updates healthy so
   assert.deepEqual(snapshots[1].records.Area, [{id:'new'}]);
   assert.equal(snapshots[1].partial, true);
 });
+
+
+test('a newly created nested project reconciles a fresh catalog without waiting for TTL', async () => {
+  const root = { id: 'root', revision: 1, project_id: null };
+  const child = { id: 'child', revision: 1, project_id: 'root' };
+  const grandchild = { id: 'grandchild', revision: 1, project_id: 'child' };
+  let projects = [];
+  const calls = [];
+  const snapshots = [];
+  const loader = createCatalogLoader({
+    now: () => 100,
+    read: async ({ kind }) => {
+      calls.push(kind);
+      return { items: kind === 'Project' ? [...projects] : [], partial: false };
+    },
+    onSuccess: (snapshot) => snapshots.push(snapshot),
+    onError: () => assert.fail('unexpected error'),
+  });
+  await loader.ensure();
+  projects = [root, child, grandchild];
+  // Hash navigation reuses a fresh snapshot, but the selected project is
+  // independently confirmed by the route GET.
+  await loader.ensure();
+  assert.equal(calls.length, CATALOG_KINDS.length);
+  await loader.ensureProject(grandchild);
+  assert.deepEqual(snapshots.at(-1).records.Project, projects);
+  assert.equal(calls.length, 2 * CATALOG_KINDS.length);
+  await loader.ensureProject(child);
+  await loader.ensureProject(grandchild);
+  assert.equal(calls.length, 2 * CATALOG_KINDS.length);
+
+  const moved = { ...child, revision: 2, project_id: null };
+  projects = [root, moved, grandchild];
+  await loader.ensureProject(moved);
+  assert.deepEqual(snapshots.at(-1).records.Project, projects);
+  assert.equal(calls.length, 3 * CATALOG_KINDS.length);
+});
+
+test('project reconciliation shares pending reads and ignores late catalog generations', async () => {
+  const project = { id: 'child', revision: 1, project_id: 'root' };
+  const root = { id: 'root', revision: 1, project_id: null };
+  const requests = [];
+  const snapshots = [];
+  const loader = createCatalogLoader({
+    now: () => 100,
+    read: ({ kind }) => new Promise((resolve) => requests.push({ kind, resolve })),
+    onSuccess: (snapshot) => snapshots.push(snapshot),
+    onError: () => assert.fail('unexpected error'),
+  });
+  const first = loader.ensure();
+  const confirm = loader.ensureProject(project);
+  await Promise.resolve();
+  const count = CATALOG_KINDS.length;
+  assert.equal(requests.length, count);
+  for (const { kind, resolve } of requests) {
+    resolve({ items: kind === 'Project' ? [root, project] : [], partial: false });
+  }
+  await Promise.all([first, confirm]);
+  assert.equal(requests.length, count);
+  assert.equal(snapshots.length, 1);
+
+  const old = loader.refresh();
+  await Promise.resolve();
+  const latest = loader.refresh();
+  await Promise.resolve();
+  const moved = { ...project, revision: 2, project_id: null };
+  const check = loader.ensureProject(moved);
+  for (const { kind, resolve } of requests.slice(count * 2)) {
+    resolve({ items: kind === 'Project' ? [root, moved] : [], partial: false });
+  }
+  await Promise.all([latest, check]);
+  for (const { kind, resolve } of requests.slice(count, count * 2)) {
+    resolve({ items: kind === 'Project' ? [root, project] : [], partial: false });
+  }
+  await old;
+  assert.equal(snapshots.length, 2);
+  assert.deepEqual(snapshots.at(-1).records.Project, [root, moved]);
+  assert.equal(requests.length, count * 3);
+});
+
+test('a missing ancestor triggers one bounded reconciliation even in a partial catalog', async () => {
+  const project = { id: 'child', revision: 1, project_id: 'missing' };
+  let calls = 0;
+  const loader = createCatalogLoader({
+    now: () => 100,
+    read: async ({ kind }) => {
+      calls++;
+      return { items: kind === 'Project' ? [project] : [], partial: kind === 'Project' };
+    },
+    onSuccess: () => {},
+    onError: () => assert.fail('unexpected error'),
+  });
+  await loader.ensure();
+  await loader.ensureProject(project);
+  assert.equal(calls, 2 * CATALOG_KINDS.length);
+});
