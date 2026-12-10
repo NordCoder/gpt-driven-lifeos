@@ -51,3 +51,17 @@ test('MCP advertises and accepts long task titles without relaxing other record 
  expectError(await f.callMcp('create',{kind:'Project',title:'x'.repeat(301),mutation_key:'mcp_long_project'}),'INVALID_ARGUMENT');
  f.sqlite.close();
 });
+
+
+test('MCP creates, lists and moves nested projects with the existing tools',async()=>{
+ const f=transport();
+ const parent=await f.callMcp('create',{kind:'Project',title:'Parent',mutation_key:'mcp_tree_parent'});assertOk(parent);
+ const child=await f.callMcp('create',{kind:'Project',title:'Child',project_id:parent.record.id,mutation_key:'mcp_tree_child'});assertOk(child);
+ const tasks=await f.callMcp('list',{kind:'Task',project_id:parent.record.id,full:true});assertOk(tasks);assert.deepEqual(tasks.items,[]);
+ const children=await f.callMcp('list',{kind:'Project',project_id:parent.record.id,full:true});assertOk(children);assert.deepEqual(children.items,[child.record]);
+ expectError(await f.callMcp('update',{id:parent.record.id,expected_revision:1,project_id:child.record.id,mutation_key:'mcp_tree_cycle'}),'INVALID_REFERENCE');
+ const args={id:child.record.id,expected_revision:1,project_id:null,mutation_key:'mcp_tree_detach'};
+ const detached=await f.callMcp('update',args);assertOk(detached);assert.equal(detached.record.project_id,null);
+ assert.equal((await f.callMcp('update',args)).replayed,true);
+ assert.equal(f.calls.length,0);f.sqlite.close();
+});

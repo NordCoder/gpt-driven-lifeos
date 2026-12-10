@@ -26,9 +26,8 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd,
   const pinnedFilters = (preferences?.filters || []).filter((filter) => filter.favorite);
   const [browse, setBrowse] = useState(false);
   const [expanded, setExpanded] = useState(readExpandedAreas);
-  const path = active.startsWith('project:')
-    ? projectNavigationPath(tree, active.slice(8))
-    : null;
+  const path = active.startsWith('project:') ? projectNavigationPath(tree, active.slice(8)) : null;
+  const revealNested = path && path.ancestors.length > (path.group === 'areas' ? 1 : 0);
   const ancestorKey = path?.ancestors.join(',') || '';
   useEffect(() => {
     if (!browse) return;
@@ -146,7 +145,10 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd,
                 )}
                 <section className="mobile-browse-group">
                   <h3>Workspace</h3>
-                  <details className="mobile-browse-area" open={path?.group === 'areas' || undefined}>
+                  <details
+                    className="mobile-browse-area"
+                    open={(revealNested && path.group === 'areas') || undefined}
+                  >
                     <summary>
                       <Icon name="areas" />
                       <span>Areas</span>
@@ -155,7 +157,11 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd,
                       area.projects.length + area.goals.length === 0 ? (
                         recordEntry(area)
                       ) : (
-                        <details key={area.id} className="mobile-browse-area" open={path?.ancestors.includes(area.id) || undefined}>
+                        <details
+                          key={area.id}
+                          className="mobile-browse-area"
+                          open={(revealNested && path.ancestors.includes(area.id)) || undefined}
+                        >
                           <summary>
                             <Icon name="areas" />
                             <span>{area.title}</span>
@@ -169,7 +175,10 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd,
                     )}
                     {!tree.areas.length && <p className="planning-caption">No areas yet</p>}
                   </details>
-                  <details className="mobile-browse-area" open={path?.group === 'projects' || undefined}>
+                  <details
+                    className="mobile-browse-area"
+                    open={(revealNested && path.group === 'projects') || undefined}
+                  >
                     <summary>
                       <Icon name="projects" />
                       <span>Projects</span>

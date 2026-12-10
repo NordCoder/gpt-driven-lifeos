@@ -47,7 +47,7 @@ export function projectNavigationPath(tree, id) {
     if (path) return { group: 'areas', ancestors: path.slice(0, -1) };
   }
   const path = find(tree.standaloneProjects, []);
-  return { group: 'projects', ancestors: path ? path.slice(0, -1) : [] };
+  return path ? { group: 'projects', ancestors: path.slice(0, -1) } : null;
 }
 
 export function projectParentOptions(projects, currentId) {

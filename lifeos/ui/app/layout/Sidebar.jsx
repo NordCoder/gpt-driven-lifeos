@@ -28,9 +28,7 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
   const preferences = useContext(FilterPreferences);
   const pinnedFilters = (preferences?.filters || []).filter((filter) => filter.favorite);
   const tree = catalog?.tree || buildNavigationCatalog(catalog?.records);
-  const path = active.startsWith('project:')
-    ? projectNavigationPath(tree, active.slice(8))
-    : null;
+  const path = active.startsWith('project:') ? projectNavigationPath(tree, active.slice(8)) : null;
   const ancestorKey = path?.ancestors.join(',') || '';
   const ancestorGroup = path?.group;
   useEffect(() => {
@@ -39,8 +37,7 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
       ...previous,
       ...Object.fromEntries(ancestorKey.split(',').map((id) => [id, true])),
     }));
-    if (!collapsed && window.matchMedia?.('(min-width: 1001px)').matches)
-      setGroup(ancestorGroup);
+    if (!collapsed && window.matchMedia?.('(min-width: 1001px)').matches) setGroup(ancestorGroup);
   }, [active, ancestorKey, ancestorGroup, collapsed]);
   const navigate = (id) => {
     if (collapsed || window.matchMedia?.('(min-width: 761px) and (max-width: 1000px)').matches) {
