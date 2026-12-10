@@ -181,9 +181,7 @@ export function ActionMenu({ label, actions, disabled = false, variant, busy = f
           <div
             ref={panel}
             id={panelId}
-            className={
-              'action-menu-panel is-viewport-menu' + (system ? ' system-menu-panel' : '')
-            }
+            className={'action-menu-panel is-viewport-menu' + (system ? ' system-menu-panel' : '')}
             role="group"
             aria-label={path.at(-1) || label}
             onKeyDown={(event) => {
@@ -227,8 +225,14 @@ export function ActionMenu({ label, actions, disabled = false, variant, busy = f
               </button>
             )}
             {items.map((item) => {
-              const { label: title, onSelect, disabled: unavailable, children, selected, icon: Icon } =
-                item;
+              const {
+                label: title,
+                onSelect,
+                disabled: unavailable,
+                children,
+                selected,
+                icon: Icon,
+              } = item;
               return (
                 <button
                   type="button"
@@ -257,8 +261,12 @@ export function ActionMenu({ label, actions, disabled = false, variant, busy = f
                   ) : (
                     title
                   )}
-                  {children && <ChevronRight className="system-menu-trailing" size={16} aria-hidden="true" />}
-                  {selected === true && <Check className="system-menu-trailing" size={17} aria-hidden="true" />}
+                  {children && (
+                    <ChevronRight className="system-menu-trailing" size={16} aria-hidden="true" />
+                  )}
+                  {selected === true && (
+                    <Check className="system-menu-trailing" size={17} aria-hidden="true" />
+                  )}
                 </button>
               );
             })}

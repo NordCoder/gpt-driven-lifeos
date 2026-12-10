@@ -284,7 +284,8 @@ export function TaskListView({
   );
   const addChild = (parent) => onAdd('Task', childTaskDefaults(parent));
   const showStatus = !inbox && !hideStatusFilter && (statuses.length > 0 || filter !== 'all');
-  const showSort = !hideSortControl && (sortMode !== undefined || all.length > 1 || sort !== 'manual');
+  const showSort =
+    !hideSortControl && (sortMode !== undefined || all.length > 1 || sort !== 'manual');
   return (
     <section className={'data-view task-list-view' + (inbox ? ' inbox-unified' : '')}>
       {(showStatus || showSort) && (
@@ -315,7 +316,9 @@ export function TaskListView({
                 disabled={ordering || batchPending}
               >
                 {TASK_SORT_OPTIONS.map(({ value, label }) => (
-                  <option key={value} value={value}>{label}</option>
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
                 ))}
               </select>
             )}

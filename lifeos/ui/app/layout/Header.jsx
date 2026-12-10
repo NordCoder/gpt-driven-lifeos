@@ -25,7 +25,13 @@ export function Header({
   const filter = useRef(null);
   const expanded = filterOpen || Boolean(query);
   return (
-    <header className={'header' + (active === 'inbox' ? ' inbox-header' : '') + (expanded ? ' mobile-filter-open' : '')}>
+    <header
+      className={
+        'header' +
+        (active === 'inbox' ? ' inbox-header' : '') +
+        (expanded ? ' mobile-filter-open' : '')
+      }
+    >
       <div className="header-title">
         {heading?.parents?.length > 0 && (
           <nav className="header-breadcrumbs" aria-label="Workspace path">
