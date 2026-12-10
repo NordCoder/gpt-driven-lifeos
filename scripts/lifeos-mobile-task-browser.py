@@ -230,6 +230,30 @@ with sync_playwright() as pw:
             page.goto(url+"/lifeos#project:"+project["id"])
             expect(page.locator(".header h1")).to_have_text(project["title"])
             print("PASS mobile long-press section move and gesture isolation "+engine,flush=True)
+            # Universal search is available on every route, including unfilterable ones.
+            search_trigger=page.get_by_role("button",name="Search workspace",exact=True)
+            for route in ("home","today","week","calendar","project:"+project["id"]):
+                page.goto(url+"/lifeos#"+route)
+                expect(search_trigger).to_be_visible()
+                expect(page.locator(".header-filter, .mobile-filter-toggle")).to_have_count(0)
+                search_trigger.tap()
+                palette=page.get_by_role("dialog",name="Command palette",exact=True)
+                expect(palette).to_be_visible()
+                search=palette.get_by_role("textbox",name="Search all records",exact=True)
+                expect(search).to_be_focused()
+                if route=="home":
+                    expect(palette.get_by_role("group",name="Search scope",exact=True)).to_have_count(0)
+                for width,height in ((320,440),(390,844)):
+                    page.set_viewport_size({"width":width,"height":height})
+                    search.fill(parent["title"])
+                    expect(palette.get_by_role("button",name=parent["title"]+" Task · "+project["title"],exact=True)).to_be_visible()
+                    check_width()
+                    rect=palette.bounding_box()
+                    assert rect["x"]>=0 and rect["y"]>=0 and rect["x"]+rect["width"]<=width+1 and rect["y"]+rect["height"]<=height+1,rect
+                palette.get_by_role("button",name="Close command palette",exact=True).tap()
+                expect(palette).to_have_count(0)
+                expect(search_trigger).to_be_focused()
+            print("PASS mobile universal search availability and viewport "+engine,flush=True)
             parent_row=page.locator('.task-row[data-task-id="'+parent["id"]+'"]')
             expect(parent_row.locator(".task-row-name")).to_have_css("font-size","16px")
             expect(parent_row.locator(".task-row-circle")).to_have_css("width","22px")

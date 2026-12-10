@@ -45,7 +45,7 @@ export function mergeSearchSources(catalog = {}, loaded = {}, index = null) {
     const immediate = new Map(
       [...(catalog[kind] || []), ...(loaded[kind] || [])].map((record) => [record.id, record]),
     );
-    if (index?.records[kind]) {
+    if (index?.records?.[kind]) {
       if (!index.partial?.includes(kind)) immediate.clear();
       for (const record of index.records[kind]) immediate.set(record.id, record);
     }

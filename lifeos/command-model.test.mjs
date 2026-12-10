@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { commandResults, loadCommandIndex } from './ui/features/workspace-search/command-model.mjs';
+import {
+  commandResults,
+  loadCommandIndex,
+  mergeSearchSources,
+  recentSearchResults,
+  rememberSearchResult,
+} from './ui/features/workspace-search/command-model.mjs';
+import { searchRecords } from './ui/features/workspace-search/search-model.mjs';
 
 test('command results use immediate navigation and replace stale catalog kinds with loaded search data', () => {
   const catalog = { Project: [{ id: 'p', kind: 'Project', title: 'Old project', data: {} }] };
@@ -19,4 +26,57 @@ test('one failed search source does not discard other results', async () => {
   assert.deepEqual(result.failed, ['Event']);
   assert.deepEqual(result.partial, ['Task']);
   assert.deepEqual(result.records.Project, []);
+});
+
+test('search ranks exact titles, prefixes, title tokens, descriptions and metadata', () => {
+  const task = (id, title, data = {}) => ({ id, kind: 'Task', title, data });
+  const rows = [
+    task('metadata', 'A task', { labels: 'interface design' }),
+    task('body', 'B task', { description: 'interface design' }),
+    task('tokens', 'Work on design and interface'),
+    task('prefix', 'Interface design review'),
+    task('exact', 'Interface design'),
+    { ...task('archived', 'Interface design'), archived_at: '2026-01-01' },
+  ];
+  assert.deepEqual(
+    searchRecords({ Task: rows }, 'INTERFACE   DESIGN').map((row) => row.id),
+    ['exact', 'prefix', 'tokens', 'body', 'metadata'],
+  );
+});
+
+test('categories filter before truncation and task context comes from confirmed records', () => {
+  const project = { id: 'p', kind: 'Project', title: 'Interface project', data: {} };
+  const task = { id: 't', kind: 'Task', title: 'Interface task', project_id: 'p', data: {} };
+  const records = { Project: [project] };
+  const result = commandResults('interface', records, null, {
+    loaded: { Task: [task] },
+    category: 'tasks',
+  });
+  assert.equal(result.length, 1);
+  assert.equal(result[0].detail, 'Task · Interface project');
+  assert.equal(commandResults('interface', records, null, { category: 'projects' })[0].record.id, 'p');
+  assert.equal(commandResults('interface', records, null, { category: 'other' }).length, 0);
+});
+
+test('recents store identifiers and resolve current titles, excluding archived records', () => {
+  const old = { id: 'a', kind: 'Project', title: 'Old name', data: {} };
+  const current = { ...old, title: 'New name' };
+  const entry = commandResults('old name', { Project: [old] })[0];
+  const recent = rememberSearchResult([], entry);
+  assert.deepEqual(recent, ['record:a']);
+  assert.deepEqual(rememberSearchResult(recent, entry), recent);
+  assert.equal(recentSearchResults(recent, { Project: [current] })[0].title, 'New name');
+  assert.deepEqual(recentSearchResults(recent, { Project: [{ ...current, archived_at: 'now' }] }), []);
+  assert.deepEqual(recentSearchResults(recent, {}), []);
+});
+
+test('partial index retains immediate records outside its cap without duplicates', () => {
+  const old = { id: 'a', kind: 'Task', title: 'Old', data: {} };
+  const fresh = { ...old, title: 'Fresh' };
+  const other = { ...old, id: 'b' };
+  const merged = mergeSearchSources({}, { Task: [old, other] }, {
+    records: { Task: [fresh] },
+    partial: ['Task'],
+  });
+  assert.deepEqual(merged.Task, [fresh, other]);
 });

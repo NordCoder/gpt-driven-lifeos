@@ -254,10 +254,20 @@ export function CommandPalette({
       </div>
       {viewFilter !== null && (
         <div className="command-modes" role="group" aria-label="Search scope">
-          <button type="button" aria-pressed={showResults} disabled={locked} onClick={() => switchMode('workspace')}>
+          <button
+            type="button"
+            aria-pressed={showResults}
+            disabled={locked}
+            onClick={() => switchMode('workspace')}
+          >
             Workspace
           </button>
-          <button type="button" aria-pressed={!showResults} disabled={locked} onClick={() => switchMode('view')}>
+          <button
+            type="button"
+            aria-pressed={!showResults}
+            disabled={locked}
+            onClick={() => switchMode('view')}
+          >
             This view
             {viewFilter && <span className="search-active-dot" aria-label="Active filter" />}
           </button>
@@ -286,10 +296,17 @@ export function CommandPalette({
             {recentResults.length > 0 && <p className="command-section-label">Recent</p>}
             {results.map((entry, position) => {
               const Glyph =
-                entry.record?.kind === 'Task' ? Circle
-                  : entry.record?.kind === 'Project' ? FolderKanban
-                  : entry.record?.kind === 'Area' ? Layers2
-                  : entry.kind ? Plus : entry.route ? ArrowRight : FileText;
+                entry.record?.kind === 'Task'
+                  ? Circle
+                  : entry.record?.kind === 'Project'
+                    ? FolderKanban
+                    : entry.record?.kind === 'Area'
+                      ? Layers2
+                      : entry.kind
+                        ? Plus
+                        : entry.route
+                          ? ArrowRight
+                          : FileText;
               const section = position === recentResults.length && recentResults.length > 0;
               return (
                 <React.Fragment key={entry.id}>
