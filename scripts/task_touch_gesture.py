@@ -38,16 +38,20 @@ class TaskTouch:
             self.page.evaluate("""({el,kind,x,y,ending}) => {
                 const coords={identifier:1,target:el,clientX:x,clientY:y,
                     pageX:x+scrollX,pageY:y+scrollY,screenX:x,screenY:y};
-                const touch=typeof Touch==='function' ? new Touch(coords) : coords;
-                const init={bubbles:true,cancelable:true,composed:true,
-                    touches:ending?[]:[touch],targetTouches:ending?[]:[touch],
-                    changedTouches:[touch]};
+                const type='touch'+kind.toLowerCase();
+                const options={bubbles:true,cancelable:true,composed:true};
+                const lists=touch=>({touches:ending?[]:[touch],
+                    targetTouches:ending?[]:[touch],changedTouches:[touch]});
+                let touch=coords;
                 let event;
-                try { event=new TouchEvent('touch'+kind.toLowerCase(),init); }
-                catch {
-                    event=new Event('touch'+kind.toLowerCase(),init);
-                    for(const key of ['touches','targetTouches','changedTouches'])
-                        Object.defineProperty(event,key,{value:init[key]});
+                try {
+                    touch=new Touch(coords);
+                    event=new TouchEvent(type,{...options,...lists(touch)});
+                } catch {
+                    // WebKit can expose Touch/TouchEvent without allowing construction.
+                    event=new Event(type,options);
+                    for(const [key,value] of Object.entries(lists(touch)))
+                        Object.defineProperty(event,key,{value});
                 }
                 el.dispatchEvent(event);
             }""", {"el":self.element,"kind":kind,"x":x,"y":y,"ending":ending})
