@@ -1,4 +1,4 @@
-import { fail, only, id, key, integer, string, object, bytes, MAX_PAGE_BYTES } from '../schema.mjs'
+import { fail, only, id, key, integer, recordTitle, object, bytes, MAX_PAGE_BYTES } from '../schema.mjs'
 import { checkAutomationEvolution } from '../automation.mjs'
 import { checkIntegrationEvolution } from '../integrations.mjs'
 import { digest, now, own } from '../persistence/identity.mjs'
@@ -38,7 +38,7 @@ export async function moveTaskTree(db,args,requestId){
  if(root.revision!==revision)throw fail('REVISION_CONFLICT');
  if(rows.length>50)throw fail('LIMIT_EXCEEDED');
  const moved={...root,data:{...root.data,...(own(args,'data')?object(args.data,'data'):{})}};
- if(own(args,'title'))moved.title=string(args.title,'title');
+ if(own(args,'title'))moved.title=recordTitle(moved.kind,args.title);
  if(own(args,'area_id'))moved.area_id=nullableId(args.area_id,'area_id');
  if(own(args,'project_id'))moved.project_id=nullableId(args.project_id,'project_id');
  if(!same(root.data.parent_id,moved.data.parent_id))throw fail('INVALID_ARGUMENT','parent_id');

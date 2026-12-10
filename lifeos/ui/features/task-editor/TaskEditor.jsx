@@ -706,6 +706,10 @@ export default function TaskEditor({
               enterKeyHint="done"
               rows="1"
               value={title}
+              onScroll={(event) => {
+                const field = event.currentTarget;
+                field.previousElementSibling.scrollTop = field.scrollTop;
+              }}
               onChange={(event) => {
                 setTitle(event.target.value);
                 setSelectedOption(null);
@@ -763,7 +767,6 @@ export default function TaskEditor({
                   event.currentTarget.form.requestSubmit();
                 }
               }}
-              maxLength={300}
               placeholder="Task name"
               aria-label="Task name"
             />

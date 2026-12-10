@@ -71,7 +71,7 @@
   inset: auto;
   align-self: stretch;
   resize: none;
-  overflow: hidden;
+  overflow-y: auto;
   color: transparent;
   -webkit-text-fill-color: transparent;
   caret-color: var(--color-text-primary);

@@ -41,6 +41,7 @@
   box-sizing: border-box;
   width: 100%;
   min-height: 46px;
+  max-height: 160px;
   padding: var(--space-2) var(--space-0-5);
   border: 0;
   background: transparent;
@@ -56,7 +57,9 @@
 .quick-add-title-wrap textarea {
   position: absolute;
   inset: 0;
-  resize: vertical;
+  resize: none;
+  overflow-y: auto;
+  scrollbar-width: none;
   caret-color: var(--palette-neutral-fafafa);
   color: transparent;
   -webkit-text-fill-color: transparent;
@@ -73,6 +76,12 @@
 
 .quick-add-highlight {
   pointer-events: none;
+  overflow: hidden;
+  scrollbar-width: none;
+}
+
+.quick-add-title-wrap textarea::-webkit-scrollbar {
+  display: none;
 }
 
 .quick-add-highlight mark {

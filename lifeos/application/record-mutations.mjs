@@ -1,6 +1,6 @@
 import { automationIdentity, checkAutomationEvolution } from '../automation.mjs'
 import { integrationIdentity, checkIntegrationEvolution } from '../integrations.mjs'
-import { fail, object, only, string, integer, id, key, checkSchemaEvolution, canonical } from '../schema.mjs'
+import { fail, object, only, recordTitle, integer, id, key, checkSchemaEvolution, canonical } from '../schema.mjs'
 import { own, now, uuid, digest } from '../persistence/identity.mjs'
 import { first, q } from '../persistence/d1.mjs'
 import { columns, getRecord, requireRecord } from '../persistence/records.mjs'
@@ -31,7 +31,7 @@ export async function mutate(db,op,args,request_id){
  let newSection=null,newParent=null;
  if(op==='create'){
   only(args,['mutation_key','kind','title','data','area_id','project_id','collection_id']);const kind=requireKind(args.kind),t=now(),data=own(args,'data')?object(args.data,'data'):{};
-  r={id:uuid('los_'),kind,title:string(args.title,'title'),data:{...(defaultStatus[kind]?{status:defaultStatus[kind]}:{}),...data},area_id:own(args,'area_id')?nullableId(args.area_id,'area_id'):null,project_id:own(args,'project_id')?nullableId(args.project_id,'project_id'):null,collection_id:own(args,'collection_id')?nullableId(args.collection_id,'collection_id'):null,revision:1,created_at:t,updated_at:t,archived_at:null};
+  r={id:uuid('los_'),kind,title:recordTitle(kind,args.title),data:{...(defaultStatus[kind]?{status:defaultStatus[kind]}:{}),...data},area_id:own(args,'area_id')?nullableId(args.area_id,'area_id'):null,project_id:own(args,'project_id')?nullableId(args.project_id,'project_id'):null,collection_id:own(args,'collection_id')?nullableId(args.collection_id,'collection_id'):null,revision:1,created_at:t,updated_at:t,archived_at:null};
   guardRecurrenceStatus(null,r);if(r.kind==='AutomationRun'&&(r.data.status!=='running'||r.data.finished_at!=null))throw fail('INVALID_STATE','status');encoded=await validateRecord(db,r);if(r.kind==='Task'&&r.data.routine_date){const routine=await requireRecord(db,r.data.routine_id,'Routine','routine_id');if(routine.archived_at||routine.data.status!=='active')throw fail('INVALID_STATE','routine_id')}identity=integrationIdentity(r.kind,r.data)??automationIdentity(r.kind,r.data);if(identity){r.id='los_'+(await digest(['lifeos-integration-v1',identity])).slice(0,32);if(await getRecord(db,r.id)){replay=await receipt(db,mutationKey,hash);if(replay)return replay;const original=await first(db,'SELECT mutation_key FROM lifeos_changes WHERE record_id=? AND revision=1',[r.id]);if(!original||original.mutation_key===mutationKey)throw fail('OUTCOME_UNKNOWN');throw fail('IDENTITY_CONFLICT')}encoded=await validateRecord(db,r)}if(r.kind==='IntegrationOperation'&&r.data.status!=='planned')throw fail('INVALID_STATE','status');if(r.kind==='IntegrationState'&&(r.data.checkpoint!=null||r.data.last_success_at!=null)&&r.data.status!=='healthy')throw fail('INVALID_STATE','checkpoint');await validatePublication(db,r);if(await planConflict(db,r))throw fail('PLAN_CONFLICT');
   newSection=r.kind==='Task'?r.data.section_id??null:null;
   newParent=r.kind==='Task'?r.data.parent_id??null:null;
@@ -42,7 +42,7 @@ export async function mutate(db,op,args,request_id){
   r={...prev,revision:prev.revision+1,updated_at:now()};
   if(op==='update'){
    if(!['title','data','area_id','project_id'].some(k=>own(args,k)))throw fail('INVALID_ARGUMENT');
-   if(own(args,'title'))r.title=string(args.title,'title');if(own(args,'data'))r.data={...prev.data,...object(args.data,'data')};if(own(args,'area_id'))r.area_id=nullableId(args.area_id,'area_id');if(own(args,'project_id'))r.project_id=nullableId(args.project_id,'project_id');
+   if(own(args,'title'))r.title=recordTitle(r.kind,args.title);if(own(args,'data'))r.data={...prev.data,...object(args.data,'data')};if(own(args,'area_id'))r.area_id=nullableId(args.area_id,'area_id');if(own(args,'project_id'))r.project_id=nullableId(args.project_id,'project_id');
   }else if(op==='archive')r.archived_at=r.updated_at;else r.archived_at=null;
   if(op==='update')guardRecurrenceStatus(prev,r);if(r.kind==='AutomationRun'){if(op==='archive'&&prev.data.status==='running')throw fail('INVALID_STATE','status');if(op==='update'){checkAutomationEvolution(r.kind,prev.data,r.data,fail);if(own(args.data??{},'finished_at'))throw fail('INVALID_ARGUMENT','finished_at');if(r.data.status!=='running')r.data.finished_at=r.updated_at}}if(op==='update'&&r.kind==='Task')checkAutomationEvolution(r.kind,prev.data,r.data,fail);encoded=await validateRecord(db,r,{checkCollection:op!=='archive',previous:prev});if(r.kind==='Collection')checkSchemaEvolution(prev.data.fields,r.data.fields);checkIntegrationEvolution(r.kind,prev.data,r.data,fail);if(r.kind==='IntegrationOperation'&&prev.data.status==='planned'&&r.data.status==='unknown')await validatePublication(db,r);if(op==='archive'&&r.kind==='IntegrationOperation'&&['planned','unknown'].includes(r.data.status))throw fail('INVALID_STATE','status');if(await planConflict(db,r))throw fail('PLAN_CONFLICT');
   newSection=r.kind==='Task'&&r.data.section_id!==prev.data.section_id?r.data.section_id??null:null;

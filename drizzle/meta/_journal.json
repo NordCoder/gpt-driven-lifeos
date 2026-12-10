@@ -36,6 +36,13 @@
       "when": 1796662800000,
       "tag": "0005_lifeos_subject_filter",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796749200000,
+      "tag": "0006_lifeos_task_titles",
+      "breakpoints": true
     }
   ]
 }

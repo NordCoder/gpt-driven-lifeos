@@ -22,3 +22,9 @@ npm run validate
 ```
 
 Validation checks the exact artifact file list, migration journal and fixture SQL parity, migration and hosting file copies, WASM validity, UI asset freshness, and the four isolated Worker runtime suites. CI additionally runs unit/integration and browser suites before uploading a deployment artifact. Hidden `.openai` files must remain included when packaging. CI never deploys to Sites or requests secrets.
+
+## Task title migration (0006)
+
+Apply only once, as a single atomic migration with foreign-key enforcement enabled and LifeOS writes paused. It copies `lifeos_records` and `lifeos_changes` to replacement tables before dropping the old tables, recreates every record index, and preserves IDs, revision history, audit rows, and mutation receipts. Back up the existing database and rehearse on a copy; verify table counts, exact snapshots, `PRAGMA foreign_key_check`, and the Telegram tables before enabling writes. Do not run individual migration statements manually against production. A rollback to the old schema after accepting long titles requires a deliberate data-preserving rollback plan; do not truncate user titles or drop history.
+
+Task titles no longer have a 300-character limit. The 32768-byte JSON-encoded title budget keeps full before/after history within the existing page limit; Web and MCP request size limits still apply. Other record kinds retain their existing title constraint.
