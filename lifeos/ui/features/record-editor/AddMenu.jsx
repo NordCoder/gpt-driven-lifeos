@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 
-const options = [
+export const createRecordOptions = [
   ['Task', 'Task', 'A focused item with a date, status, labels and subtasks.'],
   ['Event', 'Event', 'A time-bound item for your calendar.'],
   ['JournalEntry', 'Journal entry', 'A note or reflection.'],
@@ -50,7 +50,7 @@ export function AddMenu({ onSelect, onClose, openingPointer }) {
         <span className="kicker">CREATE</span>
         <h2>What would you like to add?</h2>
         <div className="add-options">
-          {options.map(([kind, title, detail]) => (
+          {createRecordOptions.map(([kind, title, detail]) => (
             <button key={kind} onClick={() => onSelect(kind)}>
               <span className="add-option-icon">+</span>
               <span>

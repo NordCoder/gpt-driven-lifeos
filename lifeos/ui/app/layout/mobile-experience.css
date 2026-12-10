@@ -184,6 +184,13 @@
     font-weight: var(--font-weight-650);
   }
 
+  .mobile-browse .native-action-menu.mobile-browse-create {
+    display: flex;
+    gap: var(--space-2);
+    width: 100%;
+    padding-inline: var(--space-2);
+  }
+
   .mobile-browse-area summary {
     display: flex;
     align-items: center;

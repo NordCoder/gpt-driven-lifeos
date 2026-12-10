@@ -457,6 +457,9 @@ export function App() {
                         });
                       }
                     }}
+                    onCreateKind={(kind) => {
+                      if (!editor && !palette && !addMenu) void add(kind);
+                    }}
                     query={query}
                     onQueryChange={setQuery}
                     inboxSort={inboxSort}

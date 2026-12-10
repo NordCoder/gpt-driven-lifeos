@@ -14,6 +14,7 @@ export function AppShell({
   onNavigate,
   onSearch,
   onAdd,
+  onCreateKind,
   query,
   onQueryChange,
   notice,
@@ -118,6 +119,7 @@ export function AppShell({
         onNavigate={onNavigate}
         onSearch={onSearch}
         onAdd={onAdd}
+        onCreateKind={onCreateKind}
       />
       {overlays}
     </div>

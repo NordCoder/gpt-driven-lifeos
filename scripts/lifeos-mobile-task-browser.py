@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     for engine in ("chromium", "webkit"):
         browser = (pw.chromium.launch(headless=True, executable_path=os.environ.get("CHROMIUM_PATH"), args=["--no-sandbox"])
                    if engine == "chromium" else pw.webkit.launch(headless=True))
-        context = browser.new_context(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True, timezone_id="UTC")
+        context = browser.new_context(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True, timezone_id="UTC", user_agent=pw.devices["iPhone 13"]["user_agent"])
         context.tracing.start(screenshots=True, snapshots=True, sources=False)
         page = context.new_page()
         page.set_default_timeout(12000)
@@ -44,7 +44,12 @@ with sync_playwright() as pw:
         def field(name):
             return page.locator('.mobile-task-field[data-mobile-field="'+name+'"]')
         def check_width():
-            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"), page.evaluate("""() => ({
+                width: innerWidth, scrollWidth: document.documentElement.scrollWidth,
+                overflowing: [...document.querySelectorAll('body *')].filter(el => {
+                    const r=el.getBoundingClientRect();return r.width && r.right>innerWidth+1;
+                }).slice(0,12).map(el=>[el.tagName,el.className,el.getBoundingClientRect().right])
+            })""")
 
         try:
             # Observe the actual gesture/click and surface transitions without
@@ -108,7 +113,7 @@ with sync_playwright() as pw:
             expect(page.get_by_role("button",name="Inbox options",exact=True)).to_have_count(0)
             for width in (390,320):
                 page.set_viewport_size({"width":width,"height":844})
-                expect(trigger).to_have_value("manual")
+                expect(trigger.locator("option:checked")).to_have_text("Manual order")
                 expect(trigger.locator('optgroup[label="Sorting"] option')).to_have_count(5)
                 rect=trigger.bounding_box()
                 assert rect["width"]>=44 and rect["height"]>=44,rect
@@ -119,19 +124,19 @@ with sync_playwright() as pw:
                 }""")
                 check_width()
                 page.screenshot(path=str(output/("inbox-native-trigger-"+engine+"-"+str(width)+".png")))
-                trigger.select_option("title")
-                expect(trigger).to_have_value("title")
+                trigger.select_option(label="Title")
+                expect(trigger.locator("option:checked")).to_have_text("Title")
                 ids=lambda:page.locator(".inbox-unified .task-row[data-task-id]").evaluate_all("nodes=>nodes.map(n=>n.dataset.taskId)")
                 assert ids().index(second["id"])<ids().index(first["id"])
                 expect(page.locator(".inbox-unified .task-order-handle")).to_have_count(0)
-                trigger.select_option("manual")
-                expect(trigger).to_have_value("manual")
+                trigger.select_option(label="Manual order")
+                expect(trigger.locator("option:checked")).to_have_text("Manual order")
                 assert ids().index(first["id"])<ids().index(second["id"])
             # Refresh is a command, not a persistent selected value.
             for index in range(2):
                 new_task=create("Task","native refresh "+str(index),{})
-                trigger.select_option("refresh")
-                expect(trigger).to_have_value("manual")
+                trigger.select_option(label="Refresh workspace")
+                expect(trigger.locator("option:checked")).to_have_text("Manual order")
                 expect(page.locator('.task-row[data-task-id="'+new_task["id"]+'"]')).to_be_visible()
                 expect(trigger).not_to_have_attribute("aria-busy","true")
                 core("archive",{"id":new_task["id"],"expected_revision":new_task["revision"],"mutation_key":uuid.uuid4().hex})
@@ -290,11 +295,11 @@ with sync_playwright() as pw:
 
             # Section editing remains compact and a cancelled swipe does not write.
             lane=page.locator('.task-section[data-section-key="'+section["id"]+'"]')
-            trigger=lane.get_by_role("button",name="Actions for section "+section["title"],exact=True)
+            trigger=lane.get_by_role("combobox",name="Actions for section "+section["title"],exact=True)
             sheet=page.get_by_role("dialog",name="Rename section",exact=True)
             for dismiss in ("swipe", "cancel", "escape", "backdrop"):
-                trigger.tap()
-                page.get_by_role("button",name="Rename section",exact=True).tap()
+                trigger.select_option(label="Rename section")
+                expect(trigger).to_have_value("")
                 expect(sheet).to_be_visible()
                 name=sheet.get_by_role("textbox",name="Section name",exact=True)
                 expect(name).to_have_value(section["title"])

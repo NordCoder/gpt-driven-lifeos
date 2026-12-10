@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../../shared/api/client.mjs';
+import { NativeActionMenu, usesNativeActionMenu } from '../../shared/ui/NativeActionMenu.jsx';
 import { readAll } from '../../shared/api/pagination.mjs';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
@@ -369,16 +370,30 @@ export function MobileTaskView({
               </button>
             </div>
           )}
-          <button
-            type="button"
-            className="mobile-task-icon"
-            disabled={Boolean(editingField)}
-            aria-label="Task actions"
-            aria-expanded={more}
-            onClick={() => setMore((value) => !value)}
-          >
-            <Ellipsis size={22} />
-          </button>
+          {usesNativeActionMenu() ? (
+            <NativeActionMenu
+              label="Task actions"
+              className="mobile-task-icon"
+              disabled={Boolean(editingField)}
+              triggerIcon={<Ellipsis size={22} aria-hidden="true" />}
+              actions={[
+                { label: 'Edit task name', disabled, onSelect: () => onEdit('title') },
+                { label: 'Move to…', disabled, onSelect: () => onEdit('project') },
+                { label: 'Archive task', disabled: disabled || !onArchive, onSelect: () => onArchive?.() },
+              ]}
+            />
+          ) : (
+            <button
+              type="button"
+              className="mobile-task-icon"
+              disabled={Boolean(editingField)}
+              aria-label="Task actions"
+              aria-expanded={more}
+              onClick={() => setMore((value) => !value)}
+            >
+              <Ellipsis size={22} />
+            </button>
+          )}
           <button
             type="button"
             className="mobile-task-icon mobile-task-view-close"

@@ -2,11 +2,16 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import { createPortal } from 'react-dom';
 import { Check, ChevronLeft, ChevronRight, Ellipsis } from 'lucide-react';
 import { Spinner } from './Spinner.jsx';
+import { NativeActionMenu, usesNativeActionMenu } from './NativeActionMenu.jsx';
 import { placePopover } from '../../features/task-editor/ui/popover-placement.mjs';
 
 // Flat actions remain compatible with existing task/section menus. A
 // submenu replaces the current panel instead of opening a second portal.
-export function ActionMenu({ label, actions, disabled = false, variant, busy = false }) {
+export function ActionMenu(props) {
+  return usesNativeActionMenu() ? <NativeActionMenu {...props} /> : <PopoverActionMenu {...props} />;
+}
+
+function PopoverActionMenu({ label, actions, disabled = false, variant, busy = false }) {
   const [open, setOpen] = useState(false);
   const [path, setPath] = useState([]);
   const returnFocus = useRef(null);

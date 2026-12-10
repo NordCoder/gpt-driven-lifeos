@@ -6,6 +6,8 @@ import {
 } from '../../features/workspace-navigation/catalog.mjs';
 import { FilterPreferences } from '../../features/task-filters/useFilterPreferences.mjs';
 import { Icon } from '../../shared/ui/Icon.jsx';
+import { NativeActionMenu, usesNativeActionMenu } from '../../shared/ui/NativeActionMenu.jsx';
+import { createRecordOptions } from '../../features/record-editor/AddMenu.jsx';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import {
   mobileNavigation,
@@ -14,7 +16,7 @@ import {
   secondaryNavigation,
 } from '../navigation.mjs';
 
-export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd }) {
+export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd, onCreateKind }) {
   const tree = catalog?.tree || buildNavigationCatalog(catalog?.records);
   const favorites = tree.favorites;
   const preferences = useContext(FilterPreferences);
@@ -22,6 +24,14 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd 
   const [browse, setBrowse] = useState(false);
   const browsePanel = useRef(null);
   const close = () => setBrowse(false);
+  const nativeCreate = Boolean(onCreateKind && usesNativeActionMenu());
+  const createActions = createRecordOptions.map(([kind, title]) => ({
+    label: title,
+    onSelect: () => {
+      close();
+      onCreateKind(kind);
+    },
+  }));
   const mobile = useMobileSheet(browsePanel, { enabled: browse, onEscape: close });
   useEffect(() => {
     if (!mobile) setBrowse(false);
@@ -61,15 +71,28 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd 
               </button>
             </div>
             <div className="mobile-browse-content">
-              <button
-                className="mobile-browse-create"
-                onClick={(event) => {
-                  close();
-                  onAdd(event);
-                }}
-              >
-                <Icon name="plus" /> Add record
-              </button>
+              {nativeCreate ? (
+                <NativeActionMenu
+                  className="mobile-browse-create"
+                  label="Add record"
+                  triggerIcon={
+                    <>
+                      <Icon name="plus" /> Add record
+                    </>
+                  }
+                  actions={createActions}
+                />
+              ) : (
+                <button
+                  className="mobile-browse-create"
+                  onClick={(event) => {
+                    close();
+                    onAdd(event);
+                  }}
+                >
+                  <Icon name="plus" /> Add record
+                </button>
+              )}
               <nav aria-label="Browse workspace">
                 <section className="mobile-browse-group" aria-label="Quick access">
                   {quickNavigation.map(entry)}
@@ -179,17 +202,26 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd 
           <Icon name="more" />
           <small>Browse</small>
         </button>
-        <button
-          className="mobile-add"
-          aria-label="Add record"
-          title="Add record"
-          onClick={(event) => {
-            close();
-            onAdd(event);
-          }}
-        >
-          <Icon name="plus" />
-        </button>
+        {nativeCreate ? (
+          <NativeActionMenu
+            className="mobile-add"
+            label="Add record"
+            triggerIcon={<Icon name="plus" />}
+            actions={createActions}
+          />
+        ) : (
+          <button
+            className="mobile-add"
+            aria-label="Add record"
+            title="Add record"
+            onClick={(event) => {
+              close();
+              onAdd(event);
+            }}
+          >
+            <Icon name="plus" />
+          </button>
+        )}
       </nav>
     </>
   );

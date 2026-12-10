@@ -64,13 +64,12 @@ with sync_playwright() as playwright:
         assert "style-src 'self'" in csp and "'unsafe-inline'" not in csp
         expect(page.locator(".inbox-unified")).to_be_visible()
         nav = page.locator(".mobile-nav")
-        add = nav.get_by_role("button", name="Add record", exact=True)
-        menu = page.get_by_role("dialog", name="Add record", exact=True)
-        add.tap()
-        expect(menu).to_be_visible()
-        expect(menu.get_by_text("Task", exact=True)).to_be_visible()
-        expect(menu.get_by_text("Project", exact=True)).to_be_visible()
-        menu.get_by_text("Project", exact=True).tap()
+        add = nav.get_by_role("combobox", name="Add record", exact=True)
+        expect(add).to_be_visible()
+        expect(add.locator("option").filter(has_text="Task")).to_have_count(1)
+        expect(add.locator("option").filter(has_text="Project")).to_have_count(1)
+        add.select_option(label="Project")
+        expect(add).to_have_value("")
         editor = page.get_by_role("dialog", name="Create projects", exact=True)
         expect(editor.get_by_label("Title", exact=True)).to_be_focused()
         editor.get_by_label("Title", exact=True).fill("WebKit mobile project")
@@ -101,16 +100,16 @@ with sync_playwright() as playwright:
         task = find("Task", "WebKit linked task")
         assert task["project_id"] == project["id"] and task["data"]["section_id"] == section["id"]
 
-        trigger = lane.get_by_role("button", name="Actions for section WebKit section", exact=True)
-        trigger.tap()
-        actions = page.get_by_role("group", name="Actions for section WebKit section", exact=True)
-        expect(actions).to_be_visible()
-        assert actions.evaluate("""el => {
+        trigger = lane.get_by_role("combobox", name="Actions for section WebKit section", exact=True)
+        expect(trigger).to_be_visible()
+        assert trigger.evaluate("""el => {
             const r=el.getBoundingClientRect(), v=visualViewport;
             return r.left>=v.offsetLeft && r.top>=v.offsetTop &&
-                r.right<=v.offsetLeft+v.width+1 && r.bottom<=v.offsetTop+v.height+1;
+                r.right<=v.offsetLeft+v.width+1 && r.bottom<=v.offsetTop+v.height+1 &&
+                document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el;
         }""")
-        actions.get_by_role("button", name="Rename section", exact=True).tap()
+        expect(trigger.locator("option").filter(has_text="Move up")).to_be_disabled()
+        trigger.select_option(label="Rename section")
         rename = page.get_by_role("dialog", name="Rename section", exact=True)
         expect(rename.get_by_label("Section name", exact=True)).to_have_value("WebKit section")
         rename.get_by_label("Section name", exact=True).fill("WebKit renamed section")
@@ -123,10 +122,19 @@ with sync_playwright() as playwright:
         expect(lane.get_by_text("WebKit renamed section", exact=True)).to_be_visible()
         expect(lane.get_by_text(task["title"], exact=True)).to_be_visible()
         check_width()
-        print("PASS WEBKIT SEC-001/002/CREATE-013 section rename and task persistence")
+        task_actions = lane.get_by_role("combobox", name="Actions for "+task["title"], exact=True)
+        task_actions.select_option(label="Edit task")
+        expect(page.locator(".mobile-task-view")).to_be_visible()
+        inspector = page.get_by_role("combobox", name="Task actions", exact=True)
+        expect(inspector).to_be_visible()
+        expect(inspector.locator("option").filter(has_text="Archive task")).to_be_enabled()
+        page.get_by_role("button", name="Close task", exact=True).tap()
+        expect(page.locator(".mobile-task-view")).to_have_count(0)
+        assert core("get", {"id":task["id"]})["record"] == task
+        print("PASS WEBKIT native section and task actions, rename and persistence")
 
-        add.tap()
-        menu.get_by_text("Task", exact=True).tap()
+        add.select_option(label="Task")
+        expect(add).to_have_value("")
         editor = page.get_by_role("dialog", name="Create task", exact=True)
         title = editor.get_by_role("textbox", name="Task name", exact=True)
         expect(title).to_be_focused()
@@ -145,8 +153,8 @@ with sync_playwright() as playwright:
         page.set_viewport_size({"width":390,"height":844})
         editor.get_by_role("button", name="Close quick add", exact=True).tap()
         expect(editor).to_have_count(0)
-        add.tap()
-        menu.get_by_text("Task", exact=True).tap()
+        add.select_option(label="Task")
+        expect(add).to_have_value("")
         expect(title).to_have_value("WebKit unsaved draft")
         editor.get_by_role("button", name="Close quick add", exact=True).tap()
         expect(editor).to_have_count(0)

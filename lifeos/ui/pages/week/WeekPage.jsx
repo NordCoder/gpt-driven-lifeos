@@ -281,6 +281,24 @@ function WeekPage({
     onComplete,
     onRetry: onRetryMove,
     onChooseDay: (record) => setChoosing(record.id),
+    nativeActions: [
+      {
+        label: 'Move to',
+        children: [
+          ...dates.map((date) => ({
+            label: dayLabel(date.key),
+            selected: taskDate(task) === date.key,
+            onSelect: () => move(task.id, date.key),
+          })),
+          {
+            label: 'Unscheduled',
+            selected: !taskDate(task),
+            onSelect: () => move(task.id, null),
+          },
+        ],
+      },
+      ...(onArchive ? [{ label: 'Archive task', onSelect: () => onArchive(task) }] : []),
+    ],
   });
   const chosen = tasks.find((task) => task.id === choosing);
   const dragged = projected.find((task) => task.id === dragging?.id);
