@@ -1,3 +1,4 @@
+import { recordAppearance } from '../../../domain/appearance.mjs';
 import { localDate } from '../../config.mjs';
 import { clockLabel } from '../../shared/lib/planning-dates.mjs';
 import { dueLabel, dueTone } from './dates.mjs';
@@ -93,5 +94,10 @@ export function taskDestination(record, catalog = {}, sections = []) {
         : kind === 'subject'
           ? 'Subject'
           : 'Inbox';
-  return { kind, label: section?.title ? name + ' / ' + section.title : name };
+  const appearance = recordAppearance(kind === 'project' ? project : kind === 'area' ? area : null);
+  return {
+    kind,
+    label: section?.title ? name + ' / ' + section.title : name,
+    ...(appearance ? { appearance } : {}),
+  };
 }

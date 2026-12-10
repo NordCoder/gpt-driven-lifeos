@@ -1,6 +1,8 @@
 import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
-import { Circle, FolderKanban, Layers2, FileText, ArrowRight, Plus, Search, X } from 'lucide-react';
+import { Circle, FileText, ArrowRight, Plus, Search, X } from 'lucide-react';
+import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
+import { supportsAppearance } from '../../../domain/appearance.mjs';
 import { api } from '../../shared/api/client.mjs';
 import {
   commandResults,
@@ -298,15 +300,11 @@ export function CommandPalette({
               const Glyph =
                 entry.record?.kind === 'Task'
                   ? Circle
-                  : entry.record?.kind === 'Project'
-                    ? FolderKanban
-                    : entry.record?.kind === 'Area'
-                      ? Layers2
-                      : entry.kind
-                        ? Plus
-                        : entry.route
-                          ? ArrowRight
-                          : FileText;
+                  : entry.kind
+                    ? Plus
+                    : entry.route
+                      ? ArrowRight
+                      : FileText;
               const section = position === recentResults.length && recentResults.length > 0;
               return (
                 <React.Fragment key={entry.id}>
@@ -321,7 +319,11 @@ export function CommandPalette({
                     onMouseEnter={() => setSelectedId(entry.id)}
                     onClick={() => void choose(entry)}
                   >
-                    <Glyph size={18} aria-hidden="true" />
+                    {supportsAppearance(entry.record?.kind) ? (
+                      <RecordAppearance record={entry.record} fallback={entry.record.kind === 'Area' ? 'areas' : 'projects'} />
+                    ) : (
+                      <Glyph size={18} aria-hidden="true" />
+                    )}
                     <span className="command-result-copy">
                       <span>{entry.title}</span>
                       <small>{entry.detail}</small>

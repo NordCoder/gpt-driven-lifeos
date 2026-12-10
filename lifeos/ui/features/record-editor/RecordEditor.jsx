@@ -12,6 +12,8 @@ import { checkedFields } from '../../pages/collections/collection-model.mjs';
 import { readOnlyRecordKinds } from '../../shared/config/record-kinds.mjs';
 import { isInvalidDatetimeDraft } from '../../shared/lib/planning-dates.mjs';
 import { projectParentOptions } from '../workspace-navigation/project-tree.mjs';
+import { AppearancePicker } from './AppearancePicker.jsx';
+import { supportsAppearance } from '../../../domain/appearance.mjs';
 
 export function RecordEditor({
   kind,
@@ -156,6 +158,9 @@ export function RecordEditor({
         (kind === 'Capture' && key === 'status') ||
         (kind === 'AutomationRun' && key === 'finished_at')
       ),
+  );
+  const detailFields = fields.filter(
+    ([key]) => !supportsAppearance(kind) || !['icon', 'color'].includes(key),
   );
   const setField = (key, value) => setData((current) => ({ ...current, [key]: value }));
   const save = () => {
@@ -467,6 +472,13 @@ export function RecordEditor({
                 />
               )}
             </label>
+            {supportsAppearance(kind) && definition.icon && definition.color && (
+              <AppearancePicker
+                kind={kind}
+                data={data}
+                onChange={(appearance) => setData((current) => ({ ...current, ...appearance }))}
+              />
+            )}
             {kind === 'Task' && intentOpen && (
               <div className="intent-suggestions" role="listbox">
                 <span>Statuses</span>
@@ -593,7 +605,7 @@ export function RecordEditor({
             </button>
             {detailsOpen && (
               <div className="editor-fields">
-                {fields.map(([key, definition]) =>
+                {detailFields.map(([key, definition]) =>
                   key === 'amount_minor' && moneyKinds.has(kind) ? (
                     <label key={key} className="field-label">
                       Amount

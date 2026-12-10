@@ -58,3 +58,104 @@
 .record-editor-fields {
   display: contents;
 }
+
+.appearance-picker {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.appearance-trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--control-touch);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-7);
+  color: var(--color-text-secondary);
+  background: transparent;
+  text-align: left;
+}
+
+.appearance-trigger > span:not(.icon) {
+  flex: 1;
+}
+
+.appearance-panel {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-12);
+}
+
+.appearance-label {
+  color: var(--color-text-muted);
+  font-size: var(--type-caption);
+}
+
+.appearance-colors,
+.appearance-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(40px, 1fr));
+  gap: var(--space-1);
+}
+
+.appearance-icons {
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+}
+
+.appearance-colors button,
+.appearance-icons button {
+  display: grid;
+  place-items: center;
+  min-height: var(--control-touch);
+  min-width: 0;
+  padding: var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-7);
+  background: transparent;
+}
+
+.appearance-colors button[aria-pressed='true'],
+.appearance-icons button[aria-pressed='true'] {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-hover);
+}
+
+.appearance-swatch {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--color-canvas);
+}
+
+.appearance-reset {
+  min-height: var(--control-touch);
+  background: transparent;
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-7);
+}
+
+.header h1 > .record-appearance,
+.task-meta-destination > .record-appearance {
+  display: inline-flex;
+  flex: none;
+  width: auto;
+  height: auto;
+  vertical-align: middle;
+}
+
+.header h1 > .record-appearance {
+  margin-inline-end: var(--space-2);
+}
+
+.command-result > .record-appearance {
+  flex: none;
+}

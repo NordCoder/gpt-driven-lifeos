@@ -1,5 +1,6 @@
 import { getRouteTitle } from '../navigation.mjs';
 import { projectAncestors } from '../../features/workspace-navigation/project-tree.mjs';
+import { recordAppearance } from '../../../domain/appearance.mjs';
 
 export function workspaceHeading(workspace, catalog = {}) {
   const { active, loadedView, error } = workspace;
@@ -41,5 +42,6 @@ export function workspaceHeading(workspace, catalog = {}) {
   } else if (route === 'goal' || route === 'collection' || route === 'page' || route === 'home') {
     append('area', find('Area', record.area_id));
   }
-  return { title: record.title || fallback.title, parents };
+  const appearance = recordAppearance(record);
+  return { title: record.title || fallback.title, parents, ...(appearance ? { appearance } : {}) };
 }

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Icon } from '../../shared/ui/Icon.jsx';
+import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
 
 export function SpaceLinks({ title, records, onOpen, onAdd }) {
   return (
@@ -16,7 +17,7 @@ export function SpaceLinks({ title, records, onOpen, onAdd }) {
           className="workspace-search-result space-link"
           onClick={() => onOpen(record.kind, record)}
         >
-          <Icon name={record.kind.toLowerCase() + 's'} />
+          <RecordAppearance record={record} fallback={record.kind.toLowerCase() + 's'} />
           <span>{record.title}</span>
           <Icon name="chevron-right" />
         </button>

@@ -17,6 +17,7 @@ import {
 import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
 import { SidebarDate } from './SidebarDate.jsx';
 import { ProjectTree } from '../../features/workspace-navigation/ProjectTree.jsx';
+import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
 import { projectNavigationPath } from '../../features/workspace-navigation/project-tree.mjs';
 
 export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onToggleCollapse }) {
@@ -47,7 +48,7 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
     if (id === 'search' && onSearch) onSearch();
     else onNavigate(id);
   };
-  const entry = (id, label, icon) => (
+  const entry = (id, label, icon, record) => (
     <button
       key={id}
       aria-label={label}
@@ -56,11 +57,11 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
       aria-current={active === id ? 'page' : undefined}
       onClick={() => navigate(id)}
     >
-      <Icon name={icon} />
+      <RecordAppearance record={record} fallback={icon} />
       <span>{label}</span>
     </button>
   );
-  const recordEntry = (record) => entry(recordRoute(record), record.title, recordIcon(record));
+  const recordEntry = (record) => entry(recordRoute(record), record.title, recordIcon(record), record);
   const projectEntries = (nodes) => (
     <ProjectTree
       nodes={nodes}

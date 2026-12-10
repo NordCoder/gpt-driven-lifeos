@@ -4,6 +4,7 @@ import {INTEGRATION_SCHEMAS,validateIntegration,integrationContract} from './int
 import {workspaceContract} from './workspace-contract.mjs'
 import {AUTOMATION_SCHEMA,validateAutomation,automationContract} from './automation.mjs'
 import {validateRecurrence} from './domain/recurrence.mjs'
+import {APPEARANCE_ICONS,APPEARANCE_COLORS} from './domain/appearance.mjs'
 export const CORE_VERSION='0.6.0'
 export const MAX_DATA_BYTES=16384
 export const MAX_PAGE_BYTES=114688
@@ -28,12 +29,13 @@ const ref=(target)=>({type:'relation',target})
 const refs=target=>({type:'relations',target})
 const common={description:text(8000),notes:text(8000)}
 const lifecycle=select(['active','paused','completed','cancelled'])
+const appearance={icon:select(APPEARANCE_ICONS),color:select(APPEARANCE_COLORS)}
 const taskStatus=select(['inbox','todo','doing','done','cancelled'])
 const money={amount_minor:{type:'integer',min:1,required:true},currency:{type:'currency',required:true},date:date(true),category:text(100),notes:text(4000)}
 export const SYSTEM_SCHEMAS=Object.freeze({
- Area:{...common,status:lifecycle,favorite:{type:'checkbox'},area_view:select(['tasks','study','finance']),subject_collection_id:ref('Collection'),workspace_page_id:ref('WorkspacePage')},
+ Area:{...common,...appearance,status:lifecycle,favorite:{type:'checkbox'},area_view:select(['tasks','study','finance']),subject_collection_id:ref('Collection'),workspace_page_id:ref('WorkspacePage')},
  Goal:{...common,status:lifecycle,favorite:{type:'checkbox'},target_date:date(),progress:{type:'number',min:0,max:100}},
- Project:{...common,status:lifecycle,favorite:{type:'checkbox'},goal_id:ref('Goal'),target_date:date(),progress:{type:'number',min:0,max:100}},
+ Project:{...common,...appearance,status:lifecycle,favorite:{type:'checkbox'},goal_id:ref('Goal'),target_date:date(),progress:{type:'number',min:0,max:100}},
  Task:{...common,status:{type:'text',max:80},priority:select(['low','normal','high','urgent']),due_date:date(),scheduled_at:{type:'datetime'},scheduled_has_time:{type:'checkbox'},completed_at:{type:'datetime'},estimate_minutes:{type:'integer',min:0,max:10080},repeat:text(120),recurrence:{type:'recurrence'},section:text(100),section_id:ref('Section'),position:{type:'integer',min:0,max:1000000},routine_id:ref('Routine'),routine_date:date(),parent_id:ref('Task'),subject_id:ref('CollectionRecord'),labels:text(1000)},
  Section:{...common,scope_type:select(['global','project','area','subject'],true),scope_id:text(100),position:{type:'integer',min:0,max:1000000}},
  Routine:{...common,status:lifecycle,cadence:text(1000),next_date:date()},

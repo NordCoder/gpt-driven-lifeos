@@ -5,6 +5,7 @@ import { IconButton } from '../../shared/ui/Button.jsx';
 import { getRouteTitle } from '../navigation.mjs';
 import { InboxMenu } from '../../pages/inbox/InboxMenu.jsx';
 import { TaskViewMenu } from '../../features/task-sections/TaskViewMenu.jsx';
+import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
 
 export function Header({
   active,
@@ -45,7 +46,10 @@ export function Header({
             ))}
           </nav>
         )}
-        <h1>{heading?.title || getRouteTitle(active)}</h1>
+        <h1>
+          {heading?.appearance && <RecordAppearance appearance={heading.appearance} size={20} />}
+          {heading?.title || getRouteTitle(active)}
+        </h1>
         {query && (
           <button
             type="button"

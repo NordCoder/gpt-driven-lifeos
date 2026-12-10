@@ -10,6 +10,7 @@ import { NativeActionMenu, usesNativeActionMenu } from '../../shared/ui/NativeAc
 import { createRecordOptions } from '../../features/record-editor/AddMenu.jsx';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { ProjectTree } from '../../features/workspace-navigation/ProjectTree.jsx';
+import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
 import { projectNavigationPath } from '../../features/workspace-navigation/project-tree.mjs';
 import { readExpandedAreas, writeExpandedAreas } from './sidebar-preference.mjs';
 import {
@@ -57,13 +58,13 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd,
     if (id === 'search' && onSearch) onSearch();
     else onNavigate(id);
   };
-  const entry = ([id, label, icon]) => (
+  const entry = ([id, label, icon, record]) => (
     <button key={id} aria-current={active === id ? 'page' : undefined} onClick={() => navigate(id)}>
-      <Icon name={icon} />
+      <RecordAppearance record={record} fallback={icon} />
       <span>{label}</span>
     </button>
   );
-  const recordEntry = (record) => entry([recordRoute(record), record.title, recordIcon(record)]);
+  const recordEntry = (record) => entry([recordRoute(record), record.title, recordIcon(record), record]);
   const projectEntries = (nodes) => (
     <ProjectTree
       nodes={nodes}
@@ -163,11 +164,11 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd,
                           open={(revealNested && path.ancestors.includes(area.id)) || undefined}
                         >
                           <summary>
-                            <Icon name="areas" />
+                            <RecordAppearance record={area} fallback="areas" />
                             <span>{area.title}</span>
                             <small>{area.projects.length + area.goals.length}</small>
                           </summary>
-                          {entry([recordRoute(area), 'Open ' + area.title, 'areas'])}
+                          {entry([recordRoute(area), 'Open ' + area.title, 'areas', area])}
                           {area.goals.map(recordEntry)}
                           {projectEntries(area.projects)}
                         </details>

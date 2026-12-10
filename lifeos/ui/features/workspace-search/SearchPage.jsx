@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
+import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
 import { searchRecords } from './search-model.mjs';
 import { kindLabels } from '../../shared/config/record-labels.mjs';
 
@@ -41,6 +42,7 @@ export function SearchPage({ records, partial, onOpen }) {
           className="workspace-search-result"
           onClick={() => onOpen(record.kind, record)}
         >
+          <RecordAppearance record={record} />
           <span>{record.title}</span>
           <small>{kindLabels[record.kind] || record.kind}</small>
         </button>

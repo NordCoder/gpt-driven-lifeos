@@ -2,6 +2,7 @@ import React from 'react';
 import { Clock, Hash, Inbox, Repeat2, Tag } from 'lucide-react';
 import { labelColor } from './presentation.mjs';
 import { TaskDate } from './TaskDate.jsx';
+import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
 
 function MetadataLine({ children, destination }) {
   const Icon = destination?.kind === 'inbox' ? Inbox : Hash;
@@ -11,7 +12,11 @@ function MetadataLine({ children, destination }) {
       {destination && (
         <span className="task-meta-destination" title={destination.label}>
           <span className="task-meta-destination-name">{destination.label}</span>
-          <Icon size={12} aria-hidden="true" />
+          {destination.appearance ? (
+            <RecordAppearance appearance={destination.appearance} size={12} />
+          ) : (
+            <Icon size={12} aria-hidden="true" />
+          )}
         </span>
       )}
     </span>
