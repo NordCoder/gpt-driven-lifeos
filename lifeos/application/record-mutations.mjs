@@ -7,6 +7,7 @@ import { columns, getRecord, requireRecord } from '../persistence/records.mjs'
 import { receipt } from '../persistence/receipts.mjs'
 import { nullableId, requireKind, defaultStatus, validateRecord, validatePublication, planConflict } from '../domain/record-validation.mjs'
 import { parentChainSql, parentChainGuard } from '../domain/task-parent.mjs'
+import { projectParentSql, projectParentGuard } from '../domain/project-parent.mjs'
 import { treeMutation } from './task-tree.mjs'
 import { moveTaskTree } from './move-task-tree.mjs'
 import { cleanupSubjectNotes } from './subject-notes-cleanup.mjs'
@@ -28,7 +29,7 @@ export async function mutate(db,op,args,request_id){
  // A new task membership must still target an active section when the write commits.
  // Existing memberships may survive section archive and become visible again on restore.
  const sectionGuard=" AND (? IS NULL OR EXISTS (SELECT 1 FROM lifeos_records s WHERE s.id=? AND s.kind='Section' AND s.archived_at IS NULL))";
- let newSection=null,newParent=null;
+ let newSection=null,newParent=null,newProjectParent=null;
  if(op==='create'){
   only(args,['mutation_key','kind','title','data','area_id','project_id','collection_id']);const kind=requireKind(args.kind),t=now(),data=own(args,'data')?object(args.data,'data'):{};
   r={id:uuid('los_'),kind,title:recordTitle(kind,args.title),data:{...(defaultStatus[kind]?{status:defaultStatus[kind]}:{}),...data},area_id:own(args,'area_id')?nullableId(args.area_id,'area_id'):null,project_id:own(args,'project_id')?nullableId(args.project_id,'project_id'):null,collection_id:own(args,'collection_id')?nullableId(args.collection_id,'collection_id'):null,revision:1,created_at:t,updated_at:t,archived_at:null};
@@ -36,7 +37,9 @@ export async function mutate(db,op,args,request_id){
   newSection=r.kind==='Task'?r.data.section_id??null:null;
   newParent=r.kind==='Task'?r.data.parent_id??null:null;
   if(newParent&&!(await first(db,parentChainSql,[newParent,r.id])))throw fail('INVALID_REFERENCE','parent_id');
-  statement=q(db,`INSERT INTO lifeos_records(${columns}) SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE (? IS NULL OR EXISTS (SELECT 1 FROM lifeos_records WHERE id=? AND kind='Collection' AND archived_at IS NULL))`+sectionGuard+parentChainGuard,[r.id,r.kind,r.title,encoded,r.area_id,r.project_id,r.collection_id,r.revision,r.created_at,r.updated_at,r.archived_at,request_id,r.collection_id,r.collection_id,newSection,newSection,newParent,newParent,r.id]);
+  newProjectParent=r.kind==='Project'?r.project_id:null;
+  if(newProjectParent&&!(await first(db,projectParentSql,[newProjectParent,r.id,newProjectParent])))throw fail('INVALID_REFERENCE','project_id');
+  statement=q(db,`INSERT INTO lifeos_records(${columns}) SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE (? IS NULL OR EXISTS (SELECT 1 FROM lifeos_records WHERE id=? AND kind='Collection' AND archived_at IS NULL))`+sectionGuard+parentChainGuard+projectParentGuard,[r.id,r.kind,r.title,encoded,r.area_id,r.project_id,r.collection_id,r.revision,r.created_at,r.updated_at,r.archived_at,request_id,r.collection_id,r.collection_id,newSection,newSection,newParent,newParent,r.id,newProjectParent,newProjectParent,r.id,newProjectParent]);
  }else{
   only(args,op==='update'?['mutation_key','id','expected_revision','title','data','area_id','project_id']:['mutation_key','id','expected_revision']);const recordId=id(args.id),rev=integer(args.expected_revision,'expected_revision');prev=await getRecord(db,recordId);if(!prev)throw fail('NOT_FOUND');if(prev.revision!==rev)throw fail('REVISION_CONFLICT');if(op==='restore'?!prev.archived_at:!!prev.archived_at)throw fail('INVALID_STATE');
   r={...prev,revision:prev.revision+1,updated_at:now()};
@@ -48,23 +51,25 @@ export async function mutate(db,op,args,request_id){
   newSection=r.kind==='Task'&&r.data.section_id!==prev.data.section_id?r.data.section_id??null:null;
   newParent=r.kind==='Task'&&r.data.parent_id!==prev.data.parent_id?r.data.parent_id??null:null;
   if(newParent&&!(await first(db,parentChainSql,[newParent,r.id])))throw fail('INVALID_REFERENCE','parent_id');
-  statement=q(db,`UPDATE lifeos_records SET title=?,data_json=?,area_id=?,project_id=?,revision=?,updated_at=?,archived_at=?,last_request_id=? WHERE id=? AND revision=? AND (?=1 OR collection_id IS NULL OR EXISTS(SELECT 1 FROM lifeos_records c WHERE c.id=lifeos_records.collection_id AND c.kind='Collection' AND c.archived_at IS NULL))`+sectionGuard+parentChainGuard,[r.title,encoded,r.area_id,r.project_id,r.revision,r.updated_at,r.archived_at,request_id,r.id,rev,op==='archive'?1:0,newSection,newSection,newParent,newParent,r.id]);
+  newProjectParent=r.kind==='Project'&&r.project_id!==prev.project_id?r.project_id:null;
+  if(newProjectParent&&!(await first(db,projectParentSql,[newProjectParent,r.id,newProjectParent])))throw fail('INVALID_REFERENCE','project_id');
+  statement=q(db,`UPDATE lifeos_records SET title=?,data_json=?,area_id=?,project_id=?,revision=?,updated_at=?,archived_at=?,last_request_id=? WHERE id=? AND revision=? AND (?=1 OR collection_id IS NULL OR EXISTS(SELECT 1 FROM lifeos_records c WHERE c.id=lifeos_records.collection_id AND c.kind='Collection' AND c.archived_at IS NULL))`+sectionGuard+parentChainGuard+projectParentGuard,[r.title,encoded,r.area_id,r.project_id,r.revision,r.updated_at,r.archived_at,request_id,r.id,rev,op==='archive'?1:0,newSection,newSection,newParent,newParent,r.id,newProjectParent,newProjectParent,r.id,newProjectParent]);
  }
  // All four statements are one D1 batch transaction. CAS failure inserts no change.
  // Exact before/after snapshots enable a field diff; credentials and request bodies are not logged.
  const after=JSON.stringify(r),before=prev?JSON.stringify(prev):null;
  const change=q(db,`INSERT INTO lifeos_changes(request_id,mutation_key,intent_hash,record_id,revision,before_json,after_json,created_at) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM lifeos_records WHERE id=? AND last_request_id=?)`,[request_id,mutationKey,hash,r.id,r.revision,before,after,r.updated_at,r.id,request_id]);
- const reserve=q(db,'INSERT INTO lifeos_mutation_keys(mutation_key,request_id) VALUES(?,?)',[mutationKey,request_id]);
+ const reserve=q(db,'INSERT INTO lifeos_mutation_keys(mutation_key,request_id) SELECT ?,? WHERE EXISTS(SELECT 1 FROM lifeos_records WHERE id=? AND last_request_id=?)',[mutationKey,request_id,r.id,request_id]);
  const finish=q(db,`UPDATE lifeos_requests SET finished_at=?,outcome='ok',target_id=?,result_count=1,target_ids_json=json_array(?) WHERE id=? AND outcome='started' AND EXISTS(SELECT 1 FROM lifeos_changes WHERE request_id=?)`,[now(),r.id,r.id,request_id,request_id]);
  try{
   const res=await db.batch([statement,reserve,change,finish]);if(!Array.isArray(res)||res.length!==4||res.some(x=>!x.success))throw fail('DATABASE_UNAVAILABLE');
-  if(res[0].meta?.changes===0){if(r.collection_id&&op!=='archive'&&(await getRecord(db,r.collection_id))?.archived_at)throw fail('COLLECTION_ARCHIVED');throw fail('REVISION_CONFLICT')}
+  if(res[0].meta?.changes===0){if(newProjectParent&&!(await first(db,projectParentSql,[newProjectParent,r.id,newProjectParent])))throw fail('INVALID_REFERENCE','project_id');if(r.collection_id&&op!=='archive'&&(await getRecord(db,r.collection_id))?.archived_at)throw fail('COLLECTION_ARCHIVED');throw fail('REVISION_CONFLICT')}
   if(res.some(x=>x.meta?.changes!==1))throw fail('OUTCOME_UNKNOWN');
  }catch(e){
   // A concurrent retry or ambiguous network outcome may already have committed.
   // Receipt verification is safe. Never automatically repeat a mutation.
   try{replay=await receipt(db,mutationKey,hash);if(replay){if(replay.value.mutation_request_id===request_id)return {...replay,value:{...replay.value,replayed:false},replayed:false,committed:true};return replay}}catch(err){if(err.lifeosCode==='IDEMPOTENCY_CONFLICT')throw err;throw fail('OUTCOME_UNKNOWN')}
-  if(['REVISION_CONFLICT','COLLECTION_ARCHIVED'].includes(e.lifeosCode))throw e;
+  if(['REVISION_CONFLICT','COLLECTION_ARCHIVED','INVALID_REFERENCE'].includes(e.lifeosCode))throw e;
   try{if(identity&&await getRecord(db,r.id)){const original=await first(db,'SELECT mutation_key FROM lifeos_changes WHERE record_id=? AND revision=1',[r.id]);if(original&&original.mutation_key!==mutationKey)throw fail('IDENTITY_CONFLICT');}if(await planConflict(db,r))throw fail('PLAN_CONFLICT')}catch(err){if(['PLAN_CONFLICT','IDENTITY_CONFLICT'].includes(err.lifeosCode))throw err}
   throw fail('OUTCOME_UNKNOWN');
  }
