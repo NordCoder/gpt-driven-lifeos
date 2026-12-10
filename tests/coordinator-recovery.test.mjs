@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
 import {coordinator, recoverCoordinator} from '../service/coordinator.mjs'
 
-test('owner recovery requires paused policy, a revoked session and a matching generation', async () => {
+test('owner recovery requires paused policy, explicit confirmation and a matching generation', async () => {
   const db = new DatabaseSync(':memory:')
   try {
     db.exec(`CREATE TABLE telegram_gate (slot INTEGER, generation INTEGER, owner TEXT);
@@ -15,11 +15,10 @@ test('owner recovery requires paused policy, a revoked session and a matching ge
     }}}}}}
     const env = {TELEGRAM_MODE:'coordinated', TELEGRAM_GENERATION:'1', TELEGRAM_COORDINATOR:binding}
     const previous = await coordinator(env).acquire()
-    const recovery = {...env, TELEGRAM_MODE:'diagnostic'}
-    const input = {confirm_session_revoked:true, policy_revision:4}
+    const recovery = {...env, TELEGRAM_MODE:'diagnostic', TELEGRAM_SESSION:'existing'}
+    const input = {confirm_no_active_requests:true, policy_revision:4}
     await assert.rejects(recoverCoordinator(env,input), {code:'NOT_CONFIGURED'})
-    await assert.rejects(recoverCoordinator({...recovery, TELEGRAM_SESSION:'existing'},input), {code:'NOT_CONFIGURED'})
-    await assert.rejects(recoverCoordinator(recovery,{...input, confirm_session_revoked:false}), {code:'INVALID_ARGUMENT'})
+    await assert.rejects(recoverCoordinator(recovery,{...input, confirm_no_active_requests:false}), {code:'INVALID_ARGUMENT'})
     await assert.rejects(recoverCoordinator(recovery,input), {code:'BUSY'})
     db.exec(`UPDATE telegram_access_state SET revision=5, document='{"enabled":false}'`)
     await assert.rejects(recoverCoordinator(recovery,input), {code:'BUSY'})

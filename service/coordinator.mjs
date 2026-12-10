@@ -40,10 +40,10 @@ export function coordinator(env) {
 
 export async function recoverCoordinator(env, input) {
   if (!input || Object.keys(input).length !== 2 ||
-      input.confirm_session_revoked !== true || !Number.isSafeInteger(input.policy_revision) ||
+      input.confirm_no_active_requests !== true || !Number.isSafeInteger(input.policy_revision) ||
       input.policy_revision < 1) throw failure('INVALID_ARGUMENT')
   const generation = Number(env.TELEGRAM_GENERATION)
-  if (env.TELEGRAM_MODE !== 'diagnostic' || env.TELEGRAM_SESSION ||
+  if (env.TELEGRAM_MODE !== 'diagnostic' ||
       !env.TELEGRAM_COORDINATOR?.prepare ||
       !Number.isSafeInteger(generation) || generation < 1 ||
       !Number.isSafeInteger(generation + 1)) throw failure('NOT_CONFIGURED')
