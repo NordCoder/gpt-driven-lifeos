@@ -6,7 +6,7 @@ import { isTaskDone } from '../../entities/task/status.mjs';
 import { useDraggable } from '@dnd-kit/core';
 import { Circle, CircleCheck, GripVertical, Ellipsis } from 'lucide-react';
 import {
-  taskDates,
+  taskRecordDates,
   taskDurationLabel,
   taskLabels,
   taskPriority,
@@ -35,9 +35,11 @@ export function WeekTaskCard({
   const complete = isTaskDone(record);
   const priority = taskPriority(record.data?.priority);
   const labels = taskLabels(record.data?.labels);
-  const dates = taskDates(record.data)
-    .filter((date) => date.key === 'deadline' || showSchedule || date.time)
-    .map((date) => (!showSchedule && date.time ? { ...date, label: date.time } : date));
+  const dates = taskRecordDates(record)
+    .filter((date) => date.key === 'deadline' || showSchedule || date.time || date.tone === 'overdue')
+    .map((date) =>
+      !showSchedule && date.time && date.tone !== 'overdue' ? { ...date, label: date.time } : date,
+    );
   const repeat = taskRepeatLabel(record.data);
   const duration = taskDurationLabel(record.data?.estimate_minutes);
   const metadata = Boolean(destination || dates.length || repeat || labels.length || duration);

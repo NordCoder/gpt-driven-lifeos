@@ -1,6 +1,7 @@
 import { localDate } from '../../config.mjs';
 import { clockLabel } from '../../shared/lib/planning-dates.mjs';
 import { dueLabel, dueTone } from './dates.mjs';
+import { isOpenTask } from './status.mjs';
 
 const labelColors = ['orange', 'purple', 'blue', 'green', 'pink', 'yellow', 'cyan'];
 const priorities = new Set(['urgent', 'high', 'normal', 'low']);
@@ -37,20 +38,21 @@ export function taskDurationLabel(minutes) {
   return [hours && hours + 'h', rest && rest + 'm'].filter(Boolean).join(' ');
 }
 
-export function taskDates(data = {}, now = new Date()) {
+export function taskDates(data = {}, now = new Date(), { archived = false } = {}) {
   const dates = [];
+  const open = isOpenTask({ data, archived_at: archived });
+  const toneFor = (day) => (open ? dueTone(day, now) : 'far');
   if (data.due_date) {
     dates.push({
       key: 'deadline',
       date: data.due_date,
       title: 'Deadline',
       label: dueLabel(data.due_date, now),
-      tone: dueTone(data.due_date, now),
+      tone: toneFor(data.due_date),
     });
   }
   const scheduled = data.scheduled_at && localDate(data.scheduled_at);
   if (scheduled) {
-    const tone = dueTone(scheduled, now);
     const time = data.scheduled_has_time === true ? clockLabel(data.scheduled_at) : '';
     dates.push({
       key: 'scheduled',
@@ -58,10 +60,15 @@ export function taskDates(data = {}, now = new Date()) {
       title: 'Scheduled',
       label: dueLabel(scheduled, now) + (time ? ' · ' + time : ''),
       ...(time ? { time } : {}),
-      tone: tone === 'overdue' ? 'far' : tone,
+      tone: toneFor(scheduled),
     });
   }
   return dates;
+}
+
+// All task surfaces share the same date/status policy, including archive views.
+export function taskRecordDates(record, now) {
+  return taskDates(record.data, now, { archived: Boolean(record.archived_at) });
 }
 
 // Source labels use the confirmed navigation catalog. A scoped task must not

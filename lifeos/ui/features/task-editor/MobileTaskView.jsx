@@ -26,7 +26,7 @@ import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
 import { ActiveTaskWritesContext, PendingContext } from '../../entities/task/contexts.mjs';
 import { isOpenTask, isTaskCancelled, isTaskDone } from '../../entities/task/status.mjs';
-import { taskDates, taskPriority } from '../../entities/task/presentation.mjs';
+import { taskRecordDates, taskPriority } from '../../entities/task/presentation.mjs';
 import { taskRepeatLabel } from '../../entities/task/recurrence-label.mjs';
 import { placePopover } from './ui/popover-placement.mjs';
 
@@ -221,7 +221,7 @@ export function MobileTaskView({
       : record.area_id
         ? 'area:' + record.area_id
         : 'inbox';
-  const dates = taskDates(data);
+  const dates = taskRecordDates(record);
   const parent = rows.get(data.parent_id);
   const disabled =
     pending.has(id) ||

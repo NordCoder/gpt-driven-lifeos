@@ -69,6 +69,36 @@ with sync_playwright() as pw:
             expect(today_view.locator('.today-overdue .task-row[data-task-id="'+late["id"]+'"]')).to_be_visible()
             expect(today_view.locator('.today-overdue .task-row[data-task-id="'+missed["id"]+'"]')).to_be_visible()
             expect(today_view.locator('.task-row[data-task-id="'+missed["id"]+'"]')).to_have_count(1)
+            # Check the resolved theme color (including the icon), not only the class.
+            def theme_color(locator, token):
+                return locator.evaluate("""(el, token) => {
+                    const probe=document.createElement('span');
+                    probe.style.color='var('+token+')';
+                    el.appendChild(probe);
+                    const color=getComputedStyle(probe).color;
+                    probe.remove();
+                    return color;
+                }""", token)
+            for record, label in ((late, "Deadline"), (missed, "Scheduled")):
+                task_row=today_view.locator('.task-row[data-task-id="'+record["id"]+'"]')
+                stamp=task_row.locator("time.tone-overdue")
+                expect(stamp).to_have_count(1)
+                red=theme_color(stamp, "--color-date-overdue")
+                expect(stamp).to_have_css("color", red)
+                expect(stamp.locator("svg")).to_have_css("color", red)
+                activate(task_row.get_by_role("button",name=record["title"],exact=True))
+                inspector=page.locator(".mobile-task-view")
+                expect(inspector).to_be_visible()
+                prop=inspector.get_by_role("button",name=label,exact=True)
+                expect(prop).to_have_css("color", red)
+                expect(prop.locator("span")).to_have_css("color", red)
+                activate(inspector.get_by_role("button",name="Close task",exact=True))
+                expect(inspector).to_have_count(0)
+                assert read(record)==record
+            for record in (due, planned):
+                stamp=today_view.locator('.task-row[data-task-id="'+record["id"]+'"] time')
+                expect(stamp).to_have_css("color", theme_color(stamp, "--color-date-today"))
+            print("PASS UX24 III overdue date colors and unchanged records",device,flush=True)
             expect(today_view.get_by_role("button",name=event["title"],exact=False)).to_contain_text("Continues")
             print("PASS UX24 III TODAY-001..006 date semantics and spanning event",device,flush=True)
 

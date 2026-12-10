@@ -633,7 +633,12 @@
 .mobile-task-property.tone-tomorrow {
   color: var(--color-date-tomorrow);
 }
-.mobile-task-property.tone-overdue,
+.mobile-task-property.tone-overdue {
+  color: var(--color-date-overdue);
+}
+.mobile-task-property.tone-soon {
+  color: var(--color-date-upcoming);
+}
 .mobile-task-property.tone-priority-urgent {
   color: var(--color-danger-text);
 }

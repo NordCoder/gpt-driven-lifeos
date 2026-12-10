@@ -10,7 +10,7 @@ import {
 } from './contexts.mjs';
 import TaskEditor from '../../features/task-editor/TaskEditor.jsx';
 import { isTaskDone, isTaskCancelled } from './status.mjs';
-import { taskDates, taskDurationLabel, taskLabels, taskPriority } from './presentation.mjs';
+import { taskRecordDates, taskDurationLabel, taskLabels, taskPriority } from './presentation.mjs';
 import { statusText } from '../record/presentation.mjs';
 import { TaskMetadata } from './TaskMetadata.jsx';
 import { taskRepeatLabel } from './recurrence-label.mjs';
@@ -43,7 +43,7 @@ export function TaskRow({
   const cancelled = isTaskCancelled(record);
   const data = record.data || {};
   const priority = taskPriority(data.priority);
-  const dates = taskDates(data);
+  const dates = taskRecordDates(record);
   const labels = taskLabels(data.labels);
   const status =
     data.status && !['todo', 'done', 'completed'].includes(data.status.toLowerCase())

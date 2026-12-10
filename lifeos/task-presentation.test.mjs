@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { labelColor, taskDates, taskDestination, taskDurationLabel, taskLabels, taskPriority } from './ui/entities/task/presentation.mjs';
+import { labelColor, taskDates, taskDestination, taskDurationLabel, taskLabels, taskPriority, taskRecordDates } from './ui/entities/task/presentation.mjs';
 import { completionExitDelay } from './ui/features/task-mutations/completion-motion.mjs';
 
 test('task metadata omits empty labels and normalizes duplicate labels', () => {
@@ -11,14 +11,14 @@ test('task metadata omits empty labels and normalizes duplicate labels', () => {
   assert.equal(taskPriority('arbitrary'), 'normal');
 });
 
-test('deadline and schedule are independent; past schedule is not overdue', () => {
+test('deadline and schedule are independent; both past dates are overdue', () => {
   assert.deepEqual(taskDates({}), []);
-  const dates = taskDates({ due_date: '2000-01-03', scheduled_at: '2000-01-02T12:00:00Z' });
+  const dates = taskDates({ due_date: '2000-01-03', scheduled_at: '2000-01-02T12:00:00Z' }, new Date(2026, 11, 7, 12));
   assert.equal(dates.length, 2);
   assert.equal(dates[0].key, 'deadline');
   assert.equal(dates[0].tone, 'overdue');
   assert.equal(dates[1].key, 'scheduled');
-  assert.equal(dates[1].tone, 'far');
+  assert.equal(dates[1].tone, 'overdue');
 });
 
 test('reduced motion skips exit delay', () => {
@@ -48,7 +48,32 @@ test('shared labels stay compact and distinguish deadlines from planned dates', 
   assert.deepEqual(dates.map(({key,label,tone}) => [key,label,tone]), [['deadline','Yesterday','overdue'],['scheduled','Tomorrow','tomorrow']]);
   assert.equal(taskDates({due_date:'2026-12-14'},now)[0].label,'Monday');
   assert.equal(taskDates({due_date:'2027-01-02'},now)[0].label,'2 Jan 2027');
-  assert.equal(taskDates({scheduled_at:new Date(2026,11,6,12).toISOString()},now)[0].tone,'far');
+  assert.equal(taskDates({scheduled_at:new Date(2026,11,6,12).toISOString()},now)[0].tone,'overdue');
+});
+
+test('overdue dates are evaluated independently by local calendar day', () => {
+  const now = new Date(2026, 11, 7, 18);
+  const old = new Date(2026, 11, 6, 12).toISOString();
+  const morning = new Date(2026, 11, 7, 9).toISOString();
+  const later = new Date(2026, 11, 15, 12).toISOString();
+  assert.deepEqual(taskDates({ due_date: '2026-12-08', scheduled_at: old }, now).map(d => d.tone), ['tomorrow', 'overdue']);
+  assert.deepEqual(taskDates({ due_date: '2026-12-06', scheduled_at: later }, now).map(d => d.tone), ['overdue', 'far']);
+  assert.equal(taskDates({ scheduled_at: morning, scheduled_has_time: true }, now)[0].tone, 'today');
+});
+
+test('completed, cancelled and archived tasks retain dates without urgency colors', () => {
+  const now = new Date(2026, 11, 7, 12);
+  const data = { due_date: '2026-12-06', scheduled_at: new Date(2026, 11, 8, 12).toISOString() };
+  const labels = taskDates(data, now).map(d => d.label);
+  for (const status of ['done', 'completed', 'DONE', 'cancelled']) {
+    const dates = taskRecordDates({ data: { ...data, status } }, now);
+    assert.deepEqual(dates.map(d => d.tone), ['far', 'far']);
+    assert.deepEqual(dates.map(d => d.label), labels);
+  }
+  assert.deepEqual(taskRecordDates({ data, archived_at: now.toISOString() }, now).map(d => d.tone), ['far', 'far']);
+  for (const status of ['todo', 'doing', 'blocked']) {
+    assert.deepEqual(taskDates({ ...data, status }, now).map(d => d.tone), ['overdue', 'tomorrow']);
+  }
 });
 
 test('task destination distinguishes project, area, subject and unscoped Inbox', () => {
