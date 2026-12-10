@@ -128,16 +128,17 @@ export function resolveTemporalDraft({
   }
 
   const parseEnabled = enabled && title.length <= MAX_TASK_TITLE_JSON_BYTES;
-  const commands = parseEnabled ? scanShortcuts(title, { legacyLabels, statuses, knownLabels }) : [];
+  const commands = parseEnabled
+    ? scanShortcuts(title, { legacyLabels, statuses, knownLabels })
+    : [];
   const masked = maskShortcuts(title, commands);
-  let parsed =
-    parseEnabled
-      ? mergeTemporalAndShortcuts(
-          title,
-          expandRecurrenceCandidates(parseTaskInput(masked, reference), reference),
-          commands,
-        )
-      : { raw: title, candidates: [] };
+  let parsed = parseEnabled
+    ? mergeTemporalAndShortcuts(
+        title,
+        expandRecurrenceCandidates(parseTaskInput(masked, reference), reference),
+        commands,
+      )
+    : { raw: title, candidates: [] };
   if (initial.routine_id || initial.routine_date) {
     parsed = {
       ...parsed,
