@@ -4,6 +4,7 @@ import { ChevronRight, Star } from 'lucide-react';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { IconButton } from '../../shared/ui/Button.jsx';
 import { getRouteTitle, viewSupportsFilter } from '../navigation.mjs';
+import { InboxMenu } from '../../pages/inbox/InboxMenu.jsx';
 
 export function Header({
   active,
@@ -16,12 +17,15 @@ export function Header({
   onRefresh,
   refreshing,
   syncedAt,
+  inboxSort,
+  onInboxSortChange,
+  inboxSortDisabled,
 }) {
   const [filterOpen, setFilterOpen] = useState(false);
   const filter = useRef(null);
   const expanded = filterOpen || Boolean(query);
   return (
-    <header className={'header' + (expanded ? ' mobile-filter-open' : '')}>
+    <header className={'header' + (active === 'inbox' ? ' inbox-header' : '') + (expanded ? ' mobile-filter-open' : '')}>
       <div className="header-title">
         {heading?.parents?.length > 0 && (
           <nav className="header-breadcrumbs" aria-label="Workspace path">
@@ -84,21 +88,31 @@ export function Header({
             }}
           />
         )}
-        <IconButton
-          icon="refresh"
-          label="Refresh workspace"
-          variant="ghost"
-          title={
-            refreshing
-              ? 'Refreshing…'
-              : syncedAt
-                ? 'Last refreshed ' + new Date(syncedAt).toLocaleTimeString()
-                : 'Refresh workspace'
-          }
-          busy={refreshing}
-          onClick={onRefresh}
-          className="workspace-refresh"
-        />
+        {active === 'inbox' ? (
+          <InboxMenu
+            sort={inboxSort}
+            onSortChange={onInboxSortChange}
+            sortDisabled={inboxSortDisabled}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+        ) : (
+          <IconButton
+            icon="refresh"
+            label="Refresh workspace"
+            variant="ghost"
+            title={
+              refreshing
+                ? 'Refreshing…'
+                : syncedAt
+                  ? 'Last refreshed ' + new Date(syncedAt).toLocaleTimeString()
+                  : 'Refresh workspace'
+            }
+            busy={refreshing}
+            onClick={onRefresh}
+            className="workspace-refresh"
+          />
+        )}
         <IconButton icon="plus" label="Add record" onClick={onAdd} />
       </div>
     </header>

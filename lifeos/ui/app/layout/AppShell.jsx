@@ -25,6 +25,9 @@ export function AppShell({
   refreshing,
   syncedAt,
   sectionPartial,
+  inboxSort,
+  onInboxSortChange,
+  inboxSortDisabled,
   children,
   overlays,
 }) {
@@ -61,6 +64,9 @@ export function AppShell({
           onRefresh={onRefresh}
           refreshing={refreshing}
           syncedAt={syncedAt}
+          inboxSort={inboxSort}
+          onInboxSortChange={onInboxSortChange}
+          inboxSortDisabled={inboxSortDisabled}
         />
         {(notice || retryInline || undo || retries.size > 0 || favorite?.phase === 'unknown') && (
           <div className="notice" role="status">

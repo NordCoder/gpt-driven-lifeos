@@ -58,6 +58,46 @@ with sync_playwright() as pw:
         page.goto(url+"/lifeos#project:"+project["id"])
         expect(page.locator(".project-view")).to_be_visible()
 
+        # Inbox display preferences: no toolbar; nested menu, keyboard and exact rank preservation.
+        first=create("Task","menu Z",{"position":1000,"priority":"low"})
+        second=create("Task","menu A",{"position":2000,"priority":"urgent"})
+        snapshot=[read(first),read(second)]
+        page.goto(url+"/lifeos#inbox")
+        expect(row(first)).to_be_visible()
+        expect(page.locator(".inbox-unified .task-list-filter")).to_have_count(0)
+        trigger=page.get_by_role("button",name="Inbox options",exact=True)
+        trigger.click()
+        panel=page.get_by_role("group",name="Inbox options",exact=True)
+        expect(panel.get_by_role("button",name="Sorting",exact=True)).to_be_focused()
+        page.keyboard.press("ArrowRight")
+        sorting=page.get_by_role("group",name="Sorting",exact=True)
+        expect(sorting.get_by_role("button",name="Manual order",exact=True)).to_have_attribute("aria-pressed","true")
+        page.screenshot(path=str(output/"inbox-sorting-desktop.png"))
+        page.keyboard.press("Escape")
+        expect(panel.get_by_role("button",name="Sorting",exact=True)).to_be_focused()
+        page.keyboard.press("ArrowRight")
+        sorting.get_by_role("button",name="Title",exact=True).click()
+        expect(trigger).to_be_focused()
+        expect(sorting).to_have_count(0)
+        def inbox_ids():
+            return page.locator(".inbox-unified .task-row[data-task-id]").evaluate_all("nodes=>nodes.map(n=>n.dataset.taskId)")
+        assert inbox_ids().index(second["id"]) < inbox_ids().index(first["id"])
+        trigger.click()
+        panel.get_by_role("button",name="Sorting",exact=True).click()
+        expect(sorting.get_by_role("button",name="Title",exact=True)).to_have_attribute("aria-pressed","true")
+        sorting.get_by_role("button",name="Manual order",exact=True).click()
+        assert inbox_ids().index(first["id"]) < inbox_ids().index(second["id"])
+        assert [read(first),read(second)]==snapshot
+        trigger.click()
+        page.keyboard.press("Escape")
+        expect(trigger).to_be_focused()
+        expect(panel).to_have_count(0)
+        for task in snapshot:
+            core("archive",{"id":task["id"],"expected_revision":task["revision"],"mutation_key":uuid.uuid4().hex})
+        page.goto(url+"/lifeos#project:"+project["id"])
+        expect(page.locator(".project-view")).to_be_visible()
+        print("PASS DESKTOP Inbox nested sort menu, keyboard and unchanged records",flush=True)
+
         # Q opens global Quick Add, with the project context and a progressive composer.
         page.locator("body").click(position={"x":1,"y":1})
         page.keyboard.press("q")

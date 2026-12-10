@@ -38,6 +38,8 @@ import { readOnlyRecordKinds } from '../shared/config/record-kinds.mjs';
 
 export function App() {
   const [query, setQuery] = useState('');
+  // A display preference for the current app session; not a record mutation.
+  const [inboxSort, setInboxSort] = useState('manual');
   const [editor, setEditor] = useState(null);
   const [notice, setNotice] = useNotice();
   const [addMenu, setAddMenu] = useState(false);
@@ -457,6 +459,9 @@ export function App() {
                     }}
                     query={query}
                     onQueryChange={setQuery}
+                    inboxSort={inboxSort}
+                    onInboxSortChange={setInboxSort}
+                    inboxSortDisabled={Boolean(ordering || sectionBatch.pending)}
                     notice={notice}
                     retries={
                       new Map([...retries, ...sectionLifecycle.retries, ...sectionBatch.retries])
@@ -513,6 +518,7 @@ export function App() {
                       actions={actions}
                       query={query}
                       pendingTasks={pendingTasks}
+                      inboxSort={inboxSort}
                     />
                   </AppShell>
                 </InlineTaskContext.Provider>

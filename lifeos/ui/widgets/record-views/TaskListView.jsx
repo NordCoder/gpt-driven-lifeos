@@ -28,6 +28,7 @@ import { statusText } from '../../entities/record/presentation.mjs';
 import { matchesRecord } from '../../entities/task/query.mjs';
 import { isOpenTask, isTaskCancelled } from '../../entities/task/status.mjs';
 import { sortSections, nextSectionPosition } from '../../features/task-sections/section-order.mjs';
+import { TASK_SORT_OPTIONS } from '../../features/task-sections/sort-options.mjs';
 import { TaskTree } from './TaskTree.jsx';
 import { SectionFormSurface } from '../../features/task-sections/SectionFormSurface.jsx';
 import { groupTasksBySection, childTaskDefaults } from '../../entities/task/tree.mjs';
@@ -47,6 +48,7 @@ export function TaskListView({
   includeCancelled = false,
   sortMode,
   onSortChange,
+  hideSortControl = false,
 }) {
   const [filter, setFilter] = useState('all'),
     [collapsed, setCollapsed] = useState({}),
@@ -282,7 +284,7 @@ export function TaskListView({
   );
   const addChild = (parent) => onAdd('Task', childTaskDefaults(parent));
   const showStatus = !inbox && !hideStatusFilter && (statuses.length > 0 || filter !== 'all');
-  const showSort = sortMode !== undefined || all.length > 1 || sort !== 'manual';
+  const showSort = !hideSortControl && (sortMode !== undefined || all.length > 1 || sort !== 'manual');
   return (
     <section className={'data-view task-list-view' + (inbox ? ' inbox-unified' : '')}>
       {(showStatus || showSort) && (
@@ -312,11 +314,9 @@ export function TaskListView({
                 aria-label="Sort tasks"
                 disabled={ordering || batchPending}
               >
-                <option value="manual">Manual order</option>
-                <option value="title">Title</option>
-                <option value="priority">Priority</option>
-                <option value="deadline">Deadline</option>
-                <option value="scheduled">Scheduled</option>
+                {TASK_SORT_OPTIONS.map(({ value, label }) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
               </select>
             )}
           </div>

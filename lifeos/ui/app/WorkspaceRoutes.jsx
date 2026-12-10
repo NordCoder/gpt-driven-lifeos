@@ -58,7 +58,7 @@ export function WorkspaceRoutes(props) {
   );
 }
 
-function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) {
+function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks, inboxSort }) {
   const {
     active,
     dashboard,
@@ -252,7 +252,7 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks }) 
         />
       );
     case 'inbox':
-      return <InboxPage {...common} partial={partial} />;
+      return <InboxPage {...common} partial={partial} sortMode={inboxSort} />;
     case 'collections':
       return <CollectionsPage collections={collections} onOpen={open} onAdd={add} />;
     case 'finance':

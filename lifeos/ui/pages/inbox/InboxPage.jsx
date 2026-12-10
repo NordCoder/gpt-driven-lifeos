@@ -2,7 +2,7 @@ import React from 'react';
 import { TaskListView } from '../../widgets/record-views/TaskListView.jsx';
 import { selectInbox } from './inbox-model.mjs';
 
-export function InboxPage({ records, onOpen, onAdd, onComplete, query, partial }) {
+export function InboxPage({ records, onOpen, onAdd, onComplete, query, partial, sortMode }) {
   const inbox = selectInbox(records, query, partial);
   return (
     <section className="inbox-page" aria-label="Inbox">
@@ -18,6 +18,8 @@ export function InboxPage({ records, onOpen, onAdd, onComplete, query, partial }
         onComplete={onComplete}
         inbox={inbox}
         query={query}
+        sortMode={sortMode}
+        hideSortControl
       />
     </section>
   );

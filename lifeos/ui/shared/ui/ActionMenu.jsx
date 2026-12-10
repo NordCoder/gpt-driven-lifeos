@@ -1,18 +1,42 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Ellipsis } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Ellipsis } from 'lucide-react';
+import { Spinner } from './Spinner.jsx';
 import { placePopover } from '../../features/task-editor/ui/popover-placement.mjs';
 
-export function ActionMenu({ label, actions, disabled = false }) {
+// Flat actions remain compatible with existing task/section menus. A
+// submenu replaces the current panel instead of opening a second portal.
+export function ActionMenu({ label, actions, disabled = false, variant, busy = false }) {
   const [open, setOpen] = useState(false);
+  const [path, setPath] = useState([]);
+  const returnFocus = useRef(null);
   const root = useRef(null);
   const trigger = useRef(null);
   const panel = useRef(null);
   const panelId = useId();
   const visible = open && !disabled;
+  const system = variant === 'system';
+  let items = actions;
+  for (const name of path) {
+    items = items.find((item) => item.label === name)?.children || [];
+  }
+
+  function close() {
+    setOpen(false);
+    setPath([]);
+    returnFocus.current = null;
+  }
+
+  function back() {
+    returnFocus.current = path.at(-1);
+    setPath((current) => current.slice(0, -1));
+  }
 
   useEffect(() => {
-    if (disabled) setOpen(false);
+    if (disabled) {
+      setOpen(false);
+      setPath([]);
+    }
   }, [disabled]);
 
   useLayoutEffect(() => {
@@ -48,6 +72,7 @@ export function ActionMenu({ label, actions, disabled = false }) {
         anchor.left >= bounds.left + bounds.width
       ) {
         setOpen(false);
+        setPath([]);
         return;
       }
       // Right-align to the trigger where possible; clamp/flip at viewport edges.
@@ -93,17 +118,29 @@ export function ActionMenu({ label, actions, disabled = false }) {
     };
   }, [visible]);
 
+  useLayoutEffect(() => {
+    if (!visible) return;
+    const buttons = [...(panel.current?.querySelectorAll('button:not(:disabled)') || [])];
+    const target = buttons.find((button) => button.dataset.menuItem === returnFocus.current);
+    const selected = buttons.find((button) => button.getAttribute('aria-pressed') === 'true');
+    (target || selected || buttons[0])?.focus({ preventScroll: true });
+    returnFocus.current = null;
+  }, [visible, path]);
+
   useEffect(() => {
     if (!visible) return;
     const inside = (target) => root.current?.contains(target) || panel.current?.contains(target);
-    panel.current?.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
     const onOutside = (event) => {
-      if (!inside(event.target)) setOpen(false);
+      if (!inside(event.target)) {
+        setOpen(false);
+        setPath([]);
+      }
     };
     const onKey = (event) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
         event.preventDefault();
         setOpen(false);
+        setPath([]);
         trigger.current?.focus({ preventScroll: true });
       }
     };
@@ -118,7 +155,7 @@ export function ActionMenu({ label, actions, disabled = false }) {
   }, [visible]);
 
   return (
-    <div className="action-menu" ref={root}>
+    <div className={'action-menu' + (system ? ' system-action-menu' : '')} ref={root}>
       <button
         ref={trigger}
         type="button"
@@ -128,24 +165,44 @@ export function ActionMenu({ label, actions, disabled = false }) {
         aria-expanded={visible}
         aria-controls={visible ? panelId : undefined}
         disabled={disabled}
-        onClick={() => setOpen((value) => !value)}
+        aria-busy={busy || undefined}
+        onClick={() => {
+          if (visible) close();
+          else {
+            setPath([]);
+            setOpen(true);
+          }
+        }}
       >
-        <Ellipsis size={18} aria-hidden="true" />
+        {busy ? <Spinner /> : <Ellipsis size={18} aria-hidden="true" />}
       </button>
       {visible &&
         createPortal(
           <div
             ref={panel}
             id={panelId}
-            className="action-menu-panel is-viewport-menu"
+            className={
+              'action-menu-panel is-viewport-menu' + (system ? ' system-menu-panel' : '')
+            }
             role="group"
-            aria-label={label}
+            aria-label={path.at(-1) || label}
             onKeyDown={(event) => {
               // A portaled menu must not send Tab to the end of the document.
               // Restore the logical anchor before native sequential navigation.
               if (event.key === 'Tab') {
-                setOpen(false);
+                close();
                 trigger.current?.focus({ preventScroll: true });
+                return;
+              }
+              if (path.length && ['Escape', 'ArrowLeft'].includes(event.key)) {
+                event.preventDefault();
+                event.stopPropagation();
+                back();
+                return;
+              }
+              if (event.key === 'ArrowRight' && document.activeElement?.dataset.submenu) {
+                event.preventDefault();
+                document.activeElement.click();
                 return;
               }
               if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
@@ -163,20 +220,48 @@ export function ActionMenu({ label, actions, disabled = false }) {
               buttons[next].focus();
             }}
           >
-            {actions.map(({ label: title, onSelect, disabled }) => (
-              <button
-                type="button"
-                key={title}
-                disabled={disabled}
-                onClick={() => {
-                  setOpen(false);
-                  trigger.current?.focus({ preventScroll: true });
-                  onSelect(trigger.current);
-                }}
-              >
-                {title}
+            {path.length > 0 && (
+              <button type="button" className="system-menu-back" onClick={back}>
+                <ChevronLeft size={17} aria-hidden="true" />
+                <span>{path.at(-1)}</span>
               </button>
-            ))}
+            )}
+            {items.map((item) => {
+              const { label: title, onSelect, disabled: unavailable, children, selected, icon: Icon } =
+                item;
+              return (
+                <button
+                  type="button"
+                  key={title}
+                  data-menu-item={title}
+                  data-submenu={children ? 'true' : undefined}
+                  disabled={unavailable}
+                  aria-pressed={typeof selected === 'boolean' ? selected : undefined}
+                  className={item.separatorBefore ? 'system-menu-separated' : undefined}
+                  onClick={() => {
+                    if (children) {
+                      setPath((current) => [...current, title]);
+                      return;
+                    }
+                    close();
+                    trigger.current?.focus({ preventScroll: true });
+                    onSelect?.(trigger.current);
+                  }}
+                >
+                  {Icon && <Icon size={17} aria-hidden="true" />}
+                  {system ? (
+                    <span className="system-menu-copy">
+                      <span>{title}</span>
+                      {item.detail && <small aria-hidden="true">{item.detail}</small>}
+                    </span>
+                  ) : (
+                    title
+                  )}
+                  {children && <ChevronRight className="system-menu-trailing" size={16} aria-hidden="true" />}
+                  {selected === true && <Check className="system-menu-trailing" size={17} aria-hidden="true" />}
+                </button>
+              );
+            })}
           </div>,
           document.body,
         )}
