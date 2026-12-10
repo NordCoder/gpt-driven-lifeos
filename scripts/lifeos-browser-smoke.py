@@ -440,6 +440,8 @@ with sync_playwright() as playwright:
 
         # Create dedicated reorder fixtures without modifying the original week task.
         visit("inbox", ".inbox-unified")
+        inbox_options = page.get_by_role("button", name="Inbox options", exact=True)
+        expect(inbox_options).not_to_have_attribute("aria-busy", "true")
         section = core_call("create", {"kind": "Section", "title": "Browser reorder section",
             "mutation_key": "browser_reorder_section", "data": {"scope_type": "global", "position": 100}})["record"]
         order_a = core_call("create", {"kind": "Task", "title": "Browser reorder A",
@@ -448,7 +450,37 @@ with sync_playwright() as playwright:
             "mutation_key": "browser_reorder_b", "data": {"position": 200, "section_id": section["id"]}})["record"]
         order_child = core_call("create", {"kind": "Task", "title": "Browser reorder child",
             "mutation_key": "browser_reorder_child", "data": {"parent_id": order_a["id"]}})["record"]
-        page.get_by_role("button", name="Refresh workspace", exact=True).click()
+        # Refresh now lives in the Inbox options menu. Hold the first Task
+        # read to verify its local busy indicator and retained list.
+        held_refresh = []
+
+        def hold_inbox_refresh(route):
+            if route.request.post_data_json.get("kind") == "Task" and not held_refresh:
+                held_refresh.append(route)
+            else:
+                route.continue_()
+
+        inbox_menu = page.get_by_role("group", name="Inbox options", exact=True)
+        expect(page.locator(".inbox-unified .task-list-filter")).to_have_count(0)
+        expect(page.get_by_role("button", name="Refresh workspace", exact=True)).to_have_count(0)
+        page.route("**/api/lifeos/v1/list", hold_inbox_refresh)
+        inbox_options.click()
+        with page.expect_request(lambda request: request.url.endswith("/api/lifeos/v1/list")
+                                 and request.method == "POST"
+                                 and request.post_data_json.get("kind") == "Task"):
+            inbox_menu.get_by_role("button", name="Refresh workspace", exact=True).click()
+        expect(inbox_options).to_have_attribute("aria-busy", "true")
+        expect(inbox_options.locator(".ui-spinner")).to_be_visible()
+        expect(page.locator(".inbox-unified")).to_be_visible()
+        inbox_options.click()
+        expect(inbox_menu.get_by_role("button", name="Refresh workspace", exact=True)).to_be_disabled()
+        expect(inbox_menu.get_by_role("button", name="Sorting", exact=True)).to_be_enabled()
+        page.keyboard.press("Escape")
+        expect(inbox_options).to_be_focused()
+        assert len(held_refresh) == 1
+        held_refresh[0].continue_()
+        expect(inbox_options).not_to_have_attribute("aria-busy", "true")
+        page.unroute("**/api/lifeos/v1/list", hold_inbox_refresh)
         lane = page.locator('.task-section[data-section-key="' + section["id"] + '"]')
         expect(lane.get_by_text("Browser reorder A", exact=True)).to_be_visible()
         expect(lane.get_by_text("Browser reorder B", exact=True)).to_be_visible()
