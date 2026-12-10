@@ -4,6 +4,7 @@ import {failure,mapError} from '../service/errors.mjs'
 import {authorize} from '../service/authorize.mjs'
 import {telegramStatus} from '../service/status.mjs'
 import {readCatalogForOwner} from '../service/data-plane.mjs'
+import {recoverCoordinator} from '../service/coordinator.mjs'
 import {adminPage} from './admin-page.mjs'
 const baseHeaders={...policyHeaders,'cross-origin-resource-policy':'same-origin','x-frame-options':'DENY','permissions-policy':'camera=(), microphone=(), geolocation=()'}
 function changeGuard(request){
@@ -40,10 +41,11 @@ export function createAdminHandler(createSessionClient,sessionAccountId){return 
    if(state.policy.revision!==result.policy_revision)throw failure('BUSY')
    return json({status:'ok',state,catalog_rpcs:result.catalog_rpcs,migration_checked_group_ids:result.migration_checked_group_ids,chats:result.chats.map(c=>({...publicChat(c),...effectiveAccess(state,c)}))})
   }
-  const methods={'/admin/api/policy':'PUT','/admin/api/chat-permission':'PUT','/admin/api/bulk-permissions':'PUT','/admin/api/migrate':'POST'}
+  const methods={'/admin/api/policy':'PUT','/admin/api/chat-permission':'PUT','/admin/api/bulk-permissions':'PUT','/admin/api/migrate':'POST','/admin/api/coordinator/recover':'POST'}
   if(!Object.hasOwn(methods,path))return json({status:'error',error:{code:'UNSUPPORTED_OPERATION'}},404)
   if(methods[path]!==request.method)return json({status:'error',error:{code:'UNSUPPORTED_OPERATION'}},405)
   changeGuard(request);const b=await body(request)
+  if(path==='/admin/api/coordinator/recover')return json(await recoverCoordinator(env,b))
   if(path==='/admin/api/policy'){
    let accountId;try{accountId=sessionAccountId(env)}catch{}
    return json(await updatePolicy(env,b,accountId))
