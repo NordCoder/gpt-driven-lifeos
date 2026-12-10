@@ -2,6 +2,7 @@ import React, { useContext, useId } from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { usesNativeActionMenu } from '../../shared/ui/NativeActionMenu.jsx';
 import { useTaskContextActions } from '../../entities/task/context-actions.mjs';
+import { touchTaskDragProps, usesTouchTaskDrag } from '../../features/task-sections/task-drag.mjs';
 import { ActiveTaskWritesContext, CompletionContext } from '../../entities/task/contexts.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 import { useDraggable } from '@dnd-kit/core';
@@ -32,6 +33,7 @@ export function WeekTaskCard({
   onRetry,
 }) {
   const metadataId = useId();
+  const touch = usesTouchTaskDrag();
   const source = useTaskContextActions(record, contextActions || [], busy || overlay);
   const activeWrite = useContext(ActiveTaskWritesContext).has(record.id);
   const complete = isTaskDone(record);
@@ -51,23 +53,24 @@ export function WeekTaskCard({
   return (
     <>
       <div className="week-view-task-main">
-        {overlay ? (
-          <span className="week-view-drag">
-            <GripVertical size={15} />
-          </span>
-        ) : (
-          <button
-            type="button"
-            className="week-view-drag"
-            aria-label={'Drag ' + record.title}
-            disabled={busy}
-            ref={drag.setActivatorNodeRef}
-            {...drag.attributes}
-            {...drag.listeners}
-          >
-            <GripVertical size={15} aria-hidden="true" />
-          </button>
-        )}
+        {!touch &&
+          (overlay ? (
+            <span className="week-view-drag">
+              <GripVertical size={15} />
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="week-view-drag"
+              aria-label={'Drag ' + record.title}
+              disabled={busy}
+              ref={drag.setActivatorNodeRef}
+              {...drag.attributes}
+              {...drag.listeners}
+            >
+              <GripVertical size={15} aria-hidden="true" />
+            </button>
+          ))}
         {overlay ? (
           <span className={'week-view-complete priority-' + priority}>
             <Circle size={17} />
@@ -148,11 +151,17 @@ export function WeekTask({ record, pending, move, ...props }) {
   const activeWrite = useContext(ActiveTaskWritesContext).has(record.id);
   const phase = useContext(CompletionContext).get(record.id);
   const drag = useDraggable({ id: record.id, disabled: busy });
+  const touch = usesTouchTaskDrag();
   return (
     <article
       ref={drag.setNodeRef}
       data-task-id={record.id}
-      className={`week-view-task${drag.isDragging ? ' is-dragging' : ''}${phase ? ' is-' + phase : ''}`}
+      className={
+        `week-view-task${drag.isDragging ? ' is-dragging' : ''}${phase ? ' is-' + phase : ''}` +
+        (touch ? ' is-touch-week-task' : '') +
+        (touch && !busy ? ' is-touch-order' : '')
+      }
+      {...(touch ? touchTaskDragProps(drag, record.id, { disabled: busy, week: true }) : {})}
       data-completion-phase={phase}
       aria-busy={activeWrite || undefined}
     >

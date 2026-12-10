@@ -1,6 +1,7 @@
 import React from 'react';
 import { useDraggable, useDroppable, pointerWithin, rectIntersection } from '@dnd-kit/core';
 import { GripVertical } from 'lucide-react';
+import { touchTaskDragProps, usesTouchTaskDrag } from './task-drag.mjs';
 
 export function orderCollision(args) {
   const hits = pointerWithin(args);
@@ -32,6 +33,7 @@ export function SectionDrop({ section, enabled, children }) {
 
 export function OrderRoot({ record, section, disabled, children }) {
   const drag = useDraggable({ id: record.id, disabled });
+  const touch = usesTouchTaskDrag();
   const drop = useDroppable({
     id: 'before:' + record.id,
     disabled,
@@ -44,19 +46,26 @@ export function OrderRoot({ record, section, disabled, children }) {
     >
       <div
         ref={drag.setNodeRef}
-        className={'task-order-body' + (drag.isDragging ? ' is-order-dragging' : '')}
+        className={
+          'task-order-body' +
+          (drag.isDragging ? ' is-order-dragging' : '') +
+          (touch && !disabled ? ' is-touch-order' : '')
+        }
+        {...(touch ? touchTaskDragProps(drag, record.id, { disabled }) : {})}
       >
-        <button
-          type="button"
-          className="task-order-handle"
-          ref={drag.setActivatorNodeRef}
-          disabled={disabled}
-          {...drag.attributes}
-          {...drag.listeners}
-          aria-label={'Drag ' + record.title}
-        >
-          <GripVertical size={14} aria-hidden="true" />
-        </button>
+        {!touch && (
+          <button
+            type="button"
+            className="task-order-handle"
+            ref={drag.setActivatorNodeRef}
+            disabled={disabled}
+            {...drag.attributes}
+            {...drag.listeners}
+            aria-label={'Drag ' + record.title}
+          >
+            <GripVertical size={14} aria-hidden="true" />
+          </button>
+        )}
         {children}
       </div>
     </div>

@@ -264,3 +264,12 @@
     min-height: var(--control-touch);
   }
 }
+
+/* Let scrolling win before the long-press sensor activates. Only suppress
+   native text selection and the iOS callout on draggable task surfaces. */
+.is-touch-order > .task-tree > .task-tree-line .task-row-title {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}

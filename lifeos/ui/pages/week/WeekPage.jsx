@@ -3,16 +3,12 @@ import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import {
   DndContext,
   DragOverlay,
-  KeyboardSensor,
-  MouseSensor,
-  TouchSensor,
   pointerWithin,
   rectIntersection,
   useDroppable,
-  useSensor,
-  useSensors,
 } from '@dnd-kit/core';
 import { PanelRight, ChevronDown } from 'lucide-react';
+import { useTaskDragSensors } from '../../features/task-sections/task-drag.mjs';
 import { DateNavigation } from '../../shared/ui/DateNavigation.jsx';
 import { weekRangeLabel, dayLabel } from '../../shared/lib/planning-dates.mjs';
 import { calendarBounds } from '../../config.mjs';
@@ -224,11 +220,7 @@ function WeekPage({
   const [selectedDay, setSelectedDay] = useState(null);
   const [dragging, setDragging] = useState(null);
   const [choosing, setChoosing] = useState(null);
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
-    useSensor(KeyboardSensor),
-  );
+  const sensors = useTaskDragSensors(6);
   const today = calendarBounds().today;
   const dates = useMemo(() => {
     const first = moveDate(calendarBounds().weekStart, offset * 7);

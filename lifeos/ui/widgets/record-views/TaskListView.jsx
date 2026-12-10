@@ -1,13 +1,7 @@
 import React, { useContext, useId, useRef, useState } from 'react';
 import { BusyContent } from '../../shared/ui/Spinner.jsx';
-import {
-  DndContext,
-  DragOverlay,
-  PointerSensor,
-  KeyboardSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
+import { DndContext, DragOverlay } from '@dnd-kit/core';
+import { useTaskDragSensors } from '../../features/task-sections/task-drag.mjs';
 import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
 import {
   OrderRoot,
@@ -78,10 +72,7 @@ export function TaskListView({
   } = useContext(SectionsContext);
   const pending = useContext(PendingContext);
   const [dragging, setDragging] = useState(null);
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor),
-  );
+  const sensors = useTaskDragSensors();
   const sections = sortSections(
     allSections.filter(
       (section) =>

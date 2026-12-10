@@ -458,3 +458,21 @@
     min-width: 32px;
   }
 }
+
+.is-touch-week-task {
+  --week-task-meta-indent: 24px;
+}
+
+.is-touch-order .week-view-title,
+.is-touch-order .week-view-task-meta {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+@media (max-width: 767px) {
+  .is-touch-week-task {
+    --week-task-meta-indent: calc(var(--control-touch) + var(--space-1));
+  }
+}
