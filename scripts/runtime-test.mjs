@@ -31,7 +31,7 @@ try {
   const cold=performance.now()-started
   const original={ping:{},echo:{message:'ok'},get_test_messages:{limit:1},runtime_info:{},runtime_probe:{},telegram_transport_probe:{},batch_probe:{operations:[{delay_ms:0}]}}
   for(const [name,args] of Object.entries(original)){assert.ok(list.result.tools.some(t=>t.name===name));const r=await(await post('tools/call',{name,arguments:args})).json();assert.ok(r.result.content.length && !r.result.isError,name)}
-  assert.deepEqual(list.result.tools.slice(-6).map(t=>t.name),['telegram_status','telegram_capabilities','mtproto_probe','telegram_query','telegram_attachment','telegram_media_probe'])
+  assert.deepEqual(list.result.tools.slice(-7).map(t=>t.name),['telegram_status','telegram_capabilities','mtproto_probe','telegram_query','telegram_attachment','telegram_media_probe','telegram_recover_coordinator'])
   for(const name of list.result.tools.slice(-6).map(t=>t.name)){
     const denial=await (await post('tools/call',{name,arguments:{}},'wrong-owner')).json()
     assert.equal(denial.result.structuredContent.terminal_error.code,'AUTH_REQUIRED')
