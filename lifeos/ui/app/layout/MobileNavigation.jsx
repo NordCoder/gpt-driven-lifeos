@@ -9,6 +9,9 @@ import { Icon } from '../../shared/ui/Icon.jsx';
 import { NativeActionMenu, usesNativeActionMenu } from '../../shared/ui/NativeActionMenu.jsx';
 import { createRecordOptions } from '../../features/record-editor/AddMenu.jsx';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
+import { ProjectTree } from '../../features/workspace-navigation/ProjectTree.jsx';
+import { projectNavigationPath } from '../../features/workspace-navigation/project-tree.mjs';
+import { readExpandedAreas, writeExpandedAreas } from './sidebar-preference.mjs';
 import {
   mobileNavigation,
   quickNavigation,
@@ -22,6 +25,18 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd,
   const preferences = useContext(FilterPreferences);
   const pinnedFilters = (preferences?.filters || []).filter((filter) => filter.favorite);
   const [browse, setBrowse] = useState(false);
+  const [expanded, setExpanded] = useState(readExpandedAreas);
+  const path = active.startsWith('project:')
+    ? projectNavigationPath(tree, active.slice(8))
+    : null;
+  const ancestorKey = path?.ancestors.join(',') || '';
+  useEffect(() => {
+    if (!browse) return;
+    setExpanded({
+      ...readExpandedAreas(),
+      ...Object.fromEntries(ancestorKey.split(',').filter(Boolean).map((id) => [id, true])),
+    });
+  }, [browse, ancestorKey]);
   const browsePanel = useRef(null);
   const close = () => setBrowse(false);
   const nativeCreate = Boolean(onCreateKind && usesNativeActionMenu());
@@ -50,6 +65,19 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd,
     </button>
   );
   const recordEntry = (record) => entry([recordRoute(record), record.title, recordIcon(record)]);
+  const projectEntries = (nodes) => (
+    <ProjectTree
+      nodes={nodes}
+      expanded={expanded}
+      onToggle={(id, open) => {
+        const next = { ...expanded, [id]: open };
+        setExpanded(next);
+        writeExpandedAreas({ ...readExpandedAreas(), ...next });
+      }}
+      entry={recordEntry}
+      prefix="mobile"
+    />
+  );
   return (
     <>
       {browse && (
@@ -118,7 +146,7 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd,
                 )}
                 <section className="mobile-browse-group">
                   <h3>Workspace</h3>
-                  <details className="mobile-browse-area">
+                  <details className="mobile-browse-area" open={path?.group === 'areas' || undefined}>
                     <summary>
                       <Icon name="areas" />
                       <span>Areas</span>
@@ -127,7 +155,7 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd,
                       area.projects.length + area.goals.length === 0 ? (
                         recordEntry(area)
                       ) : (
-                        <details key={area.id} className="mobile-browse-area">
+                        <details key={area.id} className="mobile-browse-area" open={path?.ancestors.includes(area.id) || undefined}>
                           <summary>
                             <Icon name="areas" />
                             <span>{area.title}</span>
@@ -135,18 +163,18 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd,
                           </summary>
                           {entry([recordRoute(area), 'Open ' + area.title, 'areas'])}
                           {area.goals.map(recordEntry)}
-                          {area.projects.map(recordEntry)}
+                          {projectEntries(area.projects)}
                         </details>
                       ),
                     )}
                     {!tree.areas.length && <p className="planning-caption">No areas yet</p>}
                   </details>
-                  <details className="mobile-browse-area">
+                  <details className="mobile-browse-area" open={path?.group === 'projects' || undefined}>
                     <summary>
                       <Icon name="projects" />
                       <span>Projects</span>
                     </summary>
-                    {tree.standaloneProjects.map(recordEntry)}
+                    {projectEntries(tree.standaloneProjects)}
                     {!tree.standaloneProjects.length && (
                       <p className="planning-caption">No independent projects</p>
                     )}

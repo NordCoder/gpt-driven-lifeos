@@ -343,3 +343,31 @@
 .app-shell.is-sidebar-collapsed .sidebar nav > .animated-disclosure > .animated-disclosure-inner {
   overflow: visible;
 }
+
+.project-tree-node,
+.project-tree-heading {
+  min-width: 0;
+}
+
+.project-tree-heading > button:not(.project-tree-toggle) {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .mobile-browse .project-tree-heading > .project-tree-toggle {
+    flex: none;
+    width: var(--control-touch);
+    min-height: var(--control-touch);
+    justify-content: center;
+    padding: 0;
+  }
+
+  .mobile-browse .project-tree-heading > .sidebar-tree-spacer {
+    width: var(--control-touch);
+  }
+
+  .mobile-browse-area .project-tree-heading > button:not(.project-tree-toggle) {
+    padding-inline: var(--space-1);
+  }
+}

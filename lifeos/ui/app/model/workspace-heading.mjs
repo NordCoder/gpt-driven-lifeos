@@ -1,4 +1,5 @@
 import { getRouteTitle } from '../navigation.mjs';
+import { projectAncestors } from '../../features/workspace-navigation/project-tree.mjs';
 
 export function workspaceHeading(workspace, catalog = {}) {
   const { active, loadedView, error } = workspace;
@@ -26,9 +27,12 @@ export function workspaceHeading(workspace, catalog = {}) {
     if (parent) parents.push({ title: parent.title, route: kind + ':' + parent.id });
   };
   if (route === 'project') {
-    const goal = find('Goal', record.data?.goal_id);
-    append('area', find('Area', record.area_id || goal?.area_id));
+    const ancestors = projectAncestors(record, records.Project || []);
+    const root = ancestors[0] || record;
+    const goal = find('Goal', root.data?.goal_id);
+    append('area', find('Area', root.area_id || goal?.area_id));
     append('goal', goal);
+    for (const parent of ancestors) append('project', parent);
   } else if (route === 'subject') {
     const collection = workspace.selectedCollection;
     const area = find('Area', collection?.area_id);

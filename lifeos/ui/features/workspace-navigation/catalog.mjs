@@ -1,3 +1,5 @@
+import { projectTree } from './project-tree.mjs';
+
 const active = (record) =>
   !record.archived_at && !['completed', 'cancelled'].includes(record.data?.status);
 const sort = (items) => [...items].sort((a, b) => a.title.localeCompare(b.title));
@@ -11,6 +13,7 @@ export function buildNavigationCatalog({
   const areas = sort(Area.filter(active));
   const goals = sort(Goal.filter(active));
   const projects = sort(Project.filter(active));
+  const roots = projectTree(projects);
   const goalById = new Map(goals.map((goal) => [goal.id, goal]));
   const areaFor = (project) => project.area_id || goalById.get(project.data?.goal_id)?.area_id;
   const areaIds = new Set(areas.map((area) => area.id));
@@ -22,10 +25,10 @@ export function buildNavigationCatalog({
     areas: areas.map((area) => ({
       ...area,
       goals: goals.filter((goal) => goal.area_id === area.id),
-      projects: projects.filter((project) => areaFor(project) === area.id),
+      projects: roots.filter((project) => areaFor(project) === area.id),
     })),
     standaloneGoals: goals.filter((goal) => !areaIds.has(goal.area_id)),
-    standaloneProjects: projects.filter((project) => !areaIds.has(areaFor(project))),
+    standaloneProjects: roots.filter((project) => !areaIds.has(areaFor(project))),
     favorites,
     pages,
   };

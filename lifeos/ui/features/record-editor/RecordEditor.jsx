@@ -11,6 +11,7 @@ import { CollectionFieldsEditor } from './CollectionFieldsEditor.jsx';
 import { checkedFields } from '../../pages/collections/collection-model.mjs';
 import { readOnlyRecordKinds } from '../../shared/config/record-kinds.mjs';
 import { isInvalidDatetimeDraft } from '../../shared/lib/planning-dates.mjs';
+import { projectParentOptions } from '../workspace-navigation/project-tree.mjs';
 
 export function RecordEditor({
   kind,
@@ -55,9 +56,13 @@ export function RecordEditor({
   ].includes(kind);
   const initialArea = record?.area_id ?? defaults.area_id ?? '';
   const [areaId, setAreaId] = useState(initialArea);
-  const hasProject = ['JournalEntry', 'Event', 'Expense', 'Income'].includes(kind);
+  const hasProject = ['Project', 'JournalEntry', 'Event', 'Expense', 'Income'].includes(kind);
   const initialProject = record?.project_id ?? defaults.project_id ?? '';
   const [projectId, setProjectId] = useState(initialProject);
+  const projectOptions =
+    kind === 'Project'
+      ? projectParentOptions(catalog?.Project || [], record?.id)
+      : (catalog?.Project || []).filter((item) => !item.archived_at);
   const [title, setTitle] = useState(record?.title || '');
   const [data, setData] = useState({ ...initial });
   const [fieldsText, setFieldsText] = useState(
@@ -529,23 +534,21 @@ export function RecordEditor({
             )}
             {hasProject && (
               <label className="field-label">
-                Project
+                {kind === 'Project' ? 'Parent project' : 'Project'}
                 <select
-                  aria-label="Project"
+                  aria-label={kind === 'Project' ? 'Parent project' : 'Project'}
                   value={projectId}
                   onChange={(event) => setProjectId(event.target.value)}
                 >
-                  <option value="">No project</option>
-                  {projectId && !(catalog?.Project || []).some((item) => item.id === projectId) && (
+                  <option value="">{kind === 'Project' ? 'No parent' : 'No project'}</option>
+                  {projectId && !projectOptions.some((item) => item.id === projectId) && (
                     <option value={projectId}>Current project (unavailable)</option>
                   )}
-                  {(catalog?.Project || [])
-                    .filter((item) => !item.archived_at)
-                    .map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.title}
-                      </option>
-                    ))}
+                  {projectOptions.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title}
+                    </option>
+                  ))}
                 </select>
               </label>
             )}

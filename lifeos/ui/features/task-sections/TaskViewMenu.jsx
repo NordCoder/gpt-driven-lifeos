@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowDownUp, ListFilter, Pencil, RefreshCw } from 'lucide-react';
+import { ArrowDownUp, ListFilter, Pencil, Plus, RefreshCw } from 'lucide-react';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import { TASK_SORT_OPTIONS, taskSortLabel } from './sort-options.mjs';
 
@@ -13,6 +13,7 @@ export function TaskViewMenu({
   onStatusChange,
   onEdit,
   editDisabled,
+  onAddSubproject,
   refreshing,
   onRefresh,
 }) {
@@ -61,6 +62,17 @@ export function TaskViewMenu({
                 separatorBefore: true,
                 nativeGroup: 'Workspace',
                 onSelect: onEdit,
+              },
+            ]
+          : []),
+        ...(onAddSubproject
+          ? [
+              {
+                label: 'Add subproject',
+                icon: Plus,
+                disabled: editDisabled,
+                nativeGroup: 'Workspace',
+                onSelect: onAddSubproject,
               },
             ]
           : []),

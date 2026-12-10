@@ -16,6 +16,8 @@ import {
 } from './sidebar-preference.mjs';
 import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
 import { SidebarDate } from './SidebarDate.jsx';
+import { ProjectTree } from '../../features/workspace-navigation/ProjectTree.jsx';
+import { projectNavigationPath } from '../../features/workspace-navigation/project-tree.mjs';
 
 export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onToggleCollapse }) {
   const [more, setMore] = useState(false);
@@ -26,6 +28,20 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
   const preferences = useContext(FilterPreferences);
   const pinnedFilters = (preferences?.filters || []).filter((filter) => filter.favorite);
   const tree = catalog?.tree || buildNavigationCatalog(catalog?.records);
+  const path = active.startsWith('project:')
+    ? projectNavigationPath(tree, active.slice(8))
+    : null;
+  const ancestorKey = path?.ancestors.join(',') || '';
+  const ancestorGroup = path?.group;
+  useEffect(() => {
+    if (!ancestorKey) return;
+    setExpanded((previous) => ({
+      ...previous,
+      ...Object.fromEntries(ancestorKey.split(',').map((id) => [id, true])),
+    }));
+    if (!collapsed && window.matchMedia?.('(min-width: 1001px)').matches)
+      setGroup(ancestorGroup);
+  }, [active, ancestorKey, ancestorGroup, collapsed]);
   const navigate = (id) => {
     if (collapsed || window.matchMedia?.('(min-width: 761px) and (max-width: 1000px)').matches) {
       setGroup(null);
@@ -48,6 +64,15 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
     </button>
   );
   const recordEntry = (record) => entry(recordRoute(record), record.title, recordIcon(record));
+  const projectEntries = (nodes) => (
+    <ProjectTree
+      nodes={nodes}
+      expanded={expanded}
+      onToggle={(id, open) => setExpanded((previous) => ({ ...previous, [id]: open }))}
+      entry={recordEntry}
+      prefix="desktop"
+    />
+  );
   const groupEntry = (id, label, icon, children) => (
     <div className="sidebar-disclosure">
       <button
@@ -153,7 +178,7 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
                     {hasChildren && (
                       <AnimatedDisclosure open={open} className="sidebar-tree-children">
                         {area.goals.map(recordEntry)}
-                        {area.projects.map(recordEntry)}
+                        {projectEntries(area.projects)}
                       </AnimatedDisclosure>
                     )}
                   </div>
@@ -168,7 +193,7 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
             'Projects',
             'projects',
             tree.standaloneProjects.length ? (
-              tree.standaloneProjects.map(recordEntry)
+              projectEntries(tree.standaloneProjects)
             ) : (
               <small className="sidebar-empty">No independent projects</small>
             ),

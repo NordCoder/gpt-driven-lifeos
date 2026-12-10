@@ -55,6 +55,16 @@ export function resolveEditorContext({
       }
       if (context.data.goal_id === selectedGoal.id) inheritArea(selectedGoal.area_id);
     }
+    if (
+      inferred === 'Project' &&
+      selectedProject &&
+      active === 'project:' + selectedProject.id &&
+      context.project_id === selectedProject.id
+    ) {
+      inheritArea(selectedProject.area_id);
+      if (!Object.hasOwn(context.data || {}, 'goal_id') && selectedProject.data?.goal_id)
+        context.data = { ...(context.data || {}), goal_id: selectedProject.data.goal_id };
+    }
     if (supportsProject && selectedProject && active === 'project:' + selectedProject.id) {
       if (!Object.hasOwn(context, 'project_id')) context.project_id = selectedProject.id;
       if (context.project_id === selectedProject.id) inheritArea(selectedProject.area_id);

@@ -508,6 +508,8 @@ export function App() {
                             onSortChange: (sort) => changeProjectView({ sort }),
                             onStatusChange: (status) => changeProjectView({ status }),
                             onEdit: () => projectReady && actions.edit(selectedProject),
+                            onAddSubproject: () =>
+                              projectReady && void add('Project', { project_id: projectId }),
                           }
                         : null
                     }
