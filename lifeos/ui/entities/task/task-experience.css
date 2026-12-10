@@ -417,6 +417,10 @@
     gap: 0;
   }
 
+  .task-row-inner > .action-menu {
+    display: none;
+  }
+
   .task-row-check {
     height: var(--control-touch);
     margin-inline-start: -8px;

@@ -178,6 +178,7 @@ export function TaskEditorBridge({
       <MobileTaskView
         key={detailRecord.id}
         record={detailRecord}
+        contextActionSource={editor.taskActions}
         knownRows={records.Task || []}
         projects={projects}
         sections={sections}

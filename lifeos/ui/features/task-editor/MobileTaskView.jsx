@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import {
   AlignLeft,
@@ -21,6 +21,11 @@ import {
 } from 'lucide-react';
 import { api } from '../../shared/api/client.mjs';
 import { NativeActionMenu, usesNativeActionMenu } from '../../shared/ui/NativeActionMenu.jsx';
+import {
+  emptyTaskActionSource,
+  resolveTaskContextAction,
+  taskContextActions,
+} from '../../entities/task/context-actions.mjs';
 import { readAll } from '../../shared/api/pagination.mjs';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
@@ -128,6 +133,7 @@ function CompletionButton({ record, onComplete, disabled, busy = false }) {
 export function MobileTaskView({
   record,
   knownRows,
+  contextActionSource,
   projects,
   sections,
   catalog,
@@ -149,6 +155,9 @@ export function MobileTaskView({
 }) {
   const panel = useRef(null);
   const [more, setMore] = useState(false);
+  const [contextError, setContextError] = useState(false);
+  const source = contextActionSource || emptyTaskActionSource;
+  const actionSnapshot = useSyncExternalStore(source.subscribe, source.getSnapshot, () => null);
   const [expanded, setExpanded] = useState(true);
   const [showDone, setShowDone] = useState(true);
   const [snapshot, setSnapshot] = useState(null);
@@ -228,6 +237,33 @@ export function MobileTaskView({
     Boolean(record.archived_at) ||
     Boolean(snapshot?.unavailable) ||
     Boolean(editingField);
+  const useContextMenu = !desktop || usesNativeActionMenu();
+  const bindActions = (items, path = []) =>
+    items.map((item) => {
+      const next = [...path, item.label];
+      return {
+        ...item,
+        disabled: disabled || item.disabled,
+        ...(item.children
+          ? { children: bindActions(item.children, next) }
+          : {
+              onSelect: () => {
+                const current = resolveTaskContextAction(source.getSnapshot(), record, next);
+                if (disabled || !current) {
+                  setContextError(true);
+                  setMore(false);
+                  return;
+                }
+                onClose();
+                current.onSelect();
+              },
+            }),
+      };
+    });
+  const contextualActions = useContextMenu
+    ? bindActions(taskContextActions(actionSnapshot, record))
+    : [];
+  const flatContextActions = contextualActions.flatMap((item) => item.children || [item]);
   const propertyRows = [
     {
       field: 'schedule',
@@ -379,6 +415,7 @@ export function MobileTaskView({
               actions={[
                 { label: 'Edit task name', disabled, onSelect: () => onEdit('title') },
                 { label: 'Move to…', disabled, onSelect: () => onEdit('project') },
+                ...contextualActions,
                 {
                   label: 'Archive task',
                   disabled: disabled || !onArchive,
@@ -430,6 +467,17 @@ export function MobileTaskView({
             >
               Move to…
             </button>
+            {flatContextActions.map((action) => (
+              <button
+                type="button"
+                key={action.label}
+                disabled={action.disabled}
+                aria-pressed={typeof action.selected === 'boolean' ? action.selected : undefined}
+                onClick={action.onSelect}
+              >
+                {action.label}
+              </button>
+            ))}
             <button
               type="button"
               disabled={disabled || !onArchive}
@@ -443,6 +491,11 @@ export function MobileTaskView({
         <div className="desktop-task-view-body">
           <div className="mobile-task-view-scroll">
             {record.archived_at && <p className="planning-caption">This task is archived.</p>}
+            {contextError && (
+              <p className="mobile-task-warning" role="status">
+                This action is no longer available. Reopen the task from its list.
+              </p>
+            )}
             {snapshot?.error && (
               <div className="mobile-task-warning" role="status">
                 Could not load the complete task snapshot.

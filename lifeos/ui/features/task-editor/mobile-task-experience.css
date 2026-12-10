@@ -728,6 +728,12 @@
   background: var(--color-surface-control);
 }
 
+.mobile-task-view:not(.desktop-task-view) .mobile-task-more {
+  max-height: min(40dvh, 320px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .mobile-task-more button {
   min-height: 44px;
   padding: 8px;

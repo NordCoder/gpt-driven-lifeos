@@ -168,7 +168,13 @@ export function App() {
     navigate(view);
     setQuery('');
   };
-  const open = (kind, record = null, collectionOverride = null, taskField = null) => {
+  const open = (
+    kind,
+    record = null,
+    collectionOverride = null,
+    taskField = null,
+    taskActions = null,
+  ) => {
     if (editor) return;
     if (['calendar', 'tasks', 'pages', 'today', 'archive'].includes(kind)) return select(kind);
     if (kind === 'Task' && (record?.archived_at || pendingTasks.has(record?.id))) return;
@@ -206,7 +212,7 @@ export function App() {
       })();
       return;
     }
-    setEditor({ origin: active, kind, record, collection: selectedCollection, taskField });
+    setEditor({ origin: active, kind, record, collection: selectedCollection, taskField, taskActions });
   };
 
   const canCreateHere = () => {

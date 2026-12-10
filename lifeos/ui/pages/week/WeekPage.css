@@ -273,6 +273,12 @@
   }
 }
 
+@media (max-width: 760px) {
+  .week-view-task-main > .week-task-menu {
+    display: none;
+  }
+}
+
 @media (max-width: 767px) {
   .week-view-day {
     padding: var(--space-3);

@@ -281,9 +281,9 @@ function WeekPage({
     onComplete,
     onRetry: onRetryMove,
     onChooseDay: (record) => setChoosing(record.id),
-    nativeActions: [
+    contextActions: [
       {
-        label: 'Move to',
+        label: 'Schedule in week',
         children: [
           ...dates.map((date) => ({
             label: dayLabel(date.key),
@@ -297,7 +297,6 @@ function WeekPage({
           },
         ],
       },
-      ...(onArchive ? [{ label: 'Archive task', onSelect: () => onArchive(task) }] : []),
     ],
   });
   const chosen = tasks.find((task) => task.id === choosing);

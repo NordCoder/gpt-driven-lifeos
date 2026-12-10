@@ -1,6 +1,7 @@
 import React, { useContext, useId } from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
-import { NativeActionMenu, usesNativeActionMenu } from '../../shared/ui/NativeActionMenu.jsx';
+import { usesNativeActionMenu } from '../../shared/ui/NativeActionMenu.jsx';
+import { useTaskContextActions } from '../../entities/task/context-actions.mjs';
 import { ActiveTaskWritesContext, CompletionContext } from '../../entities/task/contexts.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 import { useDraggable } from '@dnd-kit/core';
@@ -27,10 +28,11 @@ export function WeekTaskCard({
   onOpen,
   onComplete,
   onChooseDay,
-  nativeActions,
+  contextActions,
   onRetry,
 }) {
   const metadataId = useId();
+  const source = useTaskContextActions(record, contextActions || [], busy || overlay);
   const activeWrite = useContext(ActiveTaskWritesContext).has(record.id);
   const complete = isTaskDone(record);
   const priority = taskPriority(record.data?.priority);
@@ -94,31 +96,22 @@ export function WeekTaskCard({
             className="week-view-title"
             aria-describedby={metadata ? metadataId : undefined}
             disabled={busy}
-            onClick={() => onOpen?.('Task', record)}
+            onClick={() => onOpen?.('Task', record, null, null, source)}
           >
             {record.title}
           </button>
         )}
-        {!overlay &&
-          (usesNativeActionMenu() && nativeActions ? (
-            <NativeActionMenu
-              label={'Move ' + record.title}
-              className="week-task-menu"
-              disabled={busy}
-              triggerIcon={<Ellipsis size={16} aria-hidden="true" />}
-              actions={nativeActions}
-            />
-          ) : (
-            <button
-              className="week-task-menu"
-              type="button"
-              aria-label={'Move ' + record.title}
-              disabled={busy}
-              onClick={() => onChooseDay(record)}
-            >
-              <Ellipsis size={16} aria-hidden="true" />
-            </button>
-          ))}
+        {!overlay && !usesNativeActionMenu() && (
+          <button
+            className="week-task-menu"
+            type="button"
+            aria-label={'Move ' + record.title}
+            disabled={busy}
+            onClick={() => onChooseDay(record)}
+          >
+            <Ellipsis size={16} aria-hidden="true" />
+          </button>
+        )}
       </div>
       {(metadata || unconfirmed) && (
         <div className="week-view-task-meta">

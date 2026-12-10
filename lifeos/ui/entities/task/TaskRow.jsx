@@ -15,6 +15,8 @@ import { statusText } from '../record/presentation.mjs';
 import { TaskMetadata } from './TaskMetadata.jsx';
 import { taskRepeatLabel } from './recurrence-label.mjs';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
+import { usesNativeActionMenu } from '../../shared/ui/NativeActionMenu.jsx';
+import { useTaskContextActions } from './context-actions.mjs';
 
 export function TaskRow({
   record,
@@ -53,6 +55,11 @@ export function TaskRow({
   const duration = taskDurationLabel(data.estimate_minutes);
   const hasMetadata = Boolean(
     dates.length || labels.length || status || repeat || duration || destination,
+  );
+  const contextActions = useTaskContextActions(
+    record,
+    extraActions,
+    pending || Boolean(draft?.record),
   );
   const actions = [
     { label: 'Edit task', onSelect: () => onOpen('Task', record) },
@@ -125,7 +132,7 @@ export function TaskRow({
             disabled={pending}
             onClick={(event) => {
               if (desktopEdit && event.altKey) startEdit();
-              else onOpen('Task', record);
+              else onOpen('Task', record, null, null, contextActions);
             }}
             onKeyDown={(event) => {
               if (
@@ -174,7 +181,9 @@ export function TaskRow({
             </button>
           </div>
         )}
-        <ActionMenu label={`Actions for ${record.title}`} actions={actions} disabled={pending} />
+        {!usesNativeActionMenu() && (
+          <ActionMenu label={`Actions for ${record.title}`} actions={actions} disabled={pending} />
+        )}
       </div>
     </div>
   );
