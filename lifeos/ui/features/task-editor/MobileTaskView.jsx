@@ -379,7 +379,11 @@ export function MobileTaskView({
               actions={[
                 { label: 'Edit task name', disabled, onSelect: () => onEdit('title') },
                 { label: 'Move to…', disabled, onSelect: () => onEdit('project') },
-                { label: 'Archive task', disabled: disabled || !onArchive, onSelect: () => onArchive?.() },
+                {
+                  label: 'Archive task',
+                  disabled: disabled || !onArchive,
+                  onSelect: () => onArchive?.(),
+                },
               ]}
             />
           ) : (

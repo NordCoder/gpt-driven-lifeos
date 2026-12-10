@@ -8,7 +8,11 @@ import { placePopover } from '../../features/task-editor/ui/popover-placement.mj
 // Flat actions remain compatible with existing task/section menus. A
 // submenu replaces the current panel instead of opening a second portal.
 export function ActionMenu(props) {
-  return usesNativeActionMenu() ? <NativeActionMenu {...props} /> : <PopoverActionMenu {...props} />;
+  return usesNativeActionMenu() ? (
+    <NativeActionMenu {...props} />
+  ) : (
+    <PopoverActionMenu {...props} />
+  );
 }
 
 function PopoverActionMenu({ label, actions, disabled = false, variant, busy = false }) {
