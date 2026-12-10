@@ -58,7 +58,7 @@ export function WorkspaceRoutes(props) {
   );
 }
 
-function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks, inboxSort }) {
+function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks, inboxSort, projectView }) {
   const {
     active,
     dashboard,
@@ -133,7 +133,7 @@ function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks, in
     return <SubjectPage {...common} subject={selectedSubject} onEdit={editSubject} />;
   if (active.startsWith('project:'))
     return (
-      <ProjectPage {...common} partial={partial} project={selectedProject} onEdit={actions.edit} />
+      <ProjectPage key={active} {...common} project={selectedProject} view={projectView} />
     );
   if (active.startsWith('goal:'))
     return <GoalPage {...common} goal={selectedGoal} partial={partial} onEdit={actions.edit} />;

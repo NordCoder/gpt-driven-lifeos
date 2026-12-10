@@ -37,10 +37,13 @@ export function NativeActionMenu({
   className = '',
   triggerIcon = <Ellipsis size={18} aria-hidden="true" />,
 }) {
-  const entries = actions.map((action) => ({
-    group: action.children ? action.label : action.nativeGroup,
-    options: optionsFor([action]),
-  }));
+  const entries = [];
+  for (const action of actions) {
+    const group = action.nativeGroup || (action.children ? action.label : undefined);
+    const options = optionsFor([action]);
+    if (group && entries.at(-1)?.group === group) entries.at(-1).options.push(...options);
+    else entries.push({ group, options });
+  }
   const options = entries.flatMap((entry) => entry.options);
   const selected = options.find(({ action }) => action.selected)?.value || '';
   const renderOption = (option) => (

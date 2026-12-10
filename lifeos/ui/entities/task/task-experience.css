@@ -633,10 +633,22 @@
     font-size: var(--font-size-16);
   }
 
-  .inbox-header .header-actions > .system-action-menu .action-menu-trigger {
+  :is(.inbox-header, .project-header) .header-actions > .system-action-menu .action-menu-trigger {
     display: inline-grid;
     place-items: center;
     width: var(--control-touch);
     min-height: var(--control-touch);
   }
+}
+
+.project-header.has-task-status-filter .header-actions > .action-menu::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  pointer-events: none;
 }

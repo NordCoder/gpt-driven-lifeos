@@ -29,6 +29,7 @@ export function AppShell({
   inboxSort,
   onInboxSortChange,
   inboxSortDisabled,
+  projectMenu,
   children,
   overlays,
 }) {
@@ -68,6 +69,7 @@ export function AppShell({
           inboxSort={inboxSort}
           onInboxSortChange={onInboxSortChange}
           inboxSortDisabled={inboxSortDisabled}
+          projectMenu={projectMenu}
         />
         {(notice || retryInline || undo || retries.size > 0 || favorite?.phase === 'unknown') && (
           <div className="notice" role="status">

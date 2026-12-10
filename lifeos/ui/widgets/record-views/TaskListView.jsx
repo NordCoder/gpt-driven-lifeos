@@ -43,6 +43,7 @@ export function TaskListView({
   query,
   inbox,
   hideStatusFilter = false,
+  statusFilter,
   disableOrder = false,
   filteredView = false,
   includeCancelled = false,
@@ -50,13 +51,14 @@ export function TaskListView({
   onSortChange,
   hideSortControl = false,
 }) {
-  const [filter, setFilter] = useState('all'),
+  const [localFilter, setFilter] = useState('all'),
     [collapsed, setCollapsed] = useState({}),
     [folded, setFolded] = useState({}),
     [form, setForm] = useState(null),
     [sectionError, setSectionError] = useState(''),
     [saving, setSaving] = useState(false),
     [uncertain, setUncertain] = useState(false);
+  const filter = statusFilter ?? localFilter;
   const [localSort, setLocalSort] = useState('manual');
   const sort = sortMode ?? localSort;
   const setSort = onSortChange || setLocalSort;

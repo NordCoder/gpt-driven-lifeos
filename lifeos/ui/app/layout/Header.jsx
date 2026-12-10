@@ -5,6 +5,7 @@ import { Icon } from '../../shared/ui/Icon.jsx';
 import { IconButton } from '../../shared/ui/Button.jsx';
 import { getRouteTitle, viewSupportsFilter } from '../navigation.mjs';
 import { InboxMenu } from '../../pages/inbox/InboxMenu.jsx';
+import { TaskViewMenu } from '../../features/task-sections/TaskViewMenu.jsx';
 
 export function Header({
   active,
@@ -20,6 +21,7 @@ export function Header({
   inboxSort,
   onInboxSortChange,
   inboxSortDisabled,
+  projectMenu,
 }) {
   const [filterOpen, setFilterOpen] = useState(false);
   const filter = useRef(null);
@@ -29,6 +31,8 @@ export function Header({
       className={
         'header' +
         (active === 'inbox' ? ' inbox-header' : '') +
+        (projectMenu ? ' project-header' : '') +
+        (projectMenu?.status && projectMenu.status !== 'all' ? ' has-task-status-filter' : '') +
         (expanded ? ' mobile-filter-open' : '')
       }
     >
@@ -99,6 +103,13 @@ export function Header({
             sort={inboxSort}
             onSortChange={onInboxSortChange}
             sortDisabled={inboxSortDisabled}
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+        ) : projectMenu ? (
+          <TaskViewMenu
+            label="Project options"
+            {...projectMenu}
             refreshing={refreshing}
             onRefresh={onRefresh}
           />

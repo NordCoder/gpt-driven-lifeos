@@ -104,56 +104,6 @@
   font-weight: var(--font-weight-600);
 }
 
-.project-template {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
-.project-metrics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4) var(--space-6);
-  margin-bottom: var(--space-6);
-  padding: var(--space-3) 0;
-  border-block: 1px solid var(--color-border-subtle);
-  background: transparent;
-}
-
-.project-metrics > div {
-  display: grid;
-  gap: var(--space-1);
-  flex: 1 1 125px;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.project-metric-label {
-  color: var(--color-text-muted);
-  font-size: var(--type-caption);
-}
-
-.project-metrics b {
-  font-size: var(--font-size-20);
-  font-weight: var(--font-weight-600);
-  font-variant-numeric: tabular-nums;
-}
-
-.project-metrics small {
-  color: var(--color-text-muted);
-  font-size: var(--type-caption);
-}
-
-.project-progress {
-  width: min(100%, 160px);
-  height: 5px;
-  accent-color: var(--color-success-text);
-}
-
 .loading-state,
 .error-state {
   min-height: 240px;
@@ -277,11 +227,4 @@
     margin-top: var(--space-2);
   }
 
-  .project-metrics {
-    gap: var(--space-3);
-  }
-
-  .project-metrics > div {
-    flex-basis: 100px;
-  }
 }

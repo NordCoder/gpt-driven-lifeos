@@ -15,6 +15,11 @@ import { useInlineTaskCreation } from '../features/task-editor/model/useInlineTa
 import { useNotice } from './model/useNotice.mjs';
 import { useWorkspaceData } from './model/useWorkspaceData.mjs';
 import { workspaceHeading } from './model/workspace-heading.mjs';
+import {
+  taskViewPreferences,
+  updateTaskViewPreferences,
+  taskStatusOptions,
+} from '../features/task-sections/task-view-preferences.mjs';
 import { visiblePhases, visibleWorkspace } from '../features/task-mutations/optimistic-exit.mjs';
 import { useTaskMutations } from '../features/task-mutations/useTaskMutations.mjs';
 import { useEditorProjects } from '../features/record-editor/useEditorProjects.mjs';
@@ -40,6 +45,7 @@ export function App() {
   const [query, setQuery] = useState('');
   // A display preference for the current app session; not a record mutation.
   const [inboxSort, setInboxSort] = useState('manual');
+  const [projectPreferences, setProjectPreferences] = useState(() => new Map());
   const [editor, setEditor] = useState(null);
   const [notice, setNotice] = useNotice();
   const [addMenu, setAddMenu] = useState(false);
@@ -68,6 +74,12 @@ export function App() {
     setAddMenu(false);
     setPalette(false);
   }, [active]);
+  const projectId = active.startsWith('project:') ? active.slice(8) : null;
+  const projectView = taskViewPreferences(projectPreferences, projectId);
+  const projectReady =
+    projectId && workspace.loadedView === active && !workspace.error && selectedProject?.id === projectId;
+  const changeProjectView = (patch) =>
+    setProjectPreferences((previous) => updateTaskViewPreferences(previous, projectId, patch));
   const catalog = useNavigationCatalog(active);
   const filterPreferences = useFilterPreferences({
     onNavigate: () => {
@@ -478,6 +490,22 @@ export function App() {
                     inboxSort={inboxSort}
                     onInboxSortChange={setInboxSort}
                     inboxSortDisabled={Boolean(ordering || sectionBatch.pending)}
+                    projectMenu={
+                      projectId
+                        ? {
+                            ...projectView,
+                            statusOptions: taskStatusOptions(
+                              projectReady ? workspace.records.Task || [] : [],
+                              projectView.status,
+                            ),
+                            sortDisabled: !projectReady || Boolean(ordering || sectionBatch.pending),
+                            editDisabled: !projectReady,
+                            onSortChange: (sort) => changeProjectView({ sort }),
+                            onStatusChange: (status) => changeProjectView({ status }),
+                            onEdit: () => projectReady && actions.edit(selectedProject),
+                          }
+                        : null
+                    }
                     notice={notice}
                     retries={
                       new Map([...retries, ...sectionLifecycle.retries, ...sectionBatch.retries])
@@ -535,6 +563,7 @@ export function App() {
                       query={query}
                       pendingTasks={pendingTasks}
                       inboxSort={inboxSort}
+                      projectView={projectView}
                     />
                   </AppShell>
                 </InlineTaskContext.Provider>
