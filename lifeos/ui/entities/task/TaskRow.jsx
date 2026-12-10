@@ -132,7 +132,12 @@ export function TaskRow({
             disabled={pending}
             onClick={(event) => {
               if (desktopEdit && event.altKey) startEdit();
-              else onOpen('Task', record, null, null, contextActions);
+              else if (
+                extraActions.length &&
+                (usesNativeActionMenu() || window.matchMedia?.('(max-width: 760px)').matches)
+              )
+                onOpen('Task', record, null, null, contextActions);
+              else onOpen('Task', record);
             }}
             onKeyDown={(event) => {
               if (

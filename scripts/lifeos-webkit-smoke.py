@@ -138,7 +138,35 @@ with sync_playwright() as playwright:
         page.get_by_role("button", name="Close task", exact=True).tap()
         expect(page.locator(".mobile-task-view")).to_have_count(0)
         assert core("get", {"id":task["id"]})["record"] == task
-        print("PASS WEBKIT native section and task actions, rename and persistence")
+        # The native inspector must preserve the original section move semantics,
+        # not merely expose the generic Section property editor.
+        destination = core("create", {
+            "kind":"Section","title":"WebKit destination section",
+            "mutation_key":"webkit_context_destination",
+            "data":{"scope_type":"project","scope_id":project["id"],"position":2000}
+        })["record"]
+        child = core("create", {
+            "kind":"Task","title":"WebKit linked child","project_id":project["id"],
+            "mutation_key":"webkit_context_child",
+            "data":{"parent_id":task["id"],"section_id":section["id"]}
+        })["record"]
+        page.reload()
+        expect(page.locator(".project-view")).to_be_visible()
+        lane.get_by_role("button",name=task["title"],exact=True).tap()
+        expect(inspector.locator("option").filter(has_text="Move to WebKit destination section")).to_be_enabled()
+        inspector.select_option(label="Move to WebKit destination section")
+        expect(inspector).to_have_count(0)
+        expect(page.get_by_text("Task order saved",exact=True)).to_be_visible()
+        for moved in (task,child):
+            assert core("get", {"id":moved["id"]})["record"]["data"]["section_id"]==destination["id"]
+        moved_lane=page.locator('.task-section[data-section-key="'+destination["id"]+'"]')
+        moved_lane.get_by_role("button",name=task["title"],exact=True).tap()
+        inspector.select_option(label="Move to WebKit renamed section")
+        expect(inspector).to_have_count(0)
+        expect(page.get_by_text("Task order saved",exact=True)).to_be_visible()
+        for moved in (task,child):
+            assert core("get", {"id":moved["id"]})["record"]["data"]["section_id"]==section["id"]
+        print("PASS WEBKIT native inspector section commands preserve the entire task tree")
 
         page.goto(url + "/lifeos#week")
         expect(page.locator(".week-view")).to_be_visible()

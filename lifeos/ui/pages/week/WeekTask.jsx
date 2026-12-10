@@ -98,7 +98,11 @@ export function WeekTaskCard({
             className="week-view-title"
             aria-describedby={metadata ? metadataId : undefined}
             disabled={busy}
-            onClick={() => onOpen?.('Task', record, null, null, source)}
+            onClick={() => {
+              if (usesNativeActionMenu() || window.matchMedia?.('(max-width: 760px)').matches)
+                onOpen?.('Task', record, null, null, source);
+              else onOpen?.('Task', record);
+            }}
           >
             {record.title}
           </button>
