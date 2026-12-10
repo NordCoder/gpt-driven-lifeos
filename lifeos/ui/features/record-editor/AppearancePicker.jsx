@@ -3,7 +3,8 @@ import { Check, ChevronDown } from 'lucide-react';
 import { APPEARANCE_COLORS, APPEARANCE_ICONS } from '../../../domain/appearance.mjs';
 import { RecordAppearance, appearanceColor } from '../../shared/ui/RecordAppearance.jsx';
 
-const labelFor = (value) => value.replaceAll('-', ' ').replace(/^./, (letter) => letter.toUpperCase());
+const labelFor = (value) =>
+  value.replaceAll('-', ' ').replace(/^./, (letter) => letter.toUpperCase());
 
 export function AppearancePicker({ kind, data, onChange, nameField }) {
   const [open, setOpen] = useState(false);

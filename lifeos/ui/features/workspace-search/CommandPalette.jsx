@@ -68,7 +68,10 @@ export function CommandPalette({
     ...recentResults,
     ...commands,
   ];
-  const selected = Math.max(0, results.findIndex((entry) => entry.id === selectedId));
+  const selected = Math.max(
+    0,
+    results.findIndex((entry) => entry.id === selectedId),
+  );
   const showResults = mode === 'workspace';
 
   useLayoutEffect(() => {
@@ -275,7 +278,11 @@ export function CommandPalette({
           </button>
         </div>
       )}
-      {error && <p className="form-error" role="alert">{error}</p>}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
       {showResults ? (
         <>
           <div className="command-categories" role="group" aria-label="Search category">

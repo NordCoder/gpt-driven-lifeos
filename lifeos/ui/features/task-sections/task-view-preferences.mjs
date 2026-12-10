@@ -12,7 +12,9 @@ export function updateTaskViewPreferences(byProject, projectId, patch) {
   if (!projectId) return byProject;
   const previous = taskViewPreferences(byProject, projectId);
   const next = {
-    sort: TASK_SORT_OPTIONS.some((option) => option.value === patch.sort) ? patch.sort : previous.sort,
+    sort: TASK_SORT_OPTIONS.some((option) => option.value === patch.sort)
+      ? patch.sort
+      : previous.sort,
     status: typeof patch.status === 'string' && patch.status ? patch.status : previous.status,
   };
   if (next.sort === previous.sort && next.status === previous.status) return byProject;

@@ -4,7 +4,9 @@ import { DataView } from '../../widgets/record-views/DataView.jsx';
 export function ProjectPage({ project, records, onOpen, onAdd, onComplete, query, view }) {
   return (
     <section className="project-view">
-      {project?.data?.description && <p className="space-description">{project.data.description}</p>}
+      {project?.data?.description && (
+        <p className="space-description">{project.data.description}</p>
+      )}
       <DataView
         kind="Task"
         records={{ Task: records.Task || [] }}

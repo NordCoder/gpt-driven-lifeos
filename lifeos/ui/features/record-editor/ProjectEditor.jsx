@@ -110,7 +110,9 @@ export function ProjectEditor({
       )}
       {areaId &&
         data.goal_id &&
-        goals.some((goal) => goal.id === data.goal_id && goal.area_id && goal.area_id !== areaId) && (
+        goals.some(
+          (goal) => goal.id === data.goal_id && goal.area_id && goal.area_id !== areaId,
+        ) && (
           <p className="warning">
             This goal belongs to another area. The project keeps its own area and goal links;
             existing tasks are not moved.
@@ -138,7 +140,9 @@ export function ProjectEditor({
             />
           )}
           {Object.entries(definition)
-            .filter(([key]) => !['icon', 'color', 'description', 'favorite', 'goal_id'].includes(key))
+            .filter(
+              ([key]) => !['icon', 'color', 'description', 'favorite', 'goal_id'].includes(key),
+            )
             .map(([key, field]) => (
               <RecordField
                 key={key}

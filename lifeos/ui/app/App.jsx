@@ -503,7 +503,8 @@ export function App() {
                               projectReady ? workspace.records.Task || [] : [],
                               projectView.status,
                             ),
-                            sortDisabled: !projectReady || Boolean(ordering || sectionBatch.pending),
+                            sortDisabled:
+                              !projectReady || Boolean(ordering || sectionBatch.pending),
                             editDisabled: !projectReady,
                             onSortChange: (sort) => changeProjectView({ sort }),
                             onStatusChange: (status) => changeProjectView({ status }),

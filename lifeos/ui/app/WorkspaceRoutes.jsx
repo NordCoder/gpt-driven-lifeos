@@ -140,9 +140,7 @@ function WorkspaceContent({
   if (active.startsWith('subject:'))
     return <SubjectPage {...common} subject={selectedSubject} onEdit={editSubject} />;
   if (active.startsWith('project:'))
-    return (
-      <ProjectPage key={active} {...common} project={selectedProject} view={projectView} />
-    );
+    return <ProjectPage key={active} {...common} project={selectedProject} view={projectView} />;
   if (active.startsWith('goal:'))
     return <GoalPage {...common} goal={selectedGoal} partial={partial} onEdit={actions.edit} />;
   if (active.startsWith('collection:')) {

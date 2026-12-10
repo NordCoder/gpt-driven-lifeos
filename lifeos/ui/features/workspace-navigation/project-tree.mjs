@@ -68,7 +68,9 @@ export function projectParentOptions(projects, currentId) {
     })
     .map((project) => ({
       id: project.id,
-      title: [...projectAncestors(project, projects), project].map((item) => item.title).join(' / '),
+      title: [...projectAncestors(project, projects), project]
+        .map((item) => item.title)
+        .join(' / '),
     }))
     .sort((a, b) => a.title.localeCompare(b.title));
 }

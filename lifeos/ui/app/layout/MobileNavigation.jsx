@@ -34,7 +34,12 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd,
     if (!browse) return;
     setExpanded({
       ...readExpandedAreas(),
-      ...Object.fromEntries(ancestorKey.split(',').filter(Boolean).map((id) => [id, true])),
+      ...Object.fromEntries(
+        ancestorKey
+          .split(',')
+          .filter(Boolean)
+          .map((id) => [id, true]),
+      ),
     });
   }, [browse, ancestorKey]);
   const browsePanel = useRef(null);
