@@ -320,7 +320,10 @@ export function CommandPalette({
                     onClick={() => void choose(entry)}
                   >
                     {supportsAppearance(entry.record?.kind) ? (
-                      <RecordAppearance record={entry.record} fallback={entry.record.kind === 'Area' ? 'areas' : 'projects'} />
+                      <RecordAppearance
+                        record={entry.record}
+                        fallback={entry.record.kind === 'Area' ? 'areas' : 'projects'}
+                      />
                     ) : (
                       <Glyph size={18} aria-hidden="true" />
                     )}

@@ -61,7 +61,8 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
       <span>{label}</span>
     </button>
   );
-  const recordEntry = (record) => entry(recordRoute(record), record.title, recordIcon(record), record);
+  const recordEntry = (record) =>
+    entry(recordRoute(record), record.title, recordIcon(record), record);
   const projectEntries = (nodes) => (
     <ProjectTree
       nodes={nodes}

@@ -39,7 +39,10 @@ export function AppearancePicker({ kind, data, onChange }) {
                 title={labelFor(value)}
                 onClick={() => onChange({ color: value })}
               >
-                <span className="appearance-swatch" style={{ backgroundColor: appearanceColor(value) }}>
+                <span
+                  className="appearance-swatch"
+                  style={{ backgroundColor: appearanceColor(value) }}
+                >
                   {color === value && <Check size={16} aria-hidden="true" />}
                 </span>
               </button>
@@ -56,7 +59,9 @@ export function AppearancePicker({ kind, data, onChange }) {
                 title={labelFor(value)}
                 onClick={() => onChange({ icon: value })}
               >
-                <RecordAppearance appearance={{ icon: value, color: icon === value ? color : 'neutral' }} />
+                <RecordAppearance
+                  appearance={{ icon: value, color: icon === value ? color : 'neutral' }}
+                />
               </button>
             ))}
           </div>

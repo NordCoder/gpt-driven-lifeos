@@ -64,7 +64,8 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd,
       <span>{label}</span>
     </button>
   );
-  const recordEntry = (record) => entry([recordRoute(record), record.title, recordIcon(record), record]);
+  const recordEntry = (record) =>
+    entry([recordRoute(record), record.title, recordIcon(record), record]);
   const projectEntries = (nodes) => (
     <ProjectTree
       nodes={nodes}

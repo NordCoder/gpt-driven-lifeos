@@ -65,3 +65,15 @@ test('MCP creates, lists and moves nested projects with the existing tools',asyn
  assert.equal((await f.callMcp('update',args)).replayed,true);
  assert.equal(f.calls.length,0);f.sqlite.close();
 });
+
+
+test('MCP can set and reset project and area appearance using existing tools',async()=>{
+ const f=transport();
+ for(const kind of ['Project','Area']){
+  const created=await f.callMcp('create',{kind,title:kind,mutation_key:'appearance_create_'+kind,data:{icon:'code',color:'green'}});assertOk(created);
+  const updated=await f.callMcp('update',{id:created.record.id,expected_revision:1,mutation_key:'appearance_reset_'+kind,data:{icon:null,color:null}});assertOk(updated);
+  assert.equal(updated.record.data.icon,null);assert.equal(updated.record.data.color,null);
+  expectError(await f.callMcp('update',{id:created.record.id,expected_revision:2,mutation_key:'appearance_invalid_'+kind,data:{icon:'<svg/>'}}),'INVALID_ARGUMENT');
+ }
+ assert.equal(f.calls.length,0);f.sqlite.close();
+});

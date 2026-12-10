@@ -5,6 +5,7 @@ import sys
 import uuid
 from playwright.sync_api import sync_playwright, expect
 from project_tree_acceptance import verify_project_tree
+from appearance_acceptance import verify_appearance
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -47,6 +48,7 @@ with sync_playwright() as pw:
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
 
     try:
+        verify_appearance(page,core,url)
         verify_project_tree(page,core,url)
         project=create("Project","project",{})
         section=create("Section","section",{"scope_type":"project","scope_id":project["id"],"position":1000})
