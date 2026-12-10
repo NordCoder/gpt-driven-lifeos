@@ -58,7 +58,15 @@ export function WorkspaceRoutes(props) {
   );
 }
 
-function WorkspaceContent({ workspace, catalog, actions, query, pendingTasks, inboxSort, projectView }) {
+function WorkspaceContent({
+  workspace,
+  catalog,
+  actions,
+  query,
+  pendingTasks,
+  inboxSort,
+  projectView,
+}) {
   const {
     active,
     dashboard,

@@ -12,18 +12,22 @@ export function updateTaskViewPreferences(byProject, projectId, patch) {
   if (!projectId) return byProject;
   const previous = taskViewPreferences(byProject, projectId);
   const next = {
-    sort: TASK_SORT_OPTIONS.some((option) => option.value === patch.sort)
-      ? patch.sort
-      : previous.sort,
-    status:
-      typeof patch.status === 'string' && patch.status ? patch.status : previous.status,
+    sort: TASK_SORT_OPTIONS.some((option) => option.value === patch.sort) ? patch.sort : previous.sort,
+    status: typeof patch.status === 'string' && patch.status ? patch.status : previous.status,
   };
   if (next.sort === previous.sort && next.status === previous.status) return byProject;
   return new Map(byProject).set(projectId, next);
 }
 
 export function taskStatusOptions(records, selected = 'all') {
-  const values = [...new Set(records.filter(isOpenTask).map((row) => row.data?.status).filter(Boolean))];
+  const values = [
+    ...new Set(
+      records
+        .filter(isOpenTask)
+        .map((row) => row.data?.status)
+        .filter(Boolean),
+    ),
+  ];
   return [
     { value: 'all', label: 'All statuses' },
     ...(selected !== 'all' && !values.includes(selected)

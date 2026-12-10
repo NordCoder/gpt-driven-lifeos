@@ -48,16 +48,26 @@ with sync_playwright() as pw:
         form.get_by_label("Title",exact=True).fill(title)
         return form
 
+    def project_command(page, action):
+        trigger=page.get_by_role("button",name="Project options",exact=True)
+        activate(page,trigger)
+        activate(page,page.get_by_role("group",name="Project options",exact=True).get_by_role("button",name=action,exact=True))
+        return trigger
+
     def edit_project(page, row):
         visit(page,"project:"+row["id"],".project-view")
-        activate(page,page.get_by_role("button",name="Edit project",exact=True))
+        project_command(page,"Edit project")
         return page.get_by_role("dialog",name="Edit projects",exact=True)
 
     def refresh(page):
-        control=page.get_by_role("button",name="Refresh workspace",exact=True)
-        expect(control).to_be_enabled()
-        activate(page,control)
-        expect(control).to_be_enabled()
+        if "#project:" in page.url:
+            trigger=project_command(page,"Refresh workspace")
+            expect(trigger).not_to_have_attribute("aria-busy","true")
+        else:
+            control=page.get_by_role("button",name="Refresh workspace",exact=True)
+            expect(control).to_be_enabled()
+            activate(page,control)
+            expect(control).to_be_enabled()
 
     def heading(page,title):
         expect(page.locator("header.header h1")).to_have_text(title)
@@ -98,7 +108,7 @@ with sync_playwright() as pw:
         refresh(b)
         activate(b,b.locator(".data-view").get_by_role("button",name=title,exact=True))
         heading(b,title)
-        activate(b,b.get_by_role("button",name="Edit project",exact=True))
+        project_command(b,"Edit project")
         mobile_form=b.get_by_role("dialog",name="Edit projects",exact=True)
         renamed=title+" mobile"
         mobile_form.get_by_label("Title",exact=True).fill(renamed)

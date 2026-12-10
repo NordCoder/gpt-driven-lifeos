@@ -77,7 +77,10 @@ export function App() {
   const projectId = active.startsWith('project:') ? active.slice(8) : null;
   const projectView = taskViewPreferences(projectPreferences, projectId);
   const projectReady =
-    projectId && workspace.loadedView === active && !workspace.error && selectedProject?.id === projectId;
+    projectId &&
+    workspace.loadedView === active &&
+    !workspace.error &&
+    selectedProject?.id === projectId;
   const changeProjectView = (patch) =>
     setProjectPreferences((previous) => updateTaskViewPreferences(previous, projectId, patch));
   const catalog = useNavigationCatalog(active);

@@ -58,6 +58,48 @@ with sync_playwright() as pw:
         page.goto(url+"/lifeos#project:"+project["id"])
         expect(page.locator(".project-view")).to_be_visible()
 
+        # Projects share the same menu as Inbox, with isolated display settings.
+        other_project=create("Project","independent project",{"progress":40,"description":"Keep description"})
+        snapshot=[read(parent),read(sibling),read(child)]
+        def project_option(group, value):
+            trigger=page.get_by_role("button",name="Project options",exact=True)
+            trigger.click()
+            menu=page.get_by_role("group",name="Project options",exact=True)
+            menu.get_by_role("button",name=group,exact=True).click()
+            page.get_by_role("group",name=group,exact=True).get_by_role("button",name=value,exact=True).click()
+            expect(trigger).to_be_focused()
+        expect(page.locator(".project-view .project-metrics, .project-view .task-list-filter")).to_have_count(0)
+        project_option("Sorting","Title")
+        expect(page.locator(".project-view .task-order-handle")).to_have_count(0)
+        project_option("Filter by status","doing")
+        expect(row(parent)).to_be_visible()
+        expect(row(sibling)).to_have_count(0)
+        expect(page.locator(".project-header")).to_have_class(__import__("re").compile("has-task-status-filter"))
+        page.evaluate("id=>location.hash='#project:'+id",other_project["id"])
+        expect(page.locator(".header h1")).to_have_text(other_project["title"])
+        expect(page.locator(".project-view .space-description")).to_have_text("Keep description")
+        trigger=page.get_by_role("button",name="Project options",exact=True)
+        trigger.click()
+        page.get_by_role("group",name="Project options",exact=True).get_by_role("button",name="Sorting",exact=True).click()
+        expect(page.get_by_role("group",name="Sorting",exact=True).get_by_role("button",name="Manual order",exact=True)).to_have_attribute("aria-pressed","true")
+        page.keyboard.press("Escape")
+        page.get_by_role("group",name="Project options",exact=True).get_by_role("button",name="Edit project",exact=True).click()
+        editor=page.get_by_role("dialog",name="Edit projects",exact=True)
+        expect(editor).to_be_visible()
+        expect(editor.get_by_label("Title",exact=True)).to_have_value(other_project["title"])
+        editor.get_by_role("button",name="Cancel",exact=True).click()
+        page.evaluate("id=>location.hash='#project:'+id",project["id"])
+        expect(row(parent)).to_be_visible()
+        expect(row(sibling)).to_have_count(0)
+        project_option("Filter by status","All statuses")
+        expect(row(sibling)).to_be_visible()
+        project_option("Sorting","Manual order")
+        expect(page.locator(".project-view .task-order-handle").first).to_be_visible()
+        assert [read(parent),read(sibling),read(child)]==snapshot
+        assert read(other_project)==other_project
+        core("archive",{"id":other_project["id"],"expected_revision":other_project["revision"],"mutation_key":uuid.uuid4().hex})
+        print("PASS DESKTOP project menu, isolated filters, description and unchanged records",flush=True)
+
         # Inbox display preferences: no toolbar; nested menu, keyboard and exact rank preservation.
         first=create("Task","menu Z",{"position":1000,"priority":"low"})
         second=create("Task","menu A",{"position":2000,"priority":"urgent"})

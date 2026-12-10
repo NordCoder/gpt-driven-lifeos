@@ -251,16 +251,15 @@ with sync_playwright() as playwright:
         expect(project_link).to_be_visible()
         project_link.click()
         expect(page.locator(".project-view")).to_be_visible()
-        expect(page.locator(".project-progress")).to_have_attribute("value", "0")
-        expect(page.locator(".project-template")).to_have_css("background-color", "rgba(0, 0, 0, 0)")
-        expect(page.locator(".project-template")).to_have_css("background-image", "none")
+        expect(page.locator(".project-metrics, .project-progress, .project-template")).to_have_count(0)
+        expect(page.locator(".project-view .task-list-filter")).to_have_count(0)
+        expect(page.get_by_role("button",name="Project options",exact=True)).to_be_visible()
         expect(page.locator(".header h1")).to_have_text("Synthetic project")
         page.get_by_role("button", name="Remove from Favorites", exact=True).click()
         expect(page.get_by_role("button", name="Pin to Favorites", exact=True)).to_be_enabled()
         page.get_by_role("button", name="Pin to Favorites", exact=True).click()
         expect(page.get_by_role("button", name="Remove from Favorites", exact=True)).to_be_enabled()
-        expect(page.locator(".project-template h2")).to_have_count(0)
-        expect(page.locator(".project-metrics").get_by_text("1", exact=True)).to_be_visible()
+        expect(page.locator(".project-view").get_by_role("button",name="Edit project",exact=True)).to_have_count(0)
         expect(page.locator(".header-actions .mobile-filter-toggle")).not_to_be_visible()
         page.screenshot(path=str(output / "project-desktop.png"))
         page.locator(".header").get_by_role("button", name="Add record").click()
@@ -1389,13 +1388,22 @@ with sync_playwright() as playwright:
             expect(page.locator(".project-view")).to_be_visible()
             print("PASS UX24 CREATE-004, NAV-004 project persistence and discovery " + device)
 
+            def project_option(action, group=None):
+                header=page.locator("header.header")
+                activate(header.get_by_role("button",name="Project options",exact=True))
+                menu=page.get_by_role("group",name="Project options",exact=True)
+                if group:
+                    activate(menu.get_by_role("button",name=group,exact=True))
+                    menu=page.get_by_role("group",name=group,exact=True)
+                activate(menu.get_by_role("button",name=action,exact=True))
+
             # The rename editor belongs to its section, including in a long list.
             fixtures = []
             for index in range(12):
                 fixtures.append(core_call("create", {"kind":"Task","title":"UX24 filler " + device + " " + str(index),
                     "project_id":project_record["id"], "mutation_key":"ux24_filler_" + device + "_" + str(index),
                     "data": {"status":"todo"}})["record"])
-            activate(page.get_by_role("button", name="Refresh workspace", exact=True))
+            project_option("Refresh workspace")
             expect(page.get_by_text("UX24 filler " + device + " 11", exact=True)).to_be_visible()
             section_title = "UX24 " + device + " section"
             activate(page.get_by_role("button", name="Add section", exact=True))
@@ -1528,7 +1536,7 @@ with sync_playwright() as playwright:
                     "data":{"scope_type":"project","scope_id":project_record["id"],"position":index+2}})["record"]
                 for index in range(18)
             ]
-            activate(page.get_by_role("button", name="Refresh workspace", exact=True))
+            project_option("Refresh workspace")
             expect(page.get_by_text(extra_sections[-1]["title"], exact=True)).to_be_visible()
             # The prior outside click collapsed this section. Reopen if necessary.
             section_head = lane.get_by_role("button", name=new_title, exact=True)
@@ -2581,8 +2589,7 @@ with sync_playwright() as playwright:
             # Alternate display order must never rewrite any rank or parent.
             rank_records=[root_order,child_order,first_order,second_order]
             rank_snapshot=[core_call("get",{"id":item["id"]})["record"] for item in rank_records]
-            sort=page.get_by_label("Sort tasks",exact=True)
-            sort.select_option("title")
+            project_option("Title","Sorting")
             expect(page.get_by_text("Return to manual order to reorder tasks and sections.",exact=True)).to_be_visible()
             expect(page.locator(".project-view .task-order-handle")).to_have_count(0)
             ids=section_lane(rank_b).locator(".task-row[data-task-id]").evaluate_all("nodes => nodes.map(n => n.dataset.taskId)")
@@ -2593,7 +2600,7 @@ with sync_playwright() as playwright:
                 expect(edit_form.get_by_role("button",name="Move task down",exact=True)).to_have_count(0)
                 expect(edit_form.get_by_role("button",name="Move to Unsectioned",exact=True)).to_have_count(0)
                 close_detail()
-            sort.select_option("manual")
+            project_option("Manual order","Sorting")
             expect(page.locator(".project-view .task-order-handle").first).to_be_visible()
             assert [core_call("get",{"id":item["id"]})["record"] for item in rank_records]==rank_snapshot
             print("PASS UX24 SEC-004/006/007/008/009/016 collapsed rename, rank movement and visual sort "+device)
@@ -2720,11 +2727,10 @@ with sync_playwright() as playwright:
             page.reload()
             legacy_lane=page.locator('.task-section[data-section-key="legacy:'+legacy_title+'"]')
             expect(legacy_lane).to_be_visible()
-            status_filter=page.get_by_label("Filter by status",exact=True)
-            status_filter.select_option("todo")
+            project_option("todo","Filter by status")
             expect(legacy_lane.get_by_role("button",name="Save section",exact=True)).to_be_disabled()
             expect(page.get_by_text("Clear filters to change task or section order.",exact=True)).to_be_visible()
-            status_filter.select_option("all")
+            project_option("All statuses","Filter by status")
             legacy_requests=[]
             def lose_legacy_create(route):
                 args=route.request.post_data_json
