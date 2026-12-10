@@ -477,6 +477,8 @@
 
     .task-row-inner:has(.task-meta-destination) .task-row-name {
       grid-column: 1;
+      /* Clear the 32px action hit area: title padding 6px + row gap 2px. */
+      min-height: calc(32px - var(--space-1-5) - var(--space-0-5));
     }
 
     .task-row-inner:has(.task-meta-destination) .task-row-meta {
