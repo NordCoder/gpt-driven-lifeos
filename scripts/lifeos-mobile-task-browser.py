@@ -101,39 +101,45 @@ with sync_playwright() as pw:
             page.goto(url+"/lifeos#inbox")
             expect(page.locator(".inbox-unified")).to_be_visible()
             expect(page.locator(".inbox-unified .task-list-filter")).to_have_count(0)
-            trigger=page.get_by_role("button",name="Inbox options",exact=True)
+            # The touch header now uses a real HTML select. Headless engines
+            # can exercise its options, but cannot render the physical iOS UIMenu.
+            trigger=page.get_by_role("combobox",name="Inbox options",exact=True)
             expect(trigger).to_be_visible()
+            expect(page.get_by_role("button",name="Inbox options",exact=True)).to_have_count(0)
             for width in (390,320):
                 page.set_viewport_size({"width":width,"height":844})
-                trigger.tap()
-                panel=page.get_by_role("group",name="Inbox options",exact=True)
-                panel.get_by_role("button",name="Sorting",exact=True).tap()
-                sorting=page.get_by_role("group",name="Sorting",exact=True)
-                expect(sorting.get_by_role("button",name="Manual order",exact=True)).to_have_attribute("aria-pressed","true")
-                rect=sorting.bounding_box()
+                expect(trigger).to_have_value("manual")
+                expect(trigger.locator('optgroup[label="Sorting"] option')).to_have_count(5)
+                rect=trigger.bounding_box()
+                assert rect["width"]>=44 and rect["height"]>=44,rect
                 assert rect["x"]>=0 and rect["x"]+rect["width"]<=width+1,rect
+                assert trigger.evaluate("""el => {
+                    const r=el.getBoundingClientRect();
+                    return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el;
+                }""")
                 check_width()
-                page.screenshot(path=str(output/("inbox-sorting-"+engine+"-"+str(width)+".png")))
-                sorting.get_by_role("button",name="Title",exact=True).tap()
-                expect(sorting).to_have_count(0)
+                page.screenshot(path=str(output/("inbox-native-trigger-"+engine+"-"+str(width)+".png")))
+                trigger.select_option("title")
+                expect(trigger).to_have_value("title")
                 ids=lambda:page.locator(".inbox-unified .task-row[data-task-id]").evaluate_all("nodes=>nodes.map(n=>n.dataset.taskId)")
                 assert ids().index(second["id"])<ids().index(first["id"])
-                trigger.tap()
-                panel.get_by_role("button",name="Sorting",exact=True).tap()
-                expect(sorting.get_by_role("button",name="Title",exact=True)).to_have_attribute("aria-pressed","true")
-                sorting.get_by_role("button",name="Sorting",exact=True).tap()
-                expect(panel).to_be_visible()
-                panel.get_by_role("button",name="Sorting",exact=True).tap()
-                sorting.get_by_role("button",name="Manual order",exact=True).tap()
+                expect(page.locator(".inbox-unified .task-order-handle")).to_have_count(0)
+                trigger.select_option("manual")
+                expect(trigger).to_have_value("manual")
                 assert ids().index(first["id"])<ids().index(second["id"])
-                trigger.tap()
-                page.locator(".header h1").tap()
-                expect(panel).to_have_count(0)
+            # Refresh is a command, not a persistent selected value.
+            for index in range(2):
+                new_task=create("Task","native refresh "+str(index),{})
+                trigger.select_option("refresh")
+                expect(trigger).to_have_value("manual")
+                expect(page.locator('.task-row[data-task-id="'+new_task["id"]+'"]')).to_be_visible()
+                expect(trigger).not_to_have_attribute("aria-busy","true")
+                core("archive",{"id":new_task["id"],"expected_revision":new_task["revision"],"mutation_key":uuid.uuid4().hex})
             assert [read(first),read(second)]==snapshot
             for task in snapshot:
                 core("archive",{"id":task["id"],"expected_revision":task["revision"],"mutation_key":uuid.uuid4().hex})
             page.set_viewport_size({"width":390,"height":844})
-            print("PASS mobile Inbox nested sort and unchanged records "+engine,flush=True)
+            print("PASS mobile Inbox native select, repeatable refresh and unchanged records "+engine,flush=True)
             project=create("Project","project",{})
             section=create("Section","section",{"scope_type":"project","scope_id":project["id"],"position":1000})
             parent=create("Task","parent",{
