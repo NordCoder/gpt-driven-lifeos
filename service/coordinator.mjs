@@ -43,7 +43,7 @@ export async function recoverCoordinator(env, input) {
       input.confirm_no_active_requests !== true || !Number.isSafeInteger(input.policy_revision) ||
       input.policy_revision < 1) throw failure('INVALID_ARGUMENT')
   const generation = Number(env.TELEGRAM_GENERATION)
-  if (env.TELEGRAM_MODE !== 'diagnostic' ||
+  if (!['diagnostic', 'coordinated'].includes(env.TELEGRAM_MODE) ||
       !env.TELEGRAM_COORDINATOR?.prepare ||
       !Number.isSafeInteger(generation) || generation < 1 ||
       !Number.isSafeInteger(generation + 1)) throw failure('NOT_CONFIGURED')
@@ -51,8 +51,7 @@ export async function recoverCoordinator(env, input) {
   const rotate = `UPDATE telegram_gate SET generation=?, owner=NULL
     WHERE slot=1 AND generation=? AND owner IS NOT NULL
       AND EXISTS (SELECT 1 FROM telegram_access_state
-        WHERE singleton=1 AND initialized=1 AND revision=?
-          AND json_type(document, '$.enabled')='false')`
+        WHERE singleton=1 AND initialized=1 AND revision=?)`
   if (!await changed(env.TELEGRAM_COORDINATOR, rotate, [next, generation, input.policy_revision]))
     throw failure('BUSY')
   return {status:'ok', generation:next}
