@@ -26,6 +26,7 @@ export function WeekTaskCard({
   busy,
   phase,
   drag,
+  dragDisabled,
   onOpen,
   onComplete,
   onChooseDay,
@@ -93,6 +94,7 @@ export function WeekTaskCard({
           </button>
         )}
         {!touch &&
+          !dragDisabled &&
           (overlay ? (
             <span className="week-view-drag">
               <GripVertical size={15} />
@@ -146,11 +148,11 @@ export function WeekTaskCard({
   );
 }
 
-export function WeekTask({ record, pending, move, ...props }) {
+export function WeekTask({ record, pending, move, dragDisabled = false, ...props }) {
   const busy = isPending(pending, record) || Boolean(move);
   const activeWrite = useContext(ActiveTaskWritesContext).has(record.id);
   const phase = useContext(CompletionContext).get(record.id);
-  const drag = useDraggable({ id: record.id, disabled: busy });
+  const drag = useDraggable({ id: record.id, disabled: busy || dragDisabled });
   const touch = usesTouchTaskDrag();
   return (
     <article
@@ -159,9 +161,9 @@ export function WeekTask({ record, pending, move, ...props }) {
       className={
         `week-view-task${drag.isDragging ? ' is-dragging' : ''}${phase ? ' is-' + phase : ''}` +
         (touch ? ' is-touch-week-task' : '') +
-        (touch && !busy ? ' is-touch-order' : '')
+        (touch && !busy && !dragDisabled ? ' is-touch-order' : '')
       }
-      {...(touch ? touchTaskDragProps(drag, record.id, { disabled: busy, week: true }) : {})}
+      {...(touch ? touchTaskDragProps(drag, record.id, { disabled: busy || dragDisabled, week: true }) : {})}
       data-completion-phase={phase}
       aria-busy={activeWrite || undefined}
     >
@@ -171,6 +173,7 @@ export function WeekTask({ record, pending, move, ...props }) {
           busy={busy}
           phase={phase}
           drag={drag}
+          dragDisabled={dragDisabled}
           move={move}
           {...props}
         />

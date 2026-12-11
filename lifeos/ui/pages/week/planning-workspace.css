@@ -45,15 +45,11 @@
 }
 
 .week-pool-select input,
-.week-pool-row > input {
+.week-pool-checkbox > input {
   accent-color: var(--color-text-secondary);
   width: 16px;
   height: 16px;
   flex: none;
-}
-
-.week-batch-actions select {
-  margin: 0;
 }
 
 .week-batch-actions .add {
@@ -85,8 +81,17 @@
   min-width: 0;
 }
 
-.week-pool-row > input {
-  margin: var(--space-3) 0 0;
+.week-pool-checkbox {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.week-pool-checkbox input {
+  margin: 0;
 }
 
 .week-pool-row > .week-view-task {
@@ -108,10 +113,6 @@
 }
 
 @media (min-width: 1800px) {
-  .week-layout.has-unscheduled {
-    grid-template-columns: minmax(0, 1fr) var(--pool-width, 280px);
-  }
-
   .week-pool-width {
     display: flex;
     justify-content: flex-end;
@@ -140,13 +141,13 @@
   }
 }
 
-@media (min-width: 768px) and (max-width: 1799px) {
+@media (min-width: 768px) {
   .week-unscheduled-list {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .week-pool-group {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .week-pool-group h4 {
@@ -160,7 +161,7 @@
     font-size: var(--font-size-16);
   }
 
-  .week-pool-row > input,
+  .week-pool-checkbox > input,
   .week-pool-select input {
     width: 22px;
     height: 22px;
@@ -248,8 +249,144 @@
   }
 }
 
-/* Keep the agenda readable even on ultrawide displays. The pool retains its
-   existing desktop layout until the dedicated Unscheduled iteration. */
+/* Keep the agenda readable even on ultrawide displays. */
 .app-shell .main-scroll-week {
   max-width: 1200px;
+}
+
+.week-pool-trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: transparent;
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.week-pool-trigger small {
+  color: var(--color-text-muted);
+}
+
+.week-pool-trigger > svg:last-child {
+  margin-inline-start: auto;
+  color: var(--color-text-muted);
+}
+
+.week-batch-actions {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-panel);
+  z-index: 1;
+}
+
+.week-batch-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  width: 100%;
+}
+
+.week-batch-days button {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-7);
+  background: var(--color-surface-control);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.week-batch-days button small {
+  font-size: var(--font-size-11);
+}
+
+.week-batch-days button[aria-pressed='true'] {
+  background: var(--color-action-bg);
+  color: var(--color-action-text);
+}
+
+.week-pool-search,
+.week-unscheduled select {
+  border-radius: var(--radius-7);
+}
+
+@media (max-width: 760px) {
+  .modal-backdrop.week-pool-backdrop {
+    display: grid;
+    place-items: end center;
+    padding: env(safe-area-inset-top, 0px) 0 0;
+  }
+
+  .week-pool-sheet {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 620px);
+    min-width: 0;
+    max-height: 94dvh;
+    padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    border: 1px solid var(--color-border);
+    border-radius: 20px 20px 0 0;
+    background: var(--color-surface-panel);
+    overflow: hidden;
+  }
+
+  .week-pool-sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: none;
+    gap: var(--space-2);
+  }
+
+  .week-pool-sheet-header h2 {
+    margin: 0;
+    font-size: var(--font-size-18);
+  }
+
+  .week-pool-sheet-header small {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-13);
+    font-weight: normal;
+  }
+
+  .week-pool-sheet-header button {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .week-unscheduled.is-mobile-pool {
+    flex: 1;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .week-pool-checkbox {
+    width: 36px;
+    min-height: 44px;
+  }
+
+  .week-pool-group,
+  .week-unscheduled-list {
+    gap: 0;
+  }
 }

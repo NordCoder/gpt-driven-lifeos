@@ -392,9 +392,9 @@
   margin-block: var(--space-3);
 }
 
-@media (min-width: 1800px) {
+@media (min-width: 1100px) {
   .week-layout.has-unscheduled {
-    grid-template-columns: minmax(0, 1fr) 240px;
+    grid-template-columns: minmax(0, 1fr) var(--pool-width, 280px);
   }
 
   .week-unscheduled {
@@ -403,7 +403,7 @@
   }
 }
 
-@media (min-width: 768px) and (max-width: 1799px) {
+@media (min-width: 768px) and (max-width: 1099px) {
   .week-unscheduled-list {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
   }

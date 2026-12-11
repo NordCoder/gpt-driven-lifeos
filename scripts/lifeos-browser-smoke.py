@@ -666,7 +666,7 @@ with sync_playwright() as playwright:
         expect(backlog.get_by_text("Batch fixture 1", exact=True)).to_be_visible()
         expect(backlog.get_by_text("Batch fixture 2", exact=True)).to_be_visible()
         backlog.get_by_label("Select visible", exact=True).check()
-        backlog.get_by_label("Schedule selected tasks").select_option(target)
+        backlog.locator('[data-schedule-day="'+target+'"]').click()
         backlog.get_by_role("button", name="Schedule selected", exact=True).click()
         expect(backlog.locator(".week-batch-result")).to_contain_text("2 scheduled · 0 rejected · 0 unconfirmed")
         for record in batch_tasks:
