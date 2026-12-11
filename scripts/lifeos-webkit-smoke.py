@@ -71,6 +71,49 @@ with sync_playwright() as playwright:
         expect(add).to_be_visible()
         expect(add.locator("option").filter(has_text="Task")).to_have_count(1)
         expect(add.locator("option").filter(has_text="Project")).to_have_count(1)
+
+        # The native plus and Browse must have independent touch targets.
+        browse_trigger = nav.get_by_role("button", name="Browse", exact=True)
+        browse = page.locator(".mobile-browse")
+        native_add = nav.locator(".mobile-add select")
+        for width in (320, 390, 430):
+            page.set_viewport_size({"width":width,"height":844})
+            assert nav.evaluate("""el => {
+                const b=el.querySelector('button[aria-expanded]').getBoundingClientRect();
+                const a=el.querySelector('.mobile-add select').getBoundingClientRect();
+                return b.right<=a.left+1 && a.width>0 &&
+                    el.querySelector('button[aria-expanded]').contains(
+                        document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)) &&
+                    document.elementFromPoint(a.x+a.width/2,a.y+a.height/2)===
+                        el.querySelector('.mobile-add select');
+            }""")
+            # Exercise the case where the previously used native command
+            # control retained focus before the user tapped Browse.
+            native_add.focus()
+            browse_trigger.tap()
+            expect(browse).to_be_visible()
+            expect(browse.get_by_role("button",name="Close browse",exact=True)).to_be_focused()
+            expect(native_add).to_be_disabled()
+            expect(browse.locator("select")).to_have_count(0)
+            expect(page.get_by_role("dialog",name="Add record",exact=True)).to_have_count(0)
+            expect(page.locator(".mobile-task-composer")).to_have_count(0)
+            browse.get_by_role("button",name="Close browse",exact=True).tap()
+            expect(browse).to_have_count(0)
+            expect(browse_trigger).to_be_focused()
+            expect(native_add).to_be_enabled()
+            expect(native_add).to_have_value("")
+            check_width()
+        page.set_viewport_size({"width":390,"height":844})
+        browse_trigger.tap()
+        browse.get_by_role("button",name="Add record",exact=True).tap()
+        menu=page.get_by_role("dialog",name="Add record",exact=True)
+        expect(menu).to_be_visible()
+        expect(browse).to_have_count(0)
+        menu.get_by_role("button",name="Close",exact=True).tap()
+        expect(menu).to_have_count(0)
+        assert page.evaluate("!document.querySelector('.app-shell > main').inert")
+        print("PASS WEBKIT isolated Browse and native create touch targets, focus and explicit creation",flush=True)
+
         add.select_option(label="Project")
         editor = page.get_by_role("dialog", name="Create projects", exact=True)
         expect(editor.get_by_label("Title", exact=True)).to_be_focused()

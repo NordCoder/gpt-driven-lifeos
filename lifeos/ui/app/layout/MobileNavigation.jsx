@@ -43,6 +43,7 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd,
     });
   }, [browse, ancestorKey]);
   const browsePanel = useRef(null);
+  const browseTrigger = useRef(null);
   const close = () => setBrowse(false);
   const nativeCreate = Boolean(onCreateKind && usesNativeActionMenu());
   const createActions = createRecordOptions.map(([kind, title]) => ({
@@ -52,7 +53,12 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd,
       onCreateKind(kind);
     },
   }));
-  const mobile = useMobileSheet(browsePanel, { enabled: browse, onEscape: close });
+  const mobile = useMobileSheet(browsePanel, {
+    enabled: browse,
+    onEscape: close,
+    initialFocus: '[aria-label="Close browse"]',
+    returnFocus: browseTrigger,
+  });
   useEffect(() => {
     if (!mobile) setBrowse(false);
   }, [mobile]);
@@ -105,28 +111,18 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd,
               </button>
             </div>
             <div className="mobile-browse-content">
-              {nativeCreate ? (
-                <NativeActionMenu
-                  className="mobile-browse-create"
-                  label="Add record"
-                  triggerIcon={
-                    <>
-                      <Icon name="plus" /> Add record
-                    </>
-                  }
-                  actions={createActions}
-                />
-              ) : (
-                <button
-                  className="mobile-browse-create"
-                  onClick={(event) => {
-                    close();
-                    onAdd(event);
-                  }}
-                >
-                  <Icon name="plus" /> Add record
-                </button>
-              )}
+              {/* No native select in the newly mounted Browse sheet: the
+                  opening touch must never be retargeted to a command picker. */}
+              <button
+                type="button"
+                className="mobile-browse-create"
+                onClick={(event) => {
+                  close();
+                  onAdd(event);
+                }}
+              >
+                <Icon name="plus" /> Add record
+              </button>
               <nav aria-label="Browse workspace">
                 <section className="mobile-browse-group" aria-label="Quick access">
                   {quickNavigation.map(entry)}
@@ -238,6 +234,8 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd,
           </button>
         ))}
         <button
+          ref={browseTrigger}
+          type="button"
           className={browse || !mobileNavigation.some(([id]) => id === active) ? 'active' : ''}
           aria-expanded={browse}
           aria-controls={browse ? 'mobile-browse' : undefined}
@@ -250,14 +248,17 @@ export function MobileNavigation({ active, catalog, onNavigate, onSearch, onAdd,
           <NativeActionMenu
             className="mobile-add"
             label="Add record"
+            disabled={browse}
             triggerIcon={<Icon name="plus" />}
             actions={createActions}
           />
         ) : (
           <button
+            type="button"
             className="mobile-add"
             aria-label="Add record"
             title="Add record"
+            disabled={browse}
             onClick={(event) => {
               close();
               onAdd(event);
