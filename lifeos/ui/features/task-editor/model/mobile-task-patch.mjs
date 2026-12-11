@@ -24,7 +24,8 @@ export function mobileTaskPatch(record, field, values) {
       repeat: ['repeat'],
     }[field] || [];
   keys.forEach(copy);
-  if (field === 'repeat') {
+  if (field === 'repeat' || (field === 'schedule' && values.temporalRepeat)) {
+    if (field === 'schedule') copy('repeat');
     // Recurrence and its first planned occurrence are one property update.
     // The existing structured object is passed through unchanged unless edited.
     if (

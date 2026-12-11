@@ -998,3 +998,7 @@
     transition: none;
   }
 }
+
+.mobile-task-composer > .quick-add-footer.temporal-footer-hidden {
+  display: none;
+}

@@ -12,6 +12,7 @@ export function OptionButton({
   icon: Icon,
   activeOption,
   setActiveOption,
+  customHeading = false,
   children,
 }) {
   const mobile = useContext(MobileTaskOptions);
@@ -25,7 +26,7 @@ export function OptionButton({
   useLayoutEffect(() => {
     if (!open || !panel.current) return;
     if (mobileEnabled) {
-      const done = panel.current.querySelector('.mobile-option-heading button');
+      const done = panel.current.querySelector('[data-temporal-confirm], .mobile-option-heading button');
       if (done?.getClientRects().length) done.focus({ preventScroll: true });
       return;
     }
@@ -111,25 +112,27 @@ export function OptionButton({
       role="group"
       aria-label={label}
     >
-      <div className="mobile-option-heading">
-        <strong>{label}</strong>
-        <button
-          type="button"
-          className="ghost-button"
-          aria-label={'Close ' + label + ' options'}
-          onClick={() => {
-            if (mobile?.onDone) mobile.onDone();
-            else {
-              setActiveOption(null);
-              if (mobileEnabled)
-                requestAnimationFrame(() => anchor.current?.focus({ preventScroll: true }));
-              else anchor.current?.focus();
-            }
-          }}
-        >
-          Done
-        </button>
-      </div>
+      {!customHeading && (
+        <div className="mobile-option-heading">
+          <strong>{label}</strong>
+          <button
+            type="button"
+            className="ghost-button"
+            aria-label={'Close ' + label + ' options'}
+            onClick={() => {
+              if (mobile?.onDone) mobile.onDone();
+              else {
+                setActiveOption(null);
+                if (mobileEnabled)
+                  requestAnimationFrame(() => anchor.current?.focus({ preventScroll: true }));
+                else anchor.current?.focus();
+              }
+            }}
+          >
+            Done
+          </button>
+        </div>
+      )}
       {children}
     </div>
   );

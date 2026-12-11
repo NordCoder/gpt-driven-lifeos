@@ -361,7 +361,13 @@ with sync_playwright() as pw:
             scroll.evaluate("el=>el.scrollTop=0")
             picker.locator('[data-calendar-day="2027-01-15"]').tap()
             expect(picker.locator('[data-calendar-day="2027-01-15"]')).to_have_attribute("aria-pressed","true")
+            scheduled.get_by_role("button",name="Time",exact=True).tap()
             expect(scheduled.get_by_label("Scheduled time",exact=True)).to_have_value("09:30")
+            scheduled.get_by_label("Scheduled time",exact=True).fill("16:45")
+            scheduled.get_by_role("button",name="Done with time",exact=True).tap()
+            scheduled.get_by_role("button",name="Repeat",exact=True).tap()
+            scheduled.get_by_label("Repeat rule",exact=True).fill("every 3 days")
+            scheduled.get_by_role("button",name="Done with repeat",exact=True).tap()
             assert read(parent)==parent
             scheduled.get_by_role("button",name="Cancel",exact=True).tap()
             expect(view()).to_be_visible()

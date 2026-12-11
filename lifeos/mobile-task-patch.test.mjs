@@ -40,3 +40,11 @@ test('structured recurrence edits persist rule and initial occurrence together, 
  assert.deepEqual(mobileTaskPatch(structured,'repeat',{...next,data:{...structured.data,recurrence:null}}),{data:{recurrence:null}});
  assert.deepEqual(mobileTaskPatch(structured,'title',next),{title:'Changed'});
 });
+
+test('scheduled picker includes recurrence only when explicitly edited, atomically with the date',()=>{
+ const rule={version:1,unit:'week',interval:2,basis:'scheduled',anchor:'2027-01-02',zone:'UTC',time:null};
+ const next={...values,temporalRepeat:true,data:{...values.data,recurrence:rule,scheduled_at:'2027-01-02T12:00:00Z',scheduled_has_time:false}};
+ assert.deepEqual(mobileTaskPatch(record,'schedule',next),{data:{scheduled_at:'2027-01-02T12:00:00Z',scheduled_has_time:false,repeat:null,recurrence:rule}});
+ assert.deepEqual(mobileTaskPatch(record,'schedule',{...next,temporalRepeat:false}),{data:{scheduled_at:'2027-01-02T12:00:00Z',scheduled_has_time:false}});
+ assert.deepEqual(mobileTaskPatch(record,'date',next),{data:{due_date:'2027-01-04'}});
+});

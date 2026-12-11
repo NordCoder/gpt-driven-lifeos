@@ -120,7 +120,11 @@ export function CalendarMonths({ selected, reference, onSelect, kind }) {
           ))}
         </div>
         {months.map(({ month, weeks }, index) => (
-          <section key={month} className={styles.month} aria-label={monthLabel.format(utcDate(month))}>
+          <section
+            key={month}
+            className={styles.month}
+            aria-label={monthLabel.format(utcDate(month))}
+          >
             {index > 0 && <h3>{monthLabel.format(utcDate(month))}</h3>}
             <div className={styles.days} data-calendar-month={month}>
               {weeks.flat().map((day, cell) =>
