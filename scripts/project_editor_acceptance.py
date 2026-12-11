@@ -42,8 +42,8 @@ def verify_project_editor(page, core, url, mobile=False):
     area=create("Area","area")
     goal=create("Goal","goal",area_id=area["id"])
     parent=create("Project","parent",{"goal_id":goal["id"]},area_id=area["id"])
-    page.goto(url+"/lifeos#project:"+parent["id"])
-    page.reload()
+    # The route reconciles a newly created project with the navigation catalog.
+    # Do not replace the document while its initial reads are still starting.
     visit(parent)
     command("Add subproject")
     dialog=page.get_by_role("dialog",name="Create projects",exact=True)
@@ -54,6 +54,9 @@ def verify_project_editor(page, core, url, mobile=False):
     expect(dialog.get_by_role("button",name="Create",exact=True)).to_be_disabled()
     expect(dialog.get_by_label("Area",exact=True)).to_have_value(area["id"])
     expect(dialog.get_by_label("Parent project",exact=True)).to_have_value(parent["id"])
+    # Require confirmed catalog entries, not the temporary unavailable options.
+    expect(dialog.get_by_label("Area",exact=True).locator("option:checked")).to_have_text(area["title"])
+    expect(dialog.get_by_label("Parent project",exact=True).locator("option:checked")).to_have_text(parent["title"])
     expect(dialog.get_by_label("Description",exact=True)).to_be_visible()
     expect(dialog.get_by_label("Pin to Favorites",exact=True)).to_be_visible()
     expect(dialog.get_by_label("Goal",exact=True)).to_have_count(0)
@@ -76,6 +79,7 @@ def verify_project_editor(page, core, url, mobile=False):
     dialog.get_by_label("Pin to Favorites",exact=True).check()
     advanced(dialog)
     expect(dialog.get_by_label("Goal",exact=True)).to_have_value(goal["id"])
+    expect(dialog.get_by_label("Goal",exact=True).locator("option:checked")).to_have_text(goal["title"])
     dialog.get_by_label("Status",exact=True).select_option("paused")
     dialog.get_by_label("Target date",exact=True).fill("2090-06-01")
     dialog.get_by_label("Progress",exact=True).fill("42")
