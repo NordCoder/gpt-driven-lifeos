@@ -1339,10 +1339,7 @@ export default function TaskEditor({
           }
           aria-busy={spinning || undefined}
           disabled={
-            busy ||
-            submitDisabled ||
-            Boolean(repeatError) ||
-            (!temporal.submitAllowed && !onRetry)
+            busy || submitDisabled || Boolean(repeatError) || (!temporal.submitAllowed && !onRetry)
           }
         >
           <BusyContent busy={spinning}>

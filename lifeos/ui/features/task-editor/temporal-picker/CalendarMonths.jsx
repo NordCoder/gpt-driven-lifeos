@@ -22,7 +22,11 @@ const dateLabel = new Intl.DateTimeFormat('en-GB', {
 });
 const utcDate = (day) => new Date(day + 'T12:00:00Z');
 const taskCountLabel = (count, kind) =>
-  count + ' other ' + (kind === 'deadline' ? 'due' : 'scheduled') + ' task' + (count === 1 ? '' : 's');
+  count +
+  ' other ' +
+  (kind === 'deadline' ? 'due' : 'scheduled') +
+  ' task' +
+  (count === 1 ? '' : 's');
 
 export function CalendarMonths({ selected, reference, onSelect, kind, counts, compact }) {
   const shortcuts = calendarShortcuts(reference);
