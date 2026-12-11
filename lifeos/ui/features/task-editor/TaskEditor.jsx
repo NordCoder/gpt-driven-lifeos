@@ -23,6 +23,8 @@ import {
 } from './model/temporal-draft.mjs';
 import { IntentHighlight, SmartIntentPreview } from './ui/SmartIntentPreview.jsx';
 import { TemporalFieldInput } from './ui/TemporalFieldInput.jsx';
+import { CalendarMonths } from './temporal-picker/CalendarMonths.jsx';
+import { scheduleOnDay } from './temporal-picker/calendar-model.mjs';
 import { draftCache, getDraftKey } from './model/draft-store.mjs';
 import { statusOptions, priorities } from './model/options.mjs';
 import { labelColor } from '../../entities/task/presentation.mjs';
@@ -436,6 +438,16 @@ export default function TaskEditor({
   }, [busy, onRetry, activeOption, inline, mobileField, embedded, compact]);
 
   function chooseSchedule(day) {
+    if (compact) {
+      const next = scheduleOnDay(day, { at: scheduledAt, hasTime }, reference);
+      if (!next) {
+        setTimeError('This local time is unavailable. Choose another time.');
+        return;
+      }
+      setManualSchedule(next);
+      setTimeError('');
+      return;
+    }
     if (!day) {
       setManualSchedule({ at: '', hasTime: false });
       setTimeError('');
@@ -895,40 +907,53 @@ export default function TaskEditor({
               <TemporalFieldInput
                 kind="deadline"
                 reference={reference}
-                onApply={({ dueDate: value }) => chooseDate(value)}
+                onApply={({ dueDate: value }) =>
+                  compact ? setManualDueDate(value) : chooseDate(value)
+                }
               />
-              <DayPicker
-                mode="single"
-                selected={parseLocalDate(dueDate)}
-                defaultMonth={parseLocalDate(dueDate) || parseLocalDate(localDate())}
-                onSelect={(date) => {
-                  setManualDueDate(date ? dateKey(date) : '');
-                  setActiveOption(null);
-                }}
-                showOutsideDays
-                fixedWeeks
-                aria-label="Choose due date"
-              />
-              <label className="quick-add-menu-label">
-                Due date
-                <input
-                  type="date"
-                  aria-label="Due date"
-                  value={dueDate}
-                  onChange={(event) => setManualDueDate(event.target.value)}
+              {compact ? (
+                <CalendarMonths
+                  kind="deadline"
+                  selected={dueDate}
+                  reference={reference}
+                  onSelect={setManualDueDate}
                 />
-              </label>
-              <div className="quick-add-choice-row">
-                <button type="button" onClick={() => chooseDate(localDate())}>
-                  Today
-                </button>
-                <button type="button" onClick={() => chooseDate(localDate(1))}>
-                  Tomorrow
-                </button>
-                <button type="button" onClick={() => chooseDate('')}>
-                  Clear
-                </button>
-              </div>
+              ) : (
+                <>
+                  <DayPicker
+                    mode="single"
+                    selected={parseLocalDate(dueDate)}
+                    defaultMonth={parseLocalDate(dueDate) || parseLocalDate(localDate())}
+                    onSelect={(date) => {
+                      setManualDueDate(date ? dateKey(date) : '');
+                      setActiveOption(null);
+                    }}
+                    showOutsideDays
+                    fixedWeeks
+                    aria-label="Choose due date"
+                  />
+                  <label className="quick-add-menu-label">
+                    Due date
+                    <input
+                      type="date"
+                      aria-label="Due date"
+                      value={dueDate}
+                      onChange={(event) => setManualDueDate(event.target.value)}
+                    />
+                  </label>
+                  <div className="quick-add-choice-row">
+                    <button type="button" onClick={() => chooseDate(localDate())}>
+                      Today
+                    </button>
+                    <button type="button" onClick={() => chooseDate(localDate(1))}>
+                      Tomorrow
+                    </button>
+                    <button type="button" onClick={() => chooseDate('')}>
+                      Clear
+                    </button>
+                  </div>
+                </>
+              )}
             </OptionButton>
             <OptionButton
               id="schedule"
@@ -949,27 +974,38 @@ export default function TaskEditor({
                 onApply={({ schedule }) => {
                   setManualSchedule(schedule);
                   setTimeError('');
-                  setActiveOption(null);
+                  if (!compact) setActiveOption(null);
                 }}
               />
-              <DayPicker
-                mode="single"
-                selected={parseLocalDate(scheduledDay)}
-                defaultMonth={parseLocalDate(scheduledDay) || parseLocalDate(localDate())}
-                onSelect={(date) => chooseSchedule(date ? dateKey(date) : '')}
-                showOutsideDays
-                fixedWeeks
-                aria-label="Choose scheduled date"
-              />
-              <label className="quick-add-menu-label">
-                Planned day
-                <input
-                  type="date"
-                  value={scheduledDay}
-                  aria-label="Planned day"
-                  onChange={(event) => chooseSchedule(event.target.value)}
+              {compact ? (
+                <CalendarMonths
+                  kind="schedule"
+                  selected={scheduledDay}
+                  reference={reference}
+                  onSelect={chooseSchedule}
                 />
-              </label>
+              ) : (
+                <>
+                  <DayPicker
+                    mode="single"
+                    selected={parseLocalDate(scheduledDay)}
+                    defaultMonth={parseLocalDate(scheduledDay) || parseLocalDate(localDate())}
+                    onSelect={(date) => chooseSchedule(date ? dateKey(date) : '')}
+                    showOutsideDays
+                    fixedWeeks
+                    aria-label="Choose scheduled date"
+                  />
+                  <label className="quick-add-menu-label">
+                    Planned day
+                    <input
+                      type="date"
+                      value={scheduledDay}
+                      aria-label="Planned day"
+                      onChange={(event) => chooseSchedule(event.target.value)}
+                    />
+                  </label>
+                </>
+              )}
               <label className="quick-add-menu-label">
                 Time (optional)
                 <input
@@ -994,33 +1030,35 @@ export default function TaskEditor({
                   }}
                 />
               </label>
-              <div className="quick-add-choice-row">
-                <button
-                  type="button"
-                  onClick={() => {
-                    chooseSchedule(localDate());
-                  }}
-                >
-                  Today
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    chooseSchedule(localDate(1));
-                  }}
-                >
-                  Tomorrow
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    chooseSchedule('');
-                    setActiveOption(null);
-                  }}
-                >
-                  Clear
-                </button>
-              </div>
+              {!compact && (
+                <div className="quick-add-choice-row">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      chooseSchedule(localDate());
+                    }}
+                  >
+                    Today
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      chooseSchedule(localDate(1));
+                    }}
+                  >
+                    Tomorrow
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      chooseSchedule('');
+                      setActiveOption(null);
+                    }}
+                  >
+                    Clear
+                  </button>
+                </div>
+              )}
             </OptionButton>
             <OptionButton
               id="priority"

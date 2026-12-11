@@ -331,6 +331,54 @@ with sync_playwright() as pw:
             print("PASS mobile compact read sheet and swipe dismissal "+engine,flush=True)
 
 
+            # The mobile date picker is a bounded vertical calendar, not a wide table.
+            view().get_by_role("button",name="Scheduled",exact=True).tap()
+            scheduled=field("schedule")
+            picker=scheduled.locator('[data-mobile-calendar="schedule"]')
+            expect(picker).to_be_visible()
+            expect(picker.locator('[data-calendar-day="2027-01-02"]')).to_have_attribute("aria-pressed","true")
+            for width,height in ((320,440),(375,667),(390,844),(430,932),(844,390)):
+                page.set_viewport_size({"width":width,"height":height})
+                check_width()
+                assert picker.evaluate("""el => {
+                    const scroll=el.querySelector('[data-calendar-scroll]');
+                    const grids=[...el.querySelectorAll('[data-calendar-month]')];
+                    const circles=[...el.querySelectorAll('[data-calendar-circle]')];
+                    return el.scrollWidth<=el.clientWidth+1 &&
+                      scroll.scrollWidth<=scroll.clientWidth+1 &&
+                      scroll.scrollHeight>scroll.clientHeight &&
+                      grids.length>=2 &&
+                      grids.every(g=>getComputedStyle(g).gridTemplateColumns.split(' ').length===7) &&
+                      circles.every(c=>{
+                        const r=c.getBoundingClientRect();
+                        return r.width>0 && Math.abs(r.width-r.height)<1;
+                      });
+                }""")
+            page.set_viewport_size({"width":390,"height":844})
+            scroll=picker.locator("[data-calendar-scroll]")
+            scroll.evaluate("el=>el.scrollTop=el.scrollHeight")
+            assert scroll.evaluate("el=>el.scrollTop>0")
+            scroll.evaluate("el=>el.scrollTop=0")
+            picker.locator('[data-calendar-day="2027-01-15"]').tap()
+            expect(picker.locator('[data-calendar-day="2027-01-15"]')).to_have_attribute("aria-pressed","true")
+            expect(scheduled.get_by_label("Scheduled time",exact=True)).to_have_value("09:30")
+            assert read(parent)==parent
+            scheduled.get_by_role("button",name="Cancel",exact=True).tap()
+            expect(view()).to_be_visible()
+            assert read(parent)==parent
+
+            view().get_by_role("button",name="Deadline",exact=True).tap()
+            deadline=field("date")
+            picker=deadline.locator('[data-mobile-calendar="deadline"]')
+            expect(picker.locator('[data-calendar-day="2027-01-03"]')).to_have_attribute("aria-pressed","true")
+            expect(picker.get_by_role("button",name="Next week",exact=False)).to_be_visible()
+            picker.get_by_role("button",name="No date",exact=True).tap()
+            expect(picker.locator('[aria-pressed="true"]')).to_have_count(0)
+            deadline.get_by_role("button",name="Cancel",exact=True).tap()
+            expect(view()).to_be_visible()
+            assert read(parent)==parent
+            print("PASS mobile vertical calendar, circular days and isolated drafts "+engine,flush=True)
+
             view().get_by_role("button",name="Priority",exact=True).tap()
             priority=field("priority")
             expect(priority).to_be_visible()

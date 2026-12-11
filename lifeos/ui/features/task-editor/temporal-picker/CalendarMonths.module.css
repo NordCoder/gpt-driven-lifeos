@@ -1,0 +1,168 @@
+.picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
+  color: var(--color-text-primary);
+}
+
+.shortcuts {
+  display: grid;
+  padding: 4px 0;
+  border-block: 1px solid var(--color-border-subtle);
+}
+
+.shortcut {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shortcut small {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.todayShortcut {
+  color: var(--color-success-text);
+}
+
+.tomorrowShortcut {
+  color: var(--color-warning-text);
+}
+
+.weekShortcut {
+  color: var(--color-info-text);
+}
+
+.clearShortcut {
+  color: var(--color-text-muted);
+}
+
+.navigation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 44px;
+  align-items: center;
+  min-width: 0;
+  padding: 4px 0;
+}
+
+.navigation strong {
+  padding-inline-start: 6px;
+  font-size: 14px;
+}
+
+.navigation button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.navigation button:disabled,
+.shortcut:disabled {
+  opacity: 0.4;
+}
+
+.scroll {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  height: clamp(150px, 36dvh, 360px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+}
+
+.weekdays,
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  min-width: 0;
+  width: 100%;
+}
+
+.weekdays {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 6px 0;
+  background: var(--color-surface-panel);
+  color: var(--color-text-muted);
+  text-align: center;
+  font-size: 12px;
+}
+
+.month {
+  min-width: 0;
+  margin: 0;
+}
+
+.month h3 {
+  margin: 12px 0 5px;
+  padding: 8px 6px;
+  border-top: 1px solid var(--color-border-subtle);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.day {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.day > span {
+  display: grid;
+  place-items: center;
+  width: min(34px, 100%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  line-height: 1;
+}
+
+.day[aria-current='date'] {
+  color: var(--color-danger-text);
+  font-weight: 700;
+}
+
+.day[aria-pressed='true'] > span {
+  background: var(--color-action-bg);
+  color: var(--color-action-text);
+  font-weight: 700;
+}
+
+@media (hover: hover) {
+  .shortcut:hover,
+  .navigation button:not(:disabled):hover,
+  .day:not([aria-pressed='true']):hover > span {
+    background: var(--color-surface-hover);
+  }
+}
