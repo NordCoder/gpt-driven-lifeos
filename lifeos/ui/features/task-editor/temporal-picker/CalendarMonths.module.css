@@ -126,6 +126,7 @@
 }
 
 .day {
+  position: relative;
   display: grid;
   place-items: center;
   min-width: 0;
@@ -165,4 +166,60 @@
   .day:not([aria-pressed='true']):hover > span {
     background: var(--color-surface-hover);
   }
+}
+
+.day:not([data-calendar-task-count='0'])::after {
+  position: absolute;
+  bottom: 3px;
+  inset-inline-start: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  content: '';
+  pointer-events: none;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+  padding: 8px 6px;
+  border-top: 1px solid var(--color-border-subtle);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.summary small {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.desktop .shortcut {
+  min-height: 34px;
+  font-size: 13px;
+}
+
+.desktop .navigation {
+  grid-template-columns: minmax(0, 1fr) 32px 32px;
+}
+
+.desktop .navigation button {
+  min-height: 32px;
+}
+
+.desktop .scroll {
+  height: clamp(140px, 30dvh, 270px);
+}
+
+.desktop .day {
+  min-height: 36px;
+  font-size: 13px;
+}
+
+.desktop .day > span {
+  width: min(28px, 100%);
 }

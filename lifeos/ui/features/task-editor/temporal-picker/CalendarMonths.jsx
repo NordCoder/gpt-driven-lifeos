@@ -21,8 +21,10 @@ const dateLabel = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
 });
 const utcDate = (day) => new Date(day + 'T12:00:00Z');
+const taskCountLabel = (count, kind) =>
+  count + ' other ' + (kind === 'deadline' ? 'due' : 'scheduled') + ' task' + (count === 1 ? '' : 's');
 
-export function CalendarMonths({ selected, reference, onSelect, kind }) {
+export function CalendarMonths({ selected, reference, onSelect, kind, counts, compact }) {
   const shortcuts = calendarShortcuts(reference);
   const selectedMonth = monthKey(selected);
   const weekStart = reference.weekStart ?? 1;
@@ -72,7 +74,10 @@ export function CalendarMonths({ selected, reference, onSelect, kind }) {
   }
 
   return (
-    <div className={styles.picker} data-mobile-calendar={kind}>
+    <div
+      className={styles.picker + (compact ? '' : ' ' + styles.desktop)}
+      data-calendar-kind={kind}
+    >
       <div className={styles.shortcuts} aria-label="Quick dates" role="group">
         {actions.map(({ label, day, Icon, tone }) => (
           <button
@@ -88,7 +93,7 @@ export function CalendarMonths({ selected, reference, onSelect, kind }) {
           </button>
         ))}
       </div>
-      <div className={styles.navigation}>
+      <div className={styles.navigation} data-calendar-navigation="">
         <strong>{monthLabel.format(utcDate(start))}</strong>
         <button
           type="button"
@@ -114,7 +119,7 @@ export function CalendarMonths({ selected, reference, onSelect, kind }) {
         role="region"
         aria-label={kind === 'deadline' ? 'Choose due date' : 'Choose scheduled date'}
       >
-        <div className={styles.weekdays} aria-hidden="true">
+        <div className={styles.weekdays} data-calendar-weekdays="" aria-hidden="true">
           {weekdays.map((day) => (
             <span key={day}>{day.slice(0, 2)}</span>
           ))}
@@ -134,7 +139,9 @@ export function CalendarMonths({ selected, reference, onSelect, kind }) {
                     type="button"
                     className={styles.day}
                     data-calendar-day={day}
+                    data-calendar-task-count={counts.get(day) || 0}
                     aria-label={dateLabel.format(utcDate(day))}
+                    aria-description={taskCountLabel(counts.get(day) || 0, kind)}
                     aria-pressed={selected === day}
                     aria-current={day === shortcuts.today ? 'date' : undefined}
                     onClick={() => onSelect(day)}
@@ -149,6 +156,12 @@ export function CalendarMonths({ selected, reference, onSelect, kind }) {
           </section>
         ))}
       </div>
+      {selected && (
+        <div className={styles.summary} data-calendar-summary="" aria-live="polite">
+          <span>{dateLabel.format(utcDate(selected))}</span>
+          <small>{taskCountLabel(counts.get(selected) || 0, kind)}</small>
+        </div>
+      )}
     </div>
   );
 }

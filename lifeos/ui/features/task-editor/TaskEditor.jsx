@@ -1,6 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Spinner, BusyContent } from '../../shared/ui/Spinner.jsx';
-import { DayPicker } from 'react-day-picker';
 import {
   AlignLeft,
   ArrowUp,
@@ -22,20 +21,14 @@ import {
   sameIntentSpan,
 } from './model/temporal-draft.mjs';
 import { IntentHighlight, SmartIntentPreview } from './ui/SmartIntentPreview.jsx';
-import { TemporalFieldInput } from './ui/TemporalFieldInput.jsx';
 import { TemporalPicker } from './temporal-picker/TemporalPicker.jsx';
 import { draftCache, getDraftKey } from './model/draft-store.mjs';
 import { statusOptions, priorities } from './model/options.mjs';
 import { labelColor } from '../../entities/task/presentation.mjs';
 import { literalRanges } from '../../entities/task/intent/one-off.mjs';
 import { scopeSuggestions } from './model/scope-intent.mjs';
-import { localDate, parseLocalDate, dateKey } from './model/date-utils.mjs';
-import {
-  clockLabel,
-  scheduleAtDay,
-  scheduleAtTime,
-  shortDateLabel,
-} from '../../shared/lib/planning-dates.mjs';
+import { dateKey } from './model/date-utils.mjs';
+import { clockLabel, shortDateLabel } from '../../shared/lib/planning-dates.mjs';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
 import { OptionButton, MobileTaskOptions } from './ui/OptionButton.jsx';
@@ -101,7 +94,6 @@ export default function TaskEditor({
   const [description, setDescription] = useState(cached?.description ?? initial.description ?? '');
   const [manualDueDate, setManualDueDate] = useState(cached?.manualDueDate ?? null);
   const [manualSchedule, setManualSchedule] = useState(cached?.manualSchedule ?? null);
-  const [timeError, setTimeError] = useState('');
   const [manualPriority, setPriority] = useState(
     cached?.manualPriority ?? cached?.priority ?? null,
   );
@@ -300,12 +292,10 @@ export default function TaskEditor({
     if (!applied) {
       if (candidate.kind === 'schedule') {
         setManualSchedule(null);
-        setTimeError('');
       } else if (candidate.kind === 'deadline') setManualDueDate(null);
       else if (candidate.kind === 'recurrence') {
         setManualRepeat(null);
         setManualSchedule(null);
-        setTimeError('');
       } else if (candidate.kind === 'priority') setPriority(null);
       else if (candidate.kind === 'status') setStatus(null);
       else if (candidate.kind === 'project') setProjectManual(false);
@@ -434,29 +424,6 @@ export default function TaskEditor({
     };
   }, [busy, onRetry, activeOption, inline, mobileField, embedded, compact]);
 
-  function chooseSchedule(day) {
-    if (!day) {
-      setManualSchedule({ at: '', hasTime: false });
-      setTimeError('');
-      return;
-    }
-    const next =
-      hasTime && scheduledAt
-        ? scheduleAtTime(day, clockLabel(scheduledAt))
-        : scheduleAtDay(day, scheduledAt);
-    if (!next) {
-      setTimeError('This local time is unavailable. Choose another time.');
-      return;
-    }
-    setManualSchedule({ at: next, hasTime });
-    setTimeError('');
-  }
-
-  function chooseDate(value) {
-    setManualDueDate(value);
-    setActiveOption(null);
-  }
-
   function addLabel(value) {
     const next = [
       ...new Set(
@@ -487,8 +454,8 @@ export default function TaskEditor({
     setActiveOption(null);
   }
 
-  const mobileTemporalField = compact && ['date', 'schedule'].includes(mobileField);
-  const mobileTemporalOpen = compact && ['date', 'schedule'].includes(activeOption);
+  const temporalField = propertyEditor && ['date', 'schedule'].includes(mobileField);
+  const temporalOpen = ['date', 'schedule'].includes(activeOption);
 
   function submit(event, pickerOverrides = null) {
     event?.preventDefault();
@@ -499,12 +466,11 @@ export default function TaskEditor({
       onRetry();
       return;
     }
-    if (mobileTemporalOpen && !pickerOverrides) return;
+    if (temporalOpen && !pickerOverrides) return;
     const projected = pickerOverrides
       ? resolveTemporalDraft({ ...temporalInput, ...pickerOverrides })
       : temporal;
-    if ((!pickerOverrides && timeError) || projected.repeatError || !projected.submitAllowed)
-      return;
+    if (projected.repeatError || !projected.submitAllowed) return;
     const {
       dueDate,
       scheduledAt,
@@ -561,7 +527,7 @@ export default function TaskEditor({
   }
 
   function dismissTemporalPicker() {
-    if (mobileTemporalField) close();
+    if (temporalField) close();
     else {
       setSelectedOption(null);
       requestAnimationFrame(() =>
@@ -574,14 +540,13 @@ export default function TaskEditor({
 
   function acceptTemporalPicker(overrides) {
     if (busy || onRetry) return;
-    if (mobileTemporalField) {
+    if (temporalField) {
       submit(null, overrides);
       return;
     }
     if (Object.hasOwn(overrides, 'manualDueDate')) setManualDueDate(overrides.manualDueDate);
     if (Object.hasOwn(overrides, 'manualSchedule')) setManualSchedule(overrides.manualSchedule);
     if (Object.hasOwn(overrides, 'manualRepeat')) setManualRepeat(overrides.manualRepeat);
-    setTimeError('');
     dismissTemporalPicker();
   }
 
@@ -717,7 +682,7 @@ export default function TaskEditor({
           }}
         />
       )}
-      {propertyEditor && !desktopField && !mobileTemporalField && (
+      {propertyEditor && !desktopField && !temporalField && (
         <div className="mobile-field-header">
           <button
             type="button"
@@ -933,7 +898,7 @@ export default function TaskEditor({
           <div className="quick-add-toolbar">
             <OptionButton
               id="date"
-              customHeading={compact}
+              customHeading
               label="Deadline"
               value={dateValue}
               icon={CalendarDays}
@@ -941,60 +906,21 @@ export default function TaskEditor({
               activeOption={activeOption}
               setActiveOption={setActiveOption}
             >
-              {compact ? (
-                <TemporalPicker
-                  kind="deadline"
-                  reference={reference}
-                  project={(overrides) => resolveTemporalDraft({ ...temporalInput, ...overrides })}
-                  onCancel={dismissTemporalPicker}
-                  onConfirm={acceptTemporalPicker}
-                  busy={busy}
-                />
-              ) : (
-                <>
-                  <TemporalFieldInput
-                    kind="deadline"
-                    reference={reference}
-                    onApply={({ dueDate: value }) => chooseDate(value)}
-                  />
-                  <DayPicker
-                    mode="single"
-                    selected={parseLocalDate(dueDate)}
-                    defaultMonth={parseLocalDate(dueDate) || parseLocalDate(localDate())}
-                    onSelect={(date) => {
-                      setManualDueDate(date ? dateKey(date) : '');
-                      setActiveOption(null);
-                    }}
-                    showOutsideDays
-                    fixedWeeks
-                    aria-label="Choose due date"
-                  />
-                  <label className="quick-add-menu-label">
-                    Due date
-                    <input
-                      type="date"
-                      aria-label="Due date"
-                      value={dueDate}
-                      onChange={(event) => setManualDueDate(event.target.value)}
-                    />
-                  </label>
-                  <div className="quick-add-choice-row">
-                    <button type="button" onClick={() => chooseDate(localDate())}>
-                      Today
-                    </button>
-                    <button type="button" onClick={() => chooseDate(localDate(1))}>
-                      Tomorrow
-                    </button>
-                    <button type="button" onClick={() => chooseDate('')}>
-                      Clear
-                    </button>
-                  </div>
-                </>
-              )}
+              <TemporalPicker
+                kind="deadline"
+                reference={reference}
+                taskRecords={taskRecords}
+                excludeId={record?.id}
+                compact={compact}
+                project={(overrides) => resolveTemporalDraft({ ...temporalInput, ...overrides })}
+                onCancel={dismissTemporalPicker}
+                onConfirm={acceptTemporalPicker}
+                busy={busy}
+              />
             </OptionButton>
             <OptionButton
               id="schedule"
-              customHeading={compact}
+              customHeading
               label="Scheduled"
               value={
                 scheduledDay
@@ -1006,97 +932,17 @@ export default function TaskEditor({
               activeOption={activeOption}
               setActiveOption={setActiveOption}
             >
-              {compact ? (
-                <TemporalPicker
-                  kind="schedule"
-                  reference={reference}
-                  project={(overrides) => resolveTemporalDraft({ ...temporalInput, ...overrides })}
-                  onCancel={dismissTemporalPicker}
-                  onConfirm={acceptTemporalPicker}
-                  busy={busy}
-                />
-              ) : (
-                <>
-                  <TemporalFieldInput
-                    kind="schedule"
-                    reference={reference}
-                    onApply={({ schedule }) => {
-                      setManualSchedule(schedule);
-                      setTimeError('');
-                      setActiveOption(null);
-                    }}
-                  />
-                  <DayPicker
-                    mode="single"
-                    selected={parseLocalDate(scheduledDay)}
-                    defaultMonth={parseLocalDate(scheduledDay) || parseLocalDate(localDate())}
-                    onSelect={(date) => chooseSchedule(date ? dateKey(date) : '')}
-                    showOutsideDays
-                    fixedWeeks
-                    aria-label="Choose scheduled date"
-                  />
-                  <label className="quick-add-menu-label">
-                    Planned day
-                    <input
-                      type="date"
-                      value={scheduledDay}
-                      aria-label="Planned day"
-                      onChange={(event) => chooseSchedule(event.target.value)}
-                    />
-                  </label>
-                  <label className="quick-add-menu-label">
-                    Time (optional)
-                    <input
-                      aria-label="Scheduled time"
-                      type="time"
-                      disabled={!scheduledDay}
-                      value={scheduledDay && hasTime ? clockLabel(scheduledAt) : ''}
-                      onChange={(event) => {
-                        const value = event.target.value;
-                        if (!value) {
-                          setManualSchedule({ at: scheduleAtDay(scheduledDay), hasTime: false });
-                          setTimeError('');
-                          return;
-                        }
-                        const next = scheduleAtTime(scheduledDay, value);
-                        if (!next) {
-                          setTimeError('This local time is unavailable. Choose another time.');
-                          return;
-                        }
-                        setManualSchedule({ at: next, hasTime: true });
-                        setTimeError('');
-                      }}
-                    />
-                  </label>
-                  <div className="quick-add-choice-row">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        chooseSchedule(localDate());
-                      }}
-                    >
-                      Today
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        chooseSchedule(localDate(1));
-                      }}
-                    >
-                      Tomorrow
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        chooseSchedule('');
-                        setActiveOption(null);
-                      }}
-                    >
-                      Clear
-                    </button>
-                  </div>
-                </>
-              )}
+              <TemporalPicker
+                kind="schedule"
+                reference={reference}
+                taskRecords={taskRecords}
+                excludeId={record?.id}
+                compact={compact}
+                project={(overrides) => resolveTemporalDraft({ ...temporalInput, ...overrides })}
+                onCancel={dismissTemporalPicker}
+                onConfirm={acceptTemporalPicker}
+                busy={busy}
+              />
             </OptionButton>
             <OptionButton
               id="priority"
@@ -1444,9 +1290,9 @@ export default function TaskEditor({
           )}
         </MobileTaskOptions.Provider>
       </fieldset>
-      {(timeError || repeatError) && (
+      {repeatError && !temporalOpen && (
         <p className="task-editor-error" role="alert">
-          {timeError || repeatError}
+          {repeatError}
         </p>
       )}
       {error && (
@@ -1456,7 +1302,7 @@ export default function TaskEditor({
       )}
       <div
         className={
-          'quick-add-footer' + (mobileTemporalField && !onRetry ? ' temporal-footer-hidden' : '')
+          'quick-add-footer' + (temporalField && !onRetry ? ' temporal-footer-hidden' : '')
         }
       >
         <span>{destinationName}</span>
@@ -1495,7 +1341,7 @@ export default function TaskEditor({
           disabled={
             busy ||
             submitDisabled ||
-            Boolean(timeError || repeatError) ||
+            Boolean(repeatError) ||
             (!temporal.submitAllowed && !onRetry)
           }
         >

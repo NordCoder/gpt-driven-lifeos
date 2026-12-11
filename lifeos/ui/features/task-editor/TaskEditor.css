@@ -363,6 +363,16 @@
   width: min(350px, calc(100vw - 38px));
 }
 
+.quick-add-popover-date,
+.quick-add-popover-schedule {
+  width: min(340px, calc(100vw - 38px));
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.task-editor > .quick-add-footer.temporal-footer-hidden {
+  display: none;
+}
+
 .quick-add-menu-label {
   display: grid;
   gap: var(--space-1-5);

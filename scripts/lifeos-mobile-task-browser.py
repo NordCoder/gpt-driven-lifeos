@@ -334,7 +334,7 @@ with sync_playwright() as pw:
             # The mobile date picker is a bounded vertical calendar, not a wide table.
             view().get_by_role("button",name="Scheduled",exact=True).tap()
             scheduled=field("schedule")
-            picker=scheduled.locator('[data-mobile-calendar="schedule"]')
+            picker=scheduled.locator('[data-calendar-kind="schedule"]')
             expect(picker).to_be_visible()
             expect(picker.locator('[data-calendar-day="2027-01-02"]')).to_have_attribute("aria-pressed","true")
             for width,height in ((320,440),(375,667),(390,844),(430,932),(844,390)):
@@ -375,7 +375,7 @@ with sync_playwright() as pw:
 
             view().get_by_role("button",name="Deadline",exact=True).tap()
             deadline=field("date")
-            picker=deadline.locator('[data-mobile-calendar="deadline"]')
+            picker=deadline.locator('[data-calendar-kind="deadline"]')
             expect(picker.locator('[data-calendar-day="2027-01-03"]')).to_have_attribute("aria-pressed","true")
             expect(picker.get_by_role("button",name="Next week",exact=False)).to_be_visible()
             picker.get_by_role("button",name="No date",exact=True).tap()
@@ -537,6 +537,8 @@ with sync_playwright() as pw:
             # title and its accepted natural-language tokens untouched.
             tools.get_by_role("button",name="Scheduled",exact=True).tap()
             temporal_panel=form.get_by_role("group",name="Scheduled",exact=True)
+            expect(temporal_panel.locator('[data-calendar-day="2027-01-02"]')).to_be_attached()
+            assert int(temporal_panel.locator('[data-calendar-day="2027-01-02"]').get_attribute("data-calendar-task-count")) >= 1
             temporal_panel.locator('[data-calendar-day="2027-01-16"]').tap()
             temporal_panel.get_by_role("button",name="Cancel",exact=True).tap()
             expect(temporal_panel).to_have_count(0)

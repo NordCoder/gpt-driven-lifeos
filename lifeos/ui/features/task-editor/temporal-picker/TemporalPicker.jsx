@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Clock, Repeat2, X } from 'lucide-react';
 import { makeClock } from '../../../entities/task/intent/calendar.mjs';
 import { TemporalFieldInput } from '../ui/TemporalFieldInput.jsx';
 import { CalendarMonths } from './CalendarMonths.jsx';
 import { scheduleOnDay } from './calendar-model.mjs';
+import { calendarTaskCounts } from './calendar-load.mjs';
 import { Spinner } from '../../../shared/ui/Spinner.jsx';
 import styles from './TemporalPicker.module.css';
 
@@ -12,7 +13,17 @@ const stopEnter = (event) => {
   if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault();
 };
 
-export function TemporalPicker({ kind, reference, project, onCancel, onConfirm, busy }) {
+export function TemporalPicker({
+  kind,
+  reference,
+  taskRecords,
+  excludeId,
+  compact,
+  project,
+  onCancel,
+  onConfirm,
+  busy,
+}) {
   // All overrides live here until the parent explicitly accepts the draft.
   // Merely opening, browsing, or dismissing cannot consume smart-title spans.
   const [overrides, setOverrides] = useState({});
@@ -21,7 +32,11 @@ export function TemporalPicker({ kind, reference, project, onCancel, onConfirm, 
   const [timeInput, setTimeInput] = useState(null);
   const draft = project(overrides);
   const schedule = { at: draft.scheduledAt, hasTime: draft.hasTime };
-  const clock = makeClock(reference);
+  const clock = useMemo(() => makeClock(reference), [reference]);
+  const counts = useMemo(
+    () => calendarTaskCounts(taskRecords, kind, clock, excludeId),
+    [taskRecords, kind, clock, excludeId],
+  );
   const local = schedule.at ? clock.local(new Date(schedule.at)) : null;
   const day = kind === 'deadline' ? draft.dueDate : local?.day || '';
   const time = schedule.hasTime ? local?.time || '' : '';
@@ -80,7 +95,10 @@ export function TemporalPicker({ kind, reference, project, onCancel, onConfirm, 
   }
 
   return (
-    <div className={styles.picker} data-temporal-picker={kind}>
+    <div
+      className={styles.picker + (compact ? '' : ' ' + styles.desktop)}
+      data-temporal-picker={kind}
+    >
       <header className={styles.heading}>
         <button
           type="button"
@@ -114,7 +132,14 @@ export function TemporalPicker({ kind, reference, project, onCancel, onConfirm, 
               else setSchedule(result.schedule);
             }}
           />
-          <CalendarMonths kind={kind} selected={day} reference={reference} onSelect={chooseDay} />
+          <CalendarMonths
+            kind={kind}
+            selected={day}
+            reference={reference}
+            counts={counts}
+            compact={compact}
+            onSelect={chooseDay}
+          />
           {kind === 'schedule' && (
             <div className={styles.properties}>
               <button

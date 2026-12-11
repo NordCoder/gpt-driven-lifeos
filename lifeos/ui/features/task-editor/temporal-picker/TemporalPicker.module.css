@@ -88,3 +88,20 @@
   text-align: left;
   cursor: pointer;
 }
+
+.desktop .heading {
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
+  font-size: 15px;
+}
+
+.desktop .heading button {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+}
+
+.desktop .properties button,
+.desktop .choice {
+  min-height: 34px;
+  font-size: 13px;
+}

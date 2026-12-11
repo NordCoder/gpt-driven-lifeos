@@ -338,12 +338,12 @@ with sync_playwright() as playwright:
             return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1;
         }""")
         assert popup.evaluate("""el => {
-            const caption = el.querySelector('.rdp-month_caption').getBoundingClientRect();
-            const weekdays = el.querySelector('.rdp-weekdays').getBoundingClientRect();
+            const caption = el.querySelector('[data-calendar-navigation]').getBoundingClientRect();
+            const weekdays = el.querySelector('[data-calendar-weekdays]').getBoundingClientRect();
             return caption.bottom <= weekdays.top + 1;
         }""")
         page.screenshot(path=str(output / "unified-composer-desktop.png"))
-        popup.get_by_role("button", name="Close Deadline options").click()
+        popup.get_by_role("button", name="Done", exact=True).click()
         inline.get_by_role("textbox", name="Task name").press("Control+Enter")
         expect(inline).to_have_count(0)
         expect(page.get_by_text("Browser acceptance task", exact=True)).to_be_visible()
@@ -539,9 +539,13 @@ with sync_playwright() as playwright:
         composer.get_by_role("button", name="Scheduled", exact=True).click()
         schedule = composer.locator(".quick-add-popover-schedule")
         expect(schedule).to_be_visible()
-        schedule.get_by_label("Planned day", exact=True).fill("2027-01-05")
+        natural=schedule.get_by_role("textbox",name="Schedule from text",exact=True)
+        natural.fill("2027-01-05")
+        natural.press("Enter")
+        schedule.get_by_role("button",name="Time",exact=True).click()
         schedule.get_by_label("Scheduled time", exact=True).fill("09:15")
-        schedule.get_by_role("button", name="Close Scheduled options", exact=True).click()
+        schedule.get_by_role("button",name="Done with time",exact=True).click()
+        schedule.get_by_role("button", name="Done", exact=True).click()
         composer.get_by_role("button", name="Add task", exact=True).click()
         expect(composer).to_have_count(0)
         assert page.url == previous_url
@@ -1837,17 +1841,13 @@ with sync_playwright() as playwright:
             # Dates are independent, including midnight as an explicit time.
             activate(page.locator(".project-view").get_by_role("button", name=new_edit_title, exact=True))
             schedule_panel = option("Scheduled")
-            if touch:
-                natural=schedule_panel.get_by_role("textbox",name="Schedule from text",exact=True)
-                natural.fill("2027-01-08")
-                natural.press("Enter")
-                expect(schedule_panel.locator('[data-calendar-day="2027-01-08"]')).to_have_attribute("aria-pressed","true")
-                activate(schedule_panel.get_by_role("button",name="Time",exact=True))
-                schedule_panel.get_by_label("Scheduled time",exact=True).fill("00:00")
-                activate(schedule_panel.get_by_role("button",name="Done with time",exact=True))
-            else:
-                schedule_panel.get_by_label("Planned day", exact=True).fill("2027-01-08")
-                schedule_panel.get_by_label("Scheduled time", exact=True).fill("00:00")
+            natural=schedule_panel.get_by_role("textbox",name="Schedule from text",exact=True)
+            natural.fill("2027-01-08")
+            natural.press("Enter")
+            expect(schedule_panel.locator('[data-calendar-day="2027-01-08"]')).to_have_attribute("aria-pressed","true")
+            activate(schedule_panel.get_by_role("button",name="Time",exact=True))
+            schedule_panel.get_by_label("Scheduled time",exact=True).fill("00:00")
+            activate(schedule_panel.get_by_role("button",name="Done with time",exact=True))
             save_property(schedule_panel)
             edited = core_call("get", {"id": edit_fixture["id"]})["record"]
             assert edited["data"]["due_date"] == "2027-01-10"
@@ -1855,7 +1855,7 @@ with sync_playwright() as playwright:
             planned_at = edited["data"]["scheduled_at"]
             assert page.evaluate("(date) => {const d=new Date(date);return d.getDate()===8 && d.getHours()===0 && d.getMinutes()===0;}", planned_at)
             deadline_panel = option("Deadline")
-            activate(deadline_panel.get_by_role("button", name="No date" if touch else "Clear", exact=True))
+            activate(deadline_panel.get_by_role("button", name="No date", exact=True))
             save_property(deadline_panel)
             edited = core_call("get", {"id": edit_fixture["id"]})["record"]
             assert not edited["data"].get("due_date") and edited["data"]["scheduled_at"] == planned_at
@@ -1863,25 +1863,17 @@ with sync_playwright() as playwright:
             page.reload()
             activate(page.locator(".project-view").get_by_role("button", name=new_edit_title, exact=True))
             schedule_panel = option("Scheduled")
-            if touch:
-                expect(schedule_panel.locator('[data-calendar-day="2027-01-08"]')).to_have_attribute("aria-pressed","true")
-                activate(schedule_panel.get_by_role("button",name="Time",exact=True))
-                expect(schedule_panel.get_by_label("Scheduled time",exact=True)).to_have_value("00:00")
-                activate(schedule_panel.get_by_role("button",name="Done with time",exact=True))
-                activate(schedule_panel.get_by_role("button",name="No date",exact=True))
-            else:
-                expect(schedule_panel.get_by_label("Planned day", exact=True)).to_have_value("2027-01-08")
-                expect(schedule_panel.get_by_label("Scheduled time", exact=True)).to_have_value("00:00")
-                activate(schedule_panel.get_by_role("button", name="Clear", exact=True))
+            expect(schedule_panel.locator('[data-calendar-day="2027-01-08"]')).to_have_attribute("aria-pressed","true")
+            activate(schedule_panel.get_by_role("button",name="Time",exact=True))
+            expect(schedule_panel.get_by_label("Scheduled time",exact=True)).to_have_value("00:00")
+            activate(schedule_panel.get_by_role("button",name="Done with time",exact=True))
+            activate(schedule_panel.get_by_role("button",name="No date",exact=True))
             save_property(schedule_panel)
             deadline_panel = option("Deadline")
-            if touch:
-                natural=deadline_panel.get_by_role("textbox",name="Deadline from text",exact=True)
-                natural.fill("2027-01-10")
-                natural.press("Enter")
-                expect(deadline_panel.locator('[data-calendar-day="2027-01-10"]')).to_have_attribute("aria-pressed","true")
-            else:
-                deadline_panel.get_by_label("Due date", exact=True).fill("2027-01-10")
+            natural=deadline_panel.get_by_role("textbox",name="Deadline from text",exact=True)
+            natural.fill("2027-01-10")
+            natural.press("Enter")
+            expect(deadline_panel.locator('[data-calendar-day="2027-01-10"]')).to_have_attribute("aria-pressed","true")
             save_property(deadline_panel)
             close_detail()
             edited = core_call("get", {"id": edit_fixture["id"]})["record"]
