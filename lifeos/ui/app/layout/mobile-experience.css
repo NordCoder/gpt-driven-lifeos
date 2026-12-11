@@ -474,7 +474,7 @@
   }
 
   .week-view-day {
-    scroll-margin-top: calc(76px + env(safe-area-inset-top, 0px));
+    scroll-margin-top: calc(122px + env(safe-area-inset-top, 0px));
   }
 
   .study-complete,

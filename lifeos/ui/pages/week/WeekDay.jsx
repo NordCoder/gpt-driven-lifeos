@@ -4,14 +4,14 @@ import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { weekday, monthDay, scheduledAtNoon } from './week-dates.mjs';
 import { WeekTask } from './WeekTask.jsx';
 
-export function WeekDay({ date, tasks, onAdd, taskProps, dragging, focused }) {
+export function WeekDay({ date, tasks, onAdd, taskProps, dragging }) {
   const key = date.key;
   const { setNodeRef, isOver } = useDroppable({ id: key });
   return (
     <section
       ref={setNodeRef}
       id={'week-day-' + key}
-      className={`week-view-day${key === date.today ? ' is-today' : ''}${isOver ? ' is-over' : ''}${focused ? ' is-focused-day' : ''}`}
+      className={`week-view-day${key === date.today ? ' is-today' : ''}${isOver ? ' is-over' : ''}`}
       aria-label={`${weekday.format(date.date)} ${monthDay.format(date.date)}, ${tasks.length} tasks`}
     >
       <header className="week-view-day-head">

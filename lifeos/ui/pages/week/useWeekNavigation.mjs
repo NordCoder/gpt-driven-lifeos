@@ -1,0 +1,22 @@
+import { useEffect, useMemo, useState } from 'react';
+import { calendarBounds } from '../../config.mjs';
+import { weekDates } from './week-dates.mjs';
+
+export function useWeekNavigation(active = true) {
+  const [offset, setOffset] = useState(0);
+  const { today, weekStart } = calendarBounds();
+  const dates = useMemo(() => weekDates(offset, { today, weekStart }), [offset, today, weekStart]);
+
+  useEffect(() => {
+    if (!active) setOffset(0);
+  }, [active]);
+
+  return {
+    dates,
+    today,
+    offset,
+    onPrevious: () => setOffset((value) => value - 1),
+    onNext: () => setOffset((value) => value + 1),
+    onCurrent: () => setOffset(0),
+  };
+}

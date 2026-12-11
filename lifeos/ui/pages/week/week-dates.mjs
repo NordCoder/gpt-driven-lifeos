@@ -1,4 +1,4 @@
-import { localDate } from '../../config.mjs';
+import { calendarBounds, localDate } from '../../config.mjs';
 
 export const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
 export const monthDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
@@ -12,3 +12,11 @@ export const scheduledAtNoon = (date) => new Date(`${date}T12:00:00`).toISOStrin
 export const taskDate = (task) => dayKey(task.data?.scheduled_at);
 export const isPending = (pending, record) =>
   pending instanceof Set ? pending.has(record.id) : Boolean(pending?.[record.id]);
+
+export function weekDates(offset = 0, bounds = calendarBounds()) {
+  const first = moveDate(bounds.weekStart, offset * 7);
+  return Array.from({ length: 7 }, (_, index) => {
+    const key = moveDate(first, index);
+    return { key, date: new Date(key + 'T12:00:00'), today: bounds.today };
+  });
+}

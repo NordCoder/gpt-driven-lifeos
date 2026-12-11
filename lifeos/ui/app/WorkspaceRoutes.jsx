@@ -66,6 +66,7 @@ function WorkspaceContent({
   pendingTasks,
   inboxSort,
   projectView,
+  weekNavigation,
 }) {
   const {
     active,
@@ -226,6 +227,7 @@ function WorkspaceContent({
     case 'week':
       return (
         <WeekView
+          weekNavigation={weekNavigation}
           tasks={(records.Task ?? []).filter(
             (task) => isOpenTask(task) && matchesRecord(task, query),
           )}

@@ -9,6 +9,7 @@ import { RecoveryNotice } from './RecoveryNotice.jsx';
 export function AppShell({
   active,
   heading,
+  weekNavigation,
   favorite,
   catalog,
   onNavigate,
@@ -58,6 +59,7 @@ export function AppShell({
           key={active}
           active={active}
           heading={heading}
+          weekNavigation={weekNavigation}
           favorite={favorite}
           onNavigate={onNavigate}
           onSearch={onSearch}

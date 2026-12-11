@@ -93,8 +93,7 @@
   flex: 1;
 }
 
-.week-pool-width,
-.week-mobile-modes {
+.week-pool-width {
   display: none;
 }
 
@@ -161,22 +160,6 @@
 }
 
 @media (max-width: 760px) {
-  .week-mobile-modes {
-    display: flex;
-    gap: var(--space-1);
-    margin-bottom: var(--space-2);
-  }
-
-  .week-mobile-modes button[aria-pressed='true'],
-  .week-day-jump button[aria-pressed='true'] {
-    background: var(--color-surface-hover);
-    color: var(--color-text-primary);
-  }
-
-  .week-view-grid.is-day-mode > .week-view-day:not(.is-focused-day) {
-    display: none;
-  }
-
   .week-pool-search {
     min-height: var(--control-touch);
     font-size: var(--font-size-16);
@@ -200,4 +183,72 @@
 
 .week-batch-result p {
   margin: var(--space-1) 0 0;
+}
+
+/* Week range is owned by the shared sticky app header. */
+.header.week-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  row-gap: 2px;
+}
+
+.week-header-navigation {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  width: 100%;
+  max-width: 480px;
+  margin-inline: auto;
+}
+
+.week-header-navigation button {
+  min-height: 44px;
+  min-width: 0;
+  border: 0;
+  border-radius: var(--radius-7);
+  padding: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.week-header-navigation button:hover {
+  background: var(--color-surface-hover);
+}
+
+.week-header-arrow {
+  display: grid;
+  place-items: center;
+}
+
+.week-header-range {
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-650);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.week-toolbar-actions {
+  justify-content: flex-end;
+  margin-bottom: var(--space-2);
+}
+
+@media (min-width: 1001px) {
+  .header.week-header {
+    grid-template-columns: minmax(0, 1fr) minmax(230px, 360px) auto;
+  }
+
+  .week-header-navigation {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .header.week-header .header-actions {
+    grid-column: 3;
+    grid-row: 1;
+  }
 }

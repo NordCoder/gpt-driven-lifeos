@@ -16,6 +16,7 @@ import { useInlineTaskCreation } from '../features/task-editor/model/useInlineTa
 import { useNotice } from './model/useNotice.mjs';
 import { useWorkspaceData } from './model/useWorkspaceData.mjs';
 import { workspaceHeading } from './model/workspace-heading.mjs';
+import { useWeekNavigation } from '../pages/week/useWeekNavigation.mjs';
 import {
   taskViewPreferences,
   updateTaskViewPreferences,
@@ -69,6 +70,7 @@ export function App() {
     invalidateViews,
     load,
   } = workspace;
+  const weekNavigation = useWeekNavigation(active === 'week');
   useEffect(() => {
     setQuery('');
     // Transient selectors belong to the old route. Keep an actual editor mounted:
@@ -472,6 +474,7 @@ export function App() {
                   <AppShell
                     active={active}
                     heading={workspaceHeading(workspace, catalog)}
+                    weekNavigation={weekNavigation}
                     favorite={favorite}
                     onNavigate={select}
                     onSearch={() => {
@@ -584,6 +587,7 @@ export function App() {
                       pendingTasks={pendingTasks}
                       inboxSort={inboxSort}
                       projectView={projectView}
+                      weekNavigation={weekNavigation}
                     />
                   </AppShell>
                 </InlineTaskContext.Provider>

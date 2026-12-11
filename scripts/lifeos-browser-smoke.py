@@ -911,13 +911,25 @@ with sync_playwright() as playwright:
                 .every(button => button.getBoundingClientRect().height >= 44)""")
             if width == 390:
                 page.screenshot(path=str(output / "week-mobile.png"))
-                page.get_by_role("group", name="Week layout").get_by_role("button", name="Day", exact=True).click()
-                expect(page.locator(".week-view-day:visible")).to_have_count(1)
-                page.locator(".week-day-jump button").last.click()
-                expect(page.locator(".week-view-day:visible")).to_have_attribute("id", "week-day-" + page.locator(".week-day-jump button").last.get_attribute("aria-label")[8:])
-                page.screenshot(path=str(output / "week-day-mobile.png"))
-                page.get_by_role("group", name="Week layout").get_by_role("button", name="Week", exact=True).click()
+                expect(page.get_by_role("group", name="Week layout")).to_have_count(0)
+                header=page.locator(".header")
+                week_range=header.locator("[data-week-range]")
+                start_label=week_range.inner_text()
+                original_days=page.locator(".week-view-day time").evaluate_all("nodes=>nodes.map(n=>n.dateTime)")
+                header.get_by_role("button",name="Next week",exact=True).click()
+                expect(week_range).not_to_have_text(start_label)
                 expect(page.locator(".week-view-day:visible")).to_have_count(7)
+                assert page.locator(".week-view-day time").first.get_attribute("datetime") > original_days[-1]
+                header.get_by_role("button",name="Previous week",exact=True).click()
+                expect(week_range).to_have_text(start_label)
+                header.get_by_role("button",name="Previous week",exact=True).click()
+                expect(week_range).not_to_have_text(start_label)
+                header.get_by_role("button",name="This week",exact=True).click()
+                expect(week_range).to_have_text(start_label)
+                assert page.locator(".week-view-day time").evaluate_all("nodes=>nodes.map(n=>n.dateTime)")==original_days
+                page.locator(".week-day-jump button").last.click()
+                expect(page.locator(".week-view-day:visible")).to_have_count(7)
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
 
         # Short phone viewport: use real controls instead of visual-only media assertions.
         page.set_viewport_size({"width": 360, "height": 640})

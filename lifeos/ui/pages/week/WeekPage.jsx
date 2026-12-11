@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import {
   DndContext,
@@ -9,10 +9,8 @@ import {
 } from '@dnd-kit/core';
 import { PanelRight, ChevronDown } from 'lucide-react';
 import { useTaskDragSensors, usesTouchTaskDrag } from '../../features/task-sections/task-drag.mjs';
-import { DateNavigation } from '../../shared/ui/DateNavigation.jsx';
-import { weekRangeLabel, dayLabel } from '../../shared/lib/planning-dates.mjs';
-import { calendarBounds } from '../../config.mjs';
-import { moveDate, taskDate } from './week-dates.mjs';
+import { dayLabel } from '../../shared/lib/planning-dates.mjs';
+import { taskDate } from './week-dates.mjs';
 import { WeekTask, WeekTaskCard } from './WeekTask.jsx';
 import { taskDestination } from '../../entities/task/presentation.mjs';
 import { useTaskSourceCatalog } from '../../entities/task/useTaskSourceCatalog.mjs';
@@ -193,6 +191,7 @@ function Unscheduled({
 }
 
 function WeekPage({
+  weekNavigation,
   tasks = [],
   projects = [],
   catalog,
@@ -208,7 +207,6 @@ function WeekPage({
   pending,
   partial,
 }) {
-  const [offset, setOffset] = useState(0);
   const [showBacklog, setShowBacklog] = useState(true);
   const [showOther, setShowOther] = useState(false);
   const [project, setProject] = useState('');
@@ -216,25 +214,11 @@ function WeekPage({
   const [selected, setSelected] = useState(() => new Set());
   const [batchBusy, setBatchBusy] = useState(false);
   const [batchResult, setBatchResult] = useState(null);
-  const [dayMode, setDayMode] = useState(false);
-  const [selectedDay, setSelectedDay] = useState(null);
   const [dragging, setDragging] = useState(null);
   const [choosing, setChoosing] = useState(null);
   const sensors = useTaskDragSensors(6);
-  const today = calendarBounds().today;
-  const dates = useMemo(() => {
-    const first = moveDate(calendarBounds().weekStart, offset * 7);
-    return Array.from({ length: 7 }, (_, index) => {
-      const key = moveDate(first, index);
-      return { key, date: new Date(key + 'T12:00:00'), today };
-    });
-  }, [offset, today]);
+  const { dates, today } = weekNavigation;
   const keys = dates.map((date) => date.key);
-  const focusDay = keys.includes(selectedDay)
-    ? selectedDay
-    : keys.includes(today)
-      ? today
-      : keys[0];
   const projected = projectWeekTasks(tasks, moves);
   const { grouped, unscheduled, otherDates } = groupWeekTasks(projected, keys);
   const sources = useTaskSourceCatalog(tasks, catalog, catalogReady);
@@ -295,53 +279,21 @@ function WeekPage({
   const dragged = projected.find((task) => task.id === dragging?.id);
   return (
     <section className="week-view" aria-label="Weekly task planner">
-      <header className="week-view-heading planning-toolbar">
-        <div>
-          <p className="planning-title" aria-live="polite">
-            {weekRangeLabel(dates[0].date, dates[6].date)}
-          </p>
-        </div>
-        <div className="week-toolbar-actions">
-          <DateNavigation
-            unit="week"
-            currentLabel="This week"
-            onPrevious={() => setOffset((value) => value - 1)}
-            onCurrent={() => setOffset(0)}
-            onNext={() => setOffset((value) => value + 1)}
-          />
-          <button
-            type="button"
-            className="ghost-button"
-            aria-expanded={showBacklog}
-            onClick={() => setShowBacklog((value) => !value)}
-          >
-            <PanelRight size={17} aria-hidden="true" /> Unscheduled
-          </button>
-        </div>
-      </header>
+      <div className="week-toolbar-actions">
+        <button
+          type="button"
+          className="ghost-button"
+          aria-expanded={showBacklog}
+          onClick={() => setShowBacklog((value) => !value)}
+        >
+          <PanelRight size={17} aria-hidden="true" /> Unscheduled
+        </button>
+      </div>
       {partial && (
         <p className="warning">
           Only the first 250 tasks are shown. Counts and empty days may be incomplete.
         </p>
       )}
-      <div className="week-mobile-modes" role="group" aria-label="Week layout">
-        <button
-          type="button"
-          className="ghost-button"
-          aria-pressed={!dayMode}
-          onClick={() => setDayMode(false)}
-        >
-          Week
-        </button>
-        <button
-          type="button"
-          className="ghost-button"
-          aria-pressed={dayMode}
-          onClick={() => setDayMode(true)}
-        >
-          Day
-        </button>
-      </div>
       <nav className="week-day-jump" aria-label="Jump to day">
         {dates.map((date) => (
           <button
@@ -349,13 +301,9 @@ function WeekPage({
             type="button"
             aria-label={'Jump to ' + date.key}
             aria-current={date.key === today ? 'date' : undefined}
-            aria-pressed={dayMode ? date.key === focusDay : undefined}
-            onClick={() => {
-              setSelectedDay(date.key);
-              if (!dayMode) {
-                document.getElementById('week-day-' + date.key)?.scrollIntoView({ block: 'start' });
-              }
-            }}
+            onClick={() =>
+              document.getElementById('week-day-' + date.key)?.scrollIntoView({ block: 'start' })
+            }
           >
             <small>{date.date.toLocaleDateString('en-US', { weekday: 'short' })}</small>
             <b>{date.date.getDate()}</b>
@@ -400,12 +348,11 @@ function WeekPage({
           className={'week-layout' + (showBacklog ? ' has-unscheduled' : '')}
           style={{ '--pool-width': poolWidth + 'px' }}
         >
-          <div className={'week-view-grid' + (dayMode ? ' is-day-mode' : '')}>
+          <div className="week-view-grid">
             {dates.map((date) => (
               <WeekDay
                 key={date.key}
                 date={date}
-                focused={date.key === focusDay}
                 tasks={grouped.get(date.key)}
                 onAdd={onAdd}
                 taskProps={taskProps}

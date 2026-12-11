@@ -1,0 +1,40 @@
+import React from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { weekRangeLabel } from '../../shared/lib/planning-dates.mjs';
+
+export function WeekNavigation({ navigation }) {
+  const { dates, onPrevious, onNext, onCurrent } = navigation;
+  return (
+    <nav className="week-header-navigation" aria-label="week navigation">
+      <button
+        type="button"
+        className="week-header-arrow"
+        aria-label="Previous week"
+        title="Previous week"
+        onClick={onPrevious}
+      >
+        <ChevronLeft size={20} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className="week-header-range"
+        aria-label="This week"
+        title="Return to this week"
+        onClick={onCurrent}
+      >
+        <span data-week-range="" aria-live="polite">
+          {weekRangeLabel(dates[0].date, dates[6].date)}
+        </span>
+      </button>
+      <button
+        type="button"
+        className="week-header-arrow"
+        aria-label="Next week"
+        title="Next week"
+        onClick={onNext}
+      >
+        <ChevronRight size={20} aria-hidden="true" />
+      </button>
+    </nav>
+  );
+}

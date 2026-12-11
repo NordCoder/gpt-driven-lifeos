@@ -2,6 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {projectWeekTasks,groupWeekTasks,filterUnscheduled} from './ui/pages/week/week-model.mjs';
 import {scheduleAtDay} from './ui/shared/lib/planning-dates.mjs';
+import {weekDates} from './ui/pages/week/week-dates.mjs';
+import {calendarBounds} from './ui/config.mjs';
 
 const day='2026-12-07',next='2026-12-08';
 const record={id:'a',revision:2,project_id:'project',data:{due_date:day,scheduled_at:scheduleAtDay(day)}};
@@ -23,4 +25,16 @@ test('deadline alone is not a schedule; project filters preserve ownership',()=>
  assert.deepEqual(filterUnscheduled([record,due],'project'),[record]);
  const clear=projectWeekTasks([record],new Map([['a',{revision:2,scheduledAt:null}]]));
  assert.equal(groupWeekTasks(clear,[day,next]).unscheduled[0].data.due_date,day);
+});
+
+test('week navigation uses seven local civil days across year and DST boundaries',()=>{
+ const bounds=calendarBounds(new Date(2026,11,30,12));
+ const keys=offset=>weekDates(offset,bounds).map(date=>date.key);
+ assert.deepEqual(keys(0),['2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03']);
+ assert.equal(keys(1)[0],'2027-01-04');
+ assert.equal(keys(-1).at(-1),'2026-12-27');
+ const spring=calendarBounds(new Date(2027,2,27,12));
+ assert.deepEqual(weekDates(0,spring).map(date=>date.key),['2027-03-22','2027-03-23','2027-03-24','2027-03-25','2027-03-26','2027-03-27','2027-03-28']);
+ assert.equal(weekDates(1,spring)[0].key,'2027-03-29');
+ assert.ok(weekDates(0,spring).every(date=>date.today===spring.today&&date.date.getHours()===12));
 });

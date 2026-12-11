@@ -8,7 +8,7 @@ import {calendarBounds,localDate} from './ui/config.mjs';
 
 const bundle=buildDomBundle({
   stdin:{
-    contents:`import React from 'react';import {createRoot} from 'react-dom/client';import WeekView from './lifeos/ui/pages/week/WeekPage.jsx';const root=createRoot(document.getElementById('root'));window.mountWeekView=props=>root.render(React.createElement(WeekView,props));`,
+    contents:`import React from 'react';import {createRoot} from 'react-dom/client';import WeekView from './lifeos/ui/pages/week/WeekPage.jsx';import {Header} from './lifeos/ui/app/layout/Header.jsx';import {useWeekNavigation} from './lifeos/ui/pages/week/useWeekNavigation.mjs';function Harness(props){const weekNavigation=useWeekNavigation(true);return React.createElement(React.Fragment,null,React.createElement(Header,{active:'week',weekNavigation}),React.createElement(WeekView,{...props,weekNavigation}));}const root=createRoot(document.getElementById('root'));window.mountWeekView=props=>root.render(React.createElement(Harness,props));`,
     resolveDir:process.cwd(),
     sourcefile:'week-view-test.jsx',
     loader:'jsx'
@@ -112,14 +112,23 @@ test('WeekView renders seven desktop lanes, groups scheduled dates, moves tasks,
     assert.equal(localDate(addCall[2].data.scheduled_at),thursday);
     assert.equal(addCall[2].data.due_date,undefined,'adding a task schedules it without setting a deadline');
 
-    const initialLabel=window.document.querySelector('.week-view-heading p').textContent;
+    assert.equal(window.document.querySelector('[aria-label="Week layout"]'),null);
+    assert.equal(window.document.querySelectorAll('.week-view [aria-label="Next week"]').length,0);
+    const initialDays=[...window.document.querySelectorAll('.week-view-day time')].map(node=>node.dateTime);
+    const initialLabel=window.document.querySelector('.header [data-week-range]').textContent;
     window.document.querySelector('[aria-label="Next week"]').click();
-    await waitFor(()=>window.document.querySelector('.week-view-heading p').textContent!==initialLabel);
-    const nextLabel=window.document.querySelector('.week-view-heading p').textContent;
+    await waitFor(()=>window.document.querySelector('.header [data-week-range]').textContent!==initialLabel);
+    const nextLabel=window.document.querySelector('.header [data-week-range]').textContent;
+    const nextDays=[...window.document.querySelectorAll('.week-view-day time')].map(node=>node.dateTime);
+    assert.equal(nextDays[0],second(initialDays.at(-1)));
+    assert.equal(nextDays.length,7);
     window.document.querySelector('[aria-label="Previous week"]').click();
-    await waitFor(()=>window.document.querySelector('.week-view-heading p').textContent===initialLabel);
+    await waitFor(()=>window.document.querySelector('.header [data-week-range]').textContent===initialLabel);
     window.document.querySelector('[aria-label="Previous week"]').click();
-    await waitFor(()=>window.document.querySelector('.week-view-heading p').textContent!==initialLabel&&window.document.querySelector('.week-view-heading p').textContent!==nextLabel);
+    await waitFor(()=>window.document.querySelector('.header [data-week-range]').textContent!==initialLabel&&window.document.querySelector('.header [data-week-range]').textContent!==nextLabel);
+    window.document.querySelector('[aria-label="This week"]').click();
+    await waitFor(()=>window.document.querySelector('.header [data-week-range]').textContent===initialLabel);
+    assert.deepEqual([...window.document.querySelectorAll('.week-view-day time')].map(node=>node.dateTime),initialDays);
     assert.deepEqual(errors,[]);
   }finally{
     window.document.getElementById('root').replaceChildren();

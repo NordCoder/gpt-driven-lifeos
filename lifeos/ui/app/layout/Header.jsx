@@ -6,10 +6,12 @@ import { getRouteTitle } from '../navigation.mjs';
 import { InboxMenu } from '../../pages/inbox/InboxMenu.jsx';
 import { TaskViewMenu } from '../../features/task-sections/TaskViewMenu.jsx';
 import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
+import { WeekNavigation } from '../../pages/week/WeekNavigation.jsx';
 
 export function Header({
   active,
   heading,
+  weekNavigation,
   favorite,
   onNavigate,
   onSearch,
@@ -29,6 +31,7 @@ export function Header({
       className={
         'header' +
         (active === 'inbox' ? ' inbox-header' : '') +
+        (active === 'week' && weekNavigation ? ' week-header' : '') +
         (projectMenu ? ' project-header' : '') +
         (projectMenu?.status && projectMenu.status !== 'all' ? ' has-task-status-filter' : '')
       }
@@ -122,6 +125,7 @@ export function Header({
         )}
         <IconButton icon="plus" label="Add record" onClick={onAdd} />
       </div>
+      {active === 'week' && weekNavigation && <WeekNavigation navigation={weekNavigation} />}
     </header>
   );
 }
