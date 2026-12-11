@@ -1277,7 +1277,7 @@ with sync_playwright() as playwright:
                 expect(option).not_to_have_attribute("popover", "manual")
                 expect(task_name).to_have_value("Unsaved rotating task")
                 assert option.evaluate("el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }")
-                activate(option.get_by_role("button", name="Close Deadline options", exact=True))
+                activate(option.get_by_role("button", name="Done", exact=True))
                 task_name.fill("")
                 activate(rotating_task.get_by_role("button", name="Close quick add", exact=True))
                 expect(rotating_task).to_have_count(0)
@@ -1837,8 +1837,17 @@ with sync_playwright() as playwright:
             # Dates are independent, including midnight as an explicit time.
             activate(page.locator(".project-view").get_by_role("button", name=new_edit_title, exact=True))
             schedule_panel = option("Scheduled")
-            schedule_panel.get_by_label("Planned day", exact=True).fill("2027-01-08")
-            schedule_panel.get_by_label("Scheduled time", exact=True).fill("00:00")
+            if touch:
+                natural=schedule_panel.get_by_role("textbox",name="Schedule from text",exact=True)
+                natural.fill("2027-01-08")
+                natural.press("Enter")
+                expect(schedule_panel.locator('[data-calendar-day="2027-01-08"]')).to_have_attribute("aria-pressed","true")
+                activate(schedule_panel.get_by_role("button",name="Time",exact=True))
+                schedule_panel.get_by_label("Scheduled time",exact=True).fill("00:00")
+                activate(schedule_panel.get_by_role("button",name="Done with time",exact=True))
+            else:
+                schedule_panel.get_by_label("Planned day", exact=True).fill("2027-01-08")
+                schedule_panel.get_by_label("Scheduled time", exact=True).fill("00:00")
             save_property(schedule_panel)
             edited = core_call("get", {"id": edit_fixture["id"]})["record"]
             assert edited["data"]["due_date"] == "2027-01-10"
@@ -1846,7 +1855,7 @@ with sync_playwright() as playwright:
             planned_at = edited["data"]["scheduled_at"]
             assert page.evaluate("(date) => {const d=new Date(date);return d.getDate()===8 && d.getHours()===0 && d.getMinutes()===0;}", planned_at)
             deadline_panel = option("Deadline")
-            activate(deadline_panel.get_by_role("button", name="Clear", exact=True))
+            activate(deadline_panel.get_by_role("button", name="No date" if touch else "Clear", exact=True))
             save_property(deadline_panel)
             edited = core_call("get", {"id": edit_fixture["id"]})["record"]
             assert not edited["data"].get("due_date") and edited["data"]["scheduled_at"] == planned_at
@@ -1854,18 +1863,58 @@ with sync_playwright() as playwright:
             page.reload()
             activate(page.locator(".project-view").get_by_role("button", name=new_edit_title, exact=True))
             schedule_panel = option("Scheduled")
-            expect(schedule_panel.get_by_label("Planned day", exact=True)).to_have_value("2027-01-08")
-            expect(schedule_panel.get_by_label("Scheduled time", exact=True)).to_have_value("00:00")
-            activate(schedule_panel.get_by_role("button", name="Clear", exact=True))
+            if touch:
+                expect(schedule_panel.locator('[data-calendar-day="2027-01-08"]')).to_have_attribute("aria-pressed","true")
+                activate(schedule_panel.get_by_role("button",name="Time",exact=True))
+                expect(schedule_panel.get_by_label("Scheduled time",exact=True)).to_have_value("00:00")
+                activate(schedule_panel.get_by_role("button",name="Done with time",exact=True))
+                activate(schedule_panel.get_by_role("button",name="No date",exact=True))
+            else:
+                expect(schedule_panel.get_by_label("Planned day", exact=True)).to_have_value("2027-01-08")
+                expect(schedule_panel.get_by_label("Scheduled time", exact=True)).to_have_value("00:00")
+                activate(schedule_panel.get_by_role("button", name="Clear", exact=True))
             save_property(schedule_panel)
             deadline_panel = option("Deadline")
-            deadline_panel.get_by_label("Due date", exact=True).fill("2027-01-10")
+            if touch:
+                natural=deadline_panel.get_by_role("textbox",name="Deadline from text",exact=True)
+                natural.fill("2027-01-10")
+                natural.press("Enter")
+                expect(deadline_panel.locator('[data-calendar-day="2027-01-10"]')).to_have_attribute("aria-pressed","true")
+            else:
+                deadline_panel.get_by_label("Due date", exact=True).fill("2027-01-10")
             save_property(deadline_panel)
             close_detail()
             edited = core_call("get", {"id": edit_fixture["id"]})["record"]
             assert edited["data"]["due_date"] == "2027-01-10" and not edited["data"].get("scheduled_at")
             assert edited["data"]["scheduled_has_time"] is False
             print("PASS UX24 TASK-007/008 independent deadline and explicit midnight scheduling "+device)
+
+            if touch:
+                # The combined picker must commit date, time and repeat as one
+                # revision without touching the independent deadline or title.
+                before=edited
+                activate(page.locator(".project-view").get_by_role("button",name=new_edit_title,exact=True))
+                schedule_panel=option("Scheduled")
+                natural=schedule_panel.get_by_role("textbox",name="Schedule from text",exact=True)
+                natural.fill("2027-01-15 16:30")
+                natural.press("Enter")
+                activate(schedule_panel.get_by_role("button",name="Repeat",exact=True))
+                schedule_panel.get_by_label("Repeat rule",exact=True).fill("every 0 days")
+                expect(schedule_panel.get_by_role("alert")).to_contain_text("Unsupported recurrence.")
+                schedule_panel.get_by_label("Repeat rule",exact=True).fill("every 3 days")
+                activate(schedule_panel.get_by_role("button",name="Done with repeat",exact=True))
+                assert core_call("get",{"id":edit_fixture["id"]})["record"]==before
+                save_property(schedule_panel)
+                after=core_call("get",{"id":edit_fixture["id"]})["record"]
+                assert after["revision"]==before["revision"]+1
+                assert after["title"]==before["title"]
+                assert after["data"]["due_date"]==before["data"]["due_date"]
+                assert after["data"]["recurrence"]["unit"]=="day"
+                assert after["data"]["recurrence"]["interval"]==3
+                assert after["data"]["scheduled_has_time"] is True
+                assert page.evaluate("(date)=>{const d=new Date(date);return d.getDate()===15 && d.getHours()===16 && d.getMinutes()===30;}",after["data"]["scheduled_at"])
+                close_detail()
+                print("PASS UX24 mobile temporal picker atomic schedule and recurrence "+device)
 
             visit("area:" + linked_area["id"], ".area-detail")
 

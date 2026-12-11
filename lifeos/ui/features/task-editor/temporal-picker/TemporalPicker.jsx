@@ -94,6 +94,7 @@ export function TemporalPicker({ kind, reference, project, onCancel, onConfirm, 
         <button
           type="button"
           data-temporal-confirm=""
+          aria-busy={busy || undefined}
           className={styles.confirm}
           aria-label={screen === 'calendar' ? 'Done' : 'Done with ' + screen}
           disabled={busy || (screen === 'calendar' && Boolean(error))}
@@ -151,7 +152,9 @@ export function TemporalPicker({ kind, reference, project, onCancel, onConfirm, 
               onKeyDown={stopEnter}
             />
           </label>
-          {!day && <p className="planning-caption">Choosing a time schedules the task for today.</p>}
+          {!day && (
+            <p className="planning-caption">Choosing a time schedules the task for today.</p>
+          )}
           <button type="button" className={styles.choice} onClick={() => chooseTime('')}>
             No time
           </button>

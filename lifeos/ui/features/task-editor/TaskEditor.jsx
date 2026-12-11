@@ -191,30 +191,30 @@ export default function TaskEditor({
   );
   const temporalInput = useMemo(
     () => ({
-        title,
-        reference,
-        enabled: !record,
-        initial,
-        manualSchedule,
-        manualDueDate,
-        manualRepeat,
-        rejectedSpans,
-        legacyLabels: !inline && !record,
-        manualPriority,
-        manualLabels,
-        manualStatus,
-        statuses: knownStatuses,
-        knownLabels,
-        scopeOptions: {
-          projects,
-          sections,
-          scope: { project_id: baseProject, area_id: selectedArea, subject_id: selectedSubject },
-          sectionId: baseSection,
-          projectManual,
-          sectionManual,
-          parentId: selectedParent,
-        },
-      }),
+      title,
+      reference,
+      enabled: !record,
+      initial,
+      manualSchedule,
+      manualDueDate,
+      manualRepeat,
+      rejectedSpans,
+      legacyLabels: !inline && !record,
+      manualPriority,
+      manualLabels,
+      manualStatus,
+      statuses: knownStatuses,
+      knownLabels,
+      scopeOptions: {
+        projects,
+        sections,
+        scope: { project_id: baseProject, area_id: selectedArea, subject_id: selectedSubject },
+        sectionId: baseSection,
+        projectManual,
+        sectionManual,
+        parentId: selectedParent,
+      },
+    }),
     [
       title,
       reference,
@@ -242,8 +242,17 @@ export default function TaskEditor({
     ],
   );
   const temporal = useMemo(() => resolveTemporalDraft(temporalInput), [temporalInput]);
-  const { dueDate, scheduledAt, hasTime, recurrence, repeatText, repeatError, priority, labels, status } =
-    temporal;
+  const {
+    dueDate,
+    scheduledAt,
+    hasTime,
+    recurrence,
+    repeatText,
+    repeatError,
+    priority,
+    labels,
+    status,
+  } = temporal;
 
   const selectedProject = temporal.projectId;
   const selectedSection = temporal.sectionId;
@@ -496,8 +505,17 @@ export default function TaskEditor({
       : temporal;
     if ((!pickerOverrides && timeError) || projected.repeatError || !projected.submitAllowed)
       return;
-    const { dueDate, scheduledAt, hasTime, priority, labels, status, estimateMinutes, repeat, recurrence } =
-      projected;
+    const {
+      dueDate,
+      scheduledAt,
+      hasTime,
+      priority,
+      labels,
+      status,
+      estimateMinutes,
+      repeat,
+      recurrence,
+    } = projected;
     const cleanTitle = projected.title;
     const data = {
       ...initial,
@@ -1437,7 +1455,9 @@ export default function TaskEditor({
         </p>
       )}
       <div
-        className={'quick-add-footer' + (mobileTemporalField && !onRetry ? ' temporal-footer-hidden' : '')}
+        className={
+          'quick-add-footer' + (mobileTemporalField && !onRetry ? ' temporal-footer-hidden' : '')
+        }
       >
         <span>{destinationName}</span>
         {onArchive && (

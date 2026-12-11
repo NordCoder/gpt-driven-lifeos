@@ -26,7 +26,9 @@ export function OptionButton({
   useLayoutEffect(() => {
     if (!open || !panel.current) return;
     if (mobileEnabled) {
-      const done = panel.current.querySelector('[data-temporal-confirm], .mobile-option-heading button');
+      const done = panel.current.querySelector(
+        '[data-temporal-confirm], .mobile-option-heading button',
+      );
       if (done?.getClientRects().length) done.focus({ preventScroll: true });
       return;
     }

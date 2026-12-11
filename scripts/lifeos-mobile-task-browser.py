@@ -533,6 +533,15 @@ with sync_playwright() as pw:
             form.get_by_role("button",name="Use 2027-01-15 16:30 as schedule",exact=True).tap()
             expect(form.locator(".quick-add-highlight mark")).to_have_count(5)
             expect(title).to_have_value(raw_title)
+            # Changing a date in the picker and cancelling must leave the raw
+            # title and its accepted natural-language tokens untouched.
+            tools.get_by_role("button",name="Scheduled",exact=True).tap()
+            temporal_panel=form.get_by_role("group",name="Scheduled",exact=True)
+            temporal_panel.locator('[data-calendar-day="2027-01-16"]').tap()
+            temporal_panel.get_by_role("button",name="Cancel",exact=True).tap()
+            expect(temporal_panel).to_have_count(0)
+            expect(title).to_have_value(raw_title)
+            expect(form.locator(".quick-add-highlight mark")).to_have_count(5)
             form.get_by_role("button",name="Description",exact=True).tap()
             form.get_by_role("textbox",name="Description",exact=True).fill("Quick add description")
             form.get_by_role("button",name="Project",exact=True).tap()
