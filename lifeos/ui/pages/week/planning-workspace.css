@@ -97,11 +97,6 @@
   display: none;
 }
 
-.week-view-day.is-today:not(.is-over) {
-  border-color: var(--color-border-subtle);
-  background: var(--color-surface-control);
-}
-
 .calendar-workspace {
   display: grid;
   min-width: 0;
@@ -251,4 +246,10 @@
     grid-column: 3;
     grid-row: 1;
   }
+}
+
+/* Keep the agenda readable even on ultrawide displays. The pool retains its
+   existing desktop layout until the dedicated Unscheduled iteration. */
+.app-shell .main-scroll-week {
+  max-width: 1200px;
 }

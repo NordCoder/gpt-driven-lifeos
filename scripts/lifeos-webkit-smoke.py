@@ -233,6 +233,8 @@ with sync_playwright() as playwright:
         expect(page.locator(".week-view")).to_be_visible()
         expect(page.get_by_role("group", name="Week layout")).to_have_count(0)
         expect(page.locator(".week-view-day:visible")).to_have_count(7)
+        from week_agenda_acceptance import assert_week_agenda
+        assert_week_agenda(page)
         week_header=page.locator(".header")
         week_range=week_header.locator("[data-week-range]")
         current=week_range.inner_text()

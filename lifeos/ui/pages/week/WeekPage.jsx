@@ -301,13 +301,18 @@ function WeekPage({
             type="button"
             aria-label={'Jump to ' + date.key}
             aria-current={date.key === today ? 'date' : undefined}
+            aria-description={grouped.get(date.key).length + ' tasks'}
             onClick={() =>
               document.getElementById('week-day-' + date.key)?.scrollIntoView({ block: 'start' })
             }
           >
-            <small>{date.date.toLocaleDateString('en-US', { weekday: 'short' })}</small>
+            <small>{date.date.toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 2)}</small>
             <b>{date.date.getDate()}</b>
-            <span>{grouped.get(date.key).length || '—'}</span>
+            <span
+              className="week-day-jump-dot"
+              data-has-tasks={grouped.get(date.key).length > 0 ? 'true' : 'false'}
+              aria-hidden="true"
+            />
           </button>
         ))}
       </nav>

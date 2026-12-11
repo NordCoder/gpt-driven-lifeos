@@ -1,6 +1,5 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {readLifeOSStyles} from '../scripts/lifeos-styles.mjs';
 import {buildDomBundle} from './test-ui-bundle.mjs';
 import {JSDOM} from 'jsdom';
@@ -28,7 +27,7 @@ const waitFor=async predicate=>{
   assert.ok(predicate(),'expected WeekView DOM state did not appear');
 };
 
-test('WeekView renders seven desktop lanes, groups scheduled dates, moves tasks, adds scheduled tasks and navigates weeks',async t=>{
+test('WeekView renders seven day sections, groups scheduled dates, moves tasks, adds scheduled tasks and navigates weeks',async t=>{
   const dom=new JSDOM(`<!doctype html><head><style>${await readLifeOSStyles()}</style></head><body><div id="root"></div></body>`,{
     url:'https://lifeos.test/lifeos#week',
     pretendToBeVisual:true,
@@ -85,11 +84,13 @@ test('WeekView renders seven desktop lanes, groups scheduled dates, moves tasks,
     });
 
     await waitFor(()=>window.document.querySelectorAll('.week-view-day').length===7);
-    const css=readFileSync(new URL('./ui/pages/week/WeekPage.css',import.meta.url),'utf8');
-    assert.match(css,/@media\s*\(min-width:\s*768px\)[\s\S]*?\.week-view-grid\s*\{[^}]*grid-template-columns:\s*repeat\(\s*7\s*,\s*minmax\(\s*0\s*,\s*1fr\s*\)\s*\)/);
+    const lane=key=>window.document.getElementById('week-day-'+key);
+    assert.equal(window.document.querySelectorAll('.week-view-day h3 time').length,7);
+    assert.equal(window.document.querySelectorAll('.week-view-day.is-today .week-today-label').length,1);
+    assert.equal(lane(tuesday).querySelector('.week-view-count').textContent,'1');
+    assert.equal(lane(monday).querySelector('.week-view-count'),null);
+    assert.equal(window.document.querySelectorAll('.week-day-jump-dot[data-has-tasks="true"]').length,1);
 
-    const lane=key=>[...window.document.querySelectorAll('.week-view-day')].find(day=>day.getAttribute('aria-label').startsWith(new Intl.DateTimeFormat('en-US',{weekday:'short'}).format(new Date(`${key}T12:00:00`))+' ')
-      &&day.querySelector('.week-view-day-label b')?.textContent===String(new Date(`${key}T12:00:00`).getDate()));
     assert.ok(lane(monday),'Monday lane exists');
     assert.doesNotMatch(lane(monday).textContent,/Due only/);
     assert.doesNotMatch(lane(monday).textContent,/Scheduled priority/,'scheduled day takes priority over due date');

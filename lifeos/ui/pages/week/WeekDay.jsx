@@ -15,12 +15,14 @@ export function WeekDay({ date, tasks, onAdd, taskProps, dragging }) {
       aria-label={`${weekday.format(date.date)} ${monthDay.format(date.date)}, ${tasks.length} tasks`}
     >
       <header className="week-view-day-head">
-        <div className="week-view-day-label">
-          <span>{weekday.format(date.date)}</span>
-          <b>
-            <time dateTime={key}>{date.date.getDate()}</time>
-          </b>
-        </div>
+        <h3 className="week-view-day-label">
+          <time dateTime={key}>{monthDay.format(date.date)}</time>
+          {key === date.today && <span className="week-today-label">· Today</span>}
+          <span className="week-day-name">
+            · {date.date.toLocaleDateString('en-US', { weekday: 'long' })}
+          </span>
+        </h3>
+        {tasks.length > 0 && <span className="week-view-count">{tasks.length}</span>
       </header>
       <div className="week-view-day-tasks">
         {tasks.map((task) => (

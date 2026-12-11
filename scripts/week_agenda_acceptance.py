@@ -1,0 +1,25 @@
+"""Shared browser contract for the Week agenda, on desktop and touch."""
+
+def assert_week_agenda(page):
+    assert page.locator(".week-view-grid").evaluate("""el => {
+        const grid=el.getBoundingClientRect();
+        const days=[...el.querySelectorAll(':scope > .week-view-day')];
+        const rects=days.map(day=>day.getBoundingClientRect());
+        const rows=[...el.querySelectorAll('.week-view-task')];
+        return days.length===7 &&
+            getComputedStyle(el).gridTemplateColumns.split(' ').length===1 &&
+            rects.every((r,i)=>Math.abs(r.left-grid.left)<1 &&
+                Math.abs(r.width-grid.width)<1 &&
+                (i===0 || r.top>=rects[i-1].bottom-1)) &&
+            days.every(day=>getComputedStyle(day).borderTopWidth==='0px') &&
+            rows.every(row=>{
+                const check=row.querySelector('.week-view-complete');
+                const title=row.querySelector('.week-view-title');
+                const meta=row.querySelector('.week-view-task-meta');
+                if (!check || !title) return false;
+                const c=check.getBoundingClientRect(), t=title.getBoundingClientRect();
+                return Math.abs(c.top-t.top)<1 && c.left<t.left &&
+                    (!meta || Math.abs(meta.getBoundingClientRect().left-t.left)<1);
+            }) &&
+            el.scrollWidth<=el.clientWidth+1;
+    }"""), "Week must be a flat, aligned, seven-day agenda"

@@ -824,18 +824,13 @@ with sync_playwright() as playwright:
         expect(page.get_by_text("<img src=x onerror=alert(1)>", exact=True)).to_be_visible()
         expect(page.locator(".records-table img")).to_have_count(0)
 
-        # Layout contracts: the planner uses the entire work area; reading views are bounded.
+        from week_agenda_acceptance import assert_week_agenda
+        # The agenda is bounded for readability; the seven days stay vertically stacked.
         for width in (1366, 1920, 3440):
             page.set_viewport_size({"width": width, "height": 1000})
             visit("week", ".week-view")
-            assert page.evaluate("""() => {
-                const grid = document.querySelector('.week-view-grid');
-                const main = document.querySelector('main');
-                const panel = document.querySelector('.week-unscheduled');
-                const panelWidth = panel && innerWidth >= 1800 ? panel.getBoundingClientRect().width + 16 : 0;
-                return grid.getBoundingClientRect().width + panelWidth >= main.clientWidth - 100
-                    && getComputedStyle(grid).gridTemplateColumns.split(' ').length === 7;
-            }""")
+            assert_week_agenda(page)
+            assert page.locator(".main-scroll-week").evaluate("el=>el.getBoundingClientRect().width<=1201")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
             if width == 3440:
                 page.get_by_label("Unscheduled panel width").fill("340")
@@ -909,6 +904,7 @@ with sync_playwright() as playwright:
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
             assert page.evaluate("""() => [...document.querySelectorAll('.mobile-nav button')]
                 .every(button => button.getBoundingClientRect().height >= 44)""")
+            assert_week_agenda(page)
             if width == 390:
                 page.screenshot(path=str(output / "week-mobile.png"))
                 expect(page.get_by_role("group", name="Week layout")).to_have_count(0)

@@ -53,27 +53,9 @@ export function WeekTaskCard({
   return (
     <>
       <div className="week-view-task-main">
-        {!touch &&
-          (overlay ? (
-            <span className="week-view-drag">
-              <GripVertical size={15} />
-            </span>
-          ) : (
-            <button
-              type="button"
-              className="week-view-drag"
-              aria-label={'Drag ' + record.title}
-              disabled={busy}
-              ref={drag.setActivatorNodeRef}
-              {...drag.attributes}
-              {...drag.listeners}
-            >
-              <GripVertical size={15} aria-hidden="true" />
-            </button>
-          ))}
         {overlay ? (
           <span className={'week-view-complete priority-' + priority}>
-            <Circle size={17} />
+            <Circle size={18} />
           </span>
         ) : (
           <button
@@ -87,9 +69,9 @@ export function WeekTaskCard({
             {activeWrite ? (
               <Spinner />
             ) : complete || phase === 'leaving' ? (
-              <CircleCheck size={17} aria-hidden="true" />
+              <CircleCheck size={18} aria-hidden="true" />
             ) : (
-              <Circle size={17} aria-hidden="true" />
+              <Circle size={18} aria-hidden="true" />
             )}
           </button>
         )}
@@ -110,6 +92,24 @@ export function WeekTaskCard({
             {record.title}
           </button>
         )}
+        {!touch &&
+          (overlay ? (
+            <span className="week-view-drag">
+              <GripVertical size={15} />
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="week-view-drag"
+              aria-label={'Drag ' + record.title}
+              disabled={busy}
+              ref={drag.setActivatorNodeRef}
+              {...drag.attributes}
+              {...drag.listeners}
+            >
+              <GripVertical size={15} aria-hidden="true" />
+            </button>
+          ))}
         {!overlay && !usesNativeActionMenu() && (
           <button
             className="week-task-menu"
