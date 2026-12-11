@@ -126,7 +126,6 @@
 }
 
 .day {
-  position: relative;
   display: grid;
   place-items: center;
   min-width: 0;
@@ -140,7 +139,8 @@
   cursor: pointer;
 }
 
-.day > span {
+.circle {
+  position: relative;
   display: grid;
   place-items: center;
   width: min(34px, 100%);
@@ -168,7 +168,8 @@
   }
 }
 
-.day:not([data-calendar-task-count='0'])::after {
+/* Anchor the indicator to the circle, not the larger touch target. */
+.dot {
   position: absolute;
   bottom: 3px;
   inset-inline-start: calc(50% - 2px);
@@ -176,8 +177,15 @@
   height: 4px;
   border-radius: 50%;
   background: var(--color-text-muted);
-  content: '';
   pointer-events: none;
+}
+
+.day:not([data-calendar-task-count='0']) .dayNumber {
+  transform: translateY(-2px);
+}
+
+.day[aria-pressed='true'] .dot {
+  background: currentColor;
 }
 
 .summary {
@@ -220,6 +228,10 @@
   font-size: 13px;
 }
 
-.desktop .day > span {
+.desktop .circle {
   width: min(28px, 100%);
+}
+
+.desktop .dot {
+  bottom: 2px;
 }

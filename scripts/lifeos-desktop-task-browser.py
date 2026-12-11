@@ -7,6 +7,7 @@ from playwright.sync_api import sync_playwright, expect
 from project_tree_acceptance import verify_project_tree
 from appearance_acceptance import verify_appearance
 from project_editor_acceptance import verify_project_editor
+from calendar_dot_acceptance import assert_calendar_dot
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -266,11 +267,21 @@ with sync_playwright() as pw:
         expect(form.locator(".quick-add-highlight mark")).to_have_count(2)
         form.get_by_role("button",name="Scheduled",exact=True).click()
         schedule=form.get_by_role("group",name="Scheduled",exact=True)
+        occupied=schedule.locator('[data-calendar-day="2027-01-02"]')
+        assert int(occupied.get_attribute("data-calendar-task-count")) >= 1
+        expect(occupied).to_have_attribute("aria-pressed","false")
+        assert_calendar_dot(occupied)
+        occupied.click()
+        expect(occupied).to_have_attribute("aria-pressed","true")
+        assert_calendar_dot(occupied)
         natural=schedule.get_by_role("textbox",name="Schedule from text",exact=True)
         natural.fill("2027-01-16 17:00")
         natural.press("Enter")
         expect(schedule).to_be_visible()
         expect(schedule.locator('[data-calendar-day="2027-01-16"]')).to_have_attribute("aria-pressed","true")
+        expect(occupied).to_have_attribute("aria-pressed","false")
+        assert_calendar_dot(occupied)
+        print("PASS DESKTOP calendar load marker inside selected circle",flush=True)
         expect(form.locator(".quick-add-highlight mark")).to_have_count(2)
         schedule.get_by_role("button",name="Done",exact=True).click()
         expect(schedule).to_have_count(0)

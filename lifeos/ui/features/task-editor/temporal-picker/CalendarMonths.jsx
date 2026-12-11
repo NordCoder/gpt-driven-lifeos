@@ -150,7 +150,12 @@ export function CalendarMonths({ selected, reference, onSelect, kind, counts, co
                     aria-current={day === shortcuts.today ? 'date' : undefined}
                     onClick={() => onSelect(day)}
                   >
-                    <span data-calendar-circle="">{Number(day.slice(-2))}</span>
+                    <span className={styles.circle} data-calendar-circle="">
+                      <span className={styles.dayNumber}>{Number(day.slice(-2))}</span>
+                      {counts.get(day) > 0 && (
+                        <span className={styles.dot} data-calendar-dot="" aria-hidden="true" />
+                      )}
+                    </span>
                   </button>
                 ) : (
                   <span key={'blank-' + cell} aria-hidden="true" />

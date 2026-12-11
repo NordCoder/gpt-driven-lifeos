@@ -10,6 +10,7 @@ from task_touch_gesture import TaskTouch, long_press_drag
 from project_tree_acceptance import verify_project_tree
 from appearance_acceptance import verify_appearance
 from project_editor_acceptance import verify_project_editor
+from calendar_dot_acceptance import assert_calendar_dot
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -538,8 +539,21 @@ with sync_playwright() as pw:
             tools.get_by_role("button",name="Scheduled",exact=True).tap()
             temporal_panel=form.get_by_role("group",name="Scheduled",exact=True)
             expect(temporal_panel.locator('[data-calendar-day="2027-01-02"]')).to_be_attached()
-            assert int(temporal_panel.locator('[data-calendar-day="2027-01-02"]').get_attribute("data-calendar-task-count")) >= 1
+            occupied=temporal_panel.locator('[data-calendar-day="2027-01-02"]')
+            assert int(occupied.get_attribute("data-calendar-task-count")) >= 1
+            expect(occupied).to_have_attribute("aria-pressed","false")
+            assert_calendar_dot(occupied)
+            occupied.tap()
+            expect(occupied).to_have_attribute("aria-pressed","true")
+            for width,height in ((320,440),(375,667),(390,844),(430,932),(844,390)):
+                page.set_viewport_size({"width":width,"height":height})
+                check_width()
+                assert_calendar_dot(occupied)
+            page.set_viewport_size({"width":390,"height":844})
             temporal_panel.locator('[data-calendar-day="2027-01-16"]').tap()
+            expect(occupied).to_have_attribute("aria-pressed","false")
+            assert_calendar_dot(occupied)
+            print("PASS calendar load marker inside selected circle "+engine,flush=True)
             temporal_panel.get_by_role("button",name="Cancel",exact=True).tap()
             expect(temporal_panel).to_have_count(0)
             expect(title).to_have_value(raw_title)
