@@ -52,6 +52,10 @@ class TaskTouch:
                     event=new Event(type,options);
                     for(const [key,value] of Object.entries(lists(touch)))
                         Object.defineProperty(event,key,{value});
+                    // DndKit checks instanceof TouchEvent before reading touch lists.
+                    // Plain Events must expose viewport coordinates directly.
+                    Object.defineProperties(event,{
+                        clientX:{value:x},clientY:{value:y}});
                 }
                 el.dispatchEvent(event);
             }""", {"el":self.element,"kind":kind,"x":x,"y":y,"ending":ending})
