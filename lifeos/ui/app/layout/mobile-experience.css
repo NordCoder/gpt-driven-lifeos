@@ -443,6 +443,9 @@
 
   .week-day-jump {
     display: grid;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 0;
     margin-bottom: var(--space-4);

@@ -242,6 +242,8 @@ with sync_playwright() as playwright:
         expect(week_range).not_to_have_text(current)
         week_header.get_by_role("button",name="This week",exact=True).tap()
         expect(week_range).to_have_text(current)
+        from week_swipe_acceptance import assert_week_swipe
+        assert_week_swipe(page)
         week_card=page.locator('.week-view-task[data-task-id="'+task["id"]+'"]')
         pool_trigger=page.get_by_role("button",name="Unscheduled",exact=True)
         if week_card.count()==0:

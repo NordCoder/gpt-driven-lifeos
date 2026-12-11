@@ -390,3 +390,14 @@
     gap: 0;
   }
 }
+
+@media (max-width: 760px) {
+  .week-day-jump {
+    scroll-margin-top: calc(112px + env(safe-area-inset-top, 0px));
+  }
+
+  .week-pool-sheet .week-batch-actions {
+    position: sticky;
+    bottom: 0;
+  }
+}

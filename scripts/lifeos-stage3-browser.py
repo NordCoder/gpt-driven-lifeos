@@ -148,8 +148,9 @@ with sync_playwright() as pw:
             week = page.locator(".week-view")
             expect(week.locator(".week-view-day")).to_have_count(7)
             if touch:
-                modes = week.get_by_role("group",name="Week layout")
-                activate(modes.get_by_role("button",name="Day",exact=True))
+                expect(week.get_by_role("group",name="Week layout")).to_have_count(0)
+                from week_swipe_acceptance import assert_week_swipe
+                assert_week_swipe(page)
                 activate(week.get_by_role("button",name="Jump to "+target,exact=True))
             card = week.locator('.week-view-task[data-task-id="'+both["id"]+'"]')
             expect(card).to_be_visible()
@@ -165,7 +166,12 @@ with sync_playwright() as pw:
             with page.expect_response(lambda r:r.url.endswith("/api/lifeos/v1/update") and r.request.post_data_json.get("id")==both["id"]) as moved:
                 activate(dialog.get_by_role("button",name="Unscheduled",exact=True))
             assert moved.value.json()["status"]=="ok"
-            pool=week.get_by_role("complementary",name="Unscheduled tasks")
+            if touch:
+                expect(page.locator(".mobile-task-view")).to_have_count(0)
+                activate(week.get_by_role("button",name="Unscheduled",exact=True))
+                pool=page.get_by_role("dialog",name="Unscheduled tasks",exact=True)
+            else:
+                pool=week.get_by_role("complementary",name="Unscheduled tasks")
             expect(pool.locator('.week-view-task[data-task-id="'+both["id"]+'"]')).to_be_visible()
             unscheduled=read(both)
             assert unscheduled["data"]["scheduled_at"] is None and unscheduled["data"]["due_date"]==day
@@ -193,9 +199,8 @@ with sync_playwright() as pw:
             assert restored["project_id"]==both["project_id"]
             print("PASS UX24 III WEEK-004/005/006/009 unschedule, group, move back",device,flush=True)
 
-            # Direct date creation from all seven planner columns, without inherited deadlines.
-            if touch:
-                activate(modes.get_by_role("button",name="Week",exact=True))
+            # Direct date creation from all seven day sections, without inherited deadlines.
+            expect(week.locator(".week-view-day:visible")).to_have_count(7)
             for index in range(7):
                 key=(monday+timedelta(days=index)).isoformat()
                 lane=week.locator("#week-day-"+key)

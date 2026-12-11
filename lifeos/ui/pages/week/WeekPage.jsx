@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
@@ -9,6 +9,8 @@ import { dayLabel } from '../../shared/lib/planning-dates.mjs';
 import { taskDate } from './week-dates.mjs';
 import { WeekTask, WeekTaskCard } from './WeekTask.jsx';
 import { taskDestination } from '../../entities/task/presentation.mjs';
+import { createTaskActionSource } from '../../entities/task/context-actions.mjs';
+import { weekSwipeDirection, scrollWeekDay } from './week-gestures.mjs';
 import { useTaskSourceCatalog } from '../../entities/task/useTaskSourceCatalog.mjs';
 import { WeekDay } from './WeekDay.jsx';
 import { Unscheduled } from './Unscheduled.jsx';
@@ -38,6 +40,11 @@ function WeekPage({
   const [mobileBacklog, setMobileBacklog] = useState(false);
   const poolPanel = useRef(null);
   const poolTrigger = useRef(null);
+  const weekStrip = useRef(null);
+  const gesture = useRef(null);
+  const suppressJump = useRef(false);
+  const [poolActionSource] = useState(createTaskActionSource);
+  const [poolActionId, setPoolActionId] = useState(null);
   const [showOther, setShowOther] = useState(false);
   const [project, setProject] = useState('');
   const [poolWidth, setPoolWidth] = useState(280);
@@ -92,6 +99,23 @@ function WeekPage({
       setBatchBusy(false);
     }
   };
+  const scheduleActions = (task) => [
+    {
+      label: 'Schedule in week',
+      children: [
+        ...dates.map((date) => ({
+          label: dayLabel(date.key),
+          disabled: taskDate(task) === date.key,
+          onSelect: () => move(task.id, date.key),
+        })),
+        {
+          label: 'Unscheduled',
+          disabled: !taskDate(task),
+          onSelect: () => move(task.id, null),
+        },
+      ],
+    },
+  ];
   const taskProps = (task) => ({
     pending,
     move: moves?.get(task.id),
@@ -101,24 +125,44 @@ function WeekPage({
     onComplete,
     onRetry: onRetryMove,
     onChooseDay: (record) => setChoosing(record.id),
-    contextActions: [
-      {
-        label: 'Schedule in week',
-        children: [
-          ...dates.map((date) => ({
-            label: dayLabel(date.key),
-            disabled: taskDate(task) === date.key,
-            onSelect: () => move(task.id, date.key),
-          })),
-          {
-            label: 'Unscheduled',
-            disabled: !taskDate(task),
-            onSelect: () => move(task.id, null),
-          },
-        ],
-      },
-    ],
+    contextActions: scheduleActions(task),
   });
+  // The mobile sheet is dismissed before the inspector opens. Its row source
+  // would otherwise publish null on unmount. Validate against the live pool
+  // and current revision for as long as the originating Week route exists.
+  useLayoutEffect(() => {
+    const record = unscheduled.find((task) => task.id === poolActionId);
+    poolActionSource.publish(
+      record && !moves?.has(record.id) && !pending?.has?.(record.id)
+        ? { id: record.id, revision: record.revision, actions: scheduleActions(record) }
+        : null,
+    );
+  });
+  useLayoutEffect(() => () => poolActionSource.publish(null), [poolActionSource]);
+  const firstDay = keys[0];
+  const previousWeek = useRef(firstDay);
+  useEffect(() => {
+    if (previousWeek.current !== firstDay) {
+      previousWeek.current = firstDay;
+      weekStrip.current?.scrollIntoView?.({ block: 'start', behavior: 'instant' });
+    }
+  }, [firstDay]);
+  const beginSwipe = (event) => {
+    if (event.pointerType !== 'touch' || !event.isPrimary || dragging || mobileBacklog) return;
+    suppressJump.current = false;
+    gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  };
+  const endSwipe = (event) => {
+    const origin = gesture.current;
+    if (!origin || origin.id !== event.pointerId) return;
+    gesture.current = null;
+    const direction = weekSwipeDirection(event.clientX - origin.x, event.clientY - origin.y);
+    if (!direction) return;
+    suppressJump.current = true;
+    if (direction > 0) weekNavigation.onNext();
+    else weekNavigation.onPrevious();
+  };
+
   const pool = showBacklog && (
     <Unscheduled
       tasks={unscheduled}
@@ -136,9 +180,12 @@ function WeekPage({
       taskProps={(task) => ({
         ...taskProps(task),
         dragDisabled: mobile,
-        onOpen: (...args) => {
-          if (mobile) closePool();
-          onOpen?.(...args);
+        onOpen: (kind, record, collection, field, source) => {
+          if (mobile) {
+            setPoolActionId(record.id);
+            closePool();
+          }
+          onOpen?.(kind, record, collection, field, mobile ? poolActionSource : source);
         },
         onChooseDay: (record) => {
           if (mobile) closePool();
@@ -177,7 +224,24 @@ function WeekPage({
           Only the first 250 tasks are shown. Counts and empty days may be incomplete.
         </p>
       )}
-      <nav className="week-day-jump" aria-label="Jump to day">
+      <nav
+        ref={weekStrip}
+        className="week-day-jump"
+        aria-label="Jump to day"
+        onPointerDown={beginSwipe}
+        onPointerUp={endSwipe}
+        onPointerCancel={() => {
+          gesture.current = null;
+          suppressJump.current = false;
+        }}
+        onClickCapture={(event) => {
+          if (suppressJump.current && event.detail !== 0) {
+            suppressJump.current = false;
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }}
+      >
         {dates.map((date) => (
           <button
             key={date.key}
@@ -185,9 +249,7 @@ function WeekPage({
             aria-label={'Jump to ' + date.key}
             aria-current={date.key === today ? 'date' : undefined}
             aria-description={grouped.get(date.key).length + ' tasks'}
-            onClick={() =>
-              document.getElementById('week-day-' + date.key)?.scrollIntoView({ block: 'start' })
-            }
+            onClick={() => scrollWeekDay(date.key)}
           >
             <small>{date.date.toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 2)}</small>
             <b>{date.date.getDate()}</b>
@@ -202,6 +264,7 @@ function WeekPage({
       <DndContext
         sensors={sensors}
         collisionDetection={collision}
+        autoScroll={{ threshold: { x: 0.1, y: 0.18 }, acceleration: 8 }}
         onDragStart={({ active }) =>
           setDragging({
             id: active.id,

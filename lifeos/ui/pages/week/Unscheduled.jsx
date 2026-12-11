@@ -49,7 +49,9 @@ export function Unscheduled({
     <aside
       ref={setNodeRef}
       id="week-unscheduled-panel"
-      className={'week-unscheduled' + (isOver ? ' is-over' : '') + (mobile ? ' is-mobile-pool' : '')}
+      className={
+        'week-unscheduled' + (isOver ? ' is-over' : '') + (mobile ? ' is-mobile-pool' : '')
+      }
       aria-label={mobile ? 'Task pool' : 'Unscheduled tasks'}
     >
       <div className="week-pool-heading">
@@ -168,7 +170,9 @@ export function Unscheduled({
           <button
             type="button"
             className="add"
-            disabled={batchBusy || !checked.length || !dates.some((date) => date.key === destination)}
+            disabled={
+              batchBusy || !checked.length || !dates.some((date) => date.key === destination)
+            }
             aria-busy={batchBusy || undefined}
             onClick={() => void onBatchMove(checked, destination)}
           >

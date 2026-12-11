@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {projectWeekTasks,groupWeekTasks,filterUnscheduled} from './ui/pages/week/week-model.mjs';
 import {scheduleAtDay} from './ui/shared/lib/planning-dates.mjs';
 import {weekDates} from './ui/pages/week/week-dates.mjs';
+import {weekSwipeDirection,scrollWeekDay} from './ui/pages/week/week-gestures.mjs';
 import {calendarBounds} from './ui/config.mjs';
 
 const day='2026-12-07',next='2026-12-08';
@@ -37,4 +38,22 @@ test('week navigation uses seven local civil days across year and DST boundaries
  assert.deepEqual(weekDates(0,spring).map(date=>date.key),['2027-03-22','2027-03-23','2027-03-24','2027-03-25','2027-03-26','2027-03-27','2027-03-28']);
  assert.equal(weekDates(1,spring)[0].key,'2027-03-29');
  assert.ok(weekDates(0,spring).every(date=>date.today===spring.today&&date.date.getHours()===12));
+});
+
+test('week swipes ignore short, vertical and diagonal movement',()=>{
+ assert.equal(weekSwipeDirection(-90,5),1);
+ assert.equal(weekSwipeDirection(90,-5),-1);
+ for(const [x,y] of [[0,0],[55,0],[80,100],[-60,40],[56,38]])assert.equal(weekSwipeDirection(x,y),0);
+});
+test('jump offsets sticky header and date strip and restores inline styles',()=>{
+ const properties=new Map([['scroll-margin-top','12px']]);
+ const style={getPropertyValue:k=>properties.get(k)||'',getPropertyPriority:()=>'',setProperty:(k,v)=>properties.set(k,v),removeProperty:k=>properties.delete(k)};
+ let called=0;
+ const section={style,scrollIntoView:options=>{called++;assert.equal(properties.get('scroll-margin-top'),'148px');assert.equal(options.block,'start')}};
+ const doc={getElementById:id=>id==='week-day-2026-12-11'?section:null,querySelector:selector=>({getBoundingClientRect:()=>({bottom:selector.includes('header')?84:140})})};
+ scrollWeekDay('2026-12-11',doc);
+ assert.equal(called,1);
+ assert.equal(properties.get('scroll-margin-top'),'12px');
+ scrollWeekDay('missing',doc);
+ assert.equal(called,1);
 });
