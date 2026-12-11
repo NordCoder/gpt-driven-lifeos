@@ -164,27 +164,49 @@ test('editor keeps the deadline while editing and clearing the scheduled day', a
   const document = window.document;
   const submitted = [];
   mount(window, {
-    record: {id:'plan-task',title:'Plan task',data:{due_date:'2027-01-10',scheduled_at:new Date(2027,0,4,9,15).toISOString()}},
+    record: {id:'plan-task',title:'Plan task',data:{due_date:'2027-01-10',scheduled_at:new Date(2027,0,4,9,15).toISOString(),scheduled_has_time:true}},
     onSubmit: value => submitted.push(value),
   });
   await tick();
   document.querySelector('button[aria-label="Scheduled"]').click();
   await tick();
-  const input = document.querySelector('#quick-add-schedule-popover input[type="date"]');
-  assert.equal(input.value,'2027-01-04');
-  type(window,input,'2027-01-05');
+  const panel = () => document.querySelector('#quick-add-schedule-popover');
+  const select = day => panel().querySelector('[data-calendar-day="'+day+'"]');
+  const done = () => panel().querySelector('button[aria-label="Done"]');
+  assert.equal(select('2027-01-04').getAttribute('aria-pressed'),'true');
+  select('2027-01-05').click();
   await tick();
+  assert.equal(select('2027-01-05').getAttribute('aria-pressed'),'true');
+  document.querySelector('button[type="submit"]').click();
+  assert.equal(submitted.length,0,'unconfirmed calendar must not submit the form');
+  done().click();
+  await tick();
+  assert.equal(panel(),null);
+  assert.equal(submitted.length,0,'confirming a composer property only updates its draft');
   document.querySelector('button[type="submit"]').click();
   assert.equal(submitted[0].data.due_date,'2027-01-10');
   assert.equal(submitted[0].data.scheduled_at,new Date(2027,0,5,9,15).toISOString());
+  assert.equal(submitted[0].data.scheduled_has_time,true);
   await tick();
   document.querySelector('button[aria-label="Scheduled"]').click();
   await tick();
-  [...document.querySelectorAll('#quick-add-schedule-popover button')].find(button=>button.textContent.trim()==='Clear').click();
+  const clear = () => [...panel().querySelectorAll('button')].find(button=>button.textContent.trim()==='No date');
+  clear().click();
+  await tick();
+  panel().querySelector('button[aria-label="Cancel"]').click();
+  await tick();
+  document.querySelector('button[aria-label="Scheduled"]').click();
+  await tick();
+  assert.equal(select('2027-01-05').getAttribute('aria-pressed'),'true','cancel restores accepted day');
+  clear().click();
+  await tick();
+  done().click();
   await tick();
   document.querySelector('button[type="submit"]').click();
   assert.equal(submitted[1].data.scheduled_at,null);
+  assert.equal(submitted[1].data.scheduled_has_time,false);
   assert.equal(submitted[1].data.due_date,'2027-01-10');
+  window.close();
 });
 
 
@@ -200,10 +222,22 @@ test('inline editor creates a timed task with explicit metadata without opening 
   type(window,form.querySelector('[aria-label="Task name"]'),'Read tomorrow #docs');
   form.querySelector('button[aria-label="Scheduled"]').click();
   await tick();
-  type(window,form.querySelector('[aria-label="Planned day"]'),'2027-01-05');
+  const panel = () => form.querySelector('#inline-task-schedule-popover') || form.querySelector('.quick-add-popover-schedule');
+  type(window,panel().querySelector('input[type="text"]'),'2027-01-05');
+  await tick();
+  [...panel().querySelectorAll('button')].find(button=>button.textContent.trim()==='Apply').click();
+  await tick();
+  assert.equal(panel().querySelector('[data-calendar-day="2027-01-05"]').getAttribute('aria-pressed'),'true');
+  panel().querySelector('button[aria-label="Time"]').click();
   await tick();
   type(window,form.querySelector('[aria-label="Scheduled time"]'),'09:15');
   await tick();
+  panel().querySelector('button[aria-label="Done with time"]').click();
+  await tick();
+  assert.equal(submitted.length,0);
+  panel().querySelector('button[aria-label="Done"]').click();
+  await tick();
+  assert.equal(submitted.length,0);
   form.querySelector('button[type="submit"]').click();
   assert.equal(submitted[0].title,'Read tomorrow #docs');
   assert.equal(submitted[0].data.scheduled_at,new Date(2027,0,5,9,15).toISOString());

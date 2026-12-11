@@ -950,7 +950,7 @@ with sync_playwright() as playwright:
                 const r = el.getBoundingClientRect();
                 return r.left >= 0 && r.right <= innerWidth + 1;
             }""")
-            panel.get_by_role("button", name="Close " + option + " options").click()
+            panel.get_by_role("button", name="Done" if option in ("Deadline", "Scheduled") else "Close " + option + " options", exact=True).click()
             expect(panel).to_have_count(0)
         sheet.get_by_role("button", name="Description", exact=True).click()
         description = sheet.get_by_role("textbox", name="Description", exact=True)
