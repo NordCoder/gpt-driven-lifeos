@@ -22,7 +22,7 @@ export function WeekDay({ date, tasks, onAdd, taskProps, dragging }) {
             · {date.date.toLocaleDateString('en-US', { weekday: 'long' })}
           </span>
         </h3>
-        {tasks.length > 0 && <span className="week-view-count">{tasks.length}</span>
+        {tasks.length > 0 && <span className="week-view-count">{tasks.length}</span>}
       </header>
       <div className="week-view-day-tasks">
         {tasks.map((task) => (

@@ -3,7 +3,12 @@ import { useDroppable } from '@dnd-kit/core';
 import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import { dayLabel } from '../../shared/lib/planning-dates.mjs';
 import { WeekTask } from './WeekTask.jsx';
-import { filterUnscheduled, groupUnscheduled, selectedUnscheduled, UNSCHEDULED } from './week-model.mjs';
+import {
+  filterUnscheduled,
+  groupUnscheduled,
+  selectedUnscheduled,
+  UNSCHEDULED,
+} from './week-model.mjs';
 
 export function Unscheduled({
   tasks,

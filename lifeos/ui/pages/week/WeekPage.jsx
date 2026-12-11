@@ -2,12 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
-import {
-  DndContext,
-  DragOverlay,
-  pointerWithin,
-  rectIntersection,
-} from '@dnd-kit/core';
+import { DndContext, DragOverlay, pointerWithin, rectIntersection } from '@dnd-kit/core';
 import { Inbox, ChevronDown, ChevronRight, X } from 'lucide-react';
 import { useTaskDragSensors, usesTouchTaskDrag } from '../../features/task-sections/task-drag.mjs';
 import { dayLabel } from '../../shared/lib/planning-dates.mjs';

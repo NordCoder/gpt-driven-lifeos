@@ -264,6 +264,7 @@ with sync_playwright() as playwright:
         expect(move_control).to_be_visible()
         move_control.select_option(label="Unscheduled")
         expect(move_control).to_have_count(0)
+        expect(page.get_by_text("Removed from the week",exact=True)).to_be_visible()
         assert not core("get", {"id":task["id"]})["record"]["data"].get("scheduled_at")
         before=core("get",{"id":task["id"]})["record"]
         pool_trigger.tap()

@@ -163,7 +163,9 @@ export function WeekTask({ record, pending, move, dragDisabled = false, ...props
         (touch ? ' is-touch-week-task' : '') +
         (touch && !busy && !dragDisabled ? ' is-touch-order' : '')
       }
-      {...(touch ? touchTaskDragProps(drag, record.id, { disabled: busy || dragDisabled, week: true }) : {})}
+      {...(touch
+        ? touchTaskDragProps(drag, record.id, { disabled: busy || dragDisabled, week: true })
+        : {})}
       data-completion-phase={phase}
       aria-busy={activeWrite || undefined}
     >
