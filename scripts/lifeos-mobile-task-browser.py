@@ -56,6 +56,37 @@ with sync_playwright() as pw:
                 }).slice(0,12).map(el=>[el.tagName,el.className,el.getBoundingClientRect().right])
             })""")
 
+        def assert_compact_footer(form, action, destination=None):
+            footer=form.locator(".quick-add-footer")
+            expect(footer).to_be_visible()
+            button=footer.get_by_role("button",name=action,exact=True)
+            expect(button).to_be_visible()
+            if destination is not None:
+                expect(footer.locator(":scope > span")).to_have_text(destination)
+            geometry=footer.evaluate("""(el, action) => {
+                const f=el.getBoundingClientRect();
+                const b=el.querySelector('button[aria-label="'+action+'"]').getBoundingClientRect();
+                const sheet=el.closest('.mobile-task-composer').getBoundingClientRect();
+                const label=el.querySelector(':scope > span');
+                const l=label.getBoundingClientRect();
+                const visible=getComputedStyle(label).display!=='none';
+                return {
+                    footerHeight:f.height, buttonHeight:b.height, buttonWidth:b.width,
+                    extraHeight:sheet.bottom-f.bottom+f.height-b.height,
+                    fits:b.top>=f.top-1 && b.bottom<=f.bottom+1 &&
+                        b.left>=f.left-1 && b.right<=f.right+1 &&
+                        b.top>=0 && b.bottom<=innerHeight+1,
+                    oneRow:!visible || (l.right<=b.left+1 &&
+                        Math.abs((l.top+l.bottom-b.top-b.bottom)/2)<=2),
+                    noOverflow:el.scrollWidth<=el.clientWidth+1
+                };
+            }""",action)
+            assert 44<=geometry["buttonHeight"]<=48,geometry
+            assert geometry["buttonWidth"]>=44,geometry
+            assert geometry["footerHeight"]<=54,geometry
+            assert geometry["extraHeight"]<=11,geometry
+            assert geometry["fits"] and geometry["oneRow"] and geometry["noOverflow"],geometry
+
         try:
             verify_project_editor(page,core,url,mobile=True)
             verify_appearance(page,core,url,mobile=True)
@@ -404,6 +435,11 @@ with sync_playwright() as pw:
             name=field("title")
             renamed=prefix+" renamed parent"
             name.get_by_role("textbox",name="Task name",exact=True).fill(renamed)
+            for width,height in ((390,844),(320,440)):
+                page.set_viewport_size({"width":width,"height":height})
+                assert_compact_footer(name,"Save")
+                check_width()
+            page.set_viewport_size({"width":390,"height":844})
             name.get_by_role("button",name="Save",exact=True).tap()
             expect(view().get_by_role("button",name="Edit task name",exact=True)).to_have_text(renamed)
             assert read(parent)["data"]==changed["data"]
@@ -510,11 +546,10 @@ with sync_playwright() as pw:
                         return t.left>=r.left-1 && t.right<=r.right+1 && t.height>=44;
                       }) && new Set(buttons.map(b=>b.getBoundingClientRect().top)).size>1;
                 }""")
-                assert form.get_by_role("button",name="Add task",exact=True).evaluate(
-                    "el => { const r=el.getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight+1; }"
-                )
+                assert_compact_footer(form,"Add task",project["title"])
                 check_width()
             page.set_viewport_size({"width":390,"height":844})
+            print("PASS compact mobile task footer in create and edit "+engine,flush=True)
             # Open an advanced property before typing anything and return to the draft.
             tools.get_by_role("button",name="Status",exact=True).tap()
             status_panel=form.get_by_role("group",name="Status",exact=True)
@@ -597,6 +632,10 @@ with sync_playwright() as pw:
             retry=form.get_by_role("button",name="Retry request",exact=True)
             expect(retry).to_be_visible()
             expect(title).to_be_disabled()
+            page.set_viewport_size({"width":320,"height":440})
+            assert_compact_footer(form,"Retry request",project["title"])
+            check_width()
+            page.set_viewport_size({"width":390,"height":844})
             retry.tap()
             expect(form).to_have_count(0)
             page.unroute("**/api/lifeos/v1/create",lose)
