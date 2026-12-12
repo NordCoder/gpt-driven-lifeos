@@ -81,7 +81,15 @@ def verify_appearance(page, core, url, mobile=False):
         check(page.locator(".header h1 .record-appearance"),key,color.lower())
     if mobile:
         activate(page.get_by_role("navigation",name="Primary navigation").get_by_role("button",name="Browse"))
-        nav=page.locator(".mobile-browse")
+        nav=page.locator(".browse-page")
+        expect(nav).to_be_visible()
+        expect(nav).to_have_attribute("aria-busy","false")
+        favorites=nav.locator(".browse-group").filter(has=page.get_by_role("heading",name="Favorites",exact=True))
+        toggle=favorites.get_by_role("button",name="Favorites",exact=True)
+        if toggle.get_attribute("aria-expanded")!="true":
+            activate(toggle)
+        expect(toggle).to_have_attribute("aria-expanded","true")
+        nav=favorites
     else:
         nav=page.locator(".sidebar")
     for record,icon,color in [(project,"code","green"),(area,"book-open","blue")]:

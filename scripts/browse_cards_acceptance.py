@@ -66,7 +66,13 @@ def assert_browse_persistence(page):
     expect(page.locator(".inbox-unified")).to_be_visible()
     nav.get_by_role("button",name="Browse",exact=True).click()
     expect(projects).to_have_attribute("aria-expanded","false")
-    page.reload()
+    # Readiness is the rendered catalog, not the browser's load event (which
+    # can be delayed by unrelated resources in WebKit). Verify an actual new
+    # document rather than accepting a stale SPA render.
+    page.evaluate("window.__browseReloadProbe = true")
+    response=page.reload(wait_until="domcontentloaded")
+    assert response is not None and response.ok
+    assert page.evaluate("window.__browseReloadProbe === undefined")
     expect(browse).to_have_attribute("aria-busy","false")
     expect(projects).to_have_attribute("aria-expanded","false")
     projects.click()
@@ -88,9 +94,22 @@ def assert_browse_persistence(page):
     expect(browse).to_have_attribute("aria-busy","false")
     page.wait_for_function("y=>Math.abs(window.scrollY-y)<=2",arg=position)
     page.emulate_media(reduced_motion="reduce")
+    page.wait_for_function("matchMedia('(prefers-reduced-motion: reduce)').matches")
     projects.click()
     expect(projects).to_have_attribute("aria-expanded","false")
-    assert panel.evaluate("el=>getComputedStyle(el).transitionDuration.split(',').every(t=>parseFloat(t)===0)")
+    # Shared accessibility CSS intentionally uses 0.01ms !important.
+    # Require both duration and delay to be imperceptible, in actual CSS units.
+    assert panel.evaluate("""el => {
+        const toMs=value=>parseFloat(value)*(value.trim().endsWith('ms')?1:1000);
+        const quiet=node=>{
+            const style=getComputedStyle(node);
+            return [style.transitionDuration,style.transitionDelay]
+                .every(list=>list.split(',').every(t=>toMs(t)<=0.1));
+        };
+        return quiet(el) && quiet(el.closest('.browse-group').querySelector('.browse-group-chevron'));
+    }"""), "Reduced motion must remove perceptible disclosure and chevron transitions"
+    expect(panel).to_have_attribute("inert","")
+    expect(panel).to_have_attribute("aria-hidden","true")
     projects.click()
     expect(projects).to_have_attribute("aria-expanded","true")
     expect(panel).to_have_class(__import__("re").compile(r"is-settled"))
