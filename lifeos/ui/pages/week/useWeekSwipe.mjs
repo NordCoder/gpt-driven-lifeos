@@ -63,15 +63,10 @@ export function useWeekSwipe(root, { weekKey, blocked, onPrevious, onNext }) {
 
   const handlers = {
     onPointerDown(event) {
-      if (blocked || settling.current || event.pointerType !== 'touch' || !event.isPrimary)
-        return;
+      if (blocked || settling.current || event.pointerType !== 'touch' || !event.isPrimary) return;
       suppressClick.current = false;
       const control = event.target.closest('button, input, select, textarea, a, [contenteditable]');
-      if (
-        control &&
-        !control.matches('.week-view-title, .week-strip-current button')
-      )
-        return;
+      if (control && !control.matches('.week-view-title, .week-strip-current button')) return;
       gesture.current = {
         id: event.pointerId,
         x: event.clientX,
