@@ -19,8 +19,22 @@ with sync_playwright() as playwright:
     )
     page = browser.new_page(viewport={"width": 1360, "height": 900})
     errors = []
-    page.on("pageerror", lambda error: errors.append(str(error)))
-    page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
+    def observe_response(response):
+        if response.status >= 400 and "/api/lifeos/v1/" in response.url:
+            args=response.request.post_data_json or {}
+            cursor=str(args.get("cursor") or "")
+            print("BROWSER HTTP diagnostic:", response.status,
+                  response.url.split("/api/lifeos/v1/",1)[1],
+                  "kind="+str(args.get("kind") or ""),
+                  "cursor="+("synthetic" if cursor.startswith("partial_") else "present" if cursor else "none"),
+                  flush=True)
+
+    def observe_page(target):
+        target.on("pageerror", lambda error: errors.append(str(error)))
+        target.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
+        target.on("response", observe_response)
+
+    observe_page(page)
 
     def visit(route, selector):
         page.goto(url + "/lifeos#" + route)
@@ -1028,8 +1042,7 @@ with sync_playwright() as playwright:
             if touch:
                 page = browser.new_page(viewport={"width": 390, "height": 844},
                     is_mobile=True, has_touch=True, device_scale_factor=3)
-                page.on("pageerror", lambda error: errors.append(str(error)))
-                page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
+                observe_page(page)
                 assert page.evaluate("matchMedia('(hover: none)').matches && navigator.maxTouchPoints > 0")
             else:
                 page = desktop_page
@@ -3356,13 +3369,21 @@ with sync_playwright() as playwright:
             print("PASS UX24 SUB-012/SEC-018 imported-link fallback visibility (simulated read) "+device)
 
             # Simulate the real bounded read, not a cosmetic warning: all five
-            # 50-record pages have a continuation cursor.
+            # 50-record pages have a continuation cursor. Keep the two scopes
+            # separate: a cold project now also warms the GLOBAL Task source.
+            # Feeding that unrelated read synthetic cursors and unroute()ing
+            # on project readiness can leak a fake cursor into the real API.
+            partial_project=None
+            partial_offsets=[]
             def partial_tasks(route):
                 args=route.request.post_data_json
-                if args.get("kind")!="Task" or not args.get("full"):
+                matching_scope=(args.get("project_id")==partial_project and
+                    not any(args.get(key) for key in ("area_id","subject_id","collection_id")))
+                if args.get("kind")!="Task" or not args.get("full") or not matching_scope:
                     route.continue_()
                     return
                 offset=int(args["cursor"].split("_")[-1]) if args.get("cursor") else 0
+                partial_offsets.append(offset)
                 rows=[]
                 for index in range(offset,offset+50):
                     record=dict(filter_due)
@@ -3370,19 +3391,27 @@ with sync_playwright() as playwright:
                         "project_id":order_project["id"],"area_id":None,"data":{"status":"todo"}})
                     rows.append(record)
                 route.fulfill(status=200,json={"status":"ok","items":rows,"next_cursor":"partial_"+str(offset+50)})
-            page.route("**/api/lifeos/v1/list",partial_tasks)
+
+            # Navigate first, then start a fresh document under the scoped
+            # interception. The assertion proves the full 250-row read ended.
             visit("tasks",".filters-page")
-            # Start a new read generation under the fault injection, rather
-            # than interacting with a cached complete Tasks snapshot.
+            page.route("**/api/lifeos/v1/list",partial_tasks)
             page.reload()
             expect(panel.get_by_text("Only the first 250 tasks are loaded. Results may be incomplete.",exact=True)).to_be_visible()
+            assert partial_offsets==[0,50,100,150,200],partial_offsets
             activate(clear_criteria)
             text_field.fill("Not present in the loaded partial records")
             expect(panel.get_by_text("No matching tasks in the loaded records. More may exist.",exact=True)).to_be_visible()
             expect(panel.get_by_text("Only the first 250 tasks are loaded. Results may be incomplete.",exact=True)).to_be_visible()
+            page.unroute("**/api/lifeos/v1/list",partial_tasks)
+
             visit("project:"+order_project["id"],".project-view")
+            partial_project=order_project["id"]
+            partial_offsets.clear()
+            page.route("**/api/lifeos/v1/list",partial_tasks)
             page.reload()
             expect(page.get_by_text("Ordering is unavailable with partial data.",exact=True)).to_be_visible()
+            assert partial_offsets==[0,50,100,150,200],partial_offsets
             expect(page.locator(".project-view .task-order-handle")).to_have_count(0)
             page.unroute("**/api/lifeos/v1/list",partial_tasks)
             page.reload()

@@ -59,8 +59,7 @@ export function useWorkspaceData({ onNotice }) {
       activityPending.current = false;
       setActivityBusy(false);
 
-      const snapshot =
-        (schemaRef.current && prefetch.snapshot(view)) || cache.current.get(view);
+      const snapshot = (schemaRef.current && prefetch.snapshot(view)) || cache.current.get(view);
       if (snapshot) {
         installView(view, snapshot);
         setLoading(false);
