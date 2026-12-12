@@ -201,18 +201,14 @@ export function TaskListView({
   };
   const sectionForm = () => (
     <SectionFormSurface
-      title={
-        form.action === 'archive' ? 'Archive section' : 'Rename section'
-      }
+      title={form.action === 'archive' ? 'Archive section' : 'Rename section'}
       blocked={saving || uncertain}
       onClose={cancelSection}
       returnFocus={sectionInvoker}
     >
       <form
         className="section-form"
-        aria-label={
-          form.action === 'archive' ? 'Archive section' : 'Rename section'
-        }
+        aria-label={form.action === 'archive' ? 'Archive section' : 'Rename section'}
         onSubmit={saveSection}
         onKeyDown={(event) => {
           if (event.key === 'Escape' && !event.nativeEvent?.isComposing) cancelSection();
