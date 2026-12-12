@@ -1,6 +1,7 @@
 """Focused touch acceptance on Playwright WebKit (not physical iOS)."""
 import os
 import sys
+from importlib.metadata import version
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
@@ -10,6 +11,7 @@ output.mkdir(parents=True, exist_ok=True)
 
 with sync_playwright() as playwright:
     browser = playwright.webkit.launch(headless=True)
+    print("WEBKIT browser version:", browser.version, "Playwright:", version("playwright"), flush=True)
     context = browser.new_context(**playwright.devices["iPhone 13"])
     page = context.new_page()
     errors = []
@@ -39,6 +41,7 @@ with sync_playwright() as playwright:
     def observe(page):
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on("console", on_console)
+        page.on("crash", lambda _: print("WEBKIT content process crashed", flush=True))
 
     observe(page)
 
