@@ -72,9 +72,9 @@
   align-self: stretch;
   resize: none;
   overflow-y: auto;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  caret-color: var(--color-text-primary);
+  color: var(--color-text-primary);
+  -webkit-text-fill-color: currentColor;
+  caret-color: currentColor;
 }
 
 .desktop-task-composer .quick-add-title-wrap textarea::placeholder {

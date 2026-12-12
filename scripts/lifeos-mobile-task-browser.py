@@ -12,6 +12,7 @@ from appearance_acceptance import verify_appearance
 from project_editor_acceptance import verify_project_editor
 from calendar_dot_acceptance import assert_calendar_dot
 from elapsed_schedule_acceptance import verify_elapsed_schedule
+from task_title_caret_acceptance import verify_title_caret
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -562,6 +563,7 @@ with sync_playwright() as pw:
             expect(form.locator("#task-editor-title")).to_have_value("")
             quick_title=prefix+" compact creation"
             title=form.locator("#task-editor-title")
+            verify_title_caret(page,form,mobile=True)
             raw_title=quick_title+" 2027-01-15 16:30 {2027-01-20} p2 %smart на 45 минут"
             title.fill(raw_title)
             expect(form.locator(".quick-add-highlight mark")).to_have_count(5)

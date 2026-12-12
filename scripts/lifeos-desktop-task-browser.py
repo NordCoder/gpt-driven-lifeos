@@ -9,6 +9,7 @@ from appearance_acceptance import verify_appearance
 from project_editor_acceptance import verify_project_editor
 from calendar_dot_acceptance import assert_calendar_dot
 from elapsed_schedule_acceptance import verify_elapsed_schedule
+from task_title_caret_acceptance import verify_title_caret
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -234,6 +235,7 @@ with sync_playwright() as pw:
         expect(tools).to_be_visible()
         title.focus()
         assert page.evaluate("document.querySelector('.app-shell > main').inert")
+        verify_title_caret(page,form)
         quick_title=prefix+" quick"
         title.fill(quick_title)
         expect(form.get_by_role("button",name="Project",exact=True)).to_be_visible()

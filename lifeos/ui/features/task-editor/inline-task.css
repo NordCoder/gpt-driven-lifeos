@@ -264,6 +264,7 @@
     flex-basis: 100%;
   }
 
+  .unified-composer .quick-add-highlight,
   .unified-composer .quick-add-title-wrap textarea {
     font-size: var(--font-size-16);
     min-height: var(--control-touch);

@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Spinner, BusyContent } from '../../shared/ui/Spinner.jsx';
 import {
   AlignLeft,
@@ -45,6 +45,12 @@ import {
 export { clearTaskDraft } from './model/draft-store.mjs';
 
 const EMPTY_INITIAL = Object.freeze({});
+
+function syncTitleScroll(field, highlight) {
+  if (!field || !highlight) return;
+  if (highlight.scrollTop !== field.scrollTop) highlight.scrollTop = field.scrollTop;
+  if (highlight.scrollLeft !== field.scrollLeft) highlight.scrollLeft = field.scrollLeft;
+}
 
 export default function TaskEditor({
   record,
@@ -140,6 +146,23 @@ export default function TaskEditor({
   const [statusDraft, setStatusDraft] = useState('');
   const [labelDraft, setLabelDraft] = useState('');
   const editorRef = useRef(null);
+  const titleField = useRef(null);
+  const titleHighlight = useRef(null);
+  const composingTitle = useRef(false);
+  // The textarea owns its text, caret and selection. Only its decorative
+  // highlight follows scrolling, including layout changes without scroll events.
+  useLayoutEffect(() => {
+    syncTitleScroll(titleField.current, titleHighlight.current);
+  });
+  useLayoutEffect(() => {
+    if (!window.ResizeObserver || !titleField.current) return;
+    const observer = new window.ResizeObserver(() =>
+      syncTitleScroll(titleField.current, titleHighlight.current),
+    );
+    observer.observe(titleField.current);
+    if (titleHighlight.current) observer.observe(titleHighlight.current);
+    return () => observer.disconnect();
+  }, []);
   const subjectTables = taskSubjectCollections(catalog);
   useEffect(() => {
     if (!subjectTable) return;
@@ -398,7 +421,7 @@ export default function TaskEditor({
 
   useEffect(() => {
     const handleKeyDown = (event) => {
-      if (event.defaultPrevented || event.isComposing) return;
+      if (event.defaultPrevented || event.isComposing || composingTitle.current) return;
       if ((inline || embedded) && !editorRef.current?.contains(document.activeElement)) return;
       if (event.key === 'Escape' && activeOption && !mobileField) {
         setSelectedOption(null);
@@ -709,26 +732,38 @@ export default function TaskEditor({
           }
         >
           <div className="quick-add-title-wrap">
-            <div className="quick-add-highlight" aria-hidden="true">
+            <div className="quick-add-highlight" aria-hidden="true" ref={titleHighlight}>
               <IntentHighlight title={title} applied={temporal.applied} />
-              <br />
+              {title.endsWith('\n') ? '\u200b' : null}
             </div>
             <textarea
+              ref={titleField}
               id={titleId}
               autoFocus={(inline || !mobile) && (!mobileField || mobileField === 'title')}
               enterKeyHint="done"
               rows="1"
               value={title}
-              onScroll={(event) => {
-                const field = event.currentTarget;
-                field.previousElementSibling.scrollTop = field.scrollTop;
+              onScroll={(event) => syncTitleScroll(event.currentTarget, titleHighlight.current)}
+              onCompositionStart={() => {
+                composingTitle.current = true;
+              }}
+              onCompositionEnd={() => {
+                composingTitle.current = false;
+              }}
+              onBlur={() => {
+                composingTitle.current = false;
               }}
               onChange={(event) => {
                 setTitle(event.target.value);
                 setSelectedOption(null);
               }}
               onKeyDown={(event) => {
-                if (event.nativeEvent?.isComposing) return;
+                if (
+                  composingTitle.current ||
+                  event.nativeEvent?.isComposing ||
+                  event.nativeEvent?.keyCode === 229
+                )
+                  return;
                 if (
                   event.key === 'Enter' &&
                   !event.shiftKey &&
@@ -762,7 +797,10 @@ export default function TaskEditor({
                   event.key === 'ArrowDown' &&
                   !event.shiftKey &&
                   !event.ctrlKey &&
-                  !event.metaKey
+                  !event.metaKey &&
+                  !event.altKey &&
+                  event.currentTarget.selectionStart === event.currentTarget.value.length &&
+                  event.currentTarget.selectionEnd === event.currentTarget.value.length
                 ) {
                   if (!descriptionOpen) {
                     event.preventDefault();
