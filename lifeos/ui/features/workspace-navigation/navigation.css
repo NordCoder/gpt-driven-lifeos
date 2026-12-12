@@ -576,3 +576,18 @@
     gap: var(--space-5);
   }
 }
+
+/* Reuse the shared disclosure's grid transition, with a matching chevron. */
+@media (prefers-reduced-motion: no-preference) {
+  .browse-group-chevron,
+  .browse-area-toggle svg {
+    transition: transform var(--motion-normal) var(--motion-ease);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .browse-group-chevron,
+  .browse-area-toggle svg {
+    transition: none;
+  }
+}

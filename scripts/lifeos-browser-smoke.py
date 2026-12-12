@@ -881,8 +881,9 @@ with sync_playwright() as playwright:
             from browse_cards_acceptance import assert_browse_cards
             assert_browse_cards(page)
             if width==390:
-                from browse_cards_acceptance import assert_browse_creation
+                from browse_cards_acceptance import assert_browse_creation, assert_browse_persistence
                 assert_browse_creation(page)
+                assert_browse_persistence(page)
                 page.screenshot(path=str(output / "browse-mobile.png"))
             browse.get_by_role("button", name="Calendar", exact=True).click()
             expect(page.locator(".calendar-view")).to_be_visible()

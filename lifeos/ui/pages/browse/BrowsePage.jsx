@@ -17,11 +17,19 @@ import {
   secondaryNavigation,
 } from '../../app/navigation.mjs';
 
+import { readBrowseGroup, writeBrowseGroup } from './browse-preferences.mjs';
+import { useBrowseScroll } from './useBrowseScroll.mjs';
+
 const browseQuick = quickNavigation.filter(([id]) => !['inbox', 'today', 'week'].includes(id));
 
 function BrowseGroup({ title, icon, onAdd, children }) {
-  const [open, setOpen] = useState(true);
-  const id = 'browse-group-' + title.toLowerCase();
+  const group = title.toLowerCase();
+  const [open, setOpen] = useState(() => readBrowseGroup(group));
+  const id = 'browse-group-' + group;
+  const changeOpen = (next) => {
+    setOpen(next);
+    writeBrowseGroup(group, next);
+  };
   return (
     <section className="browse-group">
       <header className="browse-group-heading">
@@ -31,7 +39,7 @@ function BrowseGroup({ title, icon, onAdd, children }) {
             className="browse-group-toggle"
             aria-expanded={open}
             aria-controls={id}
-            onClick={() => setOpen((value) => !value)}
+            onClick={() => changeOpen(!open)}
           >
             {icon === 'star' ? <Star size={19} aria-hidden="true" /> : <Icon name={icon} />}
             <span>{title}</span>
@@ -48,7 +56,7 @@ function BrowseGroup({ title, icon, onAdd, children }) {
             className="browse-group-add"
             aria-label={'Add ' + title.replace(/s$/, '').toLowerCase()}
             onClick={() => {
-              setOpen(true);
+              changeOpen(true);
               onAdd();
             }}
           >
@@ -56,7 +64,7 @@ function BrowseGroup({ title, icon, onAdd, children }) {
           </button>
         )}
       </header>
-      <AnimatedDisclosure open={open} id={id}>
+      <AnimatedDisclosure open={open} id={id} className="browse-group-content">
         <div className="browse-card">{children}</div>
       </AnimatedDisclosure>
     </section>
@@ -90,11 +98,9 @@ export function BrowsePage({ catalog, onNavigate, onSearch, onAdd }) {
   const pinnedFilters = (preferences?.filters || []).filter((filter) => filter.favorite);
   const [expanded, setExpanded] = useState(readExpandedAreas);
   const toggle = (id, open) => {
-    setExpanded((previous) => {
-      const next = { ...previous, [id]: open };
-      writeExpandedAreas({ ...readExpandedAreas(), ...next });
-      return next;
-    });
+    const next = { ...expanded, [id]: open };
+    setExpanded(next);
+    writeExpandedAreas({ ...readExpandedAreas(), [id]: open });
   };
   const navigate = (id) => {
     if (id === 'search' && onSearch) onSearch();
@@ -116,7 +122,8 @@ export function BrowsePage({ catalog, onNavigate, onSearch, onAdd }) {
       prefix="browse"
     />
   );
-  const ready = catalog?.ready || catalog?.error;
+  const ready = Boolean(catalog?.ready || catalog?.error);
+  useBrowseScroll(ready);
   return (
     <section className="browse-page" aria-label="Browse workspace">
       <nav aria-label="Browse navigation">

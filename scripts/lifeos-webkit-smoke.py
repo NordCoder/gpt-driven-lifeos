@@ -110,9 +110,10 @@ with sync_playwright() as playwright:
         page.reload()
         expect(browse).to_be_visible()
         expect(native_add).to_be_enabled()
-        from browse_cards_acceptance import assert_browse_cards, assert_browse_creation
+        from browse_cards_acceptance import assert_browse_cards, assert_browse_creation, assert_browse_persistence
         assert_browse_cards(page)
         assert_browse_creation(page)
+        assert_browse_persistence(page)
         page.screenshot(path=str(output / "browse-webkit.png"))
         print("PASS WEBKIT Browse card layout and isolated native create touch targets",flush=True)
 
