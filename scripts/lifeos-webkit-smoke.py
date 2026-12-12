@@ -45,6 +45,12 @@ with sync_playwright() as playwright:
 
     observe(page)
 
+    def assert_clean_application(phase):
+        # Drain queued violation events before checking the cumulative observers.
+        page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+        assert not csp_violations, (phase, csp_violations)
+        assert not errors, (phase, errors)
+
     def core(operation, args):
         result = page.evaluate("""async ({operation, args}) => {
             const response = await fetch('/api/lifeos/v1/' + operation, {
@@ -117,7 +123,10 @@ with sync_playwright() as playwright:
         assert_browse_cards(page)
         assert_browse_creation(page)
         assert_browse_persistence(page)
-        page.screenshot(path=str(output / "browse-webkit.png"))
+        # Do not take a screenshot on the application under acceptance.
+        # Playwright's screenshot preparation can inject inline styles and
+        # contaminate subsequent console diagnostics across navigations.
+        assert_clean_application("Browse layout, creation, persistence and reload")
         print("PASS WEBKIT Browse card layout and isolated native create touch targets",flush=True)
 
         add.select_option(label="Project")
@@ -176,6 +185,7 @@ with sync_playwright() as playwright:
         expect(lane.get_by_text("WebKit renamed section", exact=True)).to_be_visible()
         expect(lane.get_by_text(task["title"], exact=True)).to_be_visible()
         check_width()
+        assert_clean_application("Project creation, section rename and reload")
         task_actions = lane.get_by_role("combobox", name="Actions for "+task["title"], exact=True)
         expect(task_actions).to_have_count(0)
         lane.get_by_role("button", name=task["title"], exact=True).tap()
@@ -337,12 +347,10 @@ with sync_playwright() as playwright:
         assert not any(item["title"] == "WebKit unsaved draft" for item in core("list", {"kind":"Task","full":True,"limit":50})["items"])
         assert page.evaluate("!document.querySelector('.app-shell > main').inert")
         print("PASS WEBKIT SHEET-002/004/005/009/010 emulated resize and draft")
-        # No screenshots before this gate: WebKit's Playwright 1.56
-        # screenshotter injects a temporary inline <style> to sync animations.
-        # Keep the application console and CSP gate entirely unfiltered.
-        page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
-        assert not csp_violations, csp_violations
-        assert not errors, errors
+        # No screenshots before this gate: WebKit's Playwright screenshotter
+        # can inject temporary inline styles. Keep the application console
+        # and CSP gate entirely unfiltered.
+        assert_clean_application("Complete WebKit acceptance")
         print("PASS WEBKIT application console and strict CSP (without screenshot instrumentation)", flush=True)
 
         # Reproduce the screenshot diagnostic on a separate page containing
@@ -359,9 +367,14 @@ with sync_playwright() as playwright:
         control.goto(control_url)
         expect(control.get_by_text("Screenshot control without app scripts", exact=True)).to_be_visible()
         assert not control_errors, control_errors
-        control.screenshot(path=str(output / "webkit-screenshot-csp-control.png"), caret="initial")
+        # First reproduce the exact default screenshot options used by Browse.
+        control.screenshot(path=str(output / "webkit-screenshot-csp-control.png"))
         control.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
-        print("WEBKIT screenshot-only control diagnostics: " + repr(control_errors), flush=True)
+        print("WEBKIT default screenshot-only control diagnostics: " + repr(control_errors), flush=True)
+        control_errors.clear()
+        control.screenshot(path=str(output / "webkit-screenshot-csp-control-caret.png"), caret="initial")
+        control.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+        print("WEBKIT caret-initial screenshot-only control diagnostics: " + repr(control_errors), flush=True)
         control.close()
     except Exception:
         # Diagnostic screenshots can themselves produce CSP errors in WebKit;
