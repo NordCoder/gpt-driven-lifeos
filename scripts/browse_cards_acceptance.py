@@ -66,13 +66,36 @@ def assert_browse_persistence(page):
     expect(page.locator(".inbox-unified")).to_be_visible()
     nav.get_by_role("button",name="Browse",exact=True).click()
     expect(projects).to_have_attribute("aria-expanded","false")
-    # Readiness is the rendered catalog, not the browser's load event (which
-    # can be delayed by unrelated resources in WebKit). Verify an actual new
-    # document rather than accepting a stale SPA render.
-    page.evaluate("window.__browseReloadProbe = true")
-    response=page.reload(wait_until="domcontentloaded")
-    assert response is not None and response.ok
-    assert page.evaluate("window.__browseReloadProbe === undefined")
+    # Reload through the browser itself after the SPA navigation has settled.
+    # WebKit's Playwright Page.reload repeatedly timed out waiting for a
+    # lifecycle event immediately after history.pushState. A new document
+    # and ready catalog are the acceptance conditions, not that event.
+    expect(browse).to_have_attribute("aria-busy","false")
+    assert page.evaluate("!document.documentElement.classList.contains('mobile-sheet-open') && !document.querySelector('.app-shell > main').inert")
+    page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
+    before=page.evaluate("""() => {
+        window.__browseReloadProbe = true;
+        return performance.timeOrigin;
+    }""")
+    navigation=[]
+    def record_navigation(response):
+        if response.request.is_navigation_request():
+            navigation.append((response.url,response.status))
+    page.on("response",record_navigation)
+    try:
+        # Scheduling the native reload lets the evaluate command finish before
+        # the old execution context is destroyed. No SPA remount can pass.
+        page.evaluate("setTimeout(()=>location.reload(),0)")
+        page.wait_for_function("""before=>performance.timeOrigin!==before &&
+            window.__browseReloadProbe===undefined &&
+            document.querySelector('.browse-page')?.getAttribute('aria-busy')==='false'""",arg=before,timeout=30000)
+        assert page.url.endswith("#browse")
+        assert any(status==200 or status==304 for _,status in navigation),navigation
+    except Exception:
+        print("Browse reload navigation responses:",navigation,flush=True)
+        raise
+    finally:
+        page.remove_listener("response",record_navigation)
     expect(browse).to_have_attribute("aria-busy","false")
     expect(projects).to_have_attribute("aria-expanded","false")
     projects.click()

@@ -34,8 +34,20 @@ def verify_project_tree(page, core, url, mobile=False):
     expect(crumbs.get_by_role("button",name=root["title"],exact=True)).to_be_visible()
     expect(crumbs.get_by_role("button",name=child["title"],exact=True)).to_be_visible()
     if mobile:
-        activate(page.get_by_role("navigation",name="Primary navigation").get_by_role("button",name="Browse"))
-        nav=page.locator(".mobile-browse")
+        trigger=page.get_by_role("navigation",name="Primary navigation").get_by_role("button",name="Browse",exact=True)
+        nav=page.locator(".browse-page")
+        activate(trigger)
+        expect(nav).to_have_attribute("aria-busy","false")
+        group=nav.get_by_role("button",name="Projects",exact=True)
+        expect(group).to_have_attribute("aria-expanded","true")
+        # A saved collapsed group must still reveal the current nested project.
+        activate(group)
+        expect(group).to_have_attribute("aria-expanded","false")
+        visit(grand)
+        activate(trigger)
+        expect(nav).to_have_attribute("aria-busy","false")
+        expect(group).to_have_attribute("aria-expanded","true")
+        expect(nav.get_by_role("button",name="Collapse "+root["title"],exact=True)).to_be_visible()
     else:
         nav=page.locator(".sidebar")
     heading=nav.locator(".project-tree-heading")

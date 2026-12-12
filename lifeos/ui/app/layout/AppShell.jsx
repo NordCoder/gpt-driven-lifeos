@@ -121,6 +121,7 @@ export function AppShell({
       </main>
       <MobileNavigation
         active={active}
+        catalog={catalog}
         onNavigate={onNavigate}
         onAdd={onAdd}
         onCreateKind={onCreateKind}
