@@ -112,11 +112,11 @@ export function BrowsePage({ catalog, onNavigate, onSearch }) {
           )}
           {workspaceNavigation.map(entry)}
           {!catalog?.ready && !catalog?.error && (
-              <p className="planning-caption" role="status">
-                Loading workspace list…
-              </p>
-            )}
-            {catalog?.partial && (
+            <p className="planning-caption" role="status">
+              Loading workspace list…
+            </p>
+          )}
+          {catalog?.partial && (
             <p className="planning-caption">Workspace list is partial.</p>
           )}
           {catalog?.error && (

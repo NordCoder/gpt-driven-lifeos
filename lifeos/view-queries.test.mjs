@@ -165,3 +165,11 @@ test('subject direct route rejects archived or incompatible parent collection', 
     }), { code: 'SUBJECT_UNAVAILABLE' });
   }
 });
+
+test('Browse consumes the shared navigation catalog without issuing view-specific reads', async () => {
+  const snapshot = await queryView('browse', {
+    request: async () => assert.fail('Browse must not request separate records'),
+    list: async () => assert.fail('Browse must not reload the catalog or tasks'),
+  });
+  assert.deepEqual(snapshot, { records: {}, partial: {} });
+});
