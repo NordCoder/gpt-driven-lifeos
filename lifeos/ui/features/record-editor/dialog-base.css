@@ -161,14 +161,14 @@
 }
 
 /* Compact project editor. Keep the header and mutation controls outside the
-   scrollable fieldset, including when visualViewport shrinks for a keyboard. */
+   scrollable fields, including when visualViewport shrinks for a keyboard. */
 .modal-backdrop .editor-modal.project-editor-modal {
   display: flex;
   flex-direction: column;
   width: min(460px, calc(100% - 32px));
   max-height: min(90dvh, 760px);
   padding: var(--space-5);
-  overflow: hidden;
+  overflow: clip;
   border-radius: var(--radius-12);
 }
 
@@ -191,18 +191,24 @@
   display: none;
 }
 
-.project-editor-modal > .project-editor-fields {
-  display: flex;
+/* A fieldset has special anonymous-box layout in Chromium. Give scrolling
+   to a normal wrapper so focusing a field cannot scroll the dialog footer. */
+.project-editor-modal > .project-editor-scroll {
   flex: 1 1 auto;
-  flex-direction: column;
   min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.project-editor-scroll > .project-editor-fields {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   margin: 0;
   padding: 2px;
   border: 0;
   gap: var(--space-3);
-  overflow: auto;
-  overscroll-behavior: contain;
 }
 
 .project-editor-fields > * {
@@ -346,8 +352,19 @@
 }
 
 @media (max-width: 760px) {
+  .modal-backdrop:has(> .project-editor-modal) {
+    top: var(--project-viewport-top, 0px);
+    bottom: auto;
+    height: min(100dvh, var(--project-viewport-height, 100dvh));
+  }
+
   .modal-backdrop .editor-modal.project-editor-modal {
     width: 100%;
+    max-height: min(
+      94dvh,
+      calc(100dvh - env(safe-area-inset-top, 0px)),
+      var(--project-viewport-max-height, 94dvh)
+    );
     padding: 0 var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
     border-radius: var(--radius-20) var(--radius-20) 0 0;
   }

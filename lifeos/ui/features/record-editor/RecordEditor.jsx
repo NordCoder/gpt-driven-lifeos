@@ -455,21 +455,23 @@ export function RecordEditor({
           </p>
         )}
         {projectEditor && !record?.archived_at && (
-          <ProjectEditor
-            title={title}
-            onTitleChange={updateTitle}
-            data={data}
-            onDataChange={(patch) => setData((current) => ({ ...current, ...patch }))}
-            areaId={areaId}
-            onAreaChange={setAreaId}
-            projectId={projectId}
-            onParentChange={setProjectId}
-            projectOptions={projectOptions}
-            catalog={catalog}
-            definition={definition}
-            disabled={saving || retry || readOnly}
-            onSave={save}
-          />
+          <div className="project-editor-scroll">
+            <ProjectEditor
+              title={title}
+              onTitleChange={updateTitle}
+              data={data}
+              onDataChange={(patch) => setData((current) => ({ ...current, ...patch }))}
+              areaId={areaId}
+              onAreaChange={setAreaId}
+              projectId={projectId}
+              onParentChange={setProjectId}
+              projectOptions={projectOptions}
+              catalog={catalog}
+              definition={definition}
+              disabled={saving || retry || readOnly}
+              onSave={save}
+            />
+          </div>
         )}
         {!projectEditor && (!record?.archived_at || readOnly) && (
           <fieldset className="record-editor-fields" disabled={saving || retry || readOnly}>

@@ -47,20 +47,30 @@ export function useMobileSheet(
     if (!mobile && !compact) return;
     const backdrop = node.parentElement;
     const viewport = window.visualViewport;
+    // Project geometry belongs to its mobile CSS breakpoint. A viewport event
+    // or React media-query update can arrive after the browser has rotated.
+    const project = node.classList.contains('project-editor-modal');
+    const backdropProperties = project
+      ? ['--project-viewport-top', '--project-viewport-height']
+      : ['top', 'bottom', 'height'];
+    const panelProperty = project ? '--project-viewport-max-height' : 'max-height';
     const fitsViewport =
       backdrop?.matches('.modal-backdrop, .task-editor-backdrop, .mobile-browse-backdrop') &&
       viewport;
-    const restoreBackdrop = fitsViewport
-      ? preserveProperties(backdrop, ['top', 'bottom', 'height'])
-      : null;
-    const restorePanel = fitsViewport ? preserveProperties(node, ['max-height']) : null;
+    const restoreBackdrop = fitsViewport ? preserveProperties(backdrop, backdropProperties) : null;
+    const restorePanel = fitsViewport ? preserveProperties(node, [panelProperty]) : null;
     const fit = () => {
       if (!fitsViewport) return;
-      Object.assign(backdrop.style, {
-        top: viewport.offsetTop + 'px',
-        bottom: 'auto',
-        height: viewport.height + 'px',
-      });
+      if (project) {
+        backdrop.style.setProperty('--project-viewport-top', viewport.offsetTop + 'px');
+        backdrop.style.setProperty('--project-viewport-height', viewport.height + 'px');
+      } else {
+        Object.assign(backdrop.style, {
+          top: viewport.offsetTop + 'px',
+          bottom: 'auto',
+          height: viewport.height + 'px',
+        });
+      }
       const ratio = compact
         ? viewport.height < 500
           ? 0.96
@@ -71,9 +81,11 @@ export function useMobileSheet(
       const style = getComputedStyle(backdrop);
       const verticalPadding =
         parseFloat(style.paddingTop || '0') + parseFloat(style.paddingBottom || '0');
-      node.style.maxHeight =
+      node.style.setProperty(
+        panelProperty,
         Math.max(1, Math.min(viewport.height * ratio, viewport.height - verticalPadding - 2)) +
-        'px';
+          'px',
+      );
     };
     if (fitsViewport) {
       fit();

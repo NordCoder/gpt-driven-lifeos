@@ -33,11 +33,14 @@ def verify_project_editor(page, core, url, mobile=False):
         assert dialog.evaluate("""el => {
             const r=el.getBoundingClientRect(), footer=el.querySelector('.modal-footer').getBoundingClientRect();
             const viewport=window.visualViewport;
+            const top=viewport?viewport.offsetTop:0;
             const bottom=viewport?viewport.offsetTop+viewport.height:innerHeight;
             return r.width<=innerWidth+1 && r.left>=-1 && r.right<=innerWidth+1 &&
+              r.top>=top-1 && r.bottom<=bottom+1 && el.scrollTop===0 &&
               footer.bottom<=bottom+1 && footer.bottom<=r.bottom+1 && footer.top>=r.top-1 &&
               el.scrollWidth<=el.clientWidth+1;
         }"""), {"dialog":bounds,"footer":footer}
+        assert dialog.locator(".project-editor-scroll").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
         assert dialog.locator(".project-editor-fields").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
     area=create("Area","area")
     goal=create("Goal","goal",area_id=area["id"])
@@ -89,6 +92,11 @@ def verify_project_editor(page, core, url, mobile=False):
             page.set_viewport_size({"width":width,"height":height})
             geometry(dialog)
             expect(name).to_have_value(draft)
+            notes=dialog.get_by_label("Notes",exact=True)
+            expect(notes).to_have_value("Preserve hidden notes")
+            notes.scroll_into_view_if_needed()
+            expect(notes).to_be_in_viewport(ratio=0.5)
+            geometry(dialog)
             expect(dialog.get_by_role("button",name="Create",exact=True)).to_be_enabled()
         expect(dialog.locator(".mobile-task-grabber-area")).to_be_visible()
     else:
