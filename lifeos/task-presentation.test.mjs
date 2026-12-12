@@ -51,14 +51,14 @@ test('shared labels stay compact and distinguish deadlines from planned dates', 
   assert.equal(taskDates({scheduled_at:new Date(2026,11,6,12).toISOString()},now)[0].tone,'overdue');
 });
 
-test('overdue dates are evaluated independently by local calendar day', () => {
+test('deadline days and explicit scheduled times are evaluated independently', () => {
   const now = new Date(2026, 11, 7, 18);
   const old = new Date(2026, 11, 6, 12).toISOString();
   const morning = new Date(2026, 11, 7, 9).toISOString();
   const later = new Date(2026, 11, 15, 12).toISOString();
   assert.deepEqual(taskDates({ due_date: '2026-12-08', scheduled_at: old }, now).map(d => d.tone), ['tomorrow', 'overdue']);
   assert.deepEqual(taskDates({ due_date: '2026-12-06', scheduled_at: later }, now).map(d => d.tone), ['overdue', 'far']);
-  assert.equal(taskDates({ scheduled_at: morning, scheduled_has_time: true }, now)[0].tone, 'today');
+  assert.equal(taskDates({ scheduled_at: morning, scheduled_has_time: true }, now)[0].tone, 'overdue');
 });
 
 test('completed, cancelled and archived tasks retain dates without urgency colors', () => {
@@ -95,4 +95,54 @@ test('duration labels stay compact and preserve older long estimates', () => {
     assert.equal(taskDurationLabel(minutes),label);
   for (const invalid of [null,undefined,0,-1,1.5,NaN,'90',10081])
     assert.equal(taskDurationLabel(invalid),'');
+});
+
+test('explicit times become overdue only after their instant; all-day and deadlines stay independent', () => {
+  const at = new Date(2026, 11, 7, 9, 30);
+  const data = {scheduled_at: at.toISOString(), scheduled_has_time: true, due_date: '2026-12-07'};
+  for (const [delta, tone] of [[-1,'today'],[0,'today'],[1,'overdue']]) {
+    const dates = taskDates(data, new Date(+at + delta));
+    assert.deepEqual(dates.map(d => d.tone), ['today',tone]);
+    assert.equal(dates[1].label, 'Today · 09:30');
+  }
+  const after = new Date(+at + 1);
+  for (const flag of [false, undefined, null]) {
+    const dates = taskDates({...data, scheduled_has_time: flag}, after);
+    assert.deepEqual(dates.map(d => d.tone), ['today','today']);
+    assert.equal(dates[1].label, 'Today');
+  }
+  for (const status of ['done','completed','cancelled']) {
+    assert.deepEqual(taskDates({...data,status}, after).map(d => d.tone), ['far','far']);
+  }
+  assert.deepEqual(taskRecordDates({data, archived_at: after.toISOString()}, after).map(d => d.tone), ['far','far']);
+  assert.deepEqual(taskDates({...data, due_date:'2026-12-08'}, after).map(d => d.tone), ['tomorrow','overdue']);
+});
+
+test('explicit midnight is a real time; local day rollover remains calendar based', () => {
+  const at = new Date(2026, 11, 7, 0, 0);
+  const data = {scheduled_at: at.toISOString(), scheduled_has_time:true};
+  assert.equal(taskDates(data,new Date(+at-1))[0].tone,'tomorrow');
+  assert.equal(taskDates(data,at)[0].tone,'today');
+  assert.equal(taskDates(data,new Date(+at+1))[0].tone,'overdue');
+  assert.equal(taskDates(data,new Date(+at+1))[0].label,'Today · 00:00');
+  const next = new Date(2026, 11, 8, 0, 0);
+  assert.equal(taskDates(data,next)[0].label,'Yesterday · 00:00');
+  assert.equal(taskDates({...data,scheduled_has_time:false},next)[0].tone,'overdue');
+});
+
+test('DST fold uses actual instants even when the displayed local times coincide', () => {
+  const previous = process.env.TZ;
+  try {
+    process.env.TZ = 'Europe/Helsinki';
+    const now = new Date('2026-10-25T01:15:00Z');
+    const before = taskDates({scheduled_at:'2026-10-25T03:30:00+03:00',scheduled_has_time:true},now)[0];
+    const after = taskDates({scheduled_at:'2026-10-25T03:30:00+02:00',scheduled_has_time:true},now)[0];
+    assert.equal(before.label,'Today · 03:30');
+    assert.equal(after.label,before.label);
+    assert.equal(before.tone,'overdue');
+    assert.equal(after.tone,'today');
+  } finally {
+    if (previous === undefined) delete process.env.TZ;
+    else process.env.TZ = previous;
+  }
 });

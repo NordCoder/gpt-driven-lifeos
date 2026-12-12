@@ -5,6 +5,7 @@ import { CalendarDays, Clock, Flag, GripVertical } from 'lucide-react';
 import { useDraggable } from '@dnd-kit/core';
 import { clockLabel } from '../../shared/lib/planning-dates.mjs';
 import { localDate } from '../../config.mjs';
+import { useTaskRecordDates } from '../../entities/task/useTaskRecordDates.mjs';
 
 export const layerIcons = { events: CalendarDays, deadlines: Flag, scheduled: Clock };
 const layerNames = { events: 'Event', deadlines: 'Deadline', scheduled: 'Scheduled' };
@@ -38,6 +39,8 @@ export function CalendarEntry({
   unconfirmed = false,
 }) {
   const activeWrite = useContext(ActiveTaskWritesContext).has(entry.record.id);
+  const dates = useTaskRecordDates(entry.type === 'scheduled' && entry.time ? entry.record : null);
+  const overdue = dates.some((date) => date.key === 'scheduled' && date.tone === 'overdue');
   const Glyph = layerIcons[entry.type];
   const draggable = dragEnabled && entry.type === 'scheduled';
   const drag = useDraggable({
@@ -62,7 +65,7 @@ export function CalendarEntry({
       {activeWrite ? <Spinner size="xs" /> : <Glyph size={13} aria-hidden="true" />}
       <span>{entry.record.title}</span>
       {(detailed || timeline) && (
-        <small>
+        <small className={overdue ? 'tone-overdue' : undefined}>
           {entryTime(entry)}
           {unconfirmed && ' · Move unconfirmed'}
         </small>

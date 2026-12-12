@@ -7,12 +7,8 @@ import { ActiveTaskWritesContext, CompletionContext } from '../../entities/task/
 import { isTaskDone } from '../../entities/task/status.mjs';
 import { useDraggable } from '@dnd-kit/core';
 import { Circle, CircleCheck, GripVertical, Ellipsis } from 'lucide-react';
-import {
-  taskRecordDates,
-  taskDurationLabel,
-  taskLabels,
-  taskPriority,
-} from '../../entities/task/presentation.mjs';
+import { taskDurationLabel, taskLabels, taskPriority } from '../../entities/task/presentation.mjs';
+import { useTaskRecordDates } from '../../entities/task/useTaskRecordDates.mjs';
 import { TaskMetadata } from '../../entities/task/TaskMetadata.jsx';
 import { taskRepeatLabel } from '../../entities/task/recurrence-label.mjs';
 import { isPending } from './week-dates.mjs';
@@ -40,7 +36,7 @@ export function WeekTaskCard({
   const complete = isTaskDone(record);
   const priority = taskPriority(record.data?.priority);
   const labels = taskLabels(record.data?.labels);
-  const dates = taskRecordDates(record)
+  const dates = useTaskRecordDates(record)
     .filter(
       (date) => date.key === 'deadline' || showSchedule || date.time || date.tone === 'overdue',
     )

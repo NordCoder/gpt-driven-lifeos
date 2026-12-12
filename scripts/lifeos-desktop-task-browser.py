@@ -8,6 +8,7 @@ from project_tree_acceptance import verify_project_tree
 from appearance_acceptance import verify_appearance
 from project_editor_acceptance import verify_project_editor
 from calendar_dot_acceptance import assert_calendar_dot
+from elapsed_schedule_acceptance import verify_elapsed_schedule
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -53,6 +54,7 @@ with sync_playwright() as pw:
         verify_project_editor(page,core,url)
         verify_appearance(page,core,url)
         verify_project_tree(page,core,url)
+        verify_elapsed_schedule(page,core,url)
         project=create("Project","project",{})
         section=create("Section","section",{"scope_type":"project","scope_id":project["id"],"position":1000})
         parent=create("Task","parent",{

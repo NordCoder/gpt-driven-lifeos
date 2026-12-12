@@ -55,13 +55,16 @@ export function taskDates(data = {}, now = new Date(), { archived = false } = {}
   const scheduled = data.scheduled_at && localDate(data.scheduled_at);
   if (scheduled) {
     const time = data.scheduled_has_time === true ? clockLabel(data.scheduled_at) : '';
+    const tone = toneFor(scheduled);
+    // A missed clock time changes presentation, not the calendar day or deadline.
+    const elapsed = tone === 'today' && time && Date.parse(data.scheduled_at) < +now;
     dates.push({
       key: 'scheduled',
       date: scheduled,
       title: 'Scheduled',
       label: dueLabel(scheduled, now) + (time ? ' · ' + time : ''),
       ...(time ? { time } : {}),
-      tone: toneFor(scheduled),
+      tone: elapsed ? 'overdue' : tone,
     });
   }
   return dates;

@@ -11,6 +11,7 @@ from project_tree_acceptance import verify_project_tree
 from appearance_acceptance import verify_appearance
 from project_editor_acceptance import verify_project_editor
 from calendar_dot_acceptance import assert_calendar_dot
+from elapsed_schedule_acceptance import verify_elapsed_schedule
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -91,6 +92,7 @@ with sync_playwright() as pw:
             verify_project_editor(page,core,url,mobile=True)
             verify_appearance(page,core,url,mobile=True)
             verify_project_tree(page,core,url,mobile=True)
+            verify_elapsed_schedule(page,core,url,mobile=True)
             # Observe the actual gesture/click and surface transitions without
             # changing application handlers, delaying taps, or forcing clicks.
             page.evaluate("""() => {

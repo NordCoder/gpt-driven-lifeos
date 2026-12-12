@@ -277,6 +277,10 @@
   font-size: var(--type-caption);
 }
 
+.calendar-entry.calendar-scheduled > small.tone-overdue {
+  color: var(--color-date-overdue);
+}
+
 @media (max-width: 760px) {
   .calendar-layer {
     min-height: var(--control-touch);
