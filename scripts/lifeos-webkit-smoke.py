@@ -110,7 +110,10 @@ with sync_playwright() as playwright:
         page.reload()
         expect(browse).to_be_visible()
         expect(native_add).to_be_enabled()
-        print("PASS WEBKIT isolated Browse route and native create touch targets",flush=True)
+        from browse_cards_acceptance import assert_browse_cards
+        assert_browse_cards(page)
+        page.screenshot(path=str(output / "browse-webkit.png"))
+        print("PASS WEBKIT Browse card layout and isolated native create touch targets",flush=True)
 
         add.select_option(label="Project")
         editor = page.get_by_role("dialog", name="Create projects", exact=True)
@@ -122,7 +125,7 @@ with sync_playwright() as playwright:
         project = find("Project", "WebKit mobile project")
         nav.get_by_role("button", name="Browse", exact=True).tap()
         browse = page.locator(".browse-page")
-        browse.get_by_text("Projects", exact=True).tap()
+        expect(browse.locator("details.browse-group").filter(has=page.get_by_role("heading",name="Projects",exact=True))).to_have_attribute("open","")
         browse.get_by_role("button", name=project["title"], exact=True).tap()
         expect(page.locator(".project-view")).to_be_visible()
         expect(browse).to_have_count(0)

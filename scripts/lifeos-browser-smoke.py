@@ -878,6 +878,10 @@ with sync_playwright() as playwright:
             expect(browse).to_have_count(0)
             page.go_forward()
             expect(browse).to_be_visible()
+            from browse_cards_acceptance import assert_browse_cards
+            assert_browse_cards(page)
+            if width==390:
+                page.screenshot(path=str(output / "browse-mobile.png"))
             browse.get_by_role("button", name="Calendar", exact=True).click()
             expect(page.locator(".calendar-view")).to_be_visible()
             expect(browse).to_have_count(0)
@@ -1320,7 +1324,7 @@ with sync_playwright() as playwright:
                 if touch:
                     activate(page.locator(".mobile-nav").get_by_role("button", name="Browse", exact=True))
                     browse = page.locator(".browse-page")
-                    activate(browse.get_by_text("Goals", exact=True))
+                    expect(browse.locator('details.browse-group').filter(has=page.get_by_role("heading",name="Goals",exact=True))).to_have_attribute("open","")
                     activate(browse.get_by_role("button", name=goal_title, exact=True))
                     expect(browse).to_have_count(0)
                 else:
@@ -1413,7 +1417,7 @@ with sync_playwright() as playwright:
             if touch:
                 activate(page.locator(".mobile-nav").get_by_role("button", name="Browse", exact=True))
                 browse = page.locator(".browse-page")
-                activate(browse.get_by_text("Projects", exact=True))
+                expect(browse.locator('details.browse-group').filter(has=page.get_by_role("heading",name="Projects",exact=True))).to_have_attribute("open","")
                 activate(browse.get_by_role("button", name=project_title, exact=True))
                 expect(browse).to_have_count(0)
             else:
@@ -1708,13 +1712,15 @@ with sync_playwright() as playwright:
                 if touch:
                     activate(primary.get_by_role("button", name="Browse", exact=True))
                     surface = page.locator(".browse-page")
-                    activate(surface.get_by_text("Areas", exact=True))
                     if with_children:
-                        activate(surface.get_by_text(linked_area["title"], exact=True))
-                        activate(surface.get_by_role("button", name="Open " + linked_area["title"], exact=True))
+                        toggle=surface.get_by_role("button",name=__import__("re").compile(r"^(Expand|Collapse) "+__import__("re").escape(linked_area["title"])+r"$"))
+                        expect(toggle).to_be_visible()
+                        if toggle.get_attribute("aria-expanded")!="true":
+                            activate(toggle)
+                        expect(toggle).to_have_attribute("aria-expanded","true")
                     else:
-                        expect(surface.locator("summary").filter(has_text=linked_area["title"])).to_have_count(0)
-                        activate(surface.get_by_role("button", name=linked_area["title"], exact=True))
+                        expect(surface.get_by_role("button",name="Expand "+linked_area["title"],exact=True)).to_have_count(0)
+                    activate(surface.get_by_role("button", name=linked_area["title"], exact=True))
                 else:
                     areas = primary.get_by_role("button", name="Areas", exact=True)
                     if areas.get_attribute("aria-expanded") != "true":
@@ -2384,8 +2390,7 @@ with sync_playwright() as playwright:
                 activate(primary.get_by_role("button", name="Browse", exact=True))
                 surface = page.locator(".browse-page")
                 expect(surface.get_by_role("button", name="Retry workspace list", exact=True)).to_be_visible()
-                activate(surface.get_by_text("Areas", exact=True))
-                expect(surface.get_by_text(linked_area["title"], exact=True)).to_be_visible()
+                expect(surface.get_by_role("button",name=linked_area["title"],exact=True)).to_be_visible()
             else:
                 surface = primary
                 expect(surface.get_by_role("button", name="Retry workspace list", exact=True)).to_be_visible()

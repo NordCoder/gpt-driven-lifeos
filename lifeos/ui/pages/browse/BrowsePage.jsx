@@ -1,4 +1,5 @@
 import React, { useContext, useState } from 'react';
+import { ChevronDown, ChevronRight, Star } from 'lucide-react';
 import {
   buildNavigationCatalog,
   recordRoute,
@@ -8,8 +9,48 @@ import { FilterPreferences } from '../../features/task-filters/useFilterPreferen
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { ProjectTree } from '../../features/workspace-navigation/ProjectTree.jsx';
 import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
+import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
 import { readExpandedAreas, writeExpandedAreas } from '../../app/layout/sidebar-preference.mjs';
-import { quickNavigation, workspaceNavigation, secondaryNavigation } from '../../app/navigation.mjs';
+import {
+  quickNavigation,
+  workspaceNavigation,
+  secondaryNavigation,
+} from '../../app/navigation.mjs';
+
+const browseQuick = quickNavigation.filter(([id]) => !['inbox', 'today', 'week'].includes(id));
+
+function BrowseGroup({ title, icon, children }) {
+  return (
+    <details className="browse-group" open>
+      <summary className="browse-group-heading">
+        {icon === 'star' ? <Star size={19} aria-hidden="true" /> : <Icon name={icon} />}
+        <h3>{title}</h3>
+        <ChevronDown className="browse-group-chevron" size={18} aria-hidden="true" />
+      </summary>
+      <div className="browse-card">{children}</div>
+    </details>
+  );
+}
+
+function BrowseRow({ icon, record, children, onClick, href, label }) {
+  const contents = (
+    <>
+      <span className="browse-icon">
+        <RecordAppearance record={record} fallback={icon} size={21} />
+      </span>
+      <span className="browse-row-label">{children}</span>
+    </>
+  );
+  return href ? (
+    <a className="browse-row" href={href}>
+      {contents}
+    </a>
+  ) : (
+    <button className="browse-row" type="button" aria-label={label} onClick={onClick}>
+      {contents}
+    </button>
+  );
+}
 
 export function BrowsePage({ catalog, onNavigate, onSearch }) {
   const tree = catalog?.tree || buildNavigationCatalog(catalog?.records);
@@ -17,15 +58,21 @@ export function BrowsePage({ catalog, onNavigate, onSearch }) {
   const preferences = useContext(FilterPreferences);
   const pinnedFilters = (preferences?.filters || []).filter((filter) => filter.favorite);
   const [expanded, setExpanded] = useState(readExpandedAreas);
+  const toggle = (id, open) => {
+    setExpanded((previous) => {
+      const next = { ...previous, [id]: open };
+      writeExpandedAreas({ ...readExpandedAreas(), ...next });
+      return next;
+    });
+  };
   const navigate = (id) => {
     if (id === 'search' && onSearch) onSearch();
     else onNavigate(id);
   };
   const entry = ([id, label, icon, record]) => (
-    <button key={id} type="button" onClick={() => navigate(id)}>
-      <RecordAppearance record={record} fallback={icon} />
-      <span>{label}</span>
-    </button>
+    <BrowseRow key={id} icon={icon} record={record} onClick={() => navigate(id)}>
+      {label}
+    </BrowseRow>
   );
   const recordEntry = (record) =>
     entry([recordRoute(record), record.title, recordIcon(record), record]);
@@ -33,104 +80,95 @@ export function BrowsePage({ catalog, onNavigate, onSearch }) {
     <ProjectTree
       nodes={nodes}
       expanded={expanded}
-      onToggle={(id, open) => {
-        const next = { ...expanded, [id]: open };
-        setExpanded(next);
-        writeExpandedAreas({ ...readExpandedAreas(), ...next });
-      }}
+      onToggle={toggle}
       entry={recordEntry}
       prefix="browse"
     />
   );
+  const ready = catalog?.ready || catalog?.error;
   return (
     <section className="browse-page" aria-label="Browse workspace">
-      <nav aria-label="Browse workspace">
-        <section className="browse-group" aria-label="Quick access">
-          {quickNavigation.map(entry)}
+      <nav aria-label="Browse navigation">
+        <section className="browse-card browse-quick" aria-label="Quick access">
+          {browseQuick.map(entry)}
+          {workspaceNavigation.map(entry)}
         </section>
         {(favorites.length > 0 || pinnedFilters.length > 0) && (
-          <section className="browse-group">
-            <h3>Favorites</h3>
+          <BrowseGroup title="Favorites" icon="star">
             {favorites.map(recordEntry)}
             {pinnedFilters.map((filter) => (
-              <button
+              <BrowseRow
                 key={filter.id}
-                aria-label={'Open filter ' + filter.name}
-                onClick={() => {
-                  preferences.onApply(filter);
-                }}
+                icon="tags"
+                label={'Open filter ' + filter.name}
+                onClick={() => preferences.onApply(filter)}
               >
-                <Icon name="tags" />
-                <span>{filter.name}</span>
-              </button>
+                {filter.name}
+              </BrowseRow>
             ))}
-          </section>
+          </BrowseGroup>
         )}
-        <section className="browse-group">
-          <h3>Workspace</h3>
-          <details className="browse-area">
-            <summary>
-              <Icon name="areas" />
-              <span>Areas</span>
-            </summary>
-            {tree.areas.map((area) =>
-              area.projects.length + area.goals.length === 0 ? (
-                recordEntry(area)
-              ) : (
-                <details key={area.id} className="browse-area">
-                  <summary>
-                    <RecordAppearance record={area} fallback="areas" />
-                    <span>{area.title}</span>
-                    <small>{area.projects.length + area.goals.length}</small>
-                  </summary>
-                  {entry([recordRoute(area), 'Open ' + area.title, 'areas', area])}
-                  {area.goals.map(recordEntry)}
-                  {projectEntries(area.projects)}
-                </details>
-              ),
-            )}
-            {!tree.areas.length && <p className="planning-caption">No areas yet</p>}
-          </details>
-          <details className="browse-area">
-            <summary>
-              <Icon name="projects" />
-              <span>Projects</span>
-            </summary>
-            {projectEntries(tree.standaloneProjects)}
-            {!tree.standaloneProjects.length && (
-              <p className="planning-caption">No independent projects</p>
-            )}
-          </details>
-          {tree.standaloneGoals.length > 0 && (
-            <details className="browse-area">
-              <summary>
-                <Icon name="goals" />
-                <span>Goals</span>
-              </summary>
-              {tree.standaloneGoals.map(recordEntry)}
-            </details>
+        <BrowseGroup title="Areas" icon="areas">
+          {tree.areas.map((area) => {
+            const hasChildren = area.projects.length + area.goals.length > 0;
+            const open = Boolean(expanded[area.id]);
+            const id = 'browse-area-' + area.id;
+            return (
+              <div className="browse-area-node" key={area.id}>
+                <div className="browse-area-heading">
+                  {recordEntry(area)}
+                  {hasChildren && (
+                    <button
+                      className="browse-area-toggle"
+                      type="button"
+                      aria-label={(open ? 'Collapse ' : 'Expand ') + area.title}
+                      aria-expanded={open}
+                      aria-controls={id}
+                      onClick={() => toggle(area.id, !open)}
+                    >
+                      <ChevronRight className={open ? 'is-expanded' : ''} size={17} />
+                    </button>
+                  )}
+                </div>
+                {hasChildren && (
+                  <AnimatedDisclosure open={open} id={id} className="browse-area-children">
+                    {area.goals.map(recordEntry)}
+                    {projectEntries(area.projects)}
+                  </AnimatedDisclosure>
+                )}
+              </div>
+            );
+          })}
+          {ready && !tree.areas.length && <p className="browse-empty">No areas yet</p>}
+        </BrowseGroup>
+        <BrowseGroup title="Projects" icon="projects">
+          {projectEntries(tree.standaloneProjects)}
+          {ready && !tree.standaloneProjects.length && (
+            <p className="browse-empty">No independent projects</p>
           )}
-          {workspaceNavigation.map(entry)}
-          {!catalog?.ready && !catalog?.error && (
-            <p className="planning-caption" role="status">
-              Loading workspace list…
-            </p>
-          )}
-          {catalog?.partial && (
-            <p className="planning-caption">Workspace list is partial.</p>
-          )}
-          {catalog?.error && (
-            <button onClick={() => void catalog.refresh()}>Retry workspace list</button>
-          )}
-        </section>
-        <section className="browse-group">
-          <h3>More</h3>
+        </BrowseGroup>
+        {tree.standaloneGoals.length > 0 && (
+          <BrowseGroup title="Goals" icon="goals">
+            {tree.standaloneGoals.map(recordEntry)}
+          </BrowseGroup>
+        )}
+        {!ready && (
+          <p className="planning-caption" role="status">
+            Loading workspace list…
+          </p>
+        )}
+        {catalog?.partial && <p className="planning-caption">Workspace list is partial.</p>}
+        {catalog?.error && (
+          <button className="ghost-button" onClick={() => void catalog.refresh()}>
+            Retry workspace list
+          </button>
+        )}
+        <BrowseGroup title="More" icon="more">
           {[...secondaryNavigation, ['finance', 'Finance', 'finance']].map(entry)}
-          <a href="/admin">
-            <Icon name="integrations" />
-            <span>Telegram settings</span>
-          </a>
-        </section>
+          <BrowseRow icon="integrations" href="/admin">
+            Telegram settings
+          </BrowseRow>
+        </BrowseGroup>
       </nav>
     </section>
   );

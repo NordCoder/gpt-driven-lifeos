@@ -89,9 +89,7 @@
 }
 
 .sidebar-more button,
-.sidebar-more a,
-.browse-page button,
-.browse-page a {
+.sidebar-more a {
   display: flex;
   align-items: center;
   gap: var(--space-2-5);
@@ -108,9 +106,7 @@
 }
 
 .sidebar-more button:hover,
-.sidebar-more a:hover,
-.browse-page button:hover,
-.browse-page a:hover {
+.sidebar-more a:hover {
   background: var(--color-surface-hover);
   color: var(--color-text-primary);
 }
