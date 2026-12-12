@@ -16,7 +16,6 @@ import {
   workspaceNavigation,
   secondaryNavigation,
 } from '../../app/navigation.mjs';
-
 import { readBrowseGroup, writeBrowseGroup } from './browse-preferences.mjs';
 import { useBrowseScroll } from './useBrowseScroll.mjs';
 
@@ -125,7 +124,7 @@ export function BrowsePage({ catalog, onNavigate, onSearch, onAdd }) {
   const ready = Boolean(catalog?.ready || catalog?.error);
   useBrowseScroll(ready);
   return (
-    <section className="browse-page" aria-label="Browse workspace">
+    <section className="browse-page" aria-label="Browse workspace" aria-busy={!ready}>
       <nav aria-label="Browse navigation">
         <section className="browse-card browse-quick" aria-label="Quick access">
           {browseQuick.map(entry)}

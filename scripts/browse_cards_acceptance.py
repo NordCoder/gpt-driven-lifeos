@@ -5,6 +5,7 @@ from playwright.sync_api import expect
 def assert_browse_cards(page):
     browse=page.locator(".browse-page")
     expect(browse).to_be_visible()
+    expect(browse).to_have_attribute("aria-busy","false")
     assert browse.evaluate("""el => {
         const cards=[...el.querySelectorAll('.browse-card')].filter(n=>n.getClientRects().length);
         const rows=[...el.querySelectorAll('.browse-quick .browse-row')];
@@ -66,20 +67,25 @@ def assert_browse_persistence(page):
     nav.get_by_role("button",name="Browse",exact=True).click()
     expect(projects).to_have_attribute("aria-expanded","false")
     page.reload()
+    expect(browse).to_have_attribute("aria-busy","false")
     expect(projects).to_have_attribute("aria-expanded","false")
     projects.click()
     expect(projects).to_have_attribute("aria-expanded","true")
     expect(panel).not_to_have_attribute("inert","")
     expect(panel).to_have_class(__import__("re").compile(r"is-settled"))
-    page.evaluate("window.scrollTo(0, 320)")
-    page.wait_for_function("window.scrollY >= 200")
-    position=page.evaluate("window.scrollY")
+    position=page.evaluate("""() => {
+        const root=document.scrollingElement;
+        return Math.min(320,root.scrollHeight-root.clientHeight);
+    }""")
+    assert position>0, "Browse fixture must have scrollable content"
+    page.evaluate("y=>window.scrollTo(0,y)",position)
+    page.wait_for_function("y=>Math.abs(window.scrollY-y)<=2",arg=position)
     # A paint after the scroll ensures the route's scroll listener has observed it.
     page.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
     nav.get_by_role("button",name="Inbox",exact=True).click()
     expect(page.locator(".inbox-unified")).to_be_visible()
     nav.get_by_role("button",name="Browse",exact=True).click()
-    expect(browse).to_be_visible()
+    expect(browse).to_have_attribute("aria-busy","false")
     page.wait_for_function("y=>Math.abs(window.scrollY-y)<=2",arg=position)
     page.emulate_media(reduced_motion="reduce")
     projects.click()
