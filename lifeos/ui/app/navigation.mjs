@@ -44,6 +44,7 @@ const routeTitles = new Map(
   [...primaryNavigation, ...secondaryNavigation].map(([id, title]) => [id, title]),
 );
 routeTitles.set('finance', 'Finance');
+routeTitles.set('browse', 'Browse');
 
 const detailTitles = {
   area: 'Area',

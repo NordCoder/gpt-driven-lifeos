@@ -90,8 +90,8 @@
 
 .sidebar-more button,
 .sidebar-more a,
-.mobile-browse button,
-.mobile-browse a {
+.browse-page button,
+.browse-page a {
   display: flex;
   align-items: center;
   gap: var(--space-2-5);
@@ -109,8 +109,8 @@
 
 .sidebar-more button:hover,
 .sidebar-more a:hover,
-.mobile-browse button:hover,
-.mobile-browse a:hover {
+.browse-page button:hover,
+.browse-page a:hover {
   background: var(--color-surface-hover);
   color: var(--color-text-primary);
 }
@@ -251,8 +251,7 @@
   cursor: pointer;
 }
 
-.mobile-nav,
-.mobile-browse {
+.mobile-nav {
   display: none;
 }
 
@@ -387,26 +386,6 @@
     width: var(--control-touch);
     background: var(--color-action-bg);
     color: var(--color-action-text);
-  }
-
-  .mobile-browse {
-    position: fixed;
-    inset: auto var(--space-3) calc(72px + env(safe-area-inset-bottom, 0px));
-    z-index: var(--z-sidebar);
-    display: grid;
-    gap: var(--space-1);
-    max-height: 65dvh;
-    padding: var(--space-3);
-    overflow-y: auto;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-12);
-    background: var(--color-surface-panel);
-    box-shadow: var(--shadow-menu);
-  }
-
-  .mobile-browse button,
-  .mobile-browse a {
-    min-height: var(--control-touch);
   }
 
   .notice {

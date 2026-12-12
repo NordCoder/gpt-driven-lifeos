@@ -74,15 +74,15 @@ with sync_playwright() as playwright:
 
         # The native plus and Browse must have independent touch targets.
         browse_trigger = nav.get_by_role("button", name="Browse", exact=True)
-        browse = page.locator(".mobile-browse")
+        browse = page.locator(".browse-page")
         native_add = nav.locator(".mobile-add select")
         for width in (320, 390, 430):
             page.set_viewport_size({"width":width,"height":844})
             assert nav.evaluate("""el => {
-                const b=el.querySelector('button[aria-expanded]').getBoundingClientRect();
+                const b=[...el.querySelectorAll('button')].find(b=>b.textContent.trim()==='Browse').getBoundingClientRect();
                 const a=el.querySelector('.mobile-add select').getBoundingClientRect();
                 return b.right<=a.left+1 && a.width>0 &&
-                    el.querySelector('button[aria-expanded]').contains(
+                    [...el.querySelectorAll('button')].find(b=>b.textContent.trim()==='Browse').contains(
                         document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)) &&
                     document.elementFromPoint(a.x+a.width/2,a.y+a.height/2)===
                         el.querySelector('.mobile-add select');
@@ -92,27 +92,25 @@ with sync_playwright() as playwright:
             native_add.focus()
             browse_trigger.tap()
             expect(browse).to_be_visible()
-            expect(browse.get_by_role("button",name="Close browse",exact=True)).to_be_focused()
-            expect(native_add).to_be_disabled()
+            expect(browse_trigger).to_have_attribute("aria-current","page")
+            assert page.url.endswith("#browse")
+            expect(native_add).to_be_enabled()
             expect(browse.locator("select")).to_have_count(0)
             expect(page.get_by_role("dialog",name="Add record",exact=True)).to_have_count(0)
             expect(page.locator(".mobile-task-composer")).to_have_count(0)
-            browse.get_by_role("button",name="Close browse",exact=True).tap()
+            assert page.evaluate("!document.querySelector('.app-shell > main').inert")
+            nav.get_by_role("button",name="Inbox",exact=True).tap()
+            expect(page.locator(".inbox-unified")).to_be_visible()
             expect(browse).to_have_count(0)
-            expect(browse_trigger).to_be_focused()
-            expect(native_add).to_be_enabled()
             expect(native_add).to_have_value("")
             check_width()
         page.set_viewport_size({"width":390,"height":844})
         browse_trigger.tap()
-        browse.get_by_role("button",name="Add record",exact=True).tap()
-        menu=page.get_by_role("dialog",name="Add record",exact=True)
-        expect(menu).to_be_visible()
-        expect(browse).to_have_count(0)
-        menu.get_by_role("button",name="Close",exact=True).tap()
-        expect(menu).to_have_count(0)
-        assert page.evaluate("!document.querySelector('.app-shell > main').inert")
-        print("PASS WEBKIT isolated Browse and native create touch targets, focus and explicit creation",flush=True)
+        expect(browse).to_be_visible()
+        page.reload()
+        expect(browse).to_be_visible()
+        expect(native_add).to_be_enabled()
+        print("PASS WEBKIT isolated Browse route and native create touch targets",flush=True)
 
         add.select_option(label="Project")
         editor = page.get_by_role("dialog", name="Create projects", exact=True)
@@ -123,7 +121,7 @@ with sync_playwright() as playwright:
         expect(add).to_have_value("")
         project = find("Project", "WebKit mobile project")
         nav.get_by_role("button", name="Browse", exact=True).tap()
-        browse = page.locator(".mobile-browse")
+        browse = page.locator(".browse-page")
         browse.get_by_text("Projects", exact=True).tap()
         browse.get_by_role("button", name=project["title"], exact=True).tap()
         expect(page.locator(".project-view")).to_be_visible()

@@ -355,7 +355,7 @@
 }
 
 @media (max-width: 760px) {
-  .mobile-browse .project-tree-heading > .project-tree-toggle {
+  .browse-page .project-tree-heading > .project-tree-toggle {
     flex: none;
     width: var(--control-touch);
     min-height: var(--control-touch);
@@ -363,11 +363,76 @@
     padding: 0;
   }
 
-  .mobile-browse .project-tree-heading > .sidebar-tree-spacer {
+  .browse-page .project-tree-heading > .sidebar-tree-spacer {
     width: var(--control-touch);
   }
 
-  .mobile-browse-area .project-tree-heading > button:not(.project-tree-toggle) {
+  .browse-area .project-tree-heading > button:not(.project-tree-toggle) {
     padding-inline: var(--space-1);
   }
+}
+
+/* Browse is a regular route, with the shared document scroll and header. */
+.app-shell .main-scroll-browse {
+  max-width: 720px;
+}
+
+.browse-page nav,
+.browse-group {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.browse-page nav {
+  gap: var(--space-3);
+}
+
+.browse-group h3 {
+  margin: var(--space-2) var(--space-2) var(--space-1);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-650);
+  color: var(--color-text-muted);
+}
+
+.browse-page button,
+.browse-page a {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-touch);
+}
+
+.browse-page button span:not(.icon),
+.browse-page a span:not(.icon),
+.browse-area summary span:not(.icon) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.browse-area summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-touch);
+  padding: var(--space-2);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.browse-area summary::before {
+  content: '›';
+  color: var(--color-text-muted);
+}
+
+.browse-area[open] > summary::before {
+  content: '⌄';
+}
+
+.browse-area button {
+  padding-left: var(--space-6);
+}
+
+.browse-area summary small {
+  color: var(--color-text-muted);
 }

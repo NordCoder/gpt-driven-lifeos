@@ -10,6 +10,7 @@ import { recordKindByView } from '../../shared/config/record-kinds.mjs';
 import { queryArchive } from '../../pages/archive/archive-model.mjs';
 
 const kindsByView = {
+  browse: [],
   home: ['Task', 'WorkspacePage'],
   today: ['Task', 'Event'],
   inbox: ['Task'],

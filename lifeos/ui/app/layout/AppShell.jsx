@@ -39,6 +39,7 @@ export function AppShell({
   const layoutClass =
     {
       home: ' main-scroll-overview',
+      browse: ' main-scroll-browse',
       week: ' main-scroll-week',
       calendar: ' main-scroll-calendar',
       journal: ' main-scroll-journal',
@@ -120,9 +121,7 @@ export function AppShell({
       </main>
       <MobileNavigation
         active={active}
-        catalog={catalog}
         onNavigate={onNavigate}
-        onSearch={onSearch}
         onAdd={onAdd}
         onCreateKind={onCreateKind}
       />

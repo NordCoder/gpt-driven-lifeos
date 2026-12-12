@@ -6,6 +6,7 @@ import { FiltersPage } from '../features/task-filters/FiltersPage.jsx';
 import { GoalPage } from '../pages/goals/GoalPage.jsx';
 import { TodayPage } from '../pages/today/TodayPage.jsx';
 import { OverviewPage } from '../pages/overview/OverviewPage.jsx';
+import { BrowsePage } from '../pages/browse/BrowsePage.jsx';
 import { CalendarPage } from '../pages/calendar/CalendarPage.jsx';
 import { AreasPage } from '../pages/areas/AreasPage.jsx';
 import { AreaPage } from '../pages/areas/AreaPage.jsx';
@@ -27,6 +28,15 @@ import { ErrorState, LoadingState } from '../shared/ui/FeedbackState.jsx';
 
 export function WorkspaceRoutes(props) {
   const { active, partial, loading, loadedView, error } = props.workspace;
+  if (active === 'browse') {
+    return (
+      <BrowsePage
+        catalog={props.catalog}
+        onNavigate={props.actions.navigate}
+        onSearch={props.actions.search}
+      />
+    );
+  }
   const reportsPartial =
     [
       'home',

@@ -418,6 +418,10 @@ export function App() {
     }
   };
   const actions = {
+    navigate: select,
+    search: () => {
+      if (!editor && !addMenu) setPalette(true);
+    },
     open,
     add,
     complete,

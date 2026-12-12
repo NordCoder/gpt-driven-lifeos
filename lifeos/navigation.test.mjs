@@ -46,3 +46,10 @@ test('index routes stay compatible but areas, projects and goals are not ordinar
   assert.equal(routes.includes('home'), true);
   assert.equal(routes.includes('pages'), true);
 });
+
+test('Browse is a distinct catalog route, not Overview or a filterable task list', () => {
+  assert.equal(normalizeRoute('#browse'), 'browse');
+  assert.equal(getRouteTitle('browse'), 'Browse');
+  assert.equal(viewSupportsFilter('browse'), false);
+  assert.equal(quickNavigation.some(([id]) => id === 'browse'), false);
+});

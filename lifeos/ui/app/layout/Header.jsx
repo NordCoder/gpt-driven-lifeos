@@ -31,6 +31,7 @@ export function Header({
       className={
         'header' +
         (active === 'inbox' ? ' inbox-header' : '') +
+        (active === 'browse' ? ' browse-header' : '') +
         (active === 'week' && weekNavigation ? ' week-header' : '') +
         (projectMenu ? ' project-header' : '') +
         (projectMenu?.status && projectMenu.status !== 'all' ? ' has-task-status-filter' : '')

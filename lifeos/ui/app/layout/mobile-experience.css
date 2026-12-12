@@ -1,5 +1,4 @@
 /* Touch layout is deliberately separate from desktop component geometry. */
-.mobile-browse-backdrop,
 .mobile-option-label,
 .mobile-option-heading,
 .mobile-task-heading,
@@ -74,30 +73,6 @@
     pointer-events: none;
   }
 
-  .mobile-browse-backdrop {
-    display: grid;
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-modal);
-    align-items: end;
-    background: var(--palette-alpha-000000bb);
-  }
-
-  .mobile-browse {
-    position: relative;
-    inset: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    max-height: min(86dvh, calc(100dvh - env(safe-area-inset-top, 0px)));
-    min-height: 0;
-    padding: var(--space-2) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
-    overflow: hidden;
-    border: 1px solid var(--color-border);
-    border-bottom: 0;
-    border-radius: var(--radius-20) var(--radius-20) 0 0;
-  }
-
   .mobile-sheet-heading {
     display: flex;
     align-items: center;
@@ -118,84 +93,8 @@
     font-size: var(--font-size-24);
   }
 
-  .mobile-browse-content {
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-top: var(--space-2);
-  }
-
-  .mobile-browse-content nav {
-    display: grid;
-    gap: var(--space-3);
-  }
-
-  .mobile-browse-group {
-    display: grid;
-    gap: var(--space-0-5);
-  }
-
-  .mobile-browse-group h3 {
-    margin: var(--space-2) var(--space-2) var(--space-1);
-    font-size: var(--font-size-12);
-    font-weight: var(--font-weight-650);
-    color: var(--color-text-muted);
-  }
-
-  .mobile-browse button,
-  .mobile-browse a {
-    min-height: var(--control-touch);
-    width: 100%;
-    font-size: var(--font-size-14);
-  }
-
-  .mobile-browse .mobile-sheet-heading button {
-    width: var(--control-touch);
-  }
-
-  .mobile-browse button span:not(.icon),
-  .mobile-browse a span:not(.icon),
-  .mobile-browse-area summary span:not(.icon) {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .mobile-browse button[aria-current='page'] {
-    background: var(--color-surface-hover);
-    color: var(--color-text-primary);
-  }
-
-  .mobile-browse .mobile-browse-create {
-    color: var(--color-accent);
-    font-weight: var(--font-weight-650);
-  }
-
-  .mobile-browse-area summary {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--control-touch);
-    padding: var(--space-2);
-    color: var(--color-text-primary);
-    cursor: pointer;
-  }
-
-  .mobile-browse-area summary::before {
-    content: '›';
-    color: var(--color-text-muted);
-  }
-
-  .mobile-browse-area[open] summary::before {
-    content: '⌄';
-  }
-
-  .mobile-browse-area button {
-    padding-left: var(--space-6);
-  }
-
-  .mobile-browse-area summary small {
-    color: var(--color-text-muted);
+  .browse-header .header-actions > [aria-label='Add record'] {
+    display: none;
   }
 
   .task-editor-backdrop,
