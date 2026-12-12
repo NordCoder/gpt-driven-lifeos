@@ -57,6 +57,16 @@ with sync_playwright() as playwright:
         }
 
     try:
+        # Install interception before cold startup so the first speculative
+        # Event read cannot slip past the test. Then visit Today while it is
+        # held and prove the foreground joins that request.
+        held_events = []
+        def intercept_events(route):
+            if request_key(route.request) == "list:Event":
+                held_events.append(route)
+            else:
+                route.continue_()
+        page.route("**/api/lifeos/v1/list", intercept_events)
         start = time.monotonic()
         page.goto(url + "/lifeos#home", wait_until="domcontentloaded")
         expect(page.locator(".overview-greeting")).to_be_visible()
@@ -65,22 +75,12 @@ with sync_playwright() as playwright:
         expect(sidebar.get_by_role("button", name="Synthetic project", exact=True)).to_be_visible()
         phase("cold_overview_and_catalog_ready", start, 0)
 
-        # Cold Overview has already confirmed the shared Task source.
-        # Hold Events on the first-ever Today visit and require the task
-        # screen to paint before any event response is released.
-        held_events = []
-        def intercept_events(route):
-            if request_key(route.request) == "list:Event":
-                held_events.append(route)
-            else:
-                route.continue_()
-        page.route("**/api/lifeos/v1/list", intercept_events)
         offset = len(requests)
         start = time.monotonic()
         sidebar.get_by_role("button", name="Today", exact=True).click()
         expect(page.locator(".today-page")).to_be_visible()
         expect(page.locator(".today-group").filter(has=page.get_by_role("heading",name="Tasks",exact=True))).to_be_visible()
-        expect(page.locator(".today-page")).to_be_visible()
+        expect(page.get_by_text("Loading events…",exact=True)).to_be_visible()
         deadline = time.monotonic() + 5
         while not held_events and time.monotonic() < deadline:
             page.wait_for_timeout(20)
