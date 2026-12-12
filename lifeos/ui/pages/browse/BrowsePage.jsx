@@ -1,5 +1,5 @@
 import React, { useContext, useState } from 'react';
-import { ChevronDown, ChevronRight, Star } from 'lucide-react';
+import { ChevronDown, ChevronRight, Plus, Star } from 'lucide-react';
 import {
   buildNavigationCatalog,
   recordRoute,
@@ -19,16 +19,47 @@ import {
 
 const browseQuick = quickNavigation.filter(([id]) => !['inbox', 'today', 'week'].includes(id));
 
-function BrowseGroup({ title, icon, children }) {
+function BrowseGroup({ title, icon, onAdd, children }) {
+  const [open, setOpen] = useState(true);
+  const id = 'browse-group-' + title.toLowerCase();
   return (
-    <details className="browse-group" open>
-      <summary className="browse-group-heading">
-        {icon === 'star' ? <Star size={19} aria-hidden="true" /> : <Icon name={icon} />}
-        <h3>{title}</h3>
-        <ChevronDown className="browse-group-chevron" size={18} aria-hidden="true" />
-      </summary>
-      <div className="browse-card">{children}</div>
-    </details>
+    <section className="browse-group">
+      <header className="browse-group-heading">
+        <h3>
+          <button
+            type="button"
+            className="browse-group-toggle"
+            aria-expanded={open}
+            aria-controls={id}
+            onClick={() => setOpen((value) => !value)}
+          >
+            {icon === 'star' ? <Star size={19} aria-hidden="true" /> : <Icon name={icon} />}
+            <span>{title}</span>
+            <ChevronDown
+              className={'browse-group-chevron' + (open ? ' is-expanded' : '')}
+              size={18}
+              aria-hidden="true"
+            />
+          </button>
+        </h3>
+        {onAdd && (
+          <button
+            type="button"
+            className="browse-group-add"
+            aria-label={'Add ' + title.replace(/s$/, '').toLowerCase()}
+            onClick={() => {
+              setOpen(true);
+              onAdd();
+            }}
+          >
+            <Plus size={20} aria-hidden="true" />
+          </button>
+        )}
+      </header>
+      <AnimatedDisclosure open={open} id={id}>
+        <div className="browse-card">{children}</div>
+      </AnimatedDisclosure>
+    </section>
   );
 }
 
@@ -52,7 +83,7 @@ function BrowseRow({ icon, record, children, onClick, href, label }) {
   );
 }
 
-export function BrowsePage({ catalog, onNavigate, onSearch }) {
+export function BrowsePage({ catalog, onNavigate, onSearch, onAdd }) {
   const tree = catalog?.tree || buildNavigationCatalog(catalog?.records);
   const favorites = tree.favorites;
   const preferences = useContext(FilterPreferences);
@@ -108,7 +139,7 @@ export function BrowsePage({ catalog, onNavigate, onSearch }) {
             ))}
           </BrowseGroup>
         )}
-        <BrowseGroup title="Areas" icon="areas">
+        <BrowseGroup title="Areas" icon="areas" onAdd={() => onAdd('Area')}>
           {tree.areas.map((area) => {
             const hasChildren = area.projects.length + area.goals.length > 0;
             const open = Boolean(expanded[area.id]);
@@ -140,18 +171,28 @@ export function BrowsePage({ catalog, onNavigate, onSearch }) {
             );
           })}
           {ready && !tree.areas.length && <p className="browse-empty">No areas yet</p>}
+          <BrowseRow icon="areas" onClick={() => navigate('areas')}>
+            All areas
+          </BrowseRow>
         </BrowseGroup>
-        <BrowseGroup title="Projects" icon="projects">
+        <BrowseGroup title="Projects" icon="projects" onAdd={() => onAdd('Project')}>
           {projectEntries(tree.standaloneProjects)}
           {ready && !tree.standaloneProjects.length && (
             <p className="browse-empty">No independent projects</p>
           )}
+          <BrowseRow icon="projects" onClick={() => navigate('projects')}>
+            All projects
+          </BrowseRow>
         </BrowseGroup>
-        {tree.standaloneGoals.length > 0 && (
-          <BrowseGroup title="Goals" icon="goals">
-            {tree.standaloneGoals.map(recordEntry)}
-          </BrowseGroup>
-        )}
+        <BrowseGroup title="Goals" icon="goals" onAdd={() => onAdd('Goal')}>
+          {tree.standaloneGoals.map(recordEntry)}
+          {ready && !tree.standaloneGoals.length && (
+            <p className="browse-empty">No independent goals</p>
+          )}
+          <BrowseRow icon="goals" onClick={() => navigate('goals')}>
+            All goals
+          </BrowseRow>
+        </BrowseGroup>
         {!ready && (
           <p className="planning-caption" role="status">
             Loading workspace list…

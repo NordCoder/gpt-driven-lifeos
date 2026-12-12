@@ -881,6 +881,8 @@ with sync_playwright() as playwright:
             from browse_cards_acceptance import assert_browse_cards
             assert_browse_cards(page)
             if width==390:
+                from browse_cards_acceptance import assert_browse_creation
+                assert_browse_creation(page)
                 page.screenshot(path=str(output / "browse-mobile.png"))
             browse.get_by_role("button", name="Calendar", exact=True).click()
             expect(page.locator(".calendar-view")).to_be_visible()
@@ -1324,7 +1326,7 @@ with sync_playwright() as playwright:
                 if touch:
                     activate(page.locator(".mobile-nav").get_by_role("button", name="Browse", exact=True))
                     browse = page.locator(".browse-page")
-                    expect(browse.locator('details.browse-group').filter(has=page.get_by_role("heading",name="Goals",exact=True))).to_have_attribute("open","")
+                    expect(browse.get_by_role("button",name="Goals",exact=True)).to_have_attribute("aria-expanded","true")
                     activate(browse.get_by_role("button", name=goal_title, exact=True))
                     expect(browse).to_have_count(0)
                 else:
@@ -1417,7 +1419,7 @@ with sync_playwright() as playwright:
             if touch:
                 activate(page.locator(".mobile-nav").get_by_role("button", name="Browse", exact=True))
                 browse = page.locator(".browse-page")
-                expect(browse.locator('details.browse-group').filter(has=page.get_by_role("heading",name="Projects",exact=True))).to_have_attribute("open","")
+                expect(browse.get_by_role("button",name="Projects",exact=True)).to_have_attribute("aria-expanded","true")
                 activate(browse.get_by_role("button", name=project_title, exact=True))
                 expect(browse).to_have_count(0)
             else:

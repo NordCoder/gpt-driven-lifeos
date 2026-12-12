@@ -34,6 +34,7 @@ export function WorkspaceRoutes(props) {
         catalog={props.catalog}
         onNavigate={props.actions.navigate}
         onSearch={props.actions.search}
+        onAdd={props.actions.add}
       />
     );
   }
