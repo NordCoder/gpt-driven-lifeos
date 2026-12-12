@@ -10,3 +10,9 @@ The probe writes `test-results/browser/performance.json` and prints the same rep
 - Deterministic acceptance: cached Overview stays visible while its Task read is intercepted; no fresh schema or catalog-only collection reads are issued on two immediate route transitions.
 
 These are local browser measurements, not Cloudflare production cold-start measurements. The browser request interception itself adds overhead; elapsed times are diagnostic rather than pass/fail latency thresholds. No real user data, URLs containing record identifiers, or response contents are recorded. The current critical path still includes schema and Section reads on initial load; Section reads continue on route changes to preserve fresh section membership. Production latency requires a separate authorized measurement at the actual Site, with browser request timing and Worker/D1 observations if available. No server timings are inferred from the local fixture.
+
+## Warm primary views
+
+After the foreground route is usable, preload only missing unscoped Task, Event, Area and Project sources. The navigation catalog also seeds Area and Project; no request is issued for each individual workspace. Inbox and Today share the task source. First entry into a warm route installs its confirmed snapshot immediately and refreshes in the background. Today may show tasks before Events finish; unavailable Events are labelled rather than treated as an empty calendar. Confirmed mutation receipts patch warm sources and invalidate in-flight generations. Unknown or unscoped changes invalidate the cache instead. All snapshots are bounded by the existing pagination contract and kept in the current app mount only.
+
+The browser probe also holds the Event response on the first Today visit and verifies that the task view is rendered before release. There is no production latency claim.

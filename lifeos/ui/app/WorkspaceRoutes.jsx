@@ -233,6 +233,8 @@ function WorkspaceContent({
           catalog={catalog?.records}
           catalogReady={Boolean(catalog?.ready || catalog?.error)}
           sections={workspace.sections}
+          pendingKinds={workspace.pendingKinds}
+          refreshing={workspace.refreshing}
         />
       );
     case 'week':

@@ -3,14 +3,14 @@ import { readAll } from '../../shared/api/pagination.mjs';
 import { buildNavigationCatalog } from './catalog.mjs';
 import { createCatalogLoader } from './catalog-loader.mjs';
 
-export function useNavigationCatalog(active, selectedProject = null) {
+export function useNavigationCatalog(active, selectedProject = null, read = readAll) {
   const [records, setRecords] = useState({});
   const [partial, setPartial] = useState(false);
   const [error, setError] = useState(false);
   const [ready, setReady] = useState(false);
   const [loader] = useState(() =>
     createCatalogLoader({
-      read: readAll,
+      read,
       onSuccess: (snapshot) => {
         setRecords(snapshot.records);
         setPartial(snapshot.partial);

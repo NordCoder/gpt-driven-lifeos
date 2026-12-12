@@ -5,6 +5,7 @@ import { normalizeRoute } from '../navigation.mjs';
 import { querySubject, queryView } from './view-queries.mjs';
 import { mergeDashboard } from '../../features/dynamic-workspace/query-dashboard.mjs';
 import { mergeConfirmedRecords, mergeSelectedRecords } from './record-cache.mjs';
+import { createWorkspacePrefetch } from './workspace-prefetch.mjs';
 
 const EMPTY_VIEW = { records: {}, partial: {} };
 
@@ -22,6 +23,7 @@ export function useWorkspaceData({ onNotice }) {
   const [error, setError] = useState('');
   const [subjectLoading, setSubjectLoading] = useState(() => new Set());
   const [activityBusy, setActivityBusy] = useState(false);
+  const [prefetch] = useState(() => createWorkspacePrefetch({ list: readAll }));
 
   const activeRef = useRef(active);
   const schemaRef = useRef(null);
@@ -57,7 +59,8 @@ export function useWorkspaceData({ onNotice }) {
       activityPending.current = false;
       setActivityBusy(false);
 
-      const snapshot = cache.current.get(view);
+      const snapshot =
+        (schemaRef.current && prefetch.snapshot(view)) || cache.current.get(view);
       if (snapshot) {
         installView(view, snapshot);
         setLoading(false);
@@ -69,7 +72,7 @@ export function useWorkspaceData({ onNotice }) {
       }
       setActive(view);
     },
-    [installView],
+    [installView, prefetch],
   );
 
   const load = useCallback(
@@ -89,19 +92,49 @@ export function useWorkspaceData({ onNotice }) {
         setError('');
       }
       try {
-        const [snapshot, currentSchema, sectionsResult] = await Promise.all([
-          queryView(view, { expandedSubjects: () => expandedSubjects.current }),
+        let metadataReady = false;
+        const publishAvailable = () => {
+          if (!valid() || !metadataReady) return;
+          const available = prefetch.snapshot(view);
+          if (!available) return;
+          installView(view, available);
+          setLoading(false);
+          setRefreshing(true);
+        };
+        const metadata = Promise.all([
           schemaRef.current ? Promise.resolve(schemaRef.current) : api('schema', {}),
           readAll({ kind: 'Section' }),
+        ]).then(([currentSchema, sectionsResult]) => {
+          if (!valid()) return;
+          schemaRef.current = currentSchema;
+          setSchema(currentSchema);
+          setSections(sectionsResult.items);
+          setSectionPartial(sectionsResult.partial);
+          metadataReady = true;
+          publishAvailable();
+        });
+        const [snapshot] = await Promise.all([
+          queryView(view, {
+            expandedSubjects: () => expandedSubjects.current,
+            list: async (source) => {
+              const result = await prefetch.read(source);
+              publishAvailable();
+              return result;
+            },
+          }),
+          metadata,
         ]);
         if (!valid()) return;
-        schemaRef.current = currentSchema;
-        setSchema(currentSchema);
-        setSections(sectionsResult.items);
-        setSectionPartial(sectionsResult.partial);
-        const confirmed = { ...snapshot, syncedAt: Date.now() };
+        const available = prefetch.snapshot(view);
+        const confirmed =
+          available && !available.pendingKinds.length
+            ? available
+            : { ...snapshot, syncedAt: Date.now() };
         cache.current.set(view, confirmed);
         installView(view, confirmed);
+        // Warm only missing shared sources after the foreground view is usable.
+        // No per-area/project fan-out and no background retry loop.
+        void prefetch.warm();
       } catch (caught) {
         if (!valid()) return;
         const unavailable =
@@ -116,7 +149,7 @@ export function useWorkspaceData({ onNotice }) {
             'SUBJECT_UNAVAILABLE',
             'COLLECTION_UNAVAILABLE',
           ].includes(caught.code);
-        if (retainSnapshot && !unavailable) {
+        if ((retainSnapshot || loadedViewRef.current === view) && !unavailable) {
           onNotice('Could not refresh. Your last confirmed changes are shown.');
         } else {
           if (unavailable) {
@@ -133,7 +166,7 @@ export function useWorkspaceData({ onNotice }) {
         if (request === requestId.current && view === activeRef.current) setRefreshing(false);
       }
     },
-    [installView, onNotice],
+    [installView, onNotice, prefetch],
   );
 
   useEffect(() => {
@@ -152,7 +185,7 @@ export function useWorkspaceData({ onNotice }) {
   }, []);
 
   useEffect(() => {
-    void load({ background: cache.current.has(active) });
+    void load({ background: loadedViewRef.current === active });
     return invalidateLoad;
   }, [active, load, invalidateLoad]);
 
@@ -241,15 +274,19 @@ export function useWorkspaceData({ onNotice }) {
     }
   }, []);
 
-  const invalidateViews = useCallback(() => {
-    cache.current.clear();
-    recordsVersion.current++;
-    subjectMutationVersion.current++;
-  }, []);
+  const invalidateViews = useCallback(
+    (confirmedItems) => {
+      cache.current.clear();
+      prefetch.invalidate(confirmedItems);
+      recordsVersion.current++;
+      subjectMutationVersion.current++;
+    },
+    [prefetch],
+  );
 
   const applyRecords = useCallback(
     (items, expectedView = activeRef.current) => {
-      invalidateViews();
+      invalidateViews(items);
       const view = activeRef.current;
       if (expectedView !== view || loadedViewRef.current !== view) return;
       setState((previous) => ({
@@ -312,6 +349,8 @@ export function useWorkspaceData({ onNotice }) {
     dashboard: state.dashboard,
     homeChoice: state.homeChoice,
     partial: state.partial,
+    pendingKinds: state.pendingKinds || [],
+    readCatalog: prefetch.readCatalog,
     archiveErrors: state.archiveErrors || {},
     subjectErrors: state.subjectErrors || {},
     areas,

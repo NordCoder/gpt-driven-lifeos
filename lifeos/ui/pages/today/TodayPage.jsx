@@ -25,6 +25,8 @@ export function TodayPage({
   catalog,
   catalogReady = true,
   sections = [],
+  pendingKinds = [],
+  refreshing = false,
 }) {
   const today = localDate(new Date().toISOString());
   const matches = (record) => matchesRecord(record, query);
@@ -105,11 +107,15 @@ export function TodayPage({
           ))
         ) : (
           <p className="planning-empty">
-            {partial.Event
-              ? 'No matching events in loaded records.'
-              : query
-                ? 'No matching events.'
-                : 'No events today.'}
+            {pendingKinds.includes('Event')
+              ? refreshing
+                ? 'Loading events…'
+                : 'Events not loaded. Refresh workspace to retry.'
+              : partial.Event
+                ? 'No matching events in loaded records.'
+                : query
+                  ? 'No matching events.'
+                  : 'No events today.'}
           </p>
         )}
       </section>

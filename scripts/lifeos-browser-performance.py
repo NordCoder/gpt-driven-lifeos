@@ -65,9 +65,29 @@ with sync_playwright() as playwright:
         expect(sidebar.get_by_role("button", name="Synthetic project", exact=True)).to_be_visible()
         phase("cold_overview_and_catalog_ready", start, 0)
 
+        # Cold Overview has already confirmed the shared Task source.
+        # Hold Events on the first-ever Today visit and require the task
+        # screen to paint before any event response is released.
+        held_events = []
+        def intercept_events(route):
+            if request_key(route.request) == "list:Event":
+                held_events.append(route)
+            else:
+                route.continue_()
+        page.route("**/api/lifeos/v1/list", intercept_events)
         offset = len(requests)
         start = time.monotonic()
         sidebar.get_by_role("button", name="Today", exact=True).click()
+        expect(page.locator(".today-page")).to_be_visible()
+        expect(page.locator(".today-group").filter(has=page.get_by_role("heading",name="Tasks",exact=True))).to_be_visible()
+        expect(page.locator(".today-page")).to_be_visible()
+        deadline = time.monotonic() + 5
+        while not held_events and time.monotonic() < deadline:
+            page.wait_for_timeout(20)
+        assert len(held_events) == 1, f"Expected one held Event read, got {len(held_events)}"
+        expect(refresh).to_be_disabled()
+        held_events.pop().continue_()
+        page.unroute("**/api/lifeos/v1/list", intercept_events)
         expect(page.locator(".today-page")).to_be_visible()
         expect(refresh).to_be_enabled()
         phase("today", start, offset)
@@ -105,6 +125,7 @@ with sync_playwright() as playwright:
         assert navigation_reads.get("schema", 0) == 0, navigation_reads
         report["navigation_requests"] = navigation_reads
         report["cached_paint_before_response"] = True
+        report["first_today_paint_before_events_response"] = True
         report["api_timings"] = timings
         print("PERFORMANCE:", json.dumps(report, ensure_ascii=False))
         (output / "performance.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
