@@ -1,6 +1,7 @@
 import React from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
-import { ChevronRight, Star, X } from 'lucide-react';
+import { ChevronRight, Plus, RefreshCw, Star, X } from 'lucide-react';
+import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import { IconButton } from '../../shared/ui/Button.jsx';
 import { getRouteTitle } from '../navigation.mjs';
 import { InboxMenu } from '../../pages/inbox/InboxMenu.jsx';
@@ -25,6 +26,7 @@ export function Header({
   onInboxSortChange,
   inboxSortDisabled,
   projectMenu,
+  sectionMenu,
 }) {
   return (
     <header
@@ -97,6 +99,8 @@ export function Header({
             sort={inboxSort}
             onSortChange={onInboxSortChange}
             sortDisabled={inboxSortDisabled}
+            onAddSection={sectionMenu?.onAddSection}
+            sectionDisabled={sectionMenu?.sectionDisabled}
             refreshing={refreshing}
             onRefresh={onRefresh}
           />
@@ -104,8 +108,30 @@ export function Header({
           <TaskViewMenu
             label="Project options"
             {...projectMenu}
+            onAddSection={sectionMenu?.onAddSection}
+            sectionDisabled={sectionMenu?.sectionDisabled}
             refreshing={refreshing}
             onRefresh={onRefresh}
+          />
+        ) : sectionMenu ? (
+          <ActionMenu
+            label={sectionMenu.label}
+            variant="system"
+            busy={refreshing}
+            actions={[
+              {
+                label: 'Add section',
+                icon: Plus,
+                disabled: sectionMenu.sectionDisabled,
+                onSelect: sectionMenu.onAddSection,
+              },
+              {
+                label: 'Refresh workspace',
+                icon: RefreshCw,
+                disabled: refreshing,
+                onSelect: onRefresh,
+              },
+            ]}
           />
         ) : (
           <IconButton

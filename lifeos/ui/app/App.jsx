@@ -30,6 +30,8 @@ import { inheritedActiveSection } from '../features/task-editor/model/task-scope
 import { getSectionScope, changeTaskSection } from '../features/task-sections/section-actions.mjs';
 import { useSectionLifecycle } from '../features/task-sections/useSectionLifecycle.mjs';
 import { useSectionBatch } from '../features/task-sections/useSectionBatch.mjs';
+import { SectionCreateForm } from '../features/task-sections/SectionCreateForm.jsx';
+import { nextSectionPosition } from '../features/task-sections/section-order.mjs';
 import {
   CompletionContext,
   ArchiveContext,
@@ -49,6 +51,7 @@ export function App() {
   const [inboxSort, setInboxSort] = useState('manual');
   const [projectPreferences, setProjectPreferences] = useState(() => new Map());
   const [editor, setEditor] = useState(null);
+  const [sectionCreate, setSectionCreate] = useState(null);
   const [notice, setNotice] = useNotice();
   const [addMenu, setAddMenu] = useState(false);
   const [palette, setPalette] = useState(false);
@@ -165,6 +168,45 @@ export function App() {
   });
   const sectionBatch = useSectionBatch({ refresh: load, invalidateViews, onNotice: setNotice });
   const sectionScope = getSectionScope(active);
+  const sectionMenuLabel =
+    active === 'inbox'
+      ? 'Inbox options'
+      : active === 'tasks'
+        ? 'Task options'
+        : active.startsWith('project:')
+          ? 'Project options'
+          : active.startsWith('area:')
+            ? 'Area options'
+            : active.startsWith('subject:')
+              ? 'Subject options'
+              : null;
+  const sectionCreateDisabled = Boolean(
+    workspace.loading ||
+      workspace.loadedView !== active ||
+      workspace.error ||
+      sectionPartial ||
+      ordering ||
+      sectionBatch.pending ||
+      sectionLifecycle.pending.size ||
+      editor ||
+      addMenu ||
+      palette ||
+      sectionCreate,
+  );
+  const openSectionCreate = (invoker) => {
+    if (!sectionMenuLabel || sectionCreateDisabled) return;
+    if (document.querySelector('[aria-modal="true"]')) return;
+    const scoped = sections.filter(
+      (section) =>
+        section.data.scope_type === sectionScope.scope_type &&
+        (section.data.scope_id || null) === (sectionScope.scope_id || null),
+    );
+    setSectionCreate({
+      invoker,
+      scope: sectionScope,
+      position: nextSectionPosition(scoped),
+    });
+  };
   const inline = useInlineTaskCreation({
     active,
     resolve: (defaults) =>
@@ -502,6 +544,15 @@ export function App() {
                     inboxSort={inboxSort}
                     onInboxSortChange={setInboxSort}
                     inboxSortDisabled={Boolean(ordering || sectionBatch.pending)}
+                    sectionMenu={
+                      sectionMenuLabel
+                        ? {
+                            label: sectionMenuLabel,
+                            onAddSection: openSectionCreate,
+                            sectionDisabled: sectionCreateDisabled,
+                          }
+                        : null
+                    }
                     projectMenu={
                       projectId
                         ? {
@@ -537,6 +588,13 @@ export function App() {
                     sectionPartial={sectionPartial}
                     overlays={
                       <>
+                        {sectionCreate && (
+                          <SectionCreateForm
+                            request={sectionCreate}
+                            change={changeSection}
+                            onClose={() => setSectionCreate(null)}
+                          />
+                        )}
                         {palette && (
                           <CommandPalette
                             catalog={catalog.records}

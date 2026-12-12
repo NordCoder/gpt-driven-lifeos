@@ -14,6 +14,8 @@ export function TaskViewMenu({
   onEdit,
   editDisabled,
   onAddSubproject,
+  onAddSection,
+  sectionDisabled,
   refreshing,
   onRefresh,
 }) {
@@ -76,11 +78,23 @@ export function TaskViewMenu({
               },
             ]
           : []),
+        ...(onAddSection
+          ? [
+              {
+                label: 'Add section',
+                icon: Plus,
+                disabled: sectionDisabled,
+                separatorBefore: !onEdit && !onAddSubproject,
+                nativeGroup: 'Workspace',
+                onSelect: onAddSection,
+              },
+            ]
+          : []),
         {
           label: 'Refresh workspace',
           icon: RefreshCw,
           disabled: refreshing,
-          separatorBefore: !onEdit,
+          separatorBefore: !onEdit && !onAddSection,
           nativeGroup: 'Workspace',
           onSelect: onRefresh,
         },

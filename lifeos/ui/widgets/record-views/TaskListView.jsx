@@ -21,7 +21,7 @@ import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import { statusText } from '../../entities/record/presentation.mjs';
 import { matchesRecord } from '../../entities/task/query.mjs';
 import { isOpenTask, isTaskCancelled } from '../../entities/task/status.mjs';
-import { sortSections, nextSectionPosition } from '../../features/task-sections/section-order.mjs';
+import { sortSections } from '../../features/task-sections/section-order.mjs';
 import { TASK_SORT_OPTIONS } from '../../features/task-sections/sort-options.mjs';
 import { TaskTree } from './TaskTree.jsx';
 import { SectionFormSurface } from '../../features/task-sections/SectionFormSurface.jsx';
@@ -170,12 +170,11 @@ export function TaskListView({
     event.preventDefault();
     if (!form?.title.trim() || saving || sectionRequest.current?.saving) return;
     const operation = sectionRequest.current || {
-      action: form.action || (form.record ? 'rename' : 'create'),
+      action: form.action || 'rename',
       options: {
         record: form.record,
         title: form.title.trim(),
         scope,
-        position: nextSectionPosition(sections),
         mutation_key: mutationKey(),
       },
     };
@@ -203,11 +202,7 @@ export function TaskListView({
   const sectionForm = () => (
     <SectionFormSurface
       title={
-        form.action === 'archive'
-          ? 'Archive section'
-          : form.record
-            ? 'Rename section'
-            : 'Create section'
+        form.action === 'archive' ? 'Archive section' : 'Rename section'
       }
       blocked={saving || uncertain}
       onClose={cancelSection}
@@ -216,11 +211,7 @@ export function TaskListView({
       <form
         className="section-form"
         aria-label={
-          form.action === 'archive'
-            ? 'Archive section'
-            : form.record
-              ? 'Rename section'
-              : 'Create section'
+          form.action === 'archive' ? 'Archive section' : 'Rename section'
         }
         onSubmit={saveSection}
         onKeyDown={(event) => {
@@ -511,16 +502,6 @@ export function TaskListView({
           {dragging && <div className="task-order-overlay">{dragging.title}</div>}
         </DragOverlay>
       </DndContext>
-      <div className="task-list-additions">
-        <button
-          className="add-section-inline"
-          disabled={sectionBusy}
-          onClick={(event) => openSectionForm({ title: '' }, event.currentTarget)}
-        >
-          <span>Add section</span>
-        </button>
-      </div>
-      {form && !form.record && sectionForm()}
     </section>
   );
 }

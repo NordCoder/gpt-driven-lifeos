@@ -145,7 +145,8 @@ with sync_playwright() as playwright:
         expect(browse).to_have_count(0)
         print("PASS WEBKIT CREATE-004/NAV-004 global create and discovery")
 
-        page.get_by_role("button", name="Add section", exact=True).tap()
+        expect(page.locator(".add-section-inline")).to_have_count(0)
+        page.locator(".header").get_by_role("combobox",name="Project options",exact=True).select_option(label="Add section")
         form = page.get_by_role("form", name="Create section", exact=True)
         form.get_by_label("Section name", exact=True).fill("WebKit section")
         form.get_by_role("button", name="Save", exact=True).tap()

@@ -776,8 +776,12 @@ with sync_playwright() as playwright:
         area_id = page.url.split("#area:")[-1]
         tables = core_call("list", {"kind": "Collection", "area_id": area_id, "full": True, "limit": 50})
         subject_table = next(item for item in tables["items"] if item["title"] == "Предметы")
-        page.get_by_role("button", name="Refresh workspace", exact=True).click()
-        expect(page.get_by_role("button", name="Refresh workspace", exact=True)).to_be_enabled()
+        def refresh_area():
+            trigger=page.locator(".header").get_by_role("button",name="Area options",exact=True)
+            trigger.click()
+            page.get_by_role("group",name="Area options",exact=True).get_by_role("button",name="Refresh workspace",exact=True).click()
+            expect(trigger).not_to_have_attribute("aria-busy","true")
+        refresh_area()
         page.get_by_role("button", name="Edit area", exact=True).click()
         editor = page.get_by_role("dialog", name="Edit areas")
         expect(editor).to_be_visible()
@@ -795,8 +799,7 @@ with sync_playwright() as playwright:
             "mutation_key": "browser_rename_subject_table", "title": "Renamed courses",
         })
         assert renamed["status"] == "ok", renamed
-        page.get_by_role("button", name="Refresh workspace", exact=True).click()
-        expect(page.get_by_role("button", name="Refresh workspace", exact=True)).to_be_enabled()
+        refresh_area()
         expect(page.locator(".study-subject-toggle")).to_be_visible()
         page.screenshot(path=str(output / "adaptive-area-desktop.png"))
         area_record = core_call("get", {"id": area_id})["record"]
@@ -1466,7 +1469,8 @@ with sync_playwright() as playwright:
             project_option("Refresh workspace")
             expect(page.get_by_text("UX24 filler " + device + " 11", exact=True)).to_be_visible()
             section_title = "UX24 " + device + " section"
-            activate(page.get_by_role("button", name="Add section", exact=True))
+            expect(page.locator(".add-section-inline")).to_have_count(0)
+            project_option("Add section")
             form = page.get_by_role("form", name="Create section", exact=True)
             form.get_by_label("Section name", exact=True).fill(section_title)
             activate(form.get_by_role("button", name="Save", exact=True))
@@ -2851,14 +2855,16 @@ with sync_playwright() as playwright:
             print("PASS UX24 SEC-014/015 legacy conversion and filtered guard "+device)
 
             # Explicit creation and rename from area and subject scope.
-            for route,selector,scope_type,scope_id in (
-                ("inbox",".inbox-unified","global",None),
-                ("area:"+linked_area["id"],".area-detail","area",linked_area["id"]),
-                ("subject:"+subject["id"],".subject-view","subject",subject["id"]),
+            for route,selector,scope_type,scope_id,menu_label in (
+                ("inbox",".inbox-unified","global",None,"Inbox options"),
+                ("area:"+linked_area["id"],".area-detail","area",linked_area["id"],"Area options"),
+                ("subject:"+subject["id"],".subject-view","subject",subject["id"],"Subject options"),
             ):
                 visit(route,selector)
-                surface=page.locator(selector)
-                activate(surface.get_by_role("button",name="Add section",exact=True))
+                expect(page.locator(selector).get_by_role("button",name="Add section",exact=True)).to_have_count(0)
+                trigger=page.locator(".header").get_by_role("button",name=menu_label,exact=True)
+                activate(trigger)
+                activate(page.get_by_role("group",name=menu_label,exact=True).get_by_role("button",name="Add section",exact=True))
                 section_form=page.get_by_role("form",name="Create section",exact=True)
                 name=prefix+" "+scope_type+" section"
                 section_form.get_by_label("Section name",exact=True).fill(name)

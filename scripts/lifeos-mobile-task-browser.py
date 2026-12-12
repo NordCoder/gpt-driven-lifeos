@@ -514,8 +514,9 @@ with sync_playwright() as pw:
                 expect(trigger).to_have_value("")
                 assert page.evaluate("!document.querySelector('.app-shell > main').inert")
                 assert read(section)==section
-            add_section=page.get_by_role("button",name="Add section",exact=True)
-            add_section.tap()
+            expect(page.locator(".add-section-inline")).to_have_count(0)
+            add_section=page.locator(".header").get_by_role("combobox",name="Project options",exact=True)
+            add_section.select_option(label="Add section")
             create_section=page.get_by_role("dialog",name="Create section",exact=True)
             expect(create_section.get_by_role("textbox",name="Section name",exact=True)).to_be_focused()
             create_section.get_by_role("button",name="Cancel",exact=True).tap()
