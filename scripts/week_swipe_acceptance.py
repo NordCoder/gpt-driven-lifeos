@@ -1,26 +1,82 @@
-"""Exercise pointer gestures through the real Week strip without requiring
-a platform-specific native swipe API. Vertical and short gestures must not
-change weeks; a canceled pointer is never committed."""
+"""Verify the live gesture and its non-interactive neighboring week previews."""
+from datetime import date, timedelta
+from playwright.sync_api import expect
+
+
 def assert_week_swipe(page):
     strip=page.locator(".week-day-jump")
+    agenda=page.locator(".week-agenda-viewport")
+    root=page.locator(".week-view")
     label=page.locator(".header [data-week-range]")
     initial=label.inner_text()
-    def gesture(dx,dy,cancel=False):
-        strip.evaluate("""(el, args) => {
-            const r=el.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2;
+    initial_days=page.locator(".week-view-day time").evaluate_all("nodes=>nodes.map(n=>n.dateTime)")
+    def gesture(surface,dx,dy,end="pointerup"):
+        surface.evaluate("""(el, args) => {
+            const r=el.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+Math.min(20,r.height/2);
             const fire=(type,px,py)=>el.dispatchEvent(new PointerEvent(type,{
                 bubbles:true,pointerType:'touch',pointerId:17,isPrimary:true,
                 clientX:px,clientY:py
             }));
             fire('pointerdown',x,y);
-            fire(args.cancel?'pointercancel':'pointerup',x+args.dx,y+args.dy);
-        }""",{"dx":dx,"dy":dy,"cancel":cancel})
-    for dx,dy,cancel in [(20,0,False),(70,100,False),(-100,0,True)]:
-        gesture(dx,dy,cancel)
-        assert label.inner_text()==initial
-    gesture(-90,8)
-    from playwright.sync_api import expect
-    expect(label).not_to_have_text(initial)
-    expect(page.locator(".week-view-day:visible")).to_have_count(7)
-    gesture(90,-8)
+            fire('pointermove',x+args.dx,y+args.dy);
+            if(args.end)fire(args.end,x+args.dx,y+args.dy);
+            else el.__finishWeekGesture=type=>fire(type,x+args.dx,y+args.dy);
+        }""",{"dx":dx,"dy":dy,"end":end})
+
+    for dx,dy,end in [(20,0,"pointerup"),(70,100,"pointerup"),(-100,0,"pointercancel")]:
+        gesture(strip,dx,dy,end)
+        expect(root).not_to_have_attribute("data-week-slide","settling")
+        expect(label).to_have_text(initial)
+        expect(root.locator(".week-slide-preview")).to_have_count(0)
+
+    gesture(strip,-90,8,None)
+    expect(root).to_have_attribute("data-week-slide","dragging")
     expect(label).to_have_text(initial)
+    expect(root.locator(".week-slide-preview")).to_have_count(4)
+    previous=agenda.locator(".week-preview-grid.is-previous")
+    following=agenda.locator(".week-preview-grid.is-next")
+    expect(following).to_have_attribute("inert","")
+    expect(following).to_have_attribute("aria-hidden","true")
+    expect(following.locator("button, [data-task-id], [id^='week-day-']")).to_have_count(0)
+    next_day=(date.fromisoformat(initial_days[-1])+timedelta(days=1)).isoformat()
+    previous_day=(date.fromisoformat(initial_days[0])-timedelta(days=7)).isoformat()
+    expect(following.locator(".week-preview-day").first).to_have_attribute("data-day",next_day)
+    expect(previous.locator(".week-preview-day").first).to_have_attribute("data-day",previous_day)
+    assert agenda.evaluate("""el=>{
+        const frame=el.getBoundingClientRect();
+        const current=el.querySelector('.week-slide-current').getBoundingClientRect();
+        const next=el.querySelector('.is-next').getBoundingClientRect();
+        return current.left<frame.left-70 && next.left<frame.right-70 &&
+            Math.abs(current.right-next.left)<2 &&
+            document.documentElement.scrollWidth<=innerWidth+1;
+    }"""),"Next week must follow the finger beside the current agenda"
+    strip.evaluate("el=>el.__finishWeekGesture('pointerup')")
+    expect(label).not_to_have_text(initial)
+    expect(root.locator(".week-slide-preview")).to_have_count(0)
+    expect(page.locator(".week-view-day:visible")).to_have_count(7)
+    expect(page.locator(".week-view-day time").first).to_have_attribute("datetime",next_day)
+
+    gesture(agenda,90,-8,None)
+    expect(root).to_have_attribute("data-week-slide","dragging")
+    assert agenda.evaluate("""el=>{
+        const frame=el.getBoundingClientRect();
+        const current=el.querySelector('.week-slide-current').getBoundingClientRect();
+        const prev=el.querySelector('.is-previous').getBoundingClientRect();
+        return current.left>frame.left+70 && prev.right>frame.left+70 &&
+            Math.abs(prev.right-current.left)<2;
+    }""")
+    agenda.evaluate("el=>el.__finishWeekGesture('pointerup')")
+    expect(label).to_have_text(initial)
+    expect(root.locator(".week-slide-preview")).to_have_count(0)
+    assert page.locator(".week-view-day time").evaluate_all("nodes=>nodes.map(n=>n.dateTime)")==initial_days
+
+    page.emulate_media(reduced_motion="reduce")
+    page.wait_for_function("matchMedia('(prefers-reduced-motion: reduce)').matches")
+    gesture(strip,-90,0,None)
+    expect(root.locator(".week-slide-preview")).to_have_count(0)
+    strip.evaluate("el=>el.__finishWeekGesture('pointerup')")
+    expect(label).not_to_have_text(initial)
+    gesture(strip,90,0)
+    expect(label).to_have_text(initial)
+    page.emulate_media(reduced_motion="no-preference")
+    print("PASS Week finger-following previews, snap-back and reduced motion",flush=True)

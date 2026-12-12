@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {projectWeekTasks,groupWeekTasks,filterUnscheduled} from './ui/pages/week/week-model.mjs';
 import {scheduleAtDay} from './ui/shared/lib/planning-dates.mjs';
 import {weekDates} from './ui/pages/week/week-dates.mjs';
-import {weekSwipeDirection,scrollWeekDay} from './ui/pages/week/week-gestures.mjs';
+import {weekSwipeAxis,weekSwipeDirection,weekSwipeProgress,scrollWeekDay} from './ui/pages/week/week-gestures.mjs';
 import {calendarBounds} from './ui/config.mjs';
 
 const day='2026-12-07',next='2026-12-08';
@@ -56,4 +56,15 @@ test('jump offsets sticky header and date strip and restores inline styles',()=>
  assert.equal(properties.get('scroll-margin-top'),'12px');
  scrollWeekDay('missing',doc);
  assert.equal(called,1);
+});
+
+test('week drag locks only horizontal movement and follows the pointer within one page',()=>{
+ assert.equal(weekSwipeAxis(3,3),null);
+ assert.equal(weekSwipeAxis(-20,5),'horizontal');
+ assert.equal(weekSwipeAxis(20,40),'vertical');
+ assert.equal(weekSwipeAxis(20,15),null);
+ assert.equal(weekSwipeProgress(-90,360),-25);
+ assert.equal(weekSwipeProgress(90,360),25);
+ assert.equal(weekSwipeProgress(900,360),100);
+ assert.equal(weekSwipeProgress(-900,360),-100);
 });

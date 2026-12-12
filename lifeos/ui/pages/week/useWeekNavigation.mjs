@@ -5,7 +5,10 @@ import { weekDates } from './week-dates.mjs';
 export function useWeekNavigation(active = true) {
   const [offset, setOffset] = useState(0);
   const { today, weekStart } = calendarBounds();
-  const dates = useMemo(() => weekDates(offset, { today, weekStart }), [offset, today, weekStart]);
+  const [previousDates, dates, nextDates] = useMemo(
+    () => [-1, 0, 1].map((delta) => weekDates(offset + delta, { today, weekStart })),
+    [offset, today, weekStart],
+  );
 
   useEffect(() => {
     if (!active) setOffset(0);
@@ -13,6 +16,8 @@ export function useWeekNavigation(active = true) {
 
   return {
     dates,
+    previousDates,
+    nextDates,
     today,
     offset,
     onPrevious: () => setOffset((value) => value - 1),

@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
@@ -10,9 +10,10 @@ import { taskDate } from './week-dates.mjs';
 import { WeekTask, WeekTaskCard } from './WeekTask.jsx';
 import { taskDestination } from '../../entities/task/presentation.mjs';
 import { createTaskActionSource } from '../../entities/task/context-actions.mjs';
-import { weekSwipeDirection, scrollWeekDay } from './week-gestures.mjs';
+import { scrollWeekDay } from './week-gestures.mjs';
+import { useWeekSwipe } from './useWeekSwipe.mjs';
 import { useTaskSourceCatalog } from '../../entities/task/useTaskSourceCatalog.mjs';
-import { WeekDay } from './WeekDay.jsx';
+import { WeekDay, WeekDayPreview } from './WeekDay.jsx';
 import { Unscheduled } from './Unscheduled.jsx';
 import { groupWeekTasks, projectWeekTasks, UNSCHEDULED } from './week-model.mjs';
 
@@ -41,8 +42,7 @@ function WeekPage({
   const poolPanel = useRef(null);
   const poolTrigger = useRef(null);
   const weekStrip = useRef(null);
-  const gesture = useRef(null);
-  const suppressJump = useRef(false);
+  const weekRoot = useRef(null);
   const [poolActionSource] = useState(createTaskActionSource);
   const [poolActionId, setPoolActionId] = useState(null);
   const [showOther, setShowOther] = useState(false);
@@ -68,10 +68,27 @@ function WeekPage({
     if (!mobile) setMobileBacklog(false);
   }, [mobile]);
   const sensors = useTaskDragSensors(6);
-  const { dates, today } = weekNavigation;
+  const { dates, previousDates, nextDates, today } = weekNavigation;
   const keys = dates.map((date) => date.key);
-  const projected = projectWeekTasks(tasks, moves);
+  const projected = useMemo(() => projectWeekTasks(tasks, moves), [tasks, moves]);
   const { grouped, unscheduled, otherDates } = groupWeekTasks(projected, keys);
+  // All three weeks are projections of the same confirmed bounded task list.
+  // Never start additional network reads or freeze a second copy of records.
+  const neighbors = useMemo(
+    () =>
+      [
+        ['previous', previousDates],
+        ['next', nextDates],
+      ].map(([side, days]) => ({
+        side,
+        days,
+        grouped: groupWeekTasks(
+          projected,
+          days.map((date) => date.key),
+        ).grouped,
+      })),
+    [projected, previousDates, nextDates],
+  );
   const sources = useTaskSourceCatalog(tasks, catalog, catalogReady);
   const sourceCatalog = { Project: projects, ...sources };
   const destination = (task) => taskDestination(task, sourceCatalog, sections);
@@ -147,21 +164,23 @@ function WeekPage({
       weekStrip.current?.scrollIntoView?.({ block: 'start', behavior: 'instant' });
     }
   }, [firstDay]);
-  const beginSwipe = (event) => {
-    if (event.pointerType !== 'touch' || !event.isPrimary || dragging || mobileBacklog) return;
-    suppressJump.current = false;
-    gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
-  };
-  const endSwipe = (event) => {
-    const origin = gesture.current;
-    if (!origin || origin.id !== event.pointerId) return;
-    gesture.current = null;
-    const direction = weekSwipeDirection(event.clientX - origin.x, event.clientY - origin.y);
-    if (!direction) return;
-    suppressJump.current = true;
-    if (direction > 0) weekNavigation.onNext();
-    else weekNavigation.onPrevious();
-  };
+  const { previewing, handlers: swipeHandlers } = useWeekSwipe(weekRoot, {
+    weekKey: firstDay,
+    blocked: !mobile || Boolean(dragging || mobileBacklog || choosing),
+    onPrevious: weekNavigation.onPrevious,
+    onNext: weekNavigation.onNext,
+  });
+  const dateCell = (date, tasks) => (
+    <>
+      <small>{date.date.toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 2)}</small>
+      <b>{date.date.getDate()}</b>
+      <span
+        className="week-day-jump-dot"
+        data-has-tasks={tasks.length > 0 ? 'true' : 'false'}
+        aria-hidden="true"
+      />
+    </>
+  );
 
   const pool = showBacklog && (
     <Unscheduled
@@ -199,7 +218,7 @@ function WeekPage({
   const chosen = tasks.find((task) => task.id === choosing);
   const dragged = projected.find((task) => task.id === dragging?.id);
   return (
-    <section className="week-view" aria-label="Weekly task planner">
+    <section ref={weekRoot} className="week-view" aria-label="Weekly task planner">
       <div className="week-toolbar-actions">
         <button
           ref={poolTrigger}
@@ -226,40 +245,44 @@ function WeekPage({
       )}
       <nav
         ref={weekStrip}
-        className="week-day-jump"
+        className="week-day-jump week-slide-viewport"
         aria-label="Jump to day"
-        onPointerDown={beginSwipe}
-        onPointerUp={endSwipe}
-        onPointerCancel={() => {
-          gesture.current = null;
-          suppressJump.current = false;
-        }}
-        onClickCapture={(event) => {
-          if (suppressJump.current && event.detail !== 0) {
-            suppressJump.current = false;
-            event.preventDefault();
-            event.stopPropagation();
-          }
-        }}
+        {...swipeHandlers}
       >
-        {dates.map((date) => (
-          <button
-            key={date.key}
-            type="button"
-            aria-label={'Jump to ' + date.key}
-            aria-current={date.key === today ? 'date' : undefined}
-            aria-description={grouped.get(date.key).length + ' tasks'}
-            onClick={() => scrollWeekDay(date.key)}
-          >
-            <small>{date.date.toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 2)}</small>
-            <b>{date.date.getDate()}</b>
-            <span
-              className="week-day-jump-dot"
-              data-has-tasks={grouped.get(date.key).length > 0 ? 'true' : 'false'}
+        <div className="week-strip-current week-slide-current">
+          {dates.map((date) => (
+            <button
+              key={date.key}
+              type="button"
+              aria-label={'Jump to ' + date.key}
+              aria-current={date.key === today ? 'date' : undefined}
+              aria-description={grouped.get(date.key).length + ' tasks'}
+              onClick={() => scrollWeekDay(date.key)}
+            >
+              {dateCell(date, grouped.get(date.key))}
+            </button>
+          ))}
+        </div>
+        {previewing &&
+          neighbors.map(({ side, days, grouped: rows }) => (
+            <div
+              key={side}
+              className={'week-strip-preview week-slide-preview is-' + side}
               aria-hidden="true"
-            />
-          </button>
-        ))}
+              inert
+            >
+              {days.map((date) => (
+                <div
+                  key={date.key}
+                  className="week-strip-preview-cell"
+                  data-day={date.key}
+                  data-today={date.key === today ? 'true' : undefined}
+                >
+                  {dateCell(date, rows.get(date.key))}
+                </div>
+              ))}
+            </div>
+          ))}
       </nav>
       <DndContext
         sensors={sensors}
@@ -299,17 +322,38 @@ function WeekPage({
           className={'week-layout' + (showBacklog && !mobile ? ' has-unscheduled' : '')}
           style={{ '--pool-width': poolWidth + 'px' }}
         >
-          <div className="week-view-grid">
-            {dates.map((date) => (
-              <WeekDay
-                key={date.key}
-                date={date}
-                tasks={grouped.get(date.key)}
-                onAdd={onAdd}
-                taskProps={taskProps}
-                dragging={dragging}
-              />
-            ))}
+          <div className="week-slide-viewport week-agenda-viewport" {...swipeHandlers}>
+            <div className="week-view-grid week-slide-current">
+              {dates.map((date) => (
+                <WeekDay
+                  key={date.key}
+                  date={date}
+                  tasks={grouped.get(date.key)}
+                  onAdd={onAdd}
+                  taskProps={taskProps}
+                  dragging={dragging}
+                />
+              ))}
+            </div>
+            {previewing &&
+              neighbors.map(({ side, days, grouped: rows }) => (
+                <div
+                  key={side}
+                  className={'week-preview-grid week-slide-preview is-' + side}
+                  aria-hidden="true"
+                  inert
+                >
+                  {days.map((date) => (
+                    <WeekDayPreview
+                      key={date.key}
+                      date={date}
+                      tasks={rows.get(date.key)}
+                      destination={destination}
+                      canAdd={Boolean(onAdd)}
+                    />
+                  ))}
+                </div>
+              ))}
           </div>
           {!mobile && pool}
         </div>

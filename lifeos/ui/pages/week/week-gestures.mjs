@@ -1,3 +1,14 @@
+export function weekSwipeAxis(dx, dy) {
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return null;
+  if (Math.abs(dx) > Math.abs(dy) * 1.5) return 'horizontal';
+  if (Math.abs(dy) >= Math.abs(dx)) return 'vertical';
+  return null;
+}
+
+export function weekSwipeProgress(dx, width) {
+  return Math.max(-100, Math.min(100, (dx / Math.max(1, width)) * 100));
+}
+
 // Only a deliberate horizontal touch gesture changes the week. The strip
 // keeps native vertical scrolling and never interprets taps as swipes.
 export function weekSwipeDirection(dx, dy) {

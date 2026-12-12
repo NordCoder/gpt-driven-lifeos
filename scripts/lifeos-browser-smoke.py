@@ -948,6 +948,8 @@ with sync_playwright() as playwright:
                 header.get_by_role("button",name="This week",exact=True).click()
                 expect(week_range).to_have_text(start_label)
                 assert page.locator(".week-view-day time").evaluate_all("nodes=>nodes.map(n=>n.dateTime)")==original_days
+                from week_swipe_acceptance import assert_week_swipe
+                assert_week_swipe(page)
                 page.locator(".week-day-jump button").last.click()
                 expect(page.locator(".week-view-day:visible")).to_have_count(7)
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")

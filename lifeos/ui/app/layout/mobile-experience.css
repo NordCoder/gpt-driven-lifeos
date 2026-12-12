@@ -341,18 +341,24 @@
   }
 
   .week-day-jump {
-    display: grid;
-    touch-action: pan-y;
+    display: block;
+    touch-action: pan-y pinch-zoom;
     user-select: none;
     -webkit-user-select: none;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 0;
     margin-bottom: var(--space-4);
     padding-bottom: var(--space-2);
     border-bottom: 1px solid var(--color-border-subtle);
   }
 
-  .week-day-jump button {
+  .week-strip-current,
+  .week-strip-preview {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0;
+  }
+
+  .week-day-jump button,
+  .week-strip-preview-cell {
     display: grid;
     grid-template-rows: auto auto 4px;
     justify-items: center;
@@ -369,7 +375,8 @@
     font-size: var(--font-size-14);
   }
 
-  .week-day-jump button b {
+  .week-day-jump button b,
+  .week-strip-preview-cell b {
     display: grid;
     place-items: center;
     width: min(28px, 100%);
@@ -378,7 +385,8 @@
     font-weight: var(--font-weight-650);
   }
 
-  .week-day-jump button[aria-current='date'] b {
+  .week-day-jump button[aria-current='date'] b,
+  .week-strip-preview-cell[data-today='true'] b {
     background: var(--color-action-bg);
     color: var(--color-action-text);
   }
