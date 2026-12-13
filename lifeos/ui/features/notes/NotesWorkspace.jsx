@@ -108,7 +108,7 @@ export function NotesWorkspace({
   const folderState = useSyncExternalStore(folderMutations.subscribe, folderMutations.getSnapshot);
   const folderPending = noteMutationPending(folderState);
   const creationBlocked = folderPending || noteMutationPending(creationState);
-  const mutationsBlocked = Boolean(owner?.archived_at) || creationBlocked;
+  const mutationsBlocked = Boolean(owner?.archived_at) || creationBlocked || newDocument;
   function newNote(path = folder) {
     if (creationBlocked || owner?.archived_at) return;
     creation.reset();

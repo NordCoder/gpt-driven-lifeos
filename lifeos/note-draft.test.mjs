@@ -112,7 +112,7 @@ test('metadata-only revisions are safe to adopt; an archived note blocks writes'
   assert.equal(writes[0].args.expected_revision,2);
   assert.deepEqual(Object.keys(writes[0].args.data),['body']);
   c.observe(record(4,'local',{archived_at:'2026-12-13'}));
-  writes[0].resolve({record:record(3,'local')});
+  writes[0].resolve({record:record(3,'local',{title:'Renamed'})});
   await save;
   assert.equal(c.getSnapshot().phase,'conflict');
   await c.save();
@@ -227,4 +227,30 @@ test('malformed receipts and replay preflight denials keep the original submitte
   writes[3].resolve({record:record(2,'submitted')});
   await confirmed;
   assert.equal(c.getSnapshot().phase,'clean');
+});
+
+test('receipt must preserve unsubmitted fields and explicitly confirm an empty body',async()=>{
+  const {controller:c,writes}=fixture();
+  c.editTitle('Title');
+  const first=c.save();
+  writes[0].resolve({record:record(2,'unexpected body',{title:'Title'})});
+  await first;
+  assert.equal(c.getSnapshot().phase,'unknown');
+  assert.equal(c.getSnapshot().body,'original');
+  const retry=c.save();
+  assert.equal(writes[1].args,writes[0].args);
+  writes[1].resolve({record:record(2,'original',{title:'Title'})});
+  await retry;
+  assert.equal(c.getSnapshot().phase,'clean');
+  c.edit('');
+  const clear=c.save();
+  writes[2].resolve({record:{...record(3,'',{title:'Title'}),data:{}}});
+  await clear;
+  assert.equal(c.getSnapshot().phase,'unknown');
+  const exact=c.save();
+  assert.equal(writes[3].args,writes[2].args);
+  writes[3].resolve({record:record(3,'',{title:'Title'})});
+  await exact;
+  assert.equal(c.getSnapshot().phase,'clean');
+  assert.equal(c.getSnapshot().body,'');
 });

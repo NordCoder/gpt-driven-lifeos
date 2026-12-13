@@ -180,8 +180,9 @@ export function createNoteSaveController(
         receipt.kind !== 'JournalEntry' ||
         receipt.archived_at ||
         receipt.revision !== args.expected_revision + 1 ||
-        (args.data && bodyOf(receipt) !== args.data.body) ||
-        (Object.hasOwn(args, 'title') && titleOf(receipt) !== args.title)
+        typeof receipt.data?.body !== 'string' ||
+        receipt.data.body !== (args.data?.body ?? bodyOf(confirmed)) ||
+        titleOf(receipt) !== (args.title ?? titleOf(confirmed))
       ) {
         throw Object.assign(new Error('Invalid note receipt'), { code: 'NETWORK_UNKNOWN' });
       }
