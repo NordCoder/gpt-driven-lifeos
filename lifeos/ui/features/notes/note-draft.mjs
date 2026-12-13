@@ -168,6 +168,7 @@ export function createNoteSaveController(
       phase: next.archived_at ? 'conflict' : 'clean',
       error: next.archived_at ? 'NOTE_ARCHIVED' : null,
     });
+    onConfirmed(next);
     return true;
   }
 

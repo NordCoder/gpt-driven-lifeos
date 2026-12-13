@@ -4,6 +4,7 @@ import sys
 from importlib.metadata import version
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from notes_document_acceptance import verify_document_editor
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -363,6 +364,7 @@ with sync_playwright() as playwright:
         entry = notes.get_by_role("button",name=sample["title"],exact=True)
         expect(entry).to_be_visible()
         entry.tap()
+        sample = verify_document_editor(page, sample, core)
         expect(notes.locator("article strong")).to_have_text("Private Markdown")
         expect(notes.get_by_role("complementary",name="Documents")).not_to_be_visible()
         for width,height in ((320,440),(390,844),(844,390),(390,844)):

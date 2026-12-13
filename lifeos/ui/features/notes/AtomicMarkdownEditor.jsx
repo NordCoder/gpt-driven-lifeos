@@ -93,8 +93,10 @@ export function AtomicMarkdownEditor({ controller, body, mode }) {
   }, [controller, preview]);
 
   useEffect(() => {
-    instance.current?.replace(body);
-  }, [body]);
+    // The controller may already have received another keystroke between
+    // React rendering and this effect. Never replace it with an older prop.
+    instance.current?.replace(controller.getSnapshot().body);
+  }, [body, controller]);
 
   useEffect(() => {
     const view = instance.current?.view;
