@@ -553,11 +553,13 @@ export default function TaskEditor({
     if (temporalField) close();
     else {
       setSelectedOption(null);
-      requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        // A click or keyboard shortcut may already have returned to the title.
+        if (document.activeElement !== document.body) return;
         editorRef.current
           ?.querySelector('[data-task-option="' + activeOption + '"] > button')
-          ?.focus({ preventScroll: true }),
-      );
+          ?.focus({ preventScroll: true });
+      });
     }
   }
 

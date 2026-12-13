@@ -236,7 +236,10 @@ test('inline editor creates a timed task with explicit metadata without opening 
   await tick();
   assert.equal(submitted.length,0);
   panel().querySelector('button[aria-label="Done"]').click();
+  const title = form.querySelector('[aria-label="Task name"]');
+  title.focus();
   await tick();
+  assert.ok(document.activeElement===title,'delayed picker focus must respect a new text selection');
   assert.equal(submitted.length,0);
   form.querySelector('button[type="submit"]').click();
   assert.equal(submitted[0].title,'Read tomorrow #docs');
