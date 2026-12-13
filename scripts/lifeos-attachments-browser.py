@@ -1,6 +1,10 @@
 """Private attachment UI against an isolated owner and an ephemeral local R2 bucket."""
+import hashlib
 import sys
+import traceback
 import uuid
+from pathlib import Path
+import os
 from playwright.sync_api import sync_playwright, expect
 
 def core(page, operation, args):
@@ -14,6 +18,37 @@ def core(page, operation, args):
         if(result.status!=='ok') throw Error(JSON.stringify(result));
         return result;
     }""", {"operation":operation,"args":args})
+
+
+def fault(page, action, **args):
+    response=page.request.post(sys.argv[1]+"/__test/attachment-faults",data={"action":action,**args})
+    assert response.ok, response.text()
+    return response.json()
+
+
+def ready(panel):
+    expect(panel).to_have_attribute("data-attachment-list-phase","ready")
+
+
+def settled(panel):
+    expect(panel).to_have_attribute("data-attachment-phase","confirmed")
+    ready(panel)
+
+
+def check_replay(page, first, content=None):
+    report=fault(page,"report")
+    attempts=report["attempts"]
+    assert report["lost"] and len(attempts)==2,report
+    assert attempts[0]==first,report
+    assert attempts[0]["metadata"]==attempts[1]["metadata"],report
+    assert attempts[0]["sha256"]==attempts[1]["sha256"],report
+    assert attempts[0]["size"]==attempts[1]["size"],report
+    assert attempts[1]["http"]==200 and attempts[1]["receipt"]["status"]=="ok",report
+    assert attempts[1]["receipt"]["id"]==first["receipt"]["id"],report
+    assert attempts[1]["receipt"]["replayed"] is True,report
+    if content is not None:
+        assert first["size"]==len(content),report
+        assert first["sha256"]==hashlib.sha256(content).hexdigest(),report
 
 
 def open_record(page, record, navigate=True):
@@ -52,40 +87,19 @@ def verify_record_files(page, record, lose_receipt=False):
     panel = dialog.get_by_role("region",name="Attachments")
     panel.get_by_role("button",name="Attachments",exact=True).click()
     upload = panel.locator("input[type=file]")
+    ready(panel)
     if lose_receipt:
-        # WebKit's intercepted requests do not reliably expose binary File
-        # bodies to route.fetch(). Keep the native browser transport and
-        # discard only the first successful receipt at the fetch boundary.
-        page.evaluate("""() => {
-            const original=window.fetch;
-            const attempts=[];
-            window.__attachmentReceiptTest={attempts,restore:()=>{window.fetch=original;}};
-            window.fetch=async function(input,init){
-                if(typeof input!=='string' || !input.endsWith('/attachment_upload'))
-                    return original.call(this,input,init);
-                const attempt={
-                    metadata:new Headers(init.headers).get('X-LifeOS-File'),
-                    bytes:Array.from(new Uint8Array(await init.body.arrayBuffer()))
-                };
-                attempts.push(attempt);
-                const response=await original.call(this,input,init);
-                attempt.http=response.status;
-                attempt.receipt=await response.clone().json();
-                if(attempts.length===1 && response.ok && attempt.receipt.status==='ok')
-                    return new Response(JSON.stringify({unexpected:true}),{
-                        status:200,headers:{'Content-Type':'application/json'}
-                    });
-                return response;
-            };
-        }""")
+        fault(page,"arm",operation="upload",id=record["id"])
     try:
         upload.set_input_files({"name":name,"mimeType":"text/plain","buffer":content})
         if lose_receipt:
             retry = panel.get_by_role("button",name="Retry unconfirmed change",exact=True)
             expect(retry).to_be_visible()
-            first=page.evaluate("window.__attachmentReceiptTest.attempts[0]")
+            expect(panel).to_have_attribute("data-attachment-phase","unknown")
+            report=fault(page,"report")
+            assert report["lost"] and len(report["attempts"])==1,report
+            first=report["attempts"][0]
             assert first["http"]==200 and first["receipt"]["status"]=="ok",first
-            assert first["bytes"]==list(content),first
             committed=core(page,"attachment_list",{"id":record["id"]})["items"]
             assert any(item["id"]==first["receipt"]["id"] and item["name"]==name for item in committed)
             expect(panel.get_by_role("button",name="Add file",exact=True)).to_be_disabled()
@@ -96,15 +110,12 @@ def verify_record_files(page, record, lose_receipt=False):
             retry = panel.get_by_role("button",name="Retry unconfirmed change",exact=True)
             expect(retry).to_be_visible()
             retry.click()
+            settled(panel)
             expect(retry).to_have_count(0)
-            attempts=page.evaluate("window.__attachmentReceiptTest.attempts")
-            assert len(attempts)==2,attempts
-            assert attempts[0]["metadata"]==attempts[1]["metadata"],attempts
-            assert attempts[0]["bytes"]==attempts[1]["bytes"]==list(content),attempts
-            assert attempts[1]["http"]==200 and attempts[1]["receipt"]["status"]=="ok",attempts
-            assert attempts[1]["receipt"]["id"]==first["receipt"]["id"],attempts
-            assert attempts[1]["receipt"]["replayed"] is True,attempts
-            page.evaluate("window.__attachmentReceiptTest.restore()")
+            check_replay(page,first,content)
+            fault(page,"clear")
+        else:
+            settled(panel)
         expect(panel.get_by_role("button",name=name,exact=True)).to_be_visible()
         files=core(page,"attachment_list",{"id":record["id"]})["items"]
         assert len([item for item in files if item["name"]==name])==1
@@ -113,13 +124,29 @@ def verify_record_files(page, record, lose_receipt=False):
         dialog=open_record(page,record)
         panel=dialog.get_by_role("region",name="Attachments")
         panel.get_by_role("button",name="Attachments",exact=True).click()
+        ready(panel)
         link=panel.get_by_role("button",name=name,exact=True)
         with page.expect_download() as downloaded:
             link.click()
         assert downloaded.value.path().read_bytes()==content
         assert downloaded.value.suggested_filename==name
+        if lose_receipt:
+            fault(page,"arm",operation="remove",id=record["id"])
         panel.get_by_role("button",name="Remove "+name,exact=True).click()
         panel.get_by_role("button",name="Delete file",exact=True).click()
+        if lose_receipt:
+            expect(panel).to_have_attribute("data-attachment-phase","unknown")
+            report=fault(page,"report")
+            assert report["lost"] and len(report["attempts"])==1,report
+            first=report["attempts"][0]
+            assert first["http"]==200 and first["receipt"]["status"]=="ok",report
+            assert not any(item["name"]==name for item in core(page,"attachment_list",{"id":record["id"]})["items"])
+            expect(panel.get_by_role("button",name="Add file",exact=True)).to_be_disabled()
+            panel.get_by_role("button",name="Retry unconfirmed change",exact=True).click()
+            settled(panel)
+            check_replay(page,first)
+        else:
+            settled(panel)
         expect(link).to_have_count(0)
         assert not any(item["name"]==name for item in core(page,"attachment_list",{"id":record["id"]})["items"])
         assert core(page,"get",{"id":record["id"]})["record"]["revision"]==before["revision"]
@@ -133,78 +160,109 @@ def verify_record_files(page, record, lose_receipt=False):
         assert page.evaluate("!document.querySelector('.app-shell > main').inert")
     finally:
         if lose_receipt:
-            page.evaluate("window.__attachmentReceiptTest?.restore()")
+            fault(page,"clear")
     print("PASS private attachment UI",record["kind"],flush=True)
 
 
-with sync_playwright() as pw:
-    for engine, width in [(pw.chromium, 1120), (pw.webkit, 375)]:
-        browser = engine.launch()
-        page = browser.new_page(viewport={"width": width, "height": 812}, has_touch=width < 760)
-        page.set_default_timeout(8000)
-        page.goto(sys.argv[1] + "/lifeos#journal")
-        note = page.evaluate("""async () => {
-            const response = await fetch('/api/lifeos/v1/list', {
-                method: 'POST', credentials: 'same-origin',
-                headers: {'Content-Type':'application/json','X-LifeOS-Client':'1'},
-                body: JSON.stringify({kind:'JournalEntry',query:'Synthetic study note',full:true,limit:50})
-            });
-            const result = await response.json();
-            if (result.status !== 'ok') throw Error(JSON.stringify(result));
-            return result.items.find(row => row.title === 'Synthetic study note');
-        }""")
-        assert note
-        url = sys.argv[1] + "/lifeos#notes:subject:" + note["data"]["subject_id"]
-        page.goto(url)
-        title = page.locator("[data-notes-workspace]").get_by_role("button",name="Synthetic study note",exact=True)
-        title.click()
-        panel = page.get_by_role("region", name="Attachments")
-        panel.get_by_role("button", name="Attachments", exact=True).click()
-        name = "тест.html"
-        content = b"<script>throw new Error('test')</script>"
-        upload = panel.locator("input[type=file]")
-        with page.expect_response("**/api/lifeos/v1/attachment_upload") as result:
-            upload.set_input_files({"name": name, "mimeType": "text/html", "buffer": content})
-        assert result.value.ok, result.value.status
-        file_id = result.value.json()["id"]
-        link = panel.get_by_role("button", name=name, exact=True)
-        expect(link).to_be_visible()
-        panel.get_by_role("button",name="Append link to "+name,exact=True).click()
-        page.get_by_role("button",name="Reading",exact=True).click()
-        embedded = page.locator("article a",has_text=name)
-        expect(embedded).to_have_attribute("href","#attachment:"+file_id)
-        expect(page.get_by_role("status",name="Document save status",exact=True)).to_have_attribute("data-save-phase","clean")
-        page.reload()
-        title.click()
-        panel.get_by_role("button", name="Attachments", exact=True).click()
-        expect(link).to_be_visible()
-        page.get_by_role("button",name="Reading",exact=True).click()
-        with page.expect_download() as downloaded:
-            embedded.click()
-        assert downloaded.value.path().read_bytes() == content
-        assert downloaded.value.suggested_filename == name
-        panel.get_by_role("button", name="Remove " + name).click()
-        panel.get_by_role("button", name="Delete file").click()
-        expect(link).to_have_count(0)
+def verify_note_files(page, note):
+    url = sys.argv[1] + "/lifeos#notes:subject:" + note["data"]["subject_id"]
+    page.goto(url)
+    title = page.locator("[data-notes-workspace]").get_by_role("button",name="Synthetic study note",exact=True)
+    title.click()
+    panel = page.get_by_role("region", name="Attachments")
+    panel.get_by_role("button", name="Attachments", exact=True).click()
+    name = "тест-" + uuid.uuid4().hex[:8] + ".html"
+    content = b"<script>throw new Error('test')</script>"
+    ready(panel)
+    upload = panel.locator("input[type=file]")
+    with page.expect_response("**/api/lifeos/v1/attachment_upload") as result:
+        upload.set_input_files({"name": name, "mimeType": "text/html", "buffer": content})
+    assert result.value.ok, result.value.status
+    file_id = result.value.json()["id"]
+    settled(panel)
+    link = panel.get_by_role("button", name=name, exact=True)
+    expect(link).to_be_visible()
+    panel.get_by_role("button",name="Append link to "+name,exact=True).click()
+    page.get_by_role("button",name="Reading",exact=True).click()
+    embedded = page.locator("article a",has_text=name)
+    expect(embedded).to_have_attribute("href","#attachment:"+file_id)
+    expect(page.get_by_role("status",name="Document save status",exact=True)).to_have_attribute("data-save-phase","clean")
+    page.reload()
+    title.click()
+    panel.get_by_role("button", name="Attachments", exact=True).click()
+    expect(link).to_be_visible()
+    page.get_by_role("button",name="Reading",exact=True).click()
+    with page.expect_download() as downloaded:
         embedded.click()
-        expect(page.get_by_text("Attachment unavailable or download failed.",exact=True)).to_be_visible()
-        # Restore the fixture body without leaving a stale test reference.
-        page.evaluate("""async ({id,body}) => {
-            const call = async (op,args) => {
-                const r=await fetch('/api/lifeos/v1/'+op,{method:'POST',
-                  headers:{'Content-Type':'application/json','X-LifeOS-Client':'1'},
-                  body:JSON.stringify(args)});
-                const v=await r.json();if(v.status!=='ok')throw Error(JSON.stringify(v));return v;
-            };
-            const {record}=await call('get',{id});
-            await call('update',{id,expected_revision:record.revision,
-              mutation_key:'attachment_test_'+crypto.randomUUID().replaceAll('-',''),data:{body}});
-        }""", {"id":note["id"],"body":note["data"]["body"]})
-        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
-        print("PASS private file upload, reload, binary download and removal", engine.name, flush=True)
-        task = next(item for item in core(page,"list",{"kind":"Task","full":True,"limit":50})["items"] if item["title"]=="Synthetic root task")
-        project = next(item for item in core(page,"list",{"kind":"Project","full":True,"limit":50})["items"] if item["title"]=="Synthetic project")
-        area = core(page,"get",{"id":note["area_id"]})["record"]
-        for record in (task,project,area):
-            verify_record_files(page,record,lose_receipt=record["kind"]=="Task")
-        browser.close()
+    assert downloaded.value.path().read_bytes() == content
+    assert downloaded.value.suggested_filename == name
+    panel.get_by_role("button", name="Remove " + name).click()
+    panel.get_by_role("button", name="Delete file").click()
+    settled(panel)
+    expect(link).to_have_count(0)
+    embedded.click()
+    expect(page.get_by_text("Attachment unavailable or download failed.",exact=True)).to_be_visible()
+    # Restore the fixture body without leaving a stale test reference.
+    page.evaluate("""async ({id,body}) => {
+        const call = async (op,args) => {
+            const r=await fetch('/api/lifeos/v1/'+op,{method:'POST',
+              headers:{'Content-Type':'application/json','X-LifeOS-Client':'1'},
+              body:JSON.stringify(args)});
+            const v=await r.json();if(v.status!=='ok')throw Error(JSON.stringify(v));return v;
+        };
+        const {record}=await call('get',{id});
+        await call('update',{id,expected_revision:record.revision,
+          mutation_key:'attachment_test_'+crypto.randomUUID().replaceAll('-',''),data:{body}});
+    }""", {"id":note["id"],"body":note["data"]["body"]})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+    print("PASS private file upload, reload, binary download and removal", flush=True)
+
+
+def discover(page):
+    page.goto(sys.argv[1]+"/lifeos#journal")
+    note=next(item for item in core(page,"list",{"kind":"JournalEntry","query":"Synthetic study note","full":True,"limit":50})["items"] if item["title"]=="Synthetic study note")
+    task=next(item for item in core(page,"list",{"kind":"Task","full":True,"limit":50})["items"] if item["title"]=="Synthetic root task")
+    project=next(item for item in core(page,"list",{"kind":"Project","full":True,"limit":50})["items"] if item["title"]=="Synthetic project")
+    area=core(page,"get",{"id":note["area_id"]})["record"]
+    return (note,task,project,area)
+
+
+failures=[]
+with sync_playwright() as pw:
+    for engine, width in [(pw.chromium,1120),(pw.webkit,375)]:
+        browser=engine.launch()
+        try:
+            discovery=browser.new_page(viewport={"width":width,"height":812},has_touch=width<760)
+            try:
+                records=discover(discovery)
+            finally:
+                discovery.close()
+            for record in records:
+                label=engine.name+"-"+record["kind"]
+                page=browser.new_page(viewport={"width":width,"height":812},has_touch=width<760)
+                page.set_default_timeout(8000)
+                print("START attachment acceptance",label,flush=True)
+                try:
+                    page.goto(sys.argv[1]+"/lifeos#journal")
+                    fault(page,"clear")
+                    if record["kind"]=="JournalEntry":
+                        # Read the current revision rather than reuse a stale fixture snapshot.
+                        verify_note_files(page,core(page,"get",{"id":record["id"]})["record"])
+                    else:
+                        verify_record_files(page,record,lose_receipt=record["kind"]=="Task")
+                    print("PASS attachment acceptance",label,flush=True)
+                except Exception as error:
+                    failures.append(label)
+                    traceback.print_exc()
+                    try:
+                        output=Path(os.environ.get("BROWSER_ARTIFACTS","test-results/browser"))
+                        output.mkdir(parents=True,exist_ok=True)
+                        page.screenshot(path=str(output/("attachments-"+label+".png")))
+                    except Exception:
+                        traceback.print_exc()
+                finally:
+                    page.close()
+        finally:
+            browser.close()
+if failures:
+    raise AssertionError("Failed attachment cases: "+", ".join(failures))

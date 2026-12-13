@@ -70,6 +70,7 @@ test('owner web attachment lifecycle on local D1 and R2 preserves revision, repl
   assert.equal((await call('schema', {})).attachments, true);
   const content = '<script>untrusted</script>';
   let n = 0;
+  let previousOwner;
   for (const kind of ['Task', 'Area', 'Project', 'JournalEntry']) {
     const { record } = await call('create', {
       kind,
@@ -110,6 +111,22 @@ test('owner web attachment lifecycle on local D1 and R2 preserves revision, repl
     assert.equal(list.items[0].name, meta.name);
     assert.equal(list.items[0].upload_key, undefined);
     const target = { id, file_id: saved.id };
+    if (previousOwner) {
+      expectError(
+        await call('attachment_download', { id: previousOwner, file_id: saved.id }),
+        'NOT_FOUND',
+      );
+      expectError(
+        await call('attachment_remove', {
+          id: previousOwner,
+          file_id: saved.id,
+          expected_revision: saved.revision,
+          mutation_key: 'wrong_owner_' + n,
+        }),
+        'NOT_FOUND',
+      );
+    }
+    previousOwner = id;
     const download = await send('attachment_download', JSON.stringify(target));
     assert.equal(download.headers.get('content-type'), 'application/octet-stream');
     assert.ok(download.headers.get('content-disposition').startsWith('attachment;'));

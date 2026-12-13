@@ -2,6 +2,8 @@
 import {createServer} from 'node:http';
 import {fixture} from '../lifeos/test-fixture.mjs';
 import {withLifeOSUI} from '../lifeos/ui/http.mjs';
+import {createAttachmentFaults} from './attachment-browser-faults.mjs';
+const attachmentFaults=process.argv.includes('--attachments')?createAttachmentFaults():null;
 const f=fixture();f.env.LIFEOS_UI_ENABLED='1';const worker=withLifeOSUI(f.worker);
 if(process.argv.includes("--attachments")){
  const {Miniflare}=await import("miniflare");
@@ -42,4 +44,4 @@ if(process.argv.includes('--automations')){
  const partial=await f.create('AutomationRun','Synthetic partial',{workflow:'study_monitor',slot:'2026-12-06T09:00Z',scope:'study'});await f.update(partial,{data:{status:'partial',summary:'Synthetic incomplete coverage'}});
  const succeeded=await f.create('AutomationRun','Synthetic success',{workflow:'weekly_review',slot:'2026-12-07',scope:'global'});await f.update(succeeded,{data:{status:'succeeded',summary:'Synthetic completed'}});
 }
-const server=createServer(async(req,res)=>{try{const url=`http://127.0.0.1:${server.address().port}${req.url}`;const headers=new Headers();for(const [k,v] of Object.entries(req.headers))if(v!==undefined)headers.set(k,Array.isArray(v)?v.join(', '):v);headers.set('oai-authenticated-user-id','synthetic-owner');const chunks=[];for await(const chunk of req)chunks.push(chunk);const request=new Request(url,{method:req.method,headers,...(!['GET','HEAD'].includes(req.method)&&{body:Buffer.concat(chunks)})});const result=await worker.fetch(request,f.env);res.writeHead(result.status,Object.fromEntries(result.headers));res.end(Buffer.from(await result.arrayBuffer()))}catch(e){res.writeHead(500);res.end('fixture error')}});server.listen(0,'127.0.0.1',()=>console.log(`http://127.0.0.1:${server.address().port}`));
+const server=createServer(async(req,res)=>{try{const url=`http://127.0.0.1:${server.address().port}${req.url}`;const headers=new Headers();for(const [k,v] of Object.entries(req.headers))if(v!==undefined)headers.set(k,Array.isArray(v)?v.join(', '):v);headers.set('oai-authenticated-user-id','synthetic-owner');const chunks=[];for await(const chunk of req)chunks.push(chunk);const bytes=Buffer.concat(chunks);const request=new Request(url,{method:req.method,headers,...(!['GET','HEAD'].includes(req.method)&&{body:bytes})});const control=attachmentFaults?.control(request,bytes);let result=control||await worker.fetch(request,f.env);if(attachmentFaults&&!control)result=await attachmentFaults.observe(request,bytes,result);res.writeHead(result.status,Object.fromEntries(result.headers));res.end(Buffer.from(await result.arrayBuffer()))}catch(e){res.writeHead(500);res.end('fixture error')}});server.listen(0,'127.0.0.1',()=>console.log(`http://127.0.0.1:${server.address().port}`));

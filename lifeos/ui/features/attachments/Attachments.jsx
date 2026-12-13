@@ -31,8 +31,10 @@ async function request(action, args, file) {
       ),
     };
   const payload = await result.json();
-  if (!result.ok || payload.status !== 'ok')
-    throw Object.assign(new Error(), { code: payload.error?.code });
+  if (!result.ok || payload?.status !== 'ok')
+    throw Object.assign(new Error(), {
+      code: payload?.status === 'error' ? payload.error?.code : undefined,
+    });
   return payload;
 }
 const mutations = createAttachmentMutations({ request });
@@ -62,7 +64,9 @@ export function Attachments({ record, onInsert, writesDisabled = false }) {
     !busy && list?.state === state && list.cursor === cursor && list.attempt === attempt
       ? list
       : null;
-  const listPhase = !open ? 'closed' : busy ? 'waiting' : (current?.phase ?? 'loading');
+  let listPhase = current?.phase ?? 'loading';
+  if (!open) listPhase = 'closed';
+  else if (busy) listPhase = 'waiting';
   const writeBlocked = writesDisabled || busy || unknown || listPhase !== 'ready';
   useEffect(() => {
     if (!open || busy) return;
