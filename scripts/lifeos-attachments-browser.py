@@ -7,10 +7,23 @@ with sync_playwright() as pw:
         browser = engine.launch()
         page = browser.new_page(viewport={"width": width, "height": 812}, has_touch=width < 760)
         page.set_default_timeout(8000)
-        url = sys.argv[1] + "/lifeos#journal"
+        page.goto(sys.argv[1] + "/lifeos#journal")
+        subject = page.evaluate("""async () => {
+            const response = await fetch('/api/lifeos/v1/list', {
+                method: 'POST', credentials: 'same-origin',
+                headers: {'Content-Type':'application/json','X-LifeOS-Client':'1'},
+                body: JSON.stringify({kind:'JournalEntry',query:'Synthetic study note',full:true,limit:50})
+            });
+            const result = await response.json();
+            if (result.status !== 'ok') throw Error(JSON.stringify(result));
+            return result.items.find(row => row.title === 'Synthetic study note').data.subject_id;
+        }""")
+        assert subject
+        url = sys.argv[1] + "/lifeos#notes:subject:" + subject
         page.goto(url)
-        title = page.get_by_text("Synthetic study note", exact=True)
+        title = page.locator("[data-notes-workspace]").get_by_role("button",name="Synthetic study note",exact=True)
         title.click()
+        page.get_by_role("button",name="Edit note",exact=True).click()
         panel = page.get_by_role("region", name="Attachments")
         panel.get_by_role("button", name="Attachments", exact=True).click()
         name = "тест.html"
@@ -23,6 +36,7 @@ with sync_playwright() as pw:
         expect(link).to_be_visible()
         page.reload()
         title.click()
+        page.get_by_role("button",name="Edit note",exact=True).click()
         panel.get_by_role("button", name="Attachments", exact=True).click()
         expect(link).to_be_visible()
         with page.expect_download() as downloaded:

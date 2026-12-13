@@ -2102,12 +2102,14 @@ with sync_playwright() as playwright:
             page.reload()
             expect(page.locator(".subject-view").get_by_text(subject_task_title, exact=True)).to_be_visible()
             expect(page.locator(".subject-view").get_by_text(note_title, exact=True)).to_have_count(0)
-            subject_options = page.get_by_role("combobox" if touch else "button",name="Subject options",exact=True)
-            if touch:
-                subject_options.select_option(label="Notes")
+            # Touch capability alone does not identify a mobile OS. The app
+            # uses a native select only for mobile user agents.
+            native_options = page.get_by_role("combobox",name="Subject options",exact=True)
+            if native_options.count():
+                native_options.select_option(label="Notes")
             else:
-                subject_options.click()
-                page.get_by_role("group",name="Subject options",exact=True).get_by_role("button",name="Notes",exact=True).click()
+                activate(page.get_by_role("button",name="Subject options",exact=True))
+                activate(page.get_by_role("group",name="Subject options",exact=True).get_by_role("button",name="Notes",exact=True))
             expect(page.locator("[data-notes-workspace]").get_by_role("button",name=note_title,exact=True)).to_be_visible()
             page.reload()
             expect(page.locator("[data-notes-workspace]").get_by_role("button",name=note_title,exact=True)).to_be_visible()
