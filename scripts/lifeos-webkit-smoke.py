@@ -4,7 +4,7 @@ import sys
 from importlib.metadata import version
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-from notes_document_acceptance import verify_document_editor, verify_journal_document
+from notes_document_acceptance import verify_document_editor, verify_journal_document, note_entry
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -361,7 +361,7 @@ with sync_playwright() as playwright:
         expect(page.locator(".project-view")).to_be_visible()
         page.get_by_role("combobox",name="Project options",exact=True).select_option(label="Notes")
         notes = page.locator("[data-notes-workspace]")
-        entry = notes.get_by_role("button",name=sample["title"],exact=True)
+        entry = note_entry(notes,sample["id"],sample["title"])
         expect(entry).to_be_visible()
         entry.tap()
         sample = verify_document_editor(page, sample, core)

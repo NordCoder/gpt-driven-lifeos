@@ -3,6 +3,19 @@ import uuid
 from playwright.sync_api import expect
 
 
+def note_row(workspace, note_id):
+    return workspace.locator('[data-note-id="'+note_id+'"]')
+
+
+def note_entry(workspace, note_id, title):
+    row=note_row(workspace,note_id)
+    return row.get_by_role("button",name=title,exact=True).and_(row.locator("[data-note-open]"))
+
+
+def folder_row(workspace, path):
+    return workspace.locator('[data-folder-path="'+path+'"] > [data-folder-row]')
+
+
 def document_option(page, label, disabled=False, inspect_only=False):
     notes=page.locator("[data-notes-workspace]")
     native=notes.get_by_role("combobox",name="Document options",exact=True)
@@ -63,7 +76,7 @@ def verify_document_editor(page, record, core):
     source = notes.get_by_role("button", name="Source", exact=True)
     reading = notes.get_by_role("button", name="Reading", exact=True)
     phase = notes.get_by_role("status", name="Document save status", exact=True)
-    entry = notes.get_by_role("button", name=record["title"], exact=True)
+    entry = note_entry(notes,record["id"],record["title"])
     original = record["data"]["body"]
     note_id = record["id"]
     marker = " Кириллица"
@@ -230,7 +243,7 @@ def verify_knowledge_features(page, record, core):
         article.locator("a", has_text="Open linked note").click()
         expect(notes.get_by_role("heading", name=target["title"], exact=True)).to_be_visible()
         notes.get_by_role("button", name="Back to notes", exact=True).click()
-        notes.get_by_role("button", name=record["title"], exact=True).click()
+        note_entry(notes,record["id"],record["title"]).click()
         notes.get_by_role("button", name="Reading", exact=True).click()
         restored = core("update", {
             "id": record["id"], "expected_revision": saved["revision"],
@@ -307,7 +320,7 @@ def verify_extended_knowledge(page, record, core):
             "data": {"body": record["data"]["body"]},
         })["record"]
         page.goto(route)
-        notes.get_by_role("button", name=record["title"], exact=True).click()
+        note_entry(notes,record["id"],record["title"]).click()
         notes.get_by_role("button", name="Reading", exact=True).click()
         expect(notes.locator("article strong")).to_be_visible()
         print("PASS Mermaid opaque frame, exact Markdown export, cross-space route and backlinks", flush=True)
@@ -347,7 +360,7 @@ def verify_journal_document(page, core):
         expect(notes.get_by_role("status", name="Document save status", exact=True)).to_have_attribute("data-save-phase", "clean")
         notes.get_by_role("button", name="Back to notes", exact=True).click()
         expect(journal).to_be_visible()
-        journal.get_by_role("button").filter(has_text=title).click()
+        note_entry(journal,note_id,title).click()
         expect(notes.get_by_role("heading", name=title, exact=True)).to_be_visible()
         page.reload()
         expect(notes).to_have_attribute("data-note-space","journal")
@@ -469,13 +482,35 @@ def verify_inline_title(page,core,note_id,title):
     print("PASS inline title, shared revision queue and exact body preservation",flush=True)
 
 
-def explorer_option(page, menu, action):
-    native=page.get_by_role("combobox",name=menu,exact=True)
+def explorer_option(page, row, menu, action):
+    expect(row).to_have_count(1)
+    native=row.get_by_role("combobox",name=menu,exact=True)
     if native.count():
+        expect(native).to_be_enabled()
         native.select_option(label=action)
     else:
-        page.get_by_role("button",name=menu,exact=True).click()
-        page.get_by_role("group",name=menu,exact=True).get_by_role("button",name=action,exact=True).click()
+        trigger=row.get_by_role("button",name=menu,exact=True)
+        expect(trigger).to_be_enabled()
+        trigger.click()
+        panel=page.get_by_role("group",name=menu,exact=True)
+        choice=panel.get_by_role("button",name=action,exact=True)
+        expect(choice).to_be_enabled()
+        choice.click()
+        expect(panel).to_have_count(0)
+
+
+def choose_destination(form, path):
+    destination=form.get_by_role("combobox",name="Destination",exact=True)
+    expect(destination).to_be_visible()
+    # Both role and explicit label must identify the same field regardless
+    # of the number, order or names of available destinations.
+    assert destination.element_handle().evaluate(
+        "(node, other) => node === other",
+        form.get_by_label("Destination",exact=True).element_handle(),
+    )
+    expect(destination).to_be_enabled()
+    destination.select_option(value=path)
+    expect(destination).to_have_value(path)
 
 
 def verify_folder_explorer(page,core,note_id,title):
@@ -490,47 +525,47 @@ def verify_folder_explorer(page,core,note_id,title):
     expect(folder).to_be_visible()
     page.reload()
     expect(folder).to_be_visible()
-    explorer_option(page,"Folder options: "+name,"Rename folder")
+    explorer_option(page,folder_row(notes,name),"Folder options: "+name,"Rename folder")
     form.get_by_label("Folder name",exact=True).fill(renamed)
     form.get_by_role("button",name="Apply",exact=True).click()
     expect(notes.get_by_role("button",name=renamed,exact=True)).to_be_visible()
     expect(folder).to_have_count(0)
     before=core("get",{"id":note_id})["record"]
-    explorer_option(page,"Note options: "+title,"Move note")
-    form.get_by_label("Destination",exact=True).select_option(label=renamed)
+    explorer_option(page,note_row(notes,note_id),"Note options: "+title,"Move note")
+    choose_destination(form,renamed)
     form.get_by_role("button",name="Apply",exact=True).click()
     branch=notes.locator('[data-folder-path="'+renamed+'"]')
-    expect(branch.get_by_role("button",name=title,exact=True)).to_be_visible()
+    expect(note_entry(branch,note_id,title)).to_be_visible()
     saved=core("get",{"id":note_id})["record"]
     assert saved["data"]["folder"]==renamed and saved["data"]["body"]==before["data"]["body"]
     assert saved["revision"]==before["revision"]+1
     notes.get_by_role("button",name="Collapse "+renamed,exact=True).click()
-    expect(notes.get_by_role("button",name=title,exact=True)).to_have_count(0)
+    expect(note_entry(notes,note_id,title)).to_have_count(0)
     notes.get_by_role("button",name="Expand "+renamed,exact=True).click()
-    expect(notes.get_by_role("button",name=title,exact=True)).to_be_visible()
+    expect(note_entry(notes,note_id,title)).to_be_visible()
     # Rename an occupied folder; the child and marker must move together.
     occupied=renamed+"-occupied"
-    explorer_option(page,"Folder options: "+renamed,"Rename folder")
+    explorer_option(page,folder_row(notes,renamed),"Folder options: "+renamed,"Rename folder")
     form.get_by_label("Folder name",exact=True).fill(occupied)
     form.get_by_role("button",name="Apply",exact=True).click()
     branch=notes.locator('[data-folder-path="'+occupied+'"]')
-    expect(branch.get_by_role("button",name=title,exact=True)).to_be_visible()
+    expect(note_entry(branch,note_id,title)).to_be_visible()
     assert core("get",{"id":note_id})["record"]["data"]["folder"]==occupied
     expect(notes.get_by_role("button",name=renamed,exact=True)).to_have_count(0)
     renamed=occupied
     page.reload()
-    expect(branch.get_by_role("button",name=title,exact=True)).to_be_visible()
-    explorer_option(page,"Note options: "+title,"Move note")
-    form.get_by_label("Destination",exact=True).select_option(label="All documents")
+    expect(note_entry(branch,note_id,title)).to_be_visible()
+    explorer_option(page,note_row(notes,note_id),"Note options: "+title,"Move note")
+    choose_destination(form,"")
     form.get_by_role("button",name="Apply",exact=True).click()
-    expect(branch.get_by_role("button",name=title,exact=True)).to_have_count(0)
+    expect(note_entry(branch,note_id,title)).to_have_count(0)
     assert core("get",{"id":note_id})["record"]["data"]["folder"] is None
     page.once("dialog",lambda dialog:dialog.accept())
-    explorer_option(page,"Folder options: "+renamed,"Delete empty folder")
+    explorer_option(page,folder_row(notes,renamed),"Folder options: "+renamed,"Delete empty folder")
     expect(notes.get_by_role("button",name=renamed,exact=True)).to_have_count(0)
     page.reload()
     expect(notes.get_by_role("button",name=renamed,exact=True)).to_have_count(0)
-    expect(notes.get_by_role("button",name=title,exact=True)).to_be_visible()
+    expect(note_entry(notes,note_id,title)).to_be_visible()
     print("PASS persistent empty folders, rename, move, collapse and archive",flush=True)
 
 

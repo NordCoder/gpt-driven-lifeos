@@ -2,7 +2,7 @@
 import sys
 import uuid
 from playwright.sync_api import sync_playwright, expect
-from notes_document_acceptance import document_option
+from notes_document_acceptance import document_option, note_row, note_entry
 
 
 def geometry(dialog):
@@ -73,6 +73,7 @@ def exercise(page, engine, touch):
     # A committed create with a lost response must replay exactly the same
     # mutation, retain the locked draft and stay dismissible only after receipt.
     requests=[]
+    committed=[]
     def lose(route):
         args=route.request.post_data_json
         if args.get('title')!=draft:
@@ -80,7 +81,9 @@ def exercise(page, engine, touch):
             return
         requests.append(args)
         if len(requests)==1:
-            assert route.fetch().json()['status']=='ok'
+            receipt=route.fetch().json()
+            assert receipt['status']=='ok'
+            committed.append(receipt['record'])
             route.fulfill(status=200,json={'unexpected':True})
         else:
             route.continue_()
@@ -94,12 +97,18 @@ def exercise(page, engine, touch):
     check_sizes(page,dialog,title,draft,sizes)
     page.keyboard.press('Escape')
     expect(dialog).to_be_visible()
-    retry.click()
+    with page.expect_response(lambda response: response.url.endswith('/api/lifeos/v1/create')) as replay:
+        retry.click()
+    receipt=replay.value.json()
+    assert receipt['status']=='ok' and receipt['replayed'] is True
+    assert receipt['record']==committed[0]
+    note_id=receipt['record']['id']
     expect(dialog).to_have_count(0)
     page.unroute('**/api/lifeos/v1/create',lose)
     assert len(requests)==2 and requests[0]==requests[1]
     notes=page.locator('[data-notes-workspace]')
     expect(notes.get_by_role('heading',name=draft,exact=True)).to_be_visible()
+    assert page.url.endswith('#note:'+note_id)
     assert requests[0]['data']['folder']=='Composer/Regression'
     assert requests[0]['data']['body']==''
     notes.get_by_role('button',name='Source',exact=True).click()
@@ -123,7 +132,12 @@ def exercise(page, engine, touch):
     notes.get_by_role('button',name='Reading',exact=True).click()
     expect(notes.locator('article')).to_contain_text('Body retained after scrolling')
     notes.get_by_role('button',name='Back to notes',exact=True).click()
-    expect(page.locator('.journal-list').get_by_role('button',name=renamed,exact=False)).to_have_count(1)
+    journal=page.locator('.journal-list')
+    expect(note_row(journal,note_id)).to_have_count(1)
+    expect(note_entry(journal,note_id,renamed)).to_be_visible()
+    expect(journal.locator('[data-note-open]').and_(
+        journal.get_by_role('button',name=renamed,exact=True)
+    )).to_have_count(1)
 
     # All global record forms share the same bounded composer. Exercise their
     # actual fields, responsive geometry and cancel path without writing data.

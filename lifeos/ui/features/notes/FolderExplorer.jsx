@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { ChevronDown, ChevronRight, FileText, Folder, FolderPlus } from 'lucide-react';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import {
@@ -30,6 +30,7 @@ export function FolderExplorer({
   const [command, setCommand] = useState(null);
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
+  const fieldLabel = useId();
   const paths = [...tree.nodes.keys()].filter(Boolean).sort();
   function begin(type, target) {
     setCommand({ type, target });
@@ -107,7 +108,7 @@ export function FolderExplorer({
       members.some((record) => isDirty(record.id));
     return (
       <li key={node.path} data-folder-path={node.path}>
-        <div className={styles.treeRow}>
+        <div className={styles.treeRow} data-folder-row="">
           <button
             type="button"
             className={styles.treeToggle}
@@ -190,9 +191,10 @@ export function FolderExplorer({
   }
   function renderNote(note) {
     return (
-      <li key={note.id} className={styles.treeRow}>
+      <li key={note.id} className={styles.treeRow} data-note-id={note.id}>
         <button
           type="button"
+          data-note-open=""
           className={'browse-row ' + styles.note}
           aria-label={note.title}
           aria-current={selectedId === note.id ? 'true' : undefined}
@@ -244,8 +246,12 @@ export function FolderExplorer({
         <form aria-label="Folder change" className={styles.createForm} onSubmit={submit}>
           {['move', 'move-folder'].includes(command.type) ? (
             <label>
-              Destination
-              <select value={value} onChange={(event) => setValue(event.target.value)}>
+              <span id={fieldLabel}>Destination</span>
+              <select
+                aria-labelledby={fieldLabel}
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+              >
                 <option value="">All documents</option>
                 {paths
                   .filter(
@@ -254,14 +260,17 @@ export function FolderExplorer({
                       (path !== command.target.path && !path.startsWith(command.target.path + '/')),
                   )
                   .map((path) => (
-                    <option key={path}>{path}</option>
+                    <option key={path} value={path}>
+                      {path}
+                    </option>
                   ))}
               </select>
             </label>
           ) : (
             <label>
-              Folder name
+              <span id={fieldLabel}>Folder name</span>
               <input
+                aria-labelledby={fieldLabel}
                 required
                 maxLength={240}
                 value={value}

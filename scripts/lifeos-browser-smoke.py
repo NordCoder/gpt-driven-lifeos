@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from task_touch_gesture import long_press_drag
-from notes_document_acceptance import verify_document_editor, verify_journal_document, document_option
+from notes_document_acceptance import verify_document_editor, verify_journal_document, document_option, note_entry
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -310,14 +310,14 @@ with sync_playwright() as playwright:
         notes.get_by_role("button",name="Reading",exact=True).click()
         expect(notes.locator("article strong")).to_have_text("Portable")
         notes.get_by_role("button",name="Back to notes",exact=True).click()
-        entry = notes.get_by_role("button", name="Project Markdown fixture", exact=True)
+        record = next(item for item in core_call("list", {"kind":"JournalEntry","project_id":project_route.split("#project:")[-1],"full":True,"limit":50})["items"] if item["title"]=="Project Markdown fixture")
+        entry = note_entry(notes,record["id"],record["title"])
         expect(entry).to_be_visible()
         notes.get_by_role("button", name="Work/Ideas", exact=True).click()
         notes.get_by_label("Filter tag", exact=True).select_option("project")
         notes.get_by_label("Search notes", exact=True).fill("Portable")
         expect(entry).to_be_visible()
         entry.click()
-        record = next(item for item in core_call("list", {"kind":"JournalEntry","project_id":project_route.split("#project:")[-1],"full":True,"limit":50})["items"] if item["title"]=="Project Markdown fixture")
         verify_document_editor(page, record, core_call)
         expect(notes.locator("article strong")).to_have_text("Portable")
         document_option(page,"Edit note",inspect_only=True)
