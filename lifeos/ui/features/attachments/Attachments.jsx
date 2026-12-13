@@ -3,19 +3,8 @@ import { Paperclip, Trash2 } from 'lucide-react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { mutationKey } from '../../shared/api/client.mjs';
 
-// Pending File handles live only in this tab. The same operation can be
-// reconciled after closing an editor or switching to a different record.
-const pending = new Map();
-const listeners = new Set();
-function subscribe(callback) {
-  listeners.add(callback);
-  return () => listeners.delete(callback);
-}
-function publish(id, value) {
-  if (value) pending.set(id, value);
-  else pending.delete(id);
-  listeners.forEach((callback) => callback());
-}
+import { createAttachmentMutations } from './attachment-mutations.mjs';
+
 async function request(action, args, file) {
   const headers = { 'Content-Type': 'application/json', 'X-LifeOS-Client': '1' };
   if (file) {
@@ -46,41 +35,8 @@ async function request(action, args, file) {
     throw Object.assign(new Error(), { code: payload.error?.code });
   return payload;
 }
-async function send(id, operation) {
-  if (pending.get(id)?.busy) return;
-  publish(id, { busy: true });
-  try {
-    if (operation.file && !operation.args.sha256) {
-      const bytes = await operation.file.arrayBuffer();
-      const hash = await crypto.subtle.digest('SHA-256', bytes);
-      operation = {
-        ...operation,
-        args: {
-          ...operation.args,
-          sha256: Array.from(new Uint8Array(hash), (n) => n.toString(16).padStart(2, '0')).join(''),
-        },
-      };
-    }
-    const response = await request(operation.action, operation.args, operation.file);
-    if (!response.id) throw new Error();
-    publish(id, null);
-  } catch (error) {
-    if (
-      [
-        'INVALID_ARGUMENT',
-        'LIMIT_EXCEEDED',
-        'INVALID_REFERENCE',
-        'REVISION_CONFLICT',
-        'INVALID_STATE',
-        'NOT_FOUND',
-        'IDEMPOTENCY_CONFLICT',
-        'NOT_CONFIGURED',
-      ].includes(error.code)
-    ) {
-      publish(id, { error: error.code });
-    } else publish(id, { retry: operation });
-  }
-}
+const mutations = createAttachmentMutations({ request });
+
 export async function downloadAttachment(id, fileId) {
   const { blob, name } = await request('download', { id, file_id: fileId });
   const link = document.createElement('a');
@@ -91,41 +47,51 @@ export async function downloadAttachment(id, fileId) {
 }
 export function Attachments({ record, onInsert, writesDisabled = false }) {
   const { id } = record;
-  const state = useSyncExternalStore(subscribe, () => pending.get(id));
-  const [open, setOpen] = useState(Boolean(state));
+  const state = useSyncExternalStore(mutations.subscribe, () => mutations.snapshot(id));
+  const [open, setOpen] = useState(['sending', 'unknown', 'rejected'].includes(state.phase));
   const [list, setList] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [cursor, setCursor] = useState(null);
   const [confirm, setConfirm] = useState(null);
   const [error, setError] = useState('');
   const input = useRef(null);
-  const writeBlocked = writesDisabled || Boolean(state?.busy || state?.retry);
+  const busy = state.phase === 'sending';
+  const unknown = state.phase === 'unknown';
+  // A result from a previous operation or cursor is never a current list.
+  const current =
+    !busy && list?.state === state && list.cursor === cursor && list.attempt === attempt
+      ? list
+      : null;
+  const listPhase = !open ? 'closed' : busy ? 'waiting' : (current?.phase ?? 'loading');
+  const writeBlocked = writesDisabled || busy || unknown || listPhase !== 'ready';
   useEffect(() => {
-    if (!open || state?.busy) return;
+    if (!open || busy) return;
     let active = true;
     request('list', { id, cursor }).then(
       (result) => {
-        if (active) setList(result);
+        if (!active) return;
+        const valid = Array.isArray(result.items);
+        setList({ state, cursor, attempt, phase: valid ? 'ready' : 'error', result });
       },
       () => {
-        if (active) setList({ error: true });
+        if (active) setList({ state, cursor, attempt, phase: 'error' });
       },
     );
     return () => {
       active = false;
     };
-  }, [id, open, state, attempt, cursor]);
+  }, [id, open, busy, state, attempt, cursor]);
   function choose(event) {
     const file = event.target.files[0];
     event.target.value = '';
-    if (!file || writesDisabled || pending.get(id)?.busy || pending.get(id)?.retry) return;
+    if (!file || writeBlocked) return;
     if (!file.size || file.size > 4194304) {
       setError('Choose a non-empty file up to 4 MiB.');
       return;
     }
     setError('');
     setCursor(null);
-    void send(id, {
+    void mutations.start(id, {
       action: 'upload',
       file,
       args: {
@@ -139,7 +105,12 @@ export function Attachments({ record, onInsert, writesDisabled = false }) {
     });
   }
   return (
-    <section className="file-links" aria-label="Attachments">
+    <section
+      className="file-links"
+      aria-label="Attachments"
+      data-attachment-phase={state.phase}
+      data-attachment-list-phase={listPhase}
+    >
       <button
         type="button"
         className="ghost-button"
@@ -150,7 +121,7 @@ export function Attachments({ record, onInsert, writesDisabled = false }) {
           setList(null);
         }}
       >
-        <Paperclip size={15} /> Attachments {state?.busy && <Spinner />}
+        <Paperclip size={15} /> Attachments {busy && <Spinner />}
       </button>
       {open && (
         <>
@@ -170,14 +141,15 @@ export function Attachments({ record, onInsert, writesDisabled = false }) {
           >
             Add file
           </button>
-          {state?.retry && (
+          {busy && <p role="status">Saving file change…</p>}
+          {unknown && (
             <div role="status">
               <small>File change not confirmed.</small>
               <button
                 type="button"
                 className="ghost-button"
                 disabled={writesDisabled}
-                onClick={() => send(id, state.retry)}
+                onClick={() => mutations.retry(id)}
               >
                 Retry unconfirmed change
               </button>
@@ -186,13 +158,13 @@ export function Attachments({ record, onInsert, writesDisabled = false }) {
           {(error || state?.error) && (
             <p role="alert">{error || 'File change rejected: ' + state.error}</p>
           )}
-          {list?.error && (
+          {listPhase === 'error' && (
             <button type="button" onClick={() => setAttempt((n) => n + 1)}>
               Retry list
             </button>
           )}
-          {!list && !state?.busy && <Spinner />}
-          {list?.items?.map((item) => (
+          {listPhase === 'loading' && <Spinner label="Loading files" />}
+          {(current?.phase === 'ready' ? current.result.items : []).map((item) => (
             <div key={item.id}>
               <button
                 type="button"
@@ -209,7 +181,7 @@ export function Attachments({ record, onInsert, writesDisabled = false }) {
                   type="button"
                   className="ghost-button"
                   aria-label={'Append link to ' + item.name}
-                  disabled={Boolean(state?.busy || state?.retry)}
+                  disabled={busy || unknown}
                   onClick={() => onInsert(item)}
                 >
                   Insert link
@@ -224,7 +196,7 @@ export function Attachments({ record, onInsert, writesDisabled = false }) {
                     onClick={() => {
                       setConfirm(null);
                       setCursor(null);
-                      void send(id, {
+                      void mutations.start(id, {
                         action: 'remove',
                         args: {
                           id,
@@ -266,13 +238,13 @@ export function Attachments({ record, onInsert, writesDisabled = false }) {
               First files
             </button>
           )}
-          {list?.next_cursor && (
+          {listPhase === 'ready' && current.result.next_cursor && (
             <button
               type="button"
               className="ghost-button"
               onClick={() => {
                 setList(null);
-                setCursor(list.next_cursor);
+                setCursor(current.result.next_cursor);
               }}
             >
               More files

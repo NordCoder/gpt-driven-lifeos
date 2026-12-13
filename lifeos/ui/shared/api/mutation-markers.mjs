@@ -10,6 +10,8 @@ const operations = new Set([
   'restore_tree',
   'move_tree',
   'subject_notes_cleanup',
+  'attachment_upload',
+  'attachment_remove',
 ]);
 
 /** @typedef {{key: string, operation: string, id?: string, at: number}} MutationMarker */
