@@ -123,6 +123,7 @@ function WorkspaceContent({
       <NotesWorkspace
         key={active}
         owner={workspace.selectedNoteOwner}
+        registry={actions.noteDrafts}
         records={records.JournalEntry || []}
         query={query}
         onAdd={add}

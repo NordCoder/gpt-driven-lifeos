@@ -8,6 +8,8 @@ import { CommandPalette } from '../features/workspace-search/CommandPalette.jsx'
 import { AppShell } from './layout/AppShell.jsx';
 import { normalizeRoute, viewSupportsFilter } from './navigation.mjs';
 import { notesRouteFor } from '../features/notes/notes-routes.mjs';
+import { createNoteDraftRegistry } from '../features/notes/note-draft-registry.mjs';
+import { NoteDraftRecovery } from '../features/notes/NoteDraftRecovery.jsx';
 import { rememberSearchResult } from '../features/workspace-search/command-model.mjs';
 import { WorkspaceRoutes } from './WorkspaceRoutes.jsx';
 import { WorkspaceEditors } from './WorkspaceEditors.jsx';
@@ -77,6 +79,10 @@ export function App() {
     load,
   } = workspace;
   const tracker = useHabitLog(mergeRecords, load, setNotice);
+  const [noteDrafts] = useState(() =>
+    createNoteDraftRegistry({ onConfirmed: (record) => mergeRecords([record]) }),
+  );
+  useEffect(() => () => noteDrafts.dispose(), [noteDrafts]);
   const weekNavigation = useWeekNavigation(active === 'week');
   useEffect(() => {
     setQuery('');
@@ -247,6 +253,10 @@ export function App() {
     taskActions = null,
   ) => {
     if (editor) return;
+    if (kind === 'JournalEntry' && noteDrafts.isDirty(record?.id)) {
+      setNotice('Resolve the unsaved note draft before editing its properties.');
+      return;
+    }
     if (['calendar', 'tasks', 'pages', 'today', 'archive'].includes(kind)) return select(kind);
     if (kind === 'Task' && (record?.archived_at || pendingTasks.has(record?.id))) return;
     if (kind === 'Collection') return select('collection:' + record.id);
@@ -473,6 +483,7 @@ export function App() {
   };
   const actions = {
     tracker,
+    noteDrafts,
     navigate: select,
     search: () => {
       if (!editor && !addMenu) setPalette(true);
@@ -487,6 +498,10 @@ export function App() {
     openActivityRecord,
     refresh: load,
     edit: (record) => {
+      if (record.kind === 'JournalEntry' && noteDrafts.isDirty(record.id)) {
+        setNotice('Resolve the unsaved note draft before editing its properties.');
+        return;
+      }
       if (!editor) setEditor({ origin: active, kind: record.kind, record });
     },
     editSubject: (record) => {
@@ -665,6 +680,7 @@ export function App() {
                       </>
                     }
                   >
+                    <NoteDraftRecovery registry={noteDrafts} />
                     <WorkspaceRoutes
                       workspace={visibleWorkspace(
                         previewWorkspace(workspace, inline.previews),

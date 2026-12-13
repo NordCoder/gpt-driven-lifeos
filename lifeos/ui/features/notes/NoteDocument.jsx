@@ -1,0 +1,146 @@
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import { ArrowLeft, Check, Pencil } from 'lucide-react';
+import { api } from '../../shared/api/client.mjs';
+import { tagsOf } from '../../../domain/journal.mjs';
+import { MarkdownPreview } from '../record-editor/JournalBody.jsx';
+import { Spinner } from '../../shared/ui/Spinner.jsx';
+import { AtomicMarkdownEditor } from './AtomicMarkdownEditor.jsx';
+import styles from './NotesWorkspace.module.css';
+
+const modeLabels = [
+  ['live', 'Live Preview'],
+  ['source', 'Source'],
+  ['reading', 'Reading'],
+];
+
+const phaseLabels = {
+  clean: 'Saved',
+  dirty: 'Unsaved',
+  saving: 'Saving',
+  unknown: 'Save not confirmed',
+  error: 'Could not save',
+  conflict: 'Version conflict',
+};
+
+export function NoteDocument({ record, registry, onBack, onMetadata, onTag }) {
+  const [controller, setController] = useState(null);
+  useEffect(() => {
+    setController(registry.open(record));
+  }, [registry, record]);
+  useEffect(() => {
+    const id = record.id;
+    return () => registry.close(id);
+  }, [registry, record.id]);
+  if (!controller) return <Spinner label="Opening document" />;
+  return (
+    <DocumentBody
+      record={record}
+      controller={controller}
+      onBack={onBack}
+      onMetadata={onMetadata}
+      onTag={onTag}
+    />
+  );
+}
+
+function DocumentBody({ record, controller, onBack, onMetadata, onTag }) {
+  const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  const [mode, setMode] = useState('live');
+  const [reloadError, setReloadError] = useState('');
+  async function loadRemote() {
+    if (!window.confirm('Discard your local Markdown draft and load the server version?')) return;
+    setReloadError('');
+    try {
+      const { record: latest } = await api('get', { id: record.id });
+      if (!controller.acceptRemote(latest)) setReloadError('A newer server version is required.');
+    } catch (error) {
+      setReloadError(error.code || 'Could not load note');
+    }
+  }
+  return (
+    <>
+      <div className={styles.toolbar}>
+        <button type="button" className="ghost-button" onClick={onBack} aria-label="Back to notes">
+          <ArrowLeft size={17} aria-hidden="true" />
+        </button>
+        <small>{record.data.folder || 'Documents'}</small>
+        <span
+          className={styles.saveState}
+          role="status"
+          aria-label="Document save status"
+          data-save-phase={state.phase}
+          title={phaseLabels[state.phase]}
+        >
+          {state.phase === 'saving' ? (
+            <Spinner />
+          ) : state.phase === 'clean' ? (
+            <Check size={15} aria-hidden="true" />
+          ) : null}
+          <span>{phaseLabels[state.phase]}</span>
+        </span>
+        <button
+          type="button"
+          className="ghost-button"
+          onClick={onMetadata}
+          disabled={state.phase !== 'clean'}
+          aria-label="Edit note"
+          title="Edit title, metadata and attachments"
+        >
+          <Pencil size={17} aria-hidden="true" />
+        </button>
+      </div>
+      <h2>{record.title}</h2>
+      <div className={styles.tags}>
+        {tagsOf(record.data.tags).map((tag) => (
+          <button key={tag} type="button" onClick={() => onTag(tag)}>
+            #{tag}
+          </button>
+        ))}
+      </div>
+      <div className={styles.modes} role="group" aria-label="Document mode">
+        {modeLabels.map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={mode === value}
+            onClick={() => setMode(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {['unknown', 'error', 'conflict'].includes(state.phase) && (
+        <div className={styles.saveError} role="alert">
+          <span>
+            {state.phase === 'conflict'
+              ? 'The note changed elsewhere. Your local draft is retained.'
+              : state.phase === 'unknown'
+                ? 'Save not confirmed. Retry uses the original request.'
+                : 'Your draft is retained: ' + state.error}
+          </span>
+          {state.phase === 'conflict' ? (
+            <button type="button" className="ghost-button" onClick={loadRemote}>
+              Load server version
+            </button>
+          ) : (
+            <button type="button" className="ghost-button" onClick={() => void controller.save()}>
+              Retry save
+            </button>
+          )}
+          {reloadError && <small>{reloadError}</small>}
+        </div>
+      )}
+      <AtomicMarkdownEditor controller={controller} body={state.body} mode={mode} />
+      {mode === 'reading' && (
+        <div className={styles.markdown}>
+          <MarkdownPreview source={state.body} />
+        </div>
+      )}
+      {mode === 'live' && (
+        <small className={styles.editorHint}>
+          Use Source for image links and table editing. External images are not loaded.
+        </small>
+      )}
+    </>
+  );
+}

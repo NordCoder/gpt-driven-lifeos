@@ -153,3 +153,93 @@
     font-size: var(--font-size-16);
   }
 }
+
+.saveState {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+  font-size: var(--type-caption);
+}
+.modes {
+  display: flex;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--color-border-subtle);
+  margin-block: var(--space-2);
+}
+.modes button {
+  min-height: 36px;
+  padding: var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-13);
+  cursor: pointer;
+}
+.modes button[aria-pressed='true'] {
+  color: var(--color-text-primary);
+  box-shadow: inset 0 -2px var(--color-text-primary);
+}
+.editorHost {
+  --atomic-editor-font: var(--font-family-ui);
+  --atomic-editor-body-size: var(--font-size-16);
+  --atomic-editor-fg: var(--color-text-primary);
+  --atomic-editor-fg-muted: var(--color-text-muted);
+  --atomic-editor-bg: var(--color-surface-control);
+  --atomic-editor-bg-surface: var(--color-surface-card);
+  --atomic-editor-bg-panel: var(--color-surface-panel);
+  --atomic-editor-border: var(--color-border-subtle);
+  --atomic-editor-accent-bright: var(--color-label-purple);
+  --atomic-editor-link: var(--color-label-purple);
+  min-width: 0;
+}
+.editorHost[hidden] {
+  display: none;
+}
+.editorSurface {
+  min-width: 0;
+}
+.editorHost :global(.cm-editor) {
+  min-height: 300px;
+  max-width: 100%;
+  outline: none;
+}
+.editorHost :global(.cm-scroller) {
+  overflow: auto;
+}
+.editorHost :global(.cm-content) {
+  padding: var(--space-3) 0;
+  overflow-wrap: anywhere;
+}
+.editorHost :global(.cm-atomic-link)::after,
+.editorHost :global(.cm-atomic-link-icon) {
+  -webkit-mask-image: none;
+  mask-image: none;
+  background: transparent;
+  color: currentColor;
+  content: '↗';
+}
+.editorHost :global(.cm-atomic-link-icon)::before {
+  content: '↗';
+}
+.editorHint,
+.saveError {
+  color: var(--color-text-muted);
+  font-size: var(--type-caption);
+}
+.saveError {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+}
+@media (max-width: 760px) {
+  .modes button {
+    min-height: var(--control-touch);
+  }
+  .saveState span:last-child {
+    max-width: 96px;
+    overflow-wrap: anywhere;
+  }
+}
