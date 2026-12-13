@@ -470,6 +470,24 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .week-view[data-week-slide] .week-slide-viewport {
+    overflow: visible;
+  }
+
+  .week-view[data-week-slide] .week-slide-current {
+    translate: none;
+  }
+
+  .week-view .week-slide-preview {
+    display: none;
+  }
+
+  .week-view[data-week-slide='settling'] :is(.week-slide-current, .week-slide-preview) {
+    transition: none;
+  }
+}
+
 @media (min-width: 761px) {
   .week-slide-preview {
     display: none;

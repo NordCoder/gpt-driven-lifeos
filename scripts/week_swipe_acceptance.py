@@ -115,6 +115,12 @@ def assert_week_swipe(page):
     page.wait_for_function("matchMedia('(prefers-reduced-motion: reduce)').matches")
     gesture(strip,-90,0,None)
     expect(root.locator(".week-slide-preview")).to_have_count(0)
+    expect(root).not_to_have_attribute("data-week-slide","dragging")
+    assert strip.evaluate("""el=>{
+        const current=el.querySelector('.week-slide-current');
+        return Math.abs(current.getBoundingClientRect().left-el.getBoundingClientRect().left)<2 &&
+            matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }"""),"Reduced motion must keep the current week stationary"
     strip.evaluate("el=>el.__finishWeekGesture('pointerup')")
     expect(label).not_to_have_text(initial)
     gesture(strip,90,0)

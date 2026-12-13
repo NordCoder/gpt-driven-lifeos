@@ -8,6 +8,7 @@ import {
 } from './week-gestures.mjs';
 
 const SETTLE_MS = 180;
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 function releaseCapture(drag) {
   if (drag?.surface.hasPointerCapture?.(drag.id)) drag.surface.releasePointerCapture(drag.id);
@@ -21,6 +22,7 @@ export function useWeekSwipe(root, { weekKey, blocked, onPrevious, onNext }) {
   const timer = useRef(null);
   const settling = useRef(false);
   const suppressClick = useRef(false);
+  const motionPreference = useRef(null);
   const [previewing, setPreviewing] = useState(false);
 
   const reset = useCallback(() => {
@@ -46,6 +48,24 @@ export function useWeekSwipe(root, { weekKey, blocked, onPrevious, onNext }) {
 
   useLayoutEffect(() => () => clearTimeout(timer.current), []);
 
+  // Retain a live media query and cancel an active animation if the system
+  // preference changes. Do not rely on a newly created query for every move.
+  useLayoutEffect(() => {
+    const query = window.matchMedia?.(REDUCED_MOTION);
+    motionPreference.current = query;
+    const onChange = (event) => {
+      if (event.matches && root.current?.dataset.weekSlide) reset();
+    };
+    query?.addEventListener('change', onChange);
+    return () => {
+      query?.removeEventListener('change', onChange);
+      motionPreference.current = null;
+    };
+  }, [root, reset]);
+
+  const prefersReducedMotion = () =>
+    motionPreference.current?.matches ?? window.matchMedia?.(REDUCED_MOTION).matches ?? false;
+
   const setPan = (value, phase) => {
     const node = root.current;
     if (!node) return;
@@ -63,7 +83,7 @@ export function useWeekSwipe(root, { weekKey, blocked, onPrevious, onNext }) {
       else if (direction < 0) onPrevious();
       else reset();
     };
-    if (!animated || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (!animated || prefersReducedMotion()) {
       if (direction) {
         reset();
         commit();
@@ -127,10 +147,19 @@ export function useWeekSwipe(root, { weekKey, blocked, onPrevious, onNext }) {
         }
       }
       sampleWeekDrag(current.samples, event.clientX, event.timeStamp);
-      if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-        setPreviewing(true);
-        setPan(weekSwipeProgress(event.clientX - current.x, current.width), 'dragging');
+      if (prefersReducedMotion()) {
+        // A reduced-motion gesture still navigates on release, but has no
+        // translated pages or previews while the pointer is held.
+        setPreviewing(false);
+        const node = root.current;
+        if (node) {
+          delete node.dataset.weekSlide;
+          node.style.removeProperty('--week-pan');
+        }
+        return;
       }
+      setPreviewing(true);
+      setPan(weekSwipeProgress(event.clientX - current.x, current.width), 'dragging');
     },
     onPointerUp(event) {
       const current = gesture.current;
