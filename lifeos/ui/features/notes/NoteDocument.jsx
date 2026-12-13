@@ -8,6 +8,8 @@ import { AtomicMarkdownEditor } from './AtomicMarkdownEditor.jsx';
 import styles from './NotesWorkspace.module.css';
 import { exportMarkdown } from './note-export.mjs';
 import { Backlinks } from './Backlinks.jsx';
+import { Attachments, downloadAttachment } from '../attachments/Attachments.jsx';
+import { attachmentId, attachmentMarkdown } from './attachment-links.mjs';
 
 const modeLabels = [
   ['live', 'Live Preview'],
@@ -51,6 +53,20 @@ function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki, att
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [mode, setMode] = useState('live');
   const [reloadError, setReloadError] = useState('');
+  const [fileError, setFileError] = useState('');
+  function openAttachment(target) {
+    const id = attachmentId(target);
+    if (!id || !attachments) return;
+    setFileError('');
+    void downloadAttachment(record.id, id).catch(() =>
+      setFileError('Attachment unavailable or download failed.'),
+    );
+  }
+  function insertAttachment(item) {
+    const body = controller.getSnapshot().body;
+    const separator = body ? '\n\n' : '';
+    controller.edit(body + separator + attachmentMarkdown(item));
+  }
   async function loadRemote() {
     if (!window.confirm('Discard your local Markdown draft and load the server version?')) return;
     setReloadError('');
@@ -143,11 +159,28 @@ function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki, att
           {reloadError && <small>{reloadError}</small>}
         </div>
       )}
-      <AtomicMarkdownEditor controller={controller} body={state.body} mode={mode} wiki={wiki} />
+      <AtomicMarkdownEditor
+        controller={controller}
+        body={state.body}
+        mode={mode}
+        wiki={{ ...wiki, openAttachment }}
+      />
       {mode === 'reading' && (
         <div className={styles.markdown}>
-          <MarkdownPreview source={state.body} onWikiOpen={wiki.open} />
+          <MarkdownPreview
+            source={state.body}
+            onWikiOpen={wiki.open}
+            onAttachmentOpen={openAttachment}
+          />
         </div>
+      )}
+      {fileError && <p role="alert">{fileError}</p>}
+      {attachments && (
+        <Attachments
+          record={record}
+          onInsert={insertAttachment}
+          writesDisabled={state.phase !== 'clean'}
+        />
       )}
       <Backlinks record={record} wiki={wiki} />
       {mode === 'live' && (

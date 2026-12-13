@@ -2,6 +2,7 @@ import { Marked } from 'marked';
 import markedKatex from 'marked-katex-extension';
 import katex from 'katex';
 import DOMPurify from 'dompurify';
+import { attachmentId } from './attachment-links.mjs';
 
 export const mathOptions = Object.freeze({
   output: 'mathml',
@@ -146,7 +147,23 @@ const wiki = {
 };
 
 export const markdown = new Marked(
-  { gfm: true, renderer: { html: () => '', image: () => '' } },
+  {
+    gfm: true,
+    renderer: {
+      html: () => '',
+      image(token) {
+        const id = attachmentId(token.href);
+        return id
+          ? '<a href="#attachment:' + id + '">' + escapeHtml(token.text || 'Attachment') + '</a>'
+          : '';
+      },
+      link(token) {
+        const id = attachmentId(token.href);
+        if (!id) return false;
+        return '<a href="#attachment:' + id + '">' + escapeHtml(token.text || 'Attachment') + '</a>';
+      },
+    },
+  },
   markedKatex(mathOptions),
   { extensions: [wiki] },
 );
@@ -157,7 +174,7 @@ function sanitize(html, full = false) {
     ALLOWED_ATTR: full
       ? ['href', 'title', 'start', 'class', ...mathAttrs]
       : ['class', 'title', ...mathAttrs],
-    ALLOWED_URI_REGEXP: /^(?:https?:\/\/|#note:[^\s"'<>]+$)/i,
+    ALLOWED_URI_REGEXP: /^(?:https?:\/\/|#note:[^\s"'<>]+$|#attachment:los_[a-f0-9]{32}$)/i,
     ALLOW_DATA_ATTR: false,
     ALLOW_ARIA_ATTR: false,
     FORBID_ATTR: ['style'],

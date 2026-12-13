@@ -15,6 +15,7 @@ import {
 import '@atomic-editor/editor/styles.css';
 import styles from './NotesWorkspace.module.css';
 import { liveMath } from './live-math.mjs';
+import { attachmentId } from './attachment-links.mjs';
 
 function openLink(raw) {
   try {
@@ -27,10 +28,14 @@ function openLink(raw) {
 }
 
 function liveExtensions(links) {
+  const onLinkClick = (raw) => {
+    if (attachmentId(raw)) links.current.openAttachment?.(raw);
+    else openLink(raw);
+  };
   return [
     atomicMarkdownSyntax,
-    inlinePreview({ onLinkClick: openLink }),
-    tables({ onLinkClick: openLink }),
+    inlinePreview({ onLinkClick }),
+    tables({ onLinkClick }),
     wikiLinks({
       suggest: async (query) => links.current.suggest(query),
       resolve: async (target) => links.current.resolve(target),

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { previewMarkdown } from '../notes/markdown-engine.mjs';
 import { RecordField } from './RecordField.jsx';
 
-export function MarkdownPreview({ source, onWikiOpen }) {
+export function MarkdownPreview({ source, onWikiOpen, onAttachmentOpen }) {
   const html = previewMarkdown(source || '');
   return html === null ? (
     <p role="alert">Preview unavailable. Your Markdown is unchanged.</p>
@@ -10,6 +10,12 @@ export function MarkdownPreview({ source, onWikiOpen }) {
     <article
       aria-label="Markdown preview"
       onClick={(event) => {
+        const file = event.target.closest?.('a[href^="#attachment:"]');
+        if (file) {
+          event.preventDefault();
+          onAttachmentOpen?.(file.getAttribute('href').slice(1));
+          return;
+        }
         const link = event.target.closest?.('a[href^="#note:"]');
         if (!link) return;
         event.preventDefault();

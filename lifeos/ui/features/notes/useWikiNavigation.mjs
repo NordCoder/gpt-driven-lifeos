@@ -16,7 +16,11 @@ export function useWikiNavigation({ records, onNavigate, onLocal }) {
   }, []);
   const wiki = {
     suggest: async (query) => {
-      try { return await index.suggest(query); } catch { return []; }
+      try {
+        return await index.suggest(query);
+      } catch {
+        return [];
+      }
     },
     resolve: async (target) => {
       try {
@@ -40,7 +44,8 @@ export function useWikiNavigation({ records, onNavigate, onLocal }) {
         if (onLocal && records.some((row) => row.id === note.id)) onLocal(note);
         else onNavigate(route);
       } catch {
-        if (alive.current && current === generation.current) setLinkError('Could not open linked note.');
+        if (alive.current && current === generation.current)
+          setLinkError('Could not open linked note.');
       }
     },
     backlinks: (record) => index.backlinks(record),

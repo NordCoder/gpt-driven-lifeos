@@ -17,7 +17,8 @@ export function findBacklinks(records, target, partial = false) {
   return records.filter((note) => {
     if (note.id === target.id || note.archived_at) return false;
     return wikiTargets(note.data?.body).some(
-      (value) => value === target.id || (!partial && resolveNoteLink(records, value)?.id === target.id),
+      (value) =>
+        value === target.id || (!partial && resolveNoteLink(records, value)?.id === target.id),
     );
   });
 }
@@ -37,7 +38,9 @@ export function createWikiIndex({ list = readAll, request = api, now = Date.now 
         expires = now() + 15000;
         return result;
       })
-      .finally(() => { pending = null; });
+      .finally(() => {
+        pending = null;
+      });
     return pending;
   }
   async function resolve(target) {

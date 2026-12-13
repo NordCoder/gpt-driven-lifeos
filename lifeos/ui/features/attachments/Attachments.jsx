@@ -34,7 +34,13 @@ async function request(action, args, file) {
     result.ok &&
     result.headers.get('Content-Type') === 'application/octet-stream'
   )
-    return result.blob();
+    return {
+      blob: await result.blob(),
+      name: decodeURIComponent(
+        result.headers.get('Content-Disposition')?.match(/filename\*=UTF-8''([^;]+)$/i)?.[1] ||
+          'download',
+      ),
+    };
   const payload = await result.json();
   if (!result.ok || payload.status !== 'ok')
     throw Object.assign(new Error(), { code: payload.error?.code });
@@ -73,15 +79,15 @@ async function send(id, operation) {
     } else publish(id, { retry: operation });
   }
 }
-async function download(id, item) {
-  const blob = await request('download', { id, file_id: item.id });
+export async function downloadAttachment(id, fileId) {
+  const { blob, name } = await request('download', { id, file_id: fileId });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
-  link.download = item.name;
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }
-export function Attachments({ record }) {
+export function Attachments({ record, onInsert, writesDisabled = false }) {
   const { id } = record;
   const state = useSyncExternalStore(subscribe, () => pending.get(id));
   const [open, setOpen] = useState(Boolean(state));
@@ -149,7 +155,7 @@ export function Attachments({ record }) {
           <button
             type="button"
             className="ghost-button"
-            disabled={Boolean(state?.busy || state?.retry)}
+            disabled={writesDisabled || Boolean(state?.busy || state?.retry)}
             onClick={() => input.current.click()}
           >
             Add file
@@ -175,11 +181,21 @@ export function Attachments({ record }) {
                 className="ghost-button"
                 onClick={() => {
                   setError('');
-                  void download(id, item).catch(() => setError('Download failed.'));
+                  void downloadAttachment(id, item.id).catch(() => setError('Download failed.'));
                 }}
               >
                 {item.name}
               </button>
+              {onInsert && (
+                <button
+                  type="button"
+                  className="ghost-button"
+                  aria-label={'Append link to ' + item.name}
+                  onClick={() => onInsert(item)}
+                >
+                  Insert link
+                </button>
+              )}
               {confirm === item.id ? (
                 <>
                   <button
