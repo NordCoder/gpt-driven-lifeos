@@ -14,3 +14,25 @@ test('WorkspacePage saves config through audited CRUD, CAS, receipt and history'
 test('workspace config rejected for unsafe, malformed and unsupported operations; relation targets verified',async()=>{const f=fixture();const t=await f.create('Task','task');const tests=[[b({kind:'Task'},{html:'<script>'})],[b({kind:'Task'},{columns:[null]})],[b({kind:'Task'},{formulas:[{key:'unsafe',label:'X',op:'eval',left:1,right:2}]})],[b({kind:'Task'},{columns:[{field:'data.constructor'}]})],[b({kind:'Task'},{type:'calendar'})],[b({kind:'Task'},{type:'board'})],[b({kind:'Expense'},{type:'chart',group_by:'data.date',aggregation:'sum',value_field:'data.amount_minor'})],[b({kind:'CollectionRecord'})],[b(),b()],[b({kind:'WorkspacePage'})]];for(const layout of tests)expectError(await f.call('create',{kind:'WorkspacePage',title:'invalid',data:{layout},mutation_key:f.mutation()}),'INVALID_ARGUMENT');expectError(await f.call('create',{kind:'WorkspacePage',title:'invalid',data:{layout:[b({kind:'CollectionRecord',collection_id:t.id})]},mutation_key:f.mutation()}),'INVALID_REFERENCE')});
 test('MCP can configure pages via same schema and audited transport; no extra tool or migration',async()=>{const f=fixture();const r=await callLifeOSTool('lifeos_create',{name:'lifeos_create',arguments:{kind:'WorkspacePage',title:'Page',mutation_key:'mcp_stage03_page',data_json:JSON.stringify({layout:[b()]})}},f.req('status'),f.env);assert.equal(r.status,'ok',JSON.stringify(r));assert.equal(audit(f,r).channel,'mcp');assert.deepEqual((await f.call('get',{id:r.record.id})).record,r.record);assert.equal(count(f,'lifeos_records'),1)});
 test('data-only formulas, null handling, sort/filter, grouping, aggregate, date-only semantics',()=>{const rows=[{title:'B',data:{points:8,max:10,state:'open'}},{title:'A',data:{points:0,max:0,state:'closed'}},{title:'C',data:{points:5,max:10,state:'open'}},{title:'D',data:{points:null,max:10,state:'open'}}];const cfg=b({kind:'Task'},{formulas:[{key:'ratio',label:'Percent',op:'percent',left:'data.points',right:'data.max'}],filters:[{field:'data.state',op:'eq',value:'open'}],sort:{field:'calc.ratio',direction:'desc'},columns:[{field:'calc.ratio'}]});validateLayout([cfg],KINDS);assert.deepEqual(selectRows(rows,cfg).map(r=>r.title),['B','C','D']);assert.equal(getValue(rows[1],'calc.ratio',cfg.formulas),null);assert.equal(getValue(rows[0],'data.constructor'),null);assert.equal(aggregate(rows,{...cfg,aggregation:'avg',value_field:'calc.ratio'}),65);assert.equal(aggregate([],{aggregation:'sum',value_field:'data.points'}),null);assert.deepEqual(groupRows(rows,{group_by:'data.state'}).map(x=>[x[0],x[1].length]),[['closed',1],['open',3]]);assert.equal(localDate('2026-12-05'),'2026-12-05')});
+
+test('diagram renderer is owner-only and sandboxed with an exact parent frame route',async()=>{
+ const f=fixture(),w=withLifeOSUI(f.worker);f.env.LIFEOS_UI_ENABLED='1';
+ const req=(path,who='synthetic-owner')=>new Request(base+path,{headers:{'oai-authenticated-user-id':who}});
+ const page=await w.fetch(req('/lifeos'),f.env);
+ const policy=page.headers.get('content-security-policy');
+ assert.ok(policy.includes('frame-src '+base+'/lifeos/diagram-renderer'));
+ assert.ok(!policy.includes("'unsafe-inline'"));
+ assert.equal((await w.fetch(req('/lifeos/diagram-renderer','other'),f.env)).status,401);
+ const frame=await w.fetch(req('/lifeos/diagram-renderer'),f.env);
+ assert.equal(frame.status,200);
+ const framePolicy=frame.headers.get('content-security-policy');
+ for(const directive of ["default-src 'none'","connect-src 'none'","img-src 'none'","font-src 'none'","frame-src 'none'","worker-src 'none'","sandbox allow-scripts","frame-ancestors 'self'"])assert.ok(framePolicy.includes(directive),framePolicy);
+ assert.ok(!framePolicy.includes('allow-same-origin'));
+ assert.equal(frame.headers.get('x-frame-options'),'SAMEORIGIN');
+ const html=await frame.text();
+ const nonce=html.match(/<script nonce="([a-f0-9]{32})">/)?.[1];
+ assert.ok(nonce);
+ assert.ok(framePolicy.includes("script-src 'nonce-"+nonce+"'"));
+ assert.equal((await w.fetch(req('/lifeos/assets/diagram-frame.js'),f.env)).status,404);
+ f.sqlite.close();
+});

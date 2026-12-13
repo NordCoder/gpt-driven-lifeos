@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { diagramSources } from './diagram-sources.mjs';
 import styles from './NotesWorkspace.module.css';
 
@@ -6,17 +6,21 @@ function Diagram({ source, number }) {
   const [requestId, setRequestId] = useState(null);
   const [result, setResult] = useState(null);
   const frame = useRef(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!requestId) return;
     function receive(event) {
       const data = event.data;
       if (
         event.source !== frame.current?.contentWindow ||
         event.origin !== 'null' ||
-        data?.type !== 'lifeos-diagram-result' ||
-        data.id !== requestId
+        data?.id !== requestId
       )
         return;
+      if (data.type === 'lifeos-diagram-ready') {
+        event.source.postMessage({ type: 'lifeos-diagram-render', id: requestId, source }, '*');
+        return;
+      }
+      if (data.type !== 'lifeos-diagram-result') return;
       setResult({
         ok: data.ok === true,
         height: Math.max(100, Math.min(640, Number(data.height) || 200)),
@@ -28,7 +32,7 @@ function Diagram({ source, number }) {
       clearTimeout(timeout);
       window.removeEventListener('message', receive);
     };
-  }, [requestId]);
+  }, [requestId, source]);
   return (
     <details className={styles.diagram}>
       <summary>Mermaid diagram {number}</summary>
@@ -48,6 +52,7 @@ function Diagram({ source, number }) {
           {!result && <p role="status">Rendering diagram…</p>}
           {result?.ok === false && <p role="alert">Diagram could not be rendered.</p>}
           <iframe
+            data-diagram-result={result ? (result.ok ? 'ready' : 'error') : 'pending'}
             ref={frame}
             title={'Mermaid diagram ' + number}
             sandbox="allow-scripts"
@@ -56,7 +61,7 @@ function Diagram({ source, number }) {
             height={result?.height || 200}
             onLoad={() => {
               frame.current?.contentWindow?.postMessage(
-                { type: 'lifeos-diagram-render', id: requestId, source },
+                { type: 'lifeos-diagram-probe', id: requestId },
                 '*',
               );
             }}

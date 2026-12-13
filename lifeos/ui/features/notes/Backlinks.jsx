@@ -22,11 +22,20 @@ export function Backlinks({ record, wiki }) {
     >
       <summary>Backlinks</summary>
       {busy && <Spinner label="Loading backlinks" />}
-      {result?.error && <button onClick={load} type="button">Retry backlinks</button>}
+      {result?.error && (
+        <button onClick={load} type="button">
+          Retry backlinks
+        </button>
+      )}
       {result?.partial && <p>Partial index: first 250 notes. Backlinks may be incomplete.</p>}
       {result?.items?.length === 0 && <p>No backlinks in the loaded index.</p>}
       {result?.items?.map((note) => (
-        <button key={note.id} className="browse-row" type="button" onClick={() => wiki.open(note.id)}>
+        <button
+          key={note.id}
+          className="browse-row"
+          type="button"
+          onClick={() => wiki.open(note.id)}
+        >
           {note.title}
         </button>
       ))}

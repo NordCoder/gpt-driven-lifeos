@@ -115,7 +115,7 @@ export function Attachments({ record, onInsert, writesDisabled = false }) {
   function choose(event) {
     const file = event.target.files[0];
     event.target.value = '';
-    if (!file) return;
+    if (!file || writesDisabled) return;
     if (!file.size || file.size > 4194304) {
       setError('Choose a non-empty file up to 4 MiB.');
       return;

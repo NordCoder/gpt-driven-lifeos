@@ -105,7 +105,8 @@ def verify_document_editor(page, record, core):
     assert core("get", {"id": note_id})["record"]["revision"] == remote["revision"]
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
     print("PASS Atomic document modes, exact retry, detached draft, remote refresh", flush=True)
-    return verify_knowledge_features(page, remote, core)
+    remote = verify_knowledge_features(page, remote, core)
+    return verify_extended_knowledge(page, remote, core)
 
 
 def verify_knowledge_features(page, record, core):
@@ -193,4 +194,69 @@ def verify_knowledge_features(page, record, core):
         core("archive", {
             "id": target["id"], "expected_revision": target["revision"],
             "mutation_key": "wiki_cleanup_" + uuid.uuid4().hex,
+        })
+
+
+def verify_extended_knowledge(page, record, core):
+    route = page.url
+    notes = page.locator("[data-notes-workspace]")
+    target = core("create", {
+        "kind": "JournalEntry",
+        "title": "Cross-space diary " + uuid.uuid4().hex[:8],
+        "mutation_key": "cross_space_" + uuid.uuid4().hex,
+        "data": {"date": record["data"]["date"], "body": "Diary content"},
+    })["record"]
+    source = (
+        "[[" + target["id"] + "|Cross-space target]]\n\n"
+        "~~~mermaid\nflowchart LR\n A[Start] --> B[End]\n~~~\n"
+    )
+    try:
+        changed = core("update", {
+            "id": record["id"], "expected_revision": record["revision"],
+            "mutation_key": "extended_notes_" + uuid.uuid4().hex,
+            "data": {"body": source},
+        })["record"]
+        page.evaluate("window.dispatchEvent(new Event('focus'))")
+        expect(notes.locator("article a", has_text="Cross-space target")).to_be_visible()
+        diagrams = notes.get_by_role("region", name="Mermaid diagrams")
+        diagrams.get_by_text("Mermaid diagram 1", exact=True).click()
+        diagrams.get_by_role("button", name="Render diagram", exact=True).click()
+        iframe = diagrams.locator("iframe")
+        expect(iframe).to_have_attribute("sandbox", "allow-scripts")
+        expect(iframe).to_have_attribute("data-diagram-result", "ready", timeout=25000)
+        child = diagrams.frame_locator("iframe")
+        expect(child.locator("#diagram svg")).to_be_visible()
+        assert child.locator("html").evaluate("""() => {
+            try { void parent.document; return false; }
+            catch { return self.origin === 'null'; }
+        }""")
+        assert child.locator("#diagram script,#diagram foreignObject,#diagram image,#diagram a").count() == 0
+        with page.expect_download() as downloaded:
+            notes.get_by_role("button", name="Export Markdown", exact=True).click()
+        assert downloaded.value.suggested_filename.endswith(".md")
+        assert downloaded.value.path().read_bytes() == source.encode("utf-8")
+        notes.locator("article a", has_text="Cross-space target").click()
+        expect(notes.get_by_role("heading", name=target["title"], exact=True)).to_be_visible()
+        assert page.url.endswith("#note:" + target["id"])
+        page.reload()
+        expect(notes.get_by_role("heading", name=target["title"], exact=True)).to_be_visible()
+        notes.get_by_text("Backlinks", exact=True).click()
+        notes.get_by_role("button", name=record["title"], exact=True).click()
+        expect(notes.get_by_role("heading", name=record["title"], exact=True)).to_be_visible()
+        assert page.url.endswith("#note:" + record["id"])
+        restored = core("update", {
+            "id": record["id"], "expected_revision": changed["revision"],
+            "mutation_key": "extended_restore_" + uuid.uuid4().hex,
+            "data": {"body": record["data"]["body"]},
+        })["record"]
+        page.goto(route)
+        notes.get_by_role("button", name=record["title"], exact=True).click()
+        notes.get_by_role("button", name="Reading", exact=True).click()
+        expect(notes.locator("article strong")).to_be_visible()
+        print("PASS Mermaid opaque frame, exact Markdown export, cross-space route and backlinks", flush=True)
+        return restored
+    finally:
+        core("archive", {
+            "id": target["id"], "expected_revision": target["revision"],
+            "mutation_key": "cross_cleanup_" + uuid.uuid4().hex,
         })
