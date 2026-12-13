@@ -228,7 +228,7 @@ with sync_playwright() as pw:
             dest_lane=page.locator('.task-section[data-section-key="'+dest_section["id"]+'"]')
             title=source_lane.get_by_role("button",name=second_drag["title"],exact=True)
             expect(source_lane.locator(".task-order-handle")).to_have_count(0)
-            expect(source_lane.locator(".is-touch-order")).to_have_count(2)
+            expect(source_lane.locator(".is-touch-order")).to_have_count(3)
             title.tap()
             expect(view()).to_be_visible()
             view().get_by_role("button",name="Close task",exact=True).tap()
@@ -253,6 +253,8 @@ with sync_playwright() as pw:
             try:
                 child_touch.start()
                 page.wait_for_timeout(350)
+                expect(overlay).to_have_text(drag_child["title"])
+                child_touch.end()
                 expect(overlay).to_have_count(0)
             finally:
                 child_touch.close()

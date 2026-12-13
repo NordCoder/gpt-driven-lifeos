@@ -1,4 +1,4 @@
-// Only the root's own title, or Week's passive metadata, may activate drag.
+// Only the row's own title, or Week's passive metadata, may activate drag.
 export function isTaskDragSurface(target, boundary, id, week = false) {
   if (!target?.closest || !boundary?.contains(target)) return false;
   const row = target.closest(week ? '.week-view-task' : '.task-row');
