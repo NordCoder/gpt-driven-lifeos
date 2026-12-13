@@ -98,6 +98,13 @@ def verify_record_files(page, record, lose_receipt=False):
         assert not any(item["name"]==name for item in core(page,"attachment_list",{"id":record["id"]})["items"])
         assert core(page,"get",{"id":record["id"]})["record"]["revision"]==before["revision"]
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+        # A hash-only route change deliberately preserves an open editor.
+        # Dismiss the actual inspector before exercising the next record.
+        close_name = "Close task" if record["kind"] == "Task" else "Cancel"
+        dialog.get_by_role("button",name=close_name,exact=True).click()
+        expect(dialog).to_have_count(0)
+        expect(page.locator(".task-editor-backdrop, .modal-backdrop")).to_have_count(0)
+        assert page.evaluate("!document.querySelector('.app-shell > main').inert")
     finally:
         if lose_receipt:
             page.unroute(pattern,lose)
