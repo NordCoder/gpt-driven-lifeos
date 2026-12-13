@@ -1,0 +1,229 @@
+import React, { useState } from 'react';
+import { ChevronDown, ChevronRight, FileText, Folder, FolderPlus } from 'lucide-react';
+import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
+import { emptyFolder, folderParent, folderPath } from './folder-tree.mjs';
+import styles from './NotesWorkspace.module.css';
+
+export function FolderExplorer({
+  tree,
+  visibleIds,
+  folder,
+  setFolder,
+  selectedId,
+  onChoose,
+  diary,
+  disabled,
+  partial,
+  isDirty,
+  mutate,
+  onNewNote,
+}) {
+  const [collapsed, setCollapsed] = useState(new Set());
+  const [command, setCommand] = useState(null);
+  const [value, setValue] = useState('');
+  const [error, setError] = useState('');
+  const paths = [...tree.nodes.keys()].filter(Boolean).sort();
+  function begin(type, target) {
+    setCommand({ type, target });
+    setValue(type === 'rename' ? target.name : type === 'move' ? target.data.folder || '' : '');
+    setError('');
+  }
+  function submit(event) {
+    event.preventDefault();
+    if (disabled || !command) return;
+    const { type, target } = command;
+    if (type === 'move') {
+      if (isDirty(target.id)) {
+        setError('Save the document before moving it.');
+        return;
+      }
+      if (value && !tree.nodes.has(value)) return;
+      mutate('update', {
+        id: target.id,
+        expected_revision: target.revision,
+        data: { folder: value || null },
+      });
+    } else {
+      const path = folderPath(type === 'rename' ? folderParent(target.path) : target, value);
+      if (!path || tree.nodes.has(path)) {
+        setError('Enter an unused folder name.');
+        return;
+      }
+      if (type === 'rename') {
+        if (partial || !emptyFolder(tree.nodes.get(target.path))) return;
+        mutate('update', {
+          id: target.marker.id,
+          expected_revision: target.marker.revision,
+          title: path.split('/').at(-1),
+          data: { folder: path },
+        });
+        if (folder === target.path) setFolder('');
+      } else {
+        mutate('create', { data: { folder: path } });
+      }
+    }
+    setCommand(null);
+  }
+  function renderNode(node) {
+    const open = !collapsed.has(node.path);
+    const leaf = emptyFolder(node);
+    return (
+      <li key={node.path}>
+        <div className={styles.treeRow}>
+          <button
+            type="button"
+            className={styles.treeToggle}
+            aria-label={(open ? 'Collapse ' : 'Expand ') + node.path}
+            aria-expanded={open}
+            onClick={() =>
+              setCollapsed((previous) => {
+                const next = new Set(previous);
+                if (open) next.add(node.path);
+                else next.delete(node.path);
+                return next;
+              })
+            }
+          >
+            {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+          </button>
+          <button
+            type="button"
+            className={styles.treeFolder}
+            aria-label={node.path}
+            aria-pressed={folder === node.path}
+            onClick={() => {
+              setFolder(node.path);
+              setCollapsed((previous) => {
+                const next = new Set(previous);
+                next.delete(node.path);
+                return next;
+              });
+            }}
+          >
+            <Folder size={16} aria-hidden="true" />
+            <span>{node.name}</span>
+          </button>
+          <ActionMenu
+            label={'Folder options: ' + node.path}
+            variant="system"
+            disabled={disabled}
+            actions={[
+              { label: 'New note', onSelect: () => onNewNote(node.path) },
+              { label: 'New folder', onSelect: () => begin('create', node.path) },
+              {
+                label: 'Rename folder',
+                disabled: partial || !leaf,
+                onSelect: () => begin('rename', node),
+              },
+              {
+                label: 'Delete empty folder',
+                disabled: partial || !leaf,
+                onSelect: () => {
+                  if (!window.confirm('Archive this empty folder?')) return;
+                  mutate('archive', {
+                    id: node.marker.id,
+                    expected_revision: node.marker.revision,
+                  });
+                  if (folder === node.path) setFolder('');
+                },
+              },
+            ]}
+          />
+        </div>
+        {open && (
+          <ul className={styles.treeBranch}>
+            {node.children.map(renderNode)}
+            {node.notes.filter((note) => visibleIds.has(note.id)).map(renderNote)}
+          </ul>
+        )}
+      </li>
+    );
+  }
+  function renderNote(note) {
+    return (
+      <li key={note.id} className={styles.treeRow}>
+        <button
+          type="button"
+          className={'browse-row ' + styles.note}
+          aria-label={note.title}
+          aria-current={selectedId === note.id ? 'true' : undefined}
+          onClick={() => onChoose(note)}
+        >
+          <FileText size={16} aria-hidden="true" />
+          <span className="browse-row-label">
+            {note.title}
+            {diary && <small>{note.data.date}</small>}
+          </span>
+        </button>
+        <ActionMenu
+          label={'Note options: ' + note.title}
+          variant="system"
+          disabled={disabled}
+          actions={[
+            {
+              label: 'Move note',
+              disabled: isDirty(note.id),
+              onSelect: () => begin('move', note),
+            },
+          ]}
+        />
+      </li>
+    );
+  }
+  return (
+    <div className={styles.explorerTree}>
+      <div className={styles.treeRow}>
+        <button
+          type="button"
+          className={styles.treeFolder}
+          aria-pressed={!folder}
+          onClick={() => setFolder('')}
+        >
+          <Folder size={16} aria-hidden="true" /> All documents
+        </button>
+        <button
+          type="button"
+          className="ghost-button"
+          aria-label="New folder"
+          disabled={disabled}
+          onClick={() => begin('create', folder)}
+        >
+          <FolderPlus size={18} aria-hidden="true" />
+        </button>
+      </div>
+      {command && (
+        <form aria-label="Folder change" className={styles.createForm} onSubmit={submit}>
+          {command.type === 'move' ? (
+            <label>
+              Destination
+              <select value={value} onChange={(event) => setValue(event.target.value)}>
+                <option value="">All documents</option>
+                {paths.map((path) => <option key={path}>{path}</option>)}
+              </select>
+            </label>
+          ) : (
+            <label>
+              Folder name
+              <input
+                required
+                maxLength={240}
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+              />
+            </label>
+          )}
+          {error && <p role="alert">{error}</p>}
+          <div className={styles.toolbar}>
+            <button type="button" onClick={() => setCommand(null)}>Cancel</button>
+            <button type="submit" disabled={disabled}>Apply</button>
+          </div>
+        </form>
+      )}
+      {partial && <small>Partial index. Folder rename and removal are unavailable.</small>}
+      <ul className={styles.treeRoot}>
+        {tree.root.children.map(renderNode)}
+        {tree.root.notes.filter((note) => visibleIds.has(note.id)).map(renderNote)}
+      </ul>
+    </div>
+  );
+}

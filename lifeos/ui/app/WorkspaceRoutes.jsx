@@ -149,6 +149,9 @@ function WorkspaceContent({
         owner={workspace.selectedNoteOwner}
         registry={actions.noteDrafts}
         creation={actions.noteCreation}
+        folderMutations={actions.folderMutations}
+        folders={records.NoteFolder || []}
+        partial={Boolean(partial.NoteFolder || partial.JournalEntry)}
         scope={scope}
         documentId={documentId}
         areaId={workspace.noteAreaId}

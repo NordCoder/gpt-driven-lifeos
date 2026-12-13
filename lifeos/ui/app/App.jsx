@@ -17,6 +17,8 @@ import {
 import { createNoteDraftRegistry } from '../features/notes/note-draft-registry.mjs';
 import { NoteDraftRecovery } from '../features/notes/NoteDraftRecovery.jsx';
 import { createNoteCreation } from '../features/notes/note-create.mjs';
+import { createFolderMutations } from '../features/notes/folder-mutations.mjs';
+import { FolderMutationNotice } from '../features/notes/FolderMutationNotice.jsx';
 import { PendingNoteCreation } from '../features/notes/NewNoteForm.jsx';
 import { rememberSearchResult } from '../features/workspace-search/command-model.mjs';
 import { WorkspaceRoutes } from './WorkspaceRoutes.jsx';
@@ -94,6 +96,9 @@ export function App() {
   useEffect(() => () => noteDrafts.dispose(), [noteDrafts]);
   const [noteCreation] = useState(() =>
     createNoteCreation({ onConfirmed: (record) => mergeRecords([record]) }),
+  );
+  const [folderMutations] = useState(() =>
+    createFolderMutations({ onConfirmed: (record) => mergeRecords([record]) }),
   );
   const weekNavigation = useWeekNavigation(active === 'week');
   useEffect(() => {
@@ -516,6 +521,7 @@ export function App() {
     tracker,
     noteDrafts,
     noteCreation,
+    folderMutations,
     navigate: select,
     exitNotes,
     search: () => {
@@ -714,6 +720,7 @@ export function App() {
                     }
                   >
                     <NoteDraftRecovery registry={noteDrafts} />
+                    <FolderMutationNotice mutations={folderMutations} />
                     <PendingNoteCreation
                       creation={noteCreation}
                       active={

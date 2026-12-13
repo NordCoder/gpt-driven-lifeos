@@ -1,4 +1,4 @@
-import { noteScopeOf } from '../../../domain/journal.mjs';
+import { vaultScopeOf } from '../../../domain/journal.mjs';
 import { parseNotesRoute, parseDocumentRoute } from '../../features/notes/notes-routes.mjs';
 
 /**
@@ -16,7 +16,7 @@ export function mergeConfirmedRecords(current, items, view, resolvedNoteSpace = 
     // A replayed mutation may return a receipt older than the displayed record.
     if (existing && existing.revision > item.revision) continue;
     const archivedView = view === 'archive';
-    const scope = noteSpace && noteScopeOf(item);
+    const scope = noteSpace && vaultScopeOf(item);
     const relevant =
       (!documentId || noteSpace || (item.kind === 'JournalEntry' && item.id === documentId)) &&
       (!noteSpace || (scope?.type === noteSpace.type && scope.ownerId === noteSpace.ownerId)) &&

@@ -8,7 +8,13 @@ import { resolveAreaView } from '../../pages/areas/area-model.mjs';
 import { searchKinds } from '../../features/workspace-search/search-model.mjs';
 import { recordKindByView } from '../../shared/config/record-kinds.mjs';
 import { queryArchive } from '../../pages/archive/archive-model.mjs';
-import { NOTE_SCOPE_FIELDS, noteScopeOf, noteScopeSource } from '../../../domain/journal.mjs';
+import {
+  NOTE_SCOPE_FIELDS,
+  noteScopeOf,
+  noteScopeSource,
+  noteFolderSource,
+  vaultScopeOf,
+} from '../../../domain/journal.mjs';
 import {
   parseNotesRoute,
   parseDocumentRoute,
@@ -185,7 +191,10 @@ export async function queryView(
           noteAreaId = collection.area_id || null;
       }
     }
-    const notes = await list(noteScopeSource(type, ownerId));
+    const [notes, folders] = await Promise.all([
+      list(noteScopeSource(type, ownerId)),
+      list(noteFolderSource(type, ownerId)),
+    ]);
     const scoped = notes.items.filter((record) => {
       const scope = noteScopeOf(record);
       return !record.archived_at && scope?.type === type && scope.ownerId === ownerId;
@@ -205,8 +214,19 @@ export async function queryView(
       noteOwner,
       noteAreaId,
       noteSpaceRoute: spaceRoute,
-      records: { JournalEntry: scoped },
-      partial: { JournalEntry: notes.partial },
+      records: {
+        JournalEntry: scoped,
+        NoteFolder: folders.items.filter((record) => {
+          const scope = vaultScopeOf(record);
+          return (
+            record.kind === 'NoteFolder' &&
+            !record.archived_at &&
+            scope?.type === type &&
+            scope.ownerId === ownerId
+          );
+        }),
+      },
+      partial: { JournalEntry: notes.partial, NoteFolder: folders.partial },
     };
   }
   if (view === 'archive') return queryArchive(list);

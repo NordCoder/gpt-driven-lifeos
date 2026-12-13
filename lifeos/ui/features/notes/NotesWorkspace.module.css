@@ -463,3 +463,70 @@
 .documentContent .markdown article li::marker {
   color: var(--color-text-muted);
 }
+
+.explorerTree,
+.treeRoot,
+.treeBranch {
+  min-width: 0;
+}
+.treeRoot,
+.treeBranch {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.treeBranch {
+  padding-inline-start: var(--space-3);
+}
+.treeRow {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: var(--space-0-5);
+}
+.treeRow > .note,
+.treeFolder {
+  flex: 1;
+  min-width: 0;
+}
+.treeFolder,
+.treeToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-7);
+  min-height: 36px;
+  padding: var(--space-1);
+  background: transparent;
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+.treeFolder span {
+  overflow-wrap: anywhere;
+}
+.treeFolder[aria-pressed='true'] {
+  background: var(--color-surface-hover);
+}
+.treeToggle {
+  flex: none;
+  color: var(--color-text-muted);
+}
+.treeFolder svg,
+.treeRow > .note svg {
+  flex: none;
+}
+.treeRow :global(.action-menu) {
+  flex: none;
+}
+.treeRow :global(.action-menu-trigger) {
+  min-width: 28px;
+  padding-inline: var(--space-1);
+}
+@media (max-width: 760px) {
+  .treeFolder,
+  .treeToggle {
+    min-height: var(--control-touch);
+  }
+}

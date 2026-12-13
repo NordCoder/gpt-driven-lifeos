@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ArrowLeft, ChevronRight, FileText, Folder, PanelLeft, Plus, Search } from 'lucide-react';
+import { ArrowLeft, PanelLeft, Plus, Search } from 'lucide-react';
 import { journalIndex } from '../../../domain/journal.mjs';
 import { NoteDocument } from './NoteDocument.jsx';
 import { NewNoteForm } from './NewNoteForm.jsx';
 import { useWikiNavigation } from './useWikiNavigation.mjs';
 import { documentRouteFor } from './notes-routes.mjs';
+import { buildFolderTree } from './folder-tree.mjs';
+import { FolderExplorer } from './FolderExplorer.jsx';
 import styles from './NotesWorkspace.module.css';
 
 function useNarrowWorkspace() {
@@ -26,6 +28,9 @@ export function NotesWorkspace({
   owner,
   registry,
   creation,
+  folderMutations,
+  folders = [],
+  partial = false,
   scope,
   documentId,
   areaId,
@@ -42,6 +47,7 @@ export function NotesWorkspace({
   const [folder, setFolder] = useState('');
   const [tag, setTag] = useState('');
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useState(diary ? 'date' : 'name');
   const [selectedId, setSelectedId] = useState(documentId);
   const [creating, setCreating] = useState(false);
   const [desktopOpen, setDesktopOpen] = useState(true);
@@ -88,7 +94,23 @@ export function NotesWorkspace({
     window.addEventListener('keydown', escape);
     return () => window.removeEventListener('keydown', escape);
   }, [drawerOpen]);
-  const { notes, folders, tags } = journalIndex(records, folder, tag, search || query);
+  const { notes, tags } = journalIndex(records, folder, tag, search || query);
+  const tree = buildFolderTree(records, folders, sort);
+  const visibleIds = new Set(notes.map((note) => note.id));
+  const folderState = useSyncExternalStore(
+    folderMutations.subscribe,
+    folderMutations.getSnapshot,
+  );
+  const mutationsBlocked =
+    Boolean(owner?.archived_at) || ['saving', 'unknown'].includes(folderState.phase);
+  const creationBlocked = ['saving', 'unknown'].includes(creationState.phase);
+  function newNote(path = folder) {
+    if (creationBlocked || owner?.archived_at) return;
+    creation.reset();
+    setFolder(path);
+    setCreating(true);
+    setMobileOpen(false);
+  }
   const title = diary ? 'Journal' : owner?.title || 'Notes';
   const backToList = () => {
     setMobileOpen(false);
@@ -168,11 +190,7 @@ export function NotesWorkspace({
               disabled={
                 Boolean(owner?.archived_at) || ['saving', 'unknown'].includes(creationState.phase)
               }
-              onClick={() => {
-                creation.reset();
-                setCreating(true);
-                setMobileOpen(false);
-              }}
+              onClick={() => newNote()}
             >
               <Plus size={19} aria-hidden="true" />
             </button>
@@ -186,27 +204,6 @@ export function NotesWorkspace({
               onChange={(event) => setSearch(event.target.value)}
             />
           </label>
-          <div className={styles.folders} aria-label="Note folders">
-            <button type="button" aria-pressed={!folder} onClick={() => setFolder('')}>
-              <Folder size={16} aria-hidden="true" /> All documents
-            </button>
-            {folders.map((path) => (
-              <button
-                key={path}
-                type="button"
-                aria-pressed={folder === path}
-                title={path}
-                aria-label={path}
-                onClick={() => setFolder(path)}
-              >
-                <span className={styles.indent} aria-hidden="true">
-                  {'· '.repeat(path.split('/').length - 1)}
-                </span>
-                <Folder size={16} aria-hidden="true" />
-                <span>{path.split('/').at(-1)}</span>
-              </button>
-            ))}
-          </div>
           <label className={styles.tag}>
             Tag
             <select
@@ -223,32 +220,33 @@ export function NotesWorkspace({
               ))}
             </select>
           </label>
-          <div className={styles.documentList}>
-            {notes.map((note) => (
-              <button
-                type="button"
-                className={'browse-row ' + styles.note}
-                key={note.id}
-                aria-label={note.title}
-                aria-current={selected?.id === note.id ? 'true' : undefined}
-                onClick={() => chooseNote(note)}
-              >
-                <span className="browse-icon">
-                  <FileText size={17} aria-hidden="true" />
-                </span>
-                <span className="browse-row-label">
-                  {note.title}
-                  {diary && <small>{note.data.date}</small>}
-                </span>
-                <ChevronRight size={15} aria-hidden="true" />
-              </button>
-            ))}
-            {!notes.length && (
-              <p className="browse-empty">
-                {folder || tag || search || query ? 'No matching notes' : 'No notes yet'}
-              </p>
-            )}
-          </div>
+          <label className={styles.tag}>
+            Sort
+            <select aria-label="Sort notes" value={sort} onChange={(event) => setSort(event.target.value)}>
+              <option value="name">Name</option>
+              <option value="date">Date</option>
+              <option value="updated">Recently updated</option>
+            </select>
+          </label>
+          <FolderExplorer
+            tree={tree}
+            visibleIds={visibleIds}
+            folder={folder}
+            setFolder={setFolder}
+            selectedId={selected?.id}
+            onChoose={chooseNote}
+            diary={diary}
+            disabled={mutationsBlocked}
+            partial={partial}
+            isDirty={registry.isDirty}
+            mutate={(operation, args) => void folderMutations.start(scope, operation, args)}
+            onNewNote={newNote}
+          />
+          {!notes.length && (
+            <p className="browse-empty">
+              {folder || tag || search || query ? 'No matching notes' : 'No notes yet'}
+            </p>
+          )}
         </aside>
         {drawerOpen && (
           <button

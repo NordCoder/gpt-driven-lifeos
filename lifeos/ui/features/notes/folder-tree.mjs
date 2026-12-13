@@ -1,0 +1,50 @@
+import { validFolder } from '../../../domain/journal.mjs';
+
+export function buildFolderTree(notes, folders, sort = 'name') {
+  const root = { path: '', name: '', marker: null, children: [], notes: [] };
+  const nodes = new Map([['', root]]);
+  function ensure(path) {
+    if (nodes.has(path)) return nodes.get(path);
+    const parts = path.split('/');
+    const name = parts.pop();
+    const parent = ensure(parts.join('/'));
+    const node = { path, name, marker: null, children: [], notes: [] };
+    parent.children.push(node);
+    nodes.set(path, node);
+    return node;
+  }
+  for (const folder of folders) {
+    if (!folder.archived_at && validFolder(folder.data?.folder))
+      ensure(folder.data.folder).marker = folder;
+  }
+  for (const note of notes) {
+    if (note.archived_at) continue;
+    const path = note.data?.folder;
+    ensure(validFolder(path) ? path : '').notes.push(note);
+  }
+  const byName = (a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id);
+  for (const node of nodes.values()) {
+    node.children.sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
+    node.notes.sort((a, b) => {
+      if (sort === 'date') return (b.data.date || '').localeCompare(a.data.date || '') || byName(a, b);
+      if (sort === 'updated') return (b.updated_at || '').localeCompare(a.updated_at || '') || byName(a, b);
+      return byName(a, b);
+    });
+  }
+  return { root, nodes };
+}
+
+export function folderPath(parent, name) {
+  const leaf = name.trim();
+  if (!leaf || leaf.includes('/')) return null;
+  const path = parent ? parent + '/' + leaf : leaf;
+  return validFolder(path) ? path : null;
+}
+
+export function folderParent(path) {
+  return path.split('/').slice(0, -1).join('/');
+}
+
+export function emptyFolder(node) {
+  return Boolean(node?.marker && !node.notes.length && !node.children.length);
+}
