@@ -1,0 +1,6 @@
+:root { color-scheme: dark; background: #111113; color: #eee; font-family: system-ui, sans-serif; }
+body { margin: 0; }
+#root { height: 100dvh; display: flex; padding: 12px; box-sizing: border-box; }
+.atomic-cm-editor { flex: 1; min-width: 0; min-height: 0; display: flex; }
+.atomic-cm-editor .cm-editor { flex: 1; min-width: 0; min-height: 0; }
+.atomic-cm-editor .cm-scroller { overflow: auto; }

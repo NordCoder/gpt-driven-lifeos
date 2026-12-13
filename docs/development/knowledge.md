@@ -16,6 +16,16 @@ The upcoming workspace will switch navigation and list rendering together, so no
 
 Keep the current 12,000-character / 16 KiB record bounds until a separately tested document-body storage design replaces them. Do not globally increase limits or invent a second copy of the text.
 
+## Editor candidate gate (not yet a production dependency)
+
+Candidate: Atomic Editor 0.6.2, MIT, built on CodeMirror 6. Upstream declares React 18/19 peers and exposes individual preview extensions. See https://github.com/kenforthewin/atomic-editor and https://codemirror.net/docs/ref/#view.EditorView^cspNonce. Milkdown Crepe is the fallback to investigate if the candidate cannot meet security and interaction requirements.
+
+LifeOS currently serves a static `style-src 'self'` CSP. CodeMirror creates style elements at runtime. The isolated candidate harness tests an unpredictable per-response style nonce passed via EditorView.cspNonce, retaining all other directives. Do not add unsafe-inline, loosen network policy, or modify the production CSP before this gate passes and the nonce plumbing is tested on the actual authorized UI.
+
+The upstream React wrapper always mounts imageBlocks. Its separate tables extension also creates images directly from user Markdown, including same-origin URLs, without an image policy option. Therefore the proposed safe configuration uses exported inlinePreview and the upstream parser/theme, not the wrapper or imageBlocks. Table editing is evaluated separately with a harmless local image. Do not enable the upstream table widget for private notes until a safe resource policy exists; keep the existing sanitized Marked renderer for reading in the interim. Do not rewrite the Markdown parser.
+
+The dedicated Notes editor candidate probe workflow installs pinned dependencies in a temporary directory, builds with esbuild targeting ES2020 and React 19.1.1, and exercises Chromium/WebKit at desktop and mobile widths. Its generated package lock and dependency tree are diagnostic artifacts, not the application lock. Passing the isolated probe is necessary, but not sufficient: subsequent integration must update package.json and package-lock.json together and pass the actual LifeOS runtime, CSP and browser suite. No package or CSP changes to the production application have been made by this probe.
+
 ## Renderer decision
 
 - Marked provides GFM tables, fenced code and extensible renderers. It emits HTML and requires a separate sanitizer.

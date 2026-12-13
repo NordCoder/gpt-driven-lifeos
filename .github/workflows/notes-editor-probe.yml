@@ -1,0 +1,72 @@
+name: Notes editor candidate probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feature/lifeos-experience-v2']
+    paths:
+      - '.github/workflows/notes-editor-probe.yml'
+      - 'scripts/notes-editor-probe/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notes-editor-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  atomic-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned candidate in isolated directory
+        shell: bash
+        run: |
+          tmp="$RUNNER_TEMP/lifeos-notes-probe"
+          mkdir -p "$tmp/site"
+          printf '%s\n' '{"private":true,"type":"module"}' > "$tmp/package.json"
+          npm install --prefix "$tmp" --ignore-scripts --no-audit --no-fund --save-exact \
+            @atomic-editor/editor@0.6.2 react@19.1.1 react-dom@19.1.1 esbuild@0.27.2 \
+            @codemirror/autocomplete@6.20.0 @codemirror/commands@6.10.0 \
+            @codemirror/lang-markdown@6.5.0 @codemirror/language@6.12.3 \
+            @codemirror/search@6.5.11 @codemirror/state@6.5.2 @codemirror/view@6.38.8 \
+            @lezer/common@1.2.3 @lezer/highlight@1.2.3 @lezer/markdown@1.6.3
+          npm ls --prefix "$tmp" --all > "$tmp/dependency-tree.txt"
+          npm ci --prefix "$tmp" --ignore-scripts --no-audit --no-fund
+      - name: Bundle with LifeOS browser target and React version
+        shell: bash
+        run: |
+          tmp="$RUNNER_TEMP/lifeos-notes-probe"
+          cp scripts/notes-editor-probe/entry.jsx scripts/notes-editor-probe/probe.css "$tmp/"
+          "$tmp/node_modules/.bin/esbuild" "$tmp/entry.jsx" --bundle --format=esm \
+            --platform=browser --target=es2020 --minify \
+            --define:process.env.NODE_ENV='"production"' \
+            --outfile="$tmp/site/editor.mjs"
+          wc -c "$tmp/site/editor.mjs" "$tmp/site/editor.css"
+          gzip -c "$tmp/site/editor.mjs" | wc -c
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser tooling
+        run: |
+          python -m pip install -r scripts/requirements-browser.txt
+          python -m playwright install --with-deps chromium webkit
+      - name: Candidate CSP, Markdown fidelity, mobile geometry and table risk
+        run: python scripts/notes-editor-probe/browser.py "$RUNNER_TEMP/lifeos-notes-probe/site"
+      - name: Record candidate lock and dependency tree
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: notes-editor-candidate-lock
+          path: |
+            ${{ runner.temp }}/lifeos-notes-probe/package.json
+            ${{ runner.temp }}/lifeos-notes-probe/package-lock.json
+            ${{ runner.temp }}/lifeos-notes-probe/dependency-tree.txt
+          if-no-files-found: warn
