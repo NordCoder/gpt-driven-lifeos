@@ -314,7 +314,7 @@ export function useTaskMutations({
     if (existing) return;
     const operation = completionRequest(record, sections, sectionLookupComplete);
     if (!operation) {
-      onNotice('Repeat not recognized. Use daily, weekly, or a weekday.');
+      onNotice('Stored repeat rule is not supported. Edit Repeat to set a valid schedule.');
       return;
     }
     operation.targets =

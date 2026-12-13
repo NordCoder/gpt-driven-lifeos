@@ -96,6 +96,26 @@ function readFrequency(clause) {
   return null;
 }
 
+// The historical repeat field has only daily, weekly and single-weekday
+// semantics. Reuse the same frequency grammar, but never downgrade advanced
+// rules to a legacy cadence that would discard timing or selectors.
+export function legacyRepeatCadence(raw) {
+  if (typeof raw !== 'string' || raw.length > 300) return null;
+  const frequency = readFrequency(normalize(raw));
+  if (
+    !frequency ||
+    frequency.basis !== 'scheduled' ||
+    (frequency.interval ?? 1) !== 1 ||
+    !['day', 'week'].includes(frequency.unit)
+  )
+    return null;
+  if (frequency.weekdays) {
+    if (frequency.weekdays.length !== 1) return null;
+    return { unit: 'week', weekday: frequency.weekdays[0] };
+  }
+  return { unit: frequency.unit };
+}
+
 function readWholeDate(text, reference) {
   const { candidates } = parseTaskInput(text, reference);
   const [c] = candidates;

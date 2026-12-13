@@ -386,3 +386,25 @@ test('smart parsing applies date and priority to long titles without losing lite
   assert.ok(result.applied.some((candidate) => candidate.kind === 'schedule'));
   assert.ok(result.applied.some((candidate) => candidate.kind === 'priority'));
 });
+
+
+test('Sunday abbreviation works in quick add, explicit repeat and existing legacy drafts', () => {
+  const quick = draft('Почта каждое вс');
+  const manual = draft('Почта', {manualRepeat: 'каждое вс'});
+  assert.equal(quick.title, 'Почта');
+  assert.deepEqual(quick.recurrence, manual.recurrence);
+  assert.deepEqual(quick.recurrence.weekdays, [7]);
+  assert.equal(quick.scheduledAt, manual.scheduledAt);
+  assert.equal(quick.scheduledAt, '2026-12-13T10:00:00.000Z');
+  assert.equal(manual.repeatError, '');
+
+  const initial = {repeat: 'каждое вс', due_date: '2026-12-13'};
+  const unchanged = draft('Почта', {initial, enabled: false});
+  assert.equal(unchanged.repeat, initial.repeat);
+  assert.equal(unchanged.recurrence, null);
+  assert.equal(unchanged.dueDate, initial.due_date);
+  const legacyEdit = draft('Почта', {initial, enabled: false, manualRepeat: 'каждую сб'});
+  assert.equal(legacyEdit.repeat, 'каждую сб');
+  assert.equal(legacyEdit.recurrence, null);
+  assert.equal(legacyEdit.repeatError, '');
+});

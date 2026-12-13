@@ -1,4 +1,6 @@
 import { calendarBounds, localDate } from './config.mjs';
+import { addDays, weekday } from './entities/task/intent/calendar.mjs';
+import { legacyRepeatCadence } from './entities/task/intent/recurrence.mjs';
 
 const weekdayNames = {
   понедельник: 1,
@@ -107,42 +109,29 @@ export function parseTaskIntent(value, today = new Date()) {
   return result;
 }
 
-// Validate newly entered UI rules without rewriting historical stored rules.
+// Validate newly entered legacy rules without rewriting historical stored rules.
 export function isSupportedRepeat(value) {
-  const repeat = String(value || '')
-    .trim()
-    .toLowerCase();
-  if (!repeat) return true;
-  if (
-    /^(daily|every day|weekly|every week|ежедневно|каждый день|еженедельно|каждую неделю)$/.test(
-      repeat,
-    )
-  )
-    return true;
-  const phrase = parseRepeatIntent(repeat);
-  return Boolean(phrase && phrase === repeat);
+  const repeat = String(value || '').trim();
+  return !repeat || Boolean(legacyRepeatCadence(repeat));
 }
 
 export function nextRepeatDate(record, now = new Date()) {
-  const repeat = String(record.data?.repeat || '')
-    .trim()
-    .toLowerCase();
+  const repeat = String(record.data?.repeat || '').trim();
   if (!repeat) return null;
+
+  const cadence = legacyRepeatCadence(repeat);
+  if (!cadence) return undefined;
 
   const today = calendarBounds(now).today;
   const scheduled = record.data?.due_date || localDate(record.data?.scheduled_at) || today;
   const base = scheduled < today ? today : scheduled;
-  const date = new Date(base + 'T12:00:00');
-
-  if (/^(daily|every day|ежедневно|каждый день)$/.test(repeat)) {
-    date.setDate(date.getDate() + 1);
-  } else if (/^(weekly|every week|еженедельно|каждую неделю)$/.test(repeat)) {
-    date.setDate(date.getDate() + 7);
-  } else {
-    const weekday = Object.entries(weekdayNames).find(([name]) => repeat.includes(name))?.[1];
-    if (weekday === undefined) return undefined;
-    date.setDate(date.getDate() + ((weekday - date.getDay() + 7) % 7 || 7));
-  }
-
-  return localDate(date.toISOString());
+  // Preserve the historical deadline/planned-day anchor. Structured rules
+  // have a separate, atomic lifecycle and an independent fixed deadline.
+  const step =
+    cadence.weekday !== undefined
+      ? (cadence.weekday - weekday(base) + 7) % 7 || 7
+      : cadence.unit === 'day'
+        ? 1
+        : 7;
+  return addDays(base, step) || undefined;
 }
