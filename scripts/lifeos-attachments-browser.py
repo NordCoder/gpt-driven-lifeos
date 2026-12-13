@@ -182,7 +182,25 @@ def verify_note_files(page, note):
     settled(panel)
     link = panel.get_by_role("button", name=name, exact=True)
     expect(link).to_be_visible()
-    panel.get_by_role("button",name="Append link to "+name,exact=True).click()
+    if page.evaluate("matchMedia('(max-width: 760px), (pointer: coarse)').matches"):
+        notes=page.locator("[data-notes-workspace]")
+        notes.get_by_role("button",name="Source",exact=True).click()
+        editor=notes.locator(".cm-content")
+        editor.click()
+        editor.press("Control+Home")
+        tools=notes.get_by_role("toolbar",name="Markdown tools",exact=True)
+        expect(tools).to_be_visible()
+        tools.get_by_role("button",name="Insert attachment",exact=True).click()
+        expect(tools).to_have_count(0)
+        expect(panel.get_by_role("button",name="Insert link to "+name,exact=True)).to_be_visible()
+        panel.get_by_role("button",name="Insert link to "+name,exact=True).click()
+        expect(notes.get_by_role("status",name="Document save status",exact=True)).to_have_attribute("data-save-phase","clean")
+        saved=core(page,"get",{"id":note["id"]})["record"]
+        expected="["+name+"](attachment:"+file_id+")"+note["data"]["body"]
+        assert saved["data"]["body"]==expected,saved["data"]["body"]
+        print("PASS attachment inserted at original mobile editor cursor",flush=True)
+    else:
+        panel.get_by_role("button",name="Append link to "+name,exact=True).click()
     page.get_by_role("button",name="Reading",exact=True).click()
     embedded = page.locator("article a",has_text=name)
     expect(embedded).to_have_attribute("href","#attachment:"+file_id)

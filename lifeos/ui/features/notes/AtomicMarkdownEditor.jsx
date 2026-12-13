@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Compartment, EditorState, Transaction } from '@codemirror/state';
+import { Compartment, EditorState, Text, Transaction } from '@codemirror/state';
 import { EditorView, drawSelection, keymap } from '@codemirror/view';
 import {
   defaultKeymap,
@@ -113,6 +113,7 @@ export function AtomicMarkdownEditor({
       if (change)
         view.dispatch({
           ...change,
+          changes: { ...change.changes, insert: Text.of(change.changes.insert.split('\n')) },
           annotations: isolateHistory.of('full'),
           userEvent: 'input.format',
           scrollIntoView: true,
