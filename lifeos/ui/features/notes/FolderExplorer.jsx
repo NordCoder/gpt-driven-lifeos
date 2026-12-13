@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronRight, FileText, Folder, FolderPlus } from 'lucide-react';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
-import { emptyFolder, folderParent, folderPath } from './folder-tree.mjs';
+import {
+  emptyFolder,
+  folderParent,
+  folderPath,
+  planFolderMove,
+  subtreeMembers,
+} from './folder-tree.mjs';
+import { MAX_FOLDER_MOVE_RECORDS } from '../../../domain/journal.mjs';
 import styles from './NotesWorkspace.module.css';
 
 export function FolderExplorer({
@@ -59,15 +66,31 @@ export function FolderExplorer({
         return;
       }
       if (type === 'rename' || moving) {
-        if (partial || !emptyFolder(tree.nodes.get(target.path))) return;
+        if (partial) return;
         if (moving && (!tree.nodes.has(value) || path.startsWith(target.path + '/'))) return;
-        mutate('update', {
-          id: target.marker.id,
-          expected_revision: target.marker.revision,
-          title: path.split('/').at(-1),
-          data: { folder: path },
-        });
-        if (folder === target.path) setFolder('');
+        const members = planFolderMove(tree, target.path, path, isDirty);
+        if (!members) {
+          setError('Save all documents first. Check the destination and folder size.');
+          return;
+        }
+        // Keep the exact member snapshot captured when the command opened.
+        const initial = subtreeMembers(target);
+        if (
+          initial.length !== members.length ||
+          initial.some(
+            (record) =>
+              !members.some(
+                (member) =>
+                  member.id === record.id &&
+                  member.expected_revision === record.revision &&
+                  member.folder === record.data.folder,
+              ),
+          )
+        ) {
+          setError('Folder contents changed. Reopen this command.');
+          return;
+        }
+        mutate('move_note_folder', { source: target.path, destination: path, members });
       } else {
         mutate('create', { data: { folder: path } });
       }
@@ -77,6 +100,11 @@ export function FolderExplorer({
   function renderNode(node) {
     const open = revealMatches || !collapsed.has(node.path);
     const leaf = emptyFolder(node);
+    const members = subtreeMembers(node);
+    const cannotMove =
+      partial ||
+      members.length > MAX_FOLDER_MOVE_RECORDS ||
+      members.some((record) => isDirty(record.id));
     return (
       <li key={node.path} data-folder-path={node.path}>
         <div className={styles.treeRow}>
@@ -128,12 +156,12 @@ export function FolderExplorer({
               },
               {
                 label: 'Rename folder',
-                disabled: partial || !leaf,
+                disabled: cannotMove,
                 onSelect: () => begin('rename', node),
               },
               {
-                label: 'Move empty folder',
-                disabled: partial || !leaf,
+                label: 'Move folder',
+                disabled: cannotMove,
                 onSelect: () => begin('move-folder', node),
               },
               {

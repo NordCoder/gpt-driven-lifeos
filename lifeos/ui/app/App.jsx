@@ -98,7 +98,10 @@ export function App() {
     createNoteCreation({ onConfirmed: (record) => mergeRecords([record]) }),
   );
   const [folderMutations] = useState(() =>
-    createFolderMutations({ onConfirmed: (record) => mergeRecords([record]) }),
+    createFolderMutations({
+      onConfirmed: (record) => mergeRecords([record]),
+      onGroupConfirmed: mergeRecords,
+    }),
   );
   const weekNavigation = useWeekNavigation(active === 'week');
   useEffect(() => {

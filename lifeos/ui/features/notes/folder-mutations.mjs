@@ -1,6 +1,12 @@
 import { api, isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
 import { noteDraftStorage } from './note-draft-storage.mjs';
-import { noteDefaults, validFolder, vaultScopeOf } from '../../../domain/journal.mjs';
+import {
+  MAX_FOLDER_MOVE_RECORDS,
+  noteDefaults,
+  relocatedFolderPath,
+  validFolder,
+  vaultScopeOf,
+} from '../../../domain/journal.mjs';
 import { parseNotesRoute } from './notes-routes.mjs';
 
 const STORAGE = 'lifeos.folder-mutation.v1';
@@ -11,6 +17,48 @@ function checked(value) {
   const { operation, args, scope } = value || {};
   const space = parseNotesRoute(scope || '');
   if (!space || !args || !/^ui_[a-f0-9]{32}$/.test(args.mutation_key)) return null;
+  if (operation === 'move_note_folder') {
+    const { source, destination, members } = args;
+    if (
+      !relocatedFolderPath(source, source, destination) ||
+      !Array.isArray(members) ||
+      !members.length ||
+      members.length > MAX_FOLDER_MOVE_RECORDS
+    )
+      return null;
+    const ids = new Set();
+    const clean = [];
+    for (const member of members) {
+      if (
+        !validId(member?.id) ||
+        ids.has(member.id) ||
+        !Number.isSafeInteger(member.expected_revision) ||
+        member.expected_revision < 1 ||
+        !['JournalEntry', 'NoteFolder'].includes(member.kind) ||
+        !relocatedFolderPath(member.folder, source, destination)
+      )
+        return null;
+      ids.add(member.id);
+      clean.push({
+        id: member.id,
+        expected_revision: member.expected_revision,
+        kind: member.kind,
+        folder: member.folder,
+      });
+    }
+    return {
+      scope,
+      operation,
+      args: {
+        note_scope: space.type,
+        ...(space.ownerId && { note_owner_id: space.ownerId }),
+        source,
+        destination,
+        members: clean,
+        mutation_key: args.mutation_key,
+      },
+    };
+  }
   if (operation === 'create') {
     if (!validFolder(args.data?.folder)) return null;
     const defaults = noteDefaults(space.type, space.ownerId);
@@ -58,6 +106,7 @@ export function createFolderMutations({
   key = mutationKey,
   storage = noteDraftStorage(),
   onConfirmed = () => {},
+  onGroupConfirmed = (records) => records.forEach(onConfirmed),
 } = {}) {
   let state = empty();
   try {
@@ -81,11 +130,42 @@ export function createFolderMutations({
 
   async function send(intent) {
     const args = intent.args;
+    const replaying = state.phase === 'unknown';
     if (args.data) Object.freeze(args.data);
+    if (args.members) {
+      args.members.forEach(Object.freeze);
+      Object.freeze(args.members);
+    }
     Object.freeze(args);
     publish({ ...intent, phase: 'saving', error: null });
     try {
       const result = await request(intent.operation, intent.args);
+      if (intent.operation === 'move_note_folder') {
+        const records = result?.records;
+        const expected = parseNotesRoute(intent.scope);
+        const members = new Map(args.members.map((member) => [member.id, member]));
+        if (!Array.isArray(records) || records.length !== members.size)
+          throw Object.assign(new Error('Invalid folder group receipt'), { code: 'NETWORK_UNKNOWN' });
+        for (const record of records) {
+          const member = members.get(record?.id);
+          const scope = vaultScopeOf(record);
+          if (
+            !member ||
+            record.kind !== member.kind ||
+            record.archived_at ||
+            record.revision !== member.expected_revision + 1 ||
+            scope?.type !== expected.type ||
+            scope.ownerId !== expected.ownerId ||
+            record.data?.folder !== relocatedFolderPath(member.folder, args.source, args.destination) ||
+            (record.kind === 'NoteFolder' && record.title !== record.data.folder.split('/').at(-1))
+          )
+            throw Object.assign(new Error('Invalid folder group receipt'), { code: 'NETWORK_UNKNOWN' });
+          members.delete(record.id);
+        }
+        onGroupConfirmed(records);
+        publish(empty());
+        return;
+      }
       const record = result?.record;
       const scope = vaultScopeOf(record);
       const expected = parseNotesRoute(intent.scope);
@@ -109,9 +189,14 @@ export function createFolderMutations({
       onConfirmed(record);
       publish(empty());
     } catch (error) {
+      const unresolved =
+        isUnknownOutcome(error) ||
+        (replaying &&
+          ['AUTH_REQUIRED', 'ACCESS_DENIED', 'NOT_CONFIGURED', 'AUDIT_UNAVAILABLE',
+            'DATABASE_UNAVAILABLE', 'IDEMPOTENCY_CONFLICT'].includes(error?.code));
       publish({
         ...intent,
-        phase: isUnknownOutcome(error) ? 'unknown' : 'error',
+        phase: unresolved ? 'unknown' : 'error',
         error: error?.code || 'FOLDER_CHANGE_FAILED',
       });
     }

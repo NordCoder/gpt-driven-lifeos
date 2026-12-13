@@ -96,6 +96,9 @@ export function NotesWorkspace({
   }, [drawerOpen]);
   const { notes, tags } = journalIndex(records, folder, tag, search || query);
   const tree = buildFolderTree(records, folders, sort);
+  useEffect(() => {
+    if (folder && !tree.nodes.has(folder)) setFolder('');
+  }, [folder, tree]);
   const visibleIds = new Set(notes.map((note) => note.id));
   const folderState = useSyncExternalStore(folderMutations.subscribe, folderMutations.getSnapshot);
   const mutationsBlocked =

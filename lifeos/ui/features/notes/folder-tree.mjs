@@ -1,4 +1,8 @@
-import { validFolder } from '../../../domain/journal.mjs';
+import {
+  MAX_FOLDER_MOVE_RECORDS,
+  relocatedFolderPath,
+  validFolder,
+} from '../../../domain/journal.mjs';
 
 export function buildFolderTree(notes, folders, sort = 'name') {
   const root = { path: '', name: '', marker: null, children: [], notes: [] };
@@ -49,4 +53,33 @@ export function folderParent(path) {
 
 export function emptyFolder(node) {
   return Boolean(node?.marker && !node.notes.length && !node.children.length);
+}
+
+export function subtreeMembers(node) {
+  if (!node) return [];
+  const records = [...(node.marker ? [node.marker] : []), ...node.notes];
+  for (const child of node.children) records.push(...subtreeMembers(child));
+  return records;
+}
+
+export function planFolderMove(tree, source, destination, isDirty = () => false) {
+  if (!tree.nodes.has(source) || tree.nodes.has(destination)) return null;
+  const records = subtreeMembers(tree.nodes.get(source));
+  if (
+    !records.length ||
+    records.length > MAX_FOLDER_MOVE_RECORDS ||
+    records.some(
+      (record) =>
+        isDirty(record.id) || !relocatedFolderPath(record.data.folder, source, destination),
+    )
+  )
+    return null;
+  return records
+    .map((record) => ({
+      id: record.id,
+      expected_revision: record.revision,
+      kind: record.kind,
+      folder: record.data.folder,
+    }))
+    .sort((a, b) => a.id.localeCompare(b.id));
 }
