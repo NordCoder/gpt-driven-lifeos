@@ -115,6 +115,7 @@ def inspect(browser, width, table_mode=False):
             assert all(request in {url + "/", url + "/editor.mjs", url + "/editor.css"} for request in requests), requests
         assert not errors, errors
         assert not external, external
+        page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
         assert not page.evaluate("window.__csp"), page.evaluate("window.__csp")
         assert page.evaluate("""() => [...document.querySelectorAll('style')]
             .every(node => node.nonce === document.querySelector('meta[name="notes-style-nonce"]').content)""")

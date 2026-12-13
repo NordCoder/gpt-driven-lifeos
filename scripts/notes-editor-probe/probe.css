@@ -4,3 +4,14 @@ body { margin: 0; }
 .atomic-cm-editor { flex: 1; min-width: 0; min-height: 0; display: flex; }
 .atomic-cm-editor .cm-editor { flex: 1; min-width: 0; min-height: 0; }
 .atomic-cm-editor .cm-scroller { overflow: auto; }
+/* The upstream external-link icon embeds a data: SVG mask. Use text instead
+   of broadening the site's img-src policy. No changes to the parser. */
+.atomic-cm-editor .cm-atomic-link::after,
+.atomic-cm-editor .cm-atomic-link-icon {
+  -webkit-mask-image: none;
+  mask-image: none;
+  background: transparent;
+  color: currentColor;
+  content: "↗";
+}
+.atomic-cm-editor .cm-atomic-link-icon::before { content: "↗"; }

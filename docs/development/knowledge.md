@@ -39,3 +39,5 @@ Marked and DOMPurify together measured 91,208 bytes minified and 30,267 bytes gz
 ## Export and follow-up
 
 A future export should page through the full authorized record set, preserve body verbatim as notes/<id>.md, and write a separate manifest containing title, folder, tags, revision, timestamps and target IDs. Include the verified private file tree described in attachments.md. Use record IDs to avoid title collisions, path traversal and platform-reserved names. Verify hashes and links before importing. No exporter, dedicated note-to-note links or hosted backup job ships in this slice.
+
+The second probe (49097816171) passed the inert DOM and source editing checks in Chromium but failed the CSP gate on `img-src: data`. Upstream inline-preview.css uses a data-URI SVG mask for external link icons. A scoped CSS override replaces that mask with a text glyph; the probe retains `img-src 'self'` and the same resource checks. The table widget's automatic resource loading remains a separate blocker.
