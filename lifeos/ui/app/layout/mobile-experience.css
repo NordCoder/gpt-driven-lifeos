@@ -34,8 +34,7 @@
   }
 
   .header-actions > .header-search,
-  .header-actions > .workspace-refresh,
-  .header-actions > .header-favorite {
+  .header-actions > .workspace-refresh {
     display: inline-grid;
     place-items: center;
     width: var(--control-touch);

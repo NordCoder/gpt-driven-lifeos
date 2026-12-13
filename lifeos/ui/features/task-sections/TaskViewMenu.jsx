@@ -11,6 +11,8 @@ export function TaskViewMenu({
   status,
   statusOptions,
   onStatusChange,
+  favoriteActions = [],
+  savingFavorite = false,
   onEdit,
   editDisabled,
   onAddSubproject,
@@ -24,7 +26,8 @@ export function TaskViewMenu({
     <ActionMenu
       label={label}
       variant="system"
-      busy={refreshing}
+      busy={refreshing || savingFavorite}
+      disabled={savingFavorite}
       actions={[
         {
           label: 'Sorting',
@@ -55,6 +58,7 @@ export function TaskViewMenu({
               },
             ]
           : []),
+        ...favoriteActions,
         ...(onEdit
           ? [
               {

@@ -71,7 +71,6 @@
 
 .task-list-view .task-tree-children {
   padding-left: var(--space-3);
-  border-color: var(--color-border-subtle);
 }
 
 .task-list-view .task-tree-toggle {

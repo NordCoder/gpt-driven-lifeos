@@ -1,5 +1,16 @@
 /* Exact pre-refactor color values. Prefer semantic aliases in component styles. */
 :root {
+  --palette-green-45df88: #45df88;
+  --palette-warm-ffa342: #ffa342;
+  --palette-violet-b38aff: #b38aff;
+  --palette-warm-ff963d: #ff963d;
+  --palette-violet-ad7aff: #ad7aff;
+  --palette-blue-589fff: #589fff;
+  --palette-green-41d982: #41d982;
+  --palette-rose-ff76b6: #ff76b6;
+  --palette-warm-ffcf47: #ffcf47;
+  --palette-cyan-39d6e0: #39d6e0;
+  --palette-red-ff7878: #ff7878;
   --palette-alpha-00000066: #00000066;
   --palette-alpha-00000088: #00000088;
   --palette-alpha-00000099: #00000099;

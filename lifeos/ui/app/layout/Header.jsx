@@ -1,5 +1,4 @@
 import React from 'react';
-import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { ChevronRight, Plus, RefreshCw, Star, X } from 'lucide-react';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import { IconButton } from '../../shared/ui/Button.jsx';
@@ -28,6 +27,17 @@ export function Header({
   projectMenu,
   sectionMenu,
 }) {
+  const favoriteActions = favorite?.record
+    ? [
+        {
+          label: favorite.record.data?.favorite ? 'Remove from Favorites' : 'Pin to Favorites',
+          icon: Star,
+          disabled: Boolean(favorite.phase),
+          onSelect: favorite.toggle,
+        },
+      ]
+    : [];
+  const savingFavorite = favorite?.phase === 'saving';
   return (
     <header
       className={
@@ -70,22 +80,6 @@ export function Header({
         )}
       </div>
       <div className="header-actions">
-        {favorite?.record && (
-          <button
-            type="button"
-            className="ghost-button header-favorite"
-            aria-label={
-              favorite.record.data?.favorite ? 'Remove from Favorites' : 'Pin to Favorites'
-            }
-            title={favorite.record.data?.favorite ? 'Remove from Favorites' : 'Pin to Favorites'}
-            aria-pressed={Boolean(favorite.record.data?.favorite)}
-            disabled={Boolean(favorite.phase)}
-            aria-busy={favorite.phase === 'saving' || undefined}
-            onClick={favorite.toggle}
-          >
-            {favorite.phase === 'saving' ? <Spinner /> : <Star size={18} aria-hidden="true" />}
-          </button>
-        )}
         <IconButton
           icon="search"
           label="Search workspace"
@@ -108,23 +102,31 @@ export function Header({
           <TaskViewMenu
             label="Project options"
             {...projectMenu}
+            favoriteActions={favoriteActions}
+            savingFavorite={savingFavorite}
             onAddSection={sectionMenu?.onAddSection}
             sectionDisabled={sectionMenu?.sectionDisabled}
             refreshing={refreshing}
             onRefresh={onRefresh}
           />
-        ) : sectionMenu ? (
+        ) : sectionMenu || favorite?.record ? (
           <ActionMenu
-            label={sectionMenu.label}
+            label={sectionMenu?.label || 'Page options'}
             variant="system"
-            busy={refreshing}
+            busy={refreshing || savingFavorite}
+            disabled={savingFavorite}
             actions={[
-              {
-                label: 'Add section',
-                icon: Plus,
-                disabled: sectionMenu.sectionDisabled,
-                onSelect: sectionMenu.onAddSection,
-              },
+              ...favoriteActions,
+              ...(sectionMenu
+                ? [
+                    {
+                      label: 'Add section',
+                      icon: Plus,
+                      disabled: sectionMenu.sectionDisabled,
+                      onSelect: sectionMenu.onAddSection,
+                    },
+                  ]
+                : []),
               {
                 label: 'Refresh workspace',
                 icon: RefreshCw,

@@ -509,7 +509,6 @@
 }
 
 .browse-page .browse-row:hover,
-.browse-page .browse-area-toggle:hover,
 .browse-page .project-tree-toggle:hover {
   background: var(--color-surface-hover);
 }
@@ -541,6 +540,10 @@
   background: transparent;
   color: var(--color-text-muted);
   cursor: pointer;
+}
+
+.browse-page .browse-area-toggle {
+  -webkit-tap-highlight-color: transparent;
 }
 
 .browse-area-toggle .is-expanded {

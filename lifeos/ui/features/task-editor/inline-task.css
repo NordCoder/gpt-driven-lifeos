@@ -312,3 +312,12 @@
   background: var(--color-surface-hover);
   color: var(--color-danger-text);
 }
+
+/* Keep the outer sheet scrollable on short screens. Months own the visible scrollbar. */
+.quick-add-popover-schedule {
+  scrollbar-width: none;
+}
+
+.quick-add-popover-schedule::-webkit-scrollbar {
+  display: none;
+}

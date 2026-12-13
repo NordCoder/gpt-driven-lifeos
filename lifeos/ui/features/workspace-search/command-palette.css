@@ -242,11 +242,3 @@
 .saved-filter-entry button {
   font-size: var(--type-caption);
 }
-
-.header-favorite[aria-pressed='true'] {
-  color: var(--color-label-yellow);
-}
-
-.header-favorite[aria-pressed='true'] svg {
-  fill: currentColor;
-}
