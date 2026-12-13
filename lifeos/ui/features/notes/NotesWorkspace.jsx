@@ -97,10 +97,7 @@ export function NotesWorkspace({
   const { notes, tags } = journalIndex(records, folder, tag, search || query);
   const tree = buildFolderTree(records, folders, sort);
   const visibleIds = new Set(notes.map((note) => note.id));
-  const folderState = useSyncExternalStore(
-    folderMutations.subscribe,
-    folderMutations.getSnapshot,
-  );
+  const folderState = useSyncExternalStore(folderMutations.subscribe, folderMutations.getSnapshot);
   const mutationsBlocked =
     Boolean(owner?.archived_at) || ['saving', 'unknown'].includes(folderState.phase);
   const creationBlocked = ['saving', 'unknown'].includes(creationState.phase);
@@ -222,7 +219,11 @@ export function NotesWorkspace({
           </label>
           <label className={styles.tag}>
             Sort
-            <select aria-label="Sort notes" value={sort} onChange={(event) => setSort(event.target.value)}>
+            <select
+              aria-label="Sort notes"
+              value={sort}
+              onChange={(event) => setSort(event.target.value)}
+            >
               <option value="name">Name</option>
               <option value="date">Date</option>
               <option value="updated">Recently updated</option>

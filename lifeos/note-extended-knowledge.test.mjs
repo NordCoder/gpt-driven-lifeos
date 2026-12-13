@@ -38,6 +38,7 @@ test('direct document reads include only the owning vault and keep the selected 
  assert.equal(noteSpaceRoute(target),'journal');
  const request=async(op,args)=>{assert.equal(op,'get');assert.equal(args.id,target.id);return {record:target}};
  const result=await queryView(route,{request,list:async source=>{
+  if(source.kind==='NoteFolder')return {items:[],partial:false};
   assert.deepEqual(source,{kind:'JournalEntry',note_scope:'journal'});
   return {items:[named,linked],partial:true};
  }});

@@ -1161,7 +1161,7 @@ with sync_playwright() as playwright:
                 ("calendar", "Calendar", ".calendar-view", False),
                 ("home", "Overview", ".overview-greeting", False),
                 ("tasks", "Filters & Labels", ".task-list-view", False),
-                ("journal", "Journal", ".data-view", False),
+                ("journal", "Journal", ".journal-list", False),
                 ("pages", "Pages", ".pages-index", False),
                 ("archive", "Archive", ".archive-page", True),
                 ("completed", "Completed", ".view-toolbar", True),
@@ -1180,10 +1180,17 @@ with sync_playwright() as playwright:
                 else:
                     surface = primary
                 activate(surface.get_by_role("button", name=label, exact=True))
-                expect(page.locator(".header h1")).to_have_text(label)
+                if route=="journal":
+                    expect(page.locator(".journal-list header")).to_contain_text(label)
+                    expect(page.locator(".app-shell")).to_have_class("app-shell is-notes-workspace")
+                else:
+                    expect(page.locator(".header h1")).to_have_text(label)
                 expect(page.locator(selector).first).to_be_visible()
                 expect(page.get_by_text("Workspace unavailable", exact=True)).to_have_count(0)
                 assert page.url.endswith("#" + route)
+                if route=="journal":
+                    page.get_by_role("button",name="Exit notes",exact=True).click()
+                    expect(primary).to_be_visible()
             if touch:
                 activate(primary.get_by_role("button", name="Browse", exact=True))
                 browse = page.locator(".browse-page")
@@ -2556,10 +2563,13 @@ with sync_playwright() as playwright:
                     for route, label, selector in (("today","Today",".today-page"),("week","Week",".week-view"),
                             ("calendar","Calendar",".calendar-view"),("tasks","Filters & Labels",".task-list-view"),
                             ("home","Overview",".overview-greeting"),("pages","Pages",".pages-index"),
-                            ("journal","Journal",".data-view")):
+                            ("journal","Journal",".journal-list")):
                         activate(rail.get_by_role("button",name=label,exact=True))
                         expect(page.locator(selector).first).to_be_visible()
                         assert page.url.endswith("#"+route)
+                        if route=="journal":
+                            page.get_by_role("button",name="Exit notes",exact=True).click()
+                            expect(rail).to_be_visible()
                     areas = rail.get_by_role("button", name="Areas", exact=True)
                     if areas.get_attribute("aria-expanded") != "true":
                         activate(areas)

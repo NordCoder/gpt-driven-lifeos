@@ -364,6 +364,7 @@ def verify_journal_document(page, core):
         verify_inline_title(page,core,note_id,title)
         notes.get_by_role("button", name="Back to notes", exact=True).click()
         expect(journal).to_be_visible()
+        verify_folder_explorer(page,core,note_id,title)
         # Search result and recent result must both open the actual document,
         # not the old metadata composer.
         page.get_by_role("button", name="Search workspace", exact=True).click()
@@ -464,3 +465,56 @@ def verify_inline_title(page,core,note_id,title):
     expect(phase).to_have_attribute("data-save-phase","clean")
     assert core("get",{"id":note_id})["record"]["title"]==title
     print("PASS inline title, shared revision queue and exact body preservation",flush=True)
+
+
+def explorer_option(page, menu, action):
+    native=page.get_by_role("combobox",name=menu,exact=True)
+    if native.count():
+        native.select_option(label=action)
+    else:
+        page.get_by_role("button",name=menu,exact=True).click()
+        page.get_by_role("group",name=menu,exact=True).get_by_role("button",name=action,exact=True).click()
+
+
+def verify_folder_explorer(page,core,note_id,title):
+    notes=page.locator("[data-notes-workspace]")
+    name="Folder-"+uuid.uuid4().hex[:8]
+    renamed=name+"-renamed"
+    notes.get_by_role("button",name="New folder",exact=True).click()
+    form=notes.get_by_role("form",name="Folder change",exact=True)
+    form.get_by_label("Folder name",exact=True).fill(name)
+    form.get_by_role("button",name="Apply",exact=True).click()
+    folder=notes.get_by_role("button",name=name,exact=True)
+    expect(folder).to_be_visible()
+    page.reload()
+    expect(folder).to_be_visible()
+    explorer_option(page,"Folder options: "+name,"Rename folder")
+    form.get_by_label("Folder name",exact=True).fill(renamed)
+    form.get_by_role("button",name="Apply",exact=True).click()
+    expect(notes.get_by_role("button",name=renamed,exact=True)).to_be_visible()
+    expect(folder).to_have_count(0)
+    before=core("get",{"id":note_id})["record"]
+    explorer_option(page,"Note options: "+title,"Move note")
+    form.get_by_label("Destination",exact=True).select_option(label=renamed)
+    form.get_by_role("button",name="Apply",exact=True).click()
+    branch=notes.locator("li").filter(has=notes.get_by_role("button",name=renamed,exact=True))
+    expect(branch.get_by_role("button",name=title,exact=True)).to_be_visible()
+    saved=core("get",{"id":note_id})["record"]
+    assert saved["data"]["folder"]==renamed and saved["data"]["body"]==before["data"]["body"]
+    assert saved["revision"]==before["revision"]+1
+    notes.get_by_role("button",name="Collapse "+renamed,exact=True).click()
+    expect(notes.get_by_role("button",name=title,exact=True)).to_have_count(0)
+    notes.get_by_role("button",name="Expand "+renamed,exact=True).click()
+    expect(notes.get_by_role("button",name=title,exact=True)).to_be_visible()
+    explorer_option(page,"Note options: "+title,"Move note")
+    form.get_by_label("Destination",exact=True).select_option(label="All documents")
+    form.get_by_role("button",name="Apply",exact=True).click()
+    expect(branch.get_by_role("button",name=title,exact=True)).to_have_count(0)
+    assert core("get",{"id":note_id})["record"]["data"]["folder"] is None
+    page.once("dialog",lambda dialog:dialog.accept())
+    explorer_option(page,"Folder options: "+renamed,"Delete empty folder")
+    expect(notes.get_by_role("button",name=renamed,exact=True)).to_have_count(0)
+    page.reload()
+    expect(notes.get_by_role("button",name=renamed,exact=True)).to_have_count(0)
+    expect(notes.get_by_role("button",name=title,exact=True)).to_be_visible()
+    print("PASS persistent empty folders, rename, move, collapse and archive",flush=True)

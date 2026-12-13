@@ -26,8 +26,10 @@ export function buildFolderTree(notes, folders, sort = 'name') {
   for (const node of nodes.values()) {
     node.children.sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
     node.notes.sort((a, b) => {
-      if (sort === 'date') return (b.data.date || '').localeCompare(a.data.date || '') || byName(a, b);
-      if (sort === 'updated') return (b.updated_at || '').localeCompare(a.updated_at || '') || byName(a, b);
+      if (sort === 'date')
+        return (b.data.date || '').localeCompare(a.data.date || '') || byName(a, b);
+      if (sort === 'updated')
+        return (b.updated_at || '').localeCompare(a.updated_at || '') || byName(a, b);
       return byName(a, b);
     });
   }

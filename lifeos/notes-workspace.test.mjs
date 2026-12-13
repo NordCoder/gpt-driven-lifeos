@@ -26,7 +26,7 @@ test('scoped reads filter before loading records and refuse wrong-kind owners', 
   const sources = [];
   const list = async source => {
     sources.push(source);
-    return { items: [note], partial: true };
+    return { items: source.kind==='NoteFolder' ? [] : [note], partial: true };
   };
   const request = async (op, args) => {
     assert.equal(op, 'get');
@@ -38,9 +38,15 @@ test('scoped reads filter before loading records and refuse wrong-kind owners', 
   assert.equal(snapshot.noteAreaId, project.area_id);
   assert.deepEqual(snapshot.records.JournalEntry, [note]);
   assert.equal(snapshot.partial.JournalEntry, true);
-  assert.deepEqual(sources, [{ kind:'JournalEntry', note_scope:'project', note_owner_id:project.id }]);
+  assert.deepEqual(sources, [
+    {kind:'JournalEntry',note_scope:'project',note_owner_id:project.id},
+    {kind:'NoteFolder',note_scope:'project',note_owner_id:project.id},
+  ]);
   await queryView('journal', { list, request: () => assert.fail('Journal has no owner') });
-  assert.deepEqual(sources.at(-1), {kind:'JournalEntry',note_scope:'journal'});
+  assert.deepEqual(sources.slice(-2),[
+    {kind:'JournalEntry',note_scope:'journal'},
+    {kind:'NoteFolder',note_scope:'journal'},
+  ]);
   await assert.rejects(queryView(route, {list,request:async()=>({record:{...project,kind:'Task'}})}),
     {code:'NOTE_SPACE_UNAVAILABLE'});
 });
@@ -88,6 +94,7 @@ test('direct project document loads its owner and sibling notes without cross-sc
       return {record: args.id===note.id ? note : project};
     },
     list:async source=>{
+      if(source.kind==='NoteFolder')return {items:[],partial:false};
       assert.deepEqual(source,{kind:'JournalEntry',note_scope:'project',note_owner_id:project.id});
       return {items:[older,sibling,foreign],partial:false};
     },

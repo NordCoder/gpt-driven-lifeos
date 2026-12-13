@@ -198,7 +198,9 @@ export function FolderExplorer({
               Destination
               <select value={value} onChange={(event) => setValue(event.target.value)}>
                 <option value="">All documents</option>
-                {paths.map((path) => <option key={path}>{path}</option>)}
+                {paths.map((path) => (
+                  <option key={path}>{path}</option>
+                ))}
               </select>
             </label>
           ) : (
@@ -214,8 +216,12 @@ export function FolderExplorer({
           )}
           {error && <p role="alert">{error}</p>}
           <div className={styles.toolbar}>
-            <button type="button" onClick={() => setCommand(null)}>Cancel</button>
-            <button type="submit" disabled={disabled}>Apply</button>
+            <button type="button" onClick={() => setCommand(null)}>
+              Cancel
+            </button>
+            <button type="submit" disabled={disabled}>
+              Apply
+            </button>
           </div>
         </form>
       )}
