@@ -10,6 +10,7 @@ export function FolderExplorer({
   folder,
   setFolder,
   selectedId,
+  revealMatches,
   onChoose,
   diary,
   disabled,
@@ -65,7 +66,7 @@ export function FolderExplorer({
     setCommand(null);
   }
   function renderNode(node) {
-    const open = !collapsed.has(node.path);
+    const open = revealMatches || !collapsed.has(node.path);
     const leaf = emptyFolder(node);
     return (
       <li key={node.path}>
@@ -75,6 +76,7 @@ export function FolderExplorer({
             className={styles.treeToggle}
             aria-label={(open ? 'Collapse ' : 'Expand ') + node.path}
             aria-expanded={open}
+            disabled={revealMatches}
             onClick={() =>
               setCollapsed((previous) => {
                 const next = new Set(previous);
@@ -110,6 +112,11 @@ export function FolderExplorer({
             actions={[
               { label: 'New note', onSelect: () => onNewNote(node.path) },
               { label: 'New folder', onSelect: () => begin('create', node.path) },
+              {
+                label: 'Keep folder when empty',
+                disabled: Boolean(node.marker),
+                onSelect: () => mutate('create', { data: { folder: node.path } }),
+              },
               {
                 label: 'Rename folder',
                 disabled: partial || !leaf,

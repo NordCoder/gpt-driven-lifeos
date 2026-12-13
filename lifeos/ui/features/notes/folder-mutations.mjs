@@ -78,21 +78,25 @@ export function createFolderMutations({
   async function send(intent) {
     publish({ ...intent, phase: 'saving', error: null });
     try {
-      const { record } = await request(intent.operation, intent.args);
+      const result = await request(intent.operation, intent.args);
+      const record = result?.record;
       const scope = vaultScopeOf(record);
       const expected = parseNotesRoute(intent.scope);
       const { operation, args } = intent;
       const folder = operation === 'create' || operation === 'archive' || args.title !== undefined;
       if (
-        !record?.id ||
+        !validId(record?.id) ||
         !Number.isSafeInteger(record.revision) ||
+        record.revision < 1 ||
+        !record.data ||
         record.kind !== (folder ? 'NoteFolder' : 'JournalEntry') ||
         scope?.type !== expected.type ||
         scope.ownerId !== expected.ownerId ||
         (args.id && record.id !== args.id) ||
         (args.expected_revision && record.revision <= args.expected_revision) ||
         (operation === 'archive' ? !record.archived_at : Boolean(record.archived_at)) ||
-        (args.data && (record.data.folder ?? null) !== args.data.folder)
+        (args.data && (record.data.folder ?? null) !== args.data.folder) ||
+        (args.title !== undefined && record.title !== args.title)
       )
         throw Object.assign(new Error('Invalid folder receipt'), { code: 'NETWORK_UNKNOWN' });
       onConfirmed(record);

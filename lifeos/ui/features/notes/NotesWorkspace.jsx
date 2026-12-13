@@ -235,6 +235,7 @@ export function NotesWorkspace({
             folder={folder}
             setFolder={setFolder}
             selectedId={selected?.id}
+            revealMatches={Boolean(search || query || tag)}
             onChoose={chooseNote}
             diary={diary}
             disabled={mutationsBlocked}
