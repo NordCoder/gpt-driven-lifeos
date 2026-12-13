@@ -59,12 +59,7 @@ function moveRequest(record, day) {
  * Own the in-memory mutation journals independently of pages and navigation.
  * A retry reuses the saved request, not the current editor state or revision.
  */
-export function useTaskMutations({
-  applyRecords,
-  refresh,
-  onNotice,
-  taskRecords = [],
-}) {
+export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords = [] }) {
   const finishing = useRef(new Set());
   const completionJournal = useRef(new Map());
   const moveJournal = useRef(new Map());
@@ -102,8 +97,8 @@ export function useTaskMutations({
       operation.ids.some(
         (id) =>
           finishing.current.has(id) ||
-          [...completionJournal.current.values()].some(
-            (pending) => pending.targets.some((target) => target.id === id),
+          [...completionJournal.current.values()].some((pending) =>
+            pending.targets.some((target) => target.id === id),
           ) ||
           moveJournal.current.has(id) ||
           orderJournal.current?.ids.includes(id),
@@ -197,8 +192,8 @@ export function useTaskMutations({
         orderJournal.current?.ids.includes(id) ||
         finishing.current.has(id) ||
         moveJournal.current.has(id) ||
-        [...completionJournal.current.values()].some(
-          (operation) => operation.targets.some((target) => target.id === id),
+        [...completionJournal.current.values()].some((operation) =>
+          operation.targets.some((target) => target.id === id),
         ),
     );
   }
@@ -256,7 +251,9 @@ export function useTaskMutations({
       } else {
         completionJournal.current.delete(record.id);
         if (caught.field === 'recurrence.historical_successor')
-          onNotice('A previous client created a separate occurrence. Review both tasks before continuing.');
+          onNotice(
+            'A previous client created a separate occurrence. Review both tasks before continuing.',
+          );
         else if (caught.field === 'recurrence.unsupported_legacy_rule')
           onNotice('Stored repeat rule is not supported. Edit Repeat to set a valid schedule.');
         else if (caught.field === 'recurrence.unavailable_legacy_wall_time')
@@ -301,9 +298,8 @@ export function useTaskMutations({
       undoPending(record.id) ||
       orderJournal.current?.ids.includes(record.id) ||
       finishing.current.has(record.id) ||
-      [...completionJournal.current.values()].some(
-        (operation) =>
-          operation.targets.some((target) => target.id === record.id),
+      [...completionJournal.current.values()].some((operation) =>
+        operation.targets.some((target) => target.id === record.id),
       )
     )
       return 'skipped';
@@ -484,8 +480,9 @@ export function useTaskMutations({
       ...moves.keys(),
       ...(orderJournal.current?.ids || []),
       ...(undo && undo.phase !== 'available' ? undo.ids : []),
-      ...[...completionJournal.current.values()]
-        .flatMap((operation) => operation.targets.map((target) => target.id)),
+      ...[...completionJournal.current.values()].flatMap((operation) =>
+        operation.targets.map((target) => target.id),
+      ),
     ]),
     completionPhases,
     retries,
