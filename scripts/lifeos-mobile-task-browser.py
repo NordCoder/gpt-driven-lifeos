@@ -13,6 +13,7 @@ from project_editor_acceptance import verify_project_editor
 from calendar_dot_acceptance import assert_calendar_dot
 from elapsed_schedule_acceptance import verify_elapsed_schedule
 from task_title_caret_acceptance import verify_title_caret
+from editing_viewport_acceptance import verify_task_keyboard_geometry
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -446,6 +447,8 @@ with sync_playwright() as pw:
             name=field("title")
             renamed=prefix+" renamed parent"
             name.get_by_role("textbox",name="Task name",exact=True).fill(renamed)
+            page.set_viewport_size({"width":390,"height":844})
+            verify_task_keyboard_geometry(page,name,name.get_by_role("textbox",name="Task name",exact=True))
             for width,height in ((390,844),(320,440)):
                 page.set_viewport_size({"width":width,"height":height})
                 assert_compact_footer(name,"Save")

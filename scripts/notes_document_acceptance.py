@@ -622,6 +622,7 @@ def verify_duplicate_note_identity(page,core,note_id,title):
 
 
 def verify_clean_document(page,core,note_id):
+    from editing_viewport_acceptance import verify_note_keyboard_geometry
     notes=page.locator("[data-notes-workspace]")
     content=notes.locator(".cm-content")
     phase=notes.get_by_role("status",name="Document save status",exact=True)
@@ -643,6 +644,8 @@ def verify_clean_document(page,core,note_id):
     expect(tools).to_have_count(0)
     expect(notes.locator("[data-note-backlinks], .file-links")).to_have_count(0)
     content.click()
+    if page.evaluate("matchMedia('(max-width: 760px)').matches"):
+        verify_note_keyboard_geometry(page,notes,content)
     content.press("Home")
     content.press("Shift+End")
     page.keyboard.insert_text("**Edited**")
