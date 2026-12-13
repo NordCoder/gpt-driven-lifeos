@@ -52,23 +52,42 @@ def verify_record_files(page, record, lose_receipt=False):
     panel = dialog.get_by_role("region",name="Attachments")
     panel.get_by_role("button",name="Attachments",exact=True).click()
     upload = panel.locator("input[type=file]")
-    payloads = []
-    def lose(route):
-        payloads.append((route.request.headers["x-lifeos-file"],route.request.post_data_buffer))
-        if len(payloads) == 1:
-            response = route.fetch()
-            assert response.ok
-            route.fulfill(status=200,json={"unexpected":True})
-        else:
-            route.continue_()
-    pattern = "**/api/lifeos/v1/attachment_upload"
     if lose_receipt:
-        page.route(pattern,lose)
+        # WebKit's intercepted requests do not reliably expose binary File
+        # bodies to route.fetch(). Keep the native browser transport and
+        # discard only the first successful receipt at the fetch boundary.
+        page.evaluate("""() => {
+            const original=window.fetch;
+            const attempts=[];
+            window.__attachmentReceiptTest={attempts,restore:()=>{window.fetch=original;}};
+            window.fetch=async function(input,init){
+                if(typeof input!=='string' || !input.endsWith('/attachment_upload'))
+                    return original.call(this,input,init);
+                const attempt={
+                    metadata:new Headers(init.headers).get('X-LifeOS-File'),
+                    bytes:Array.from(new Uint8Array(await init.body.arrayBuffer()))
+                };
+                attempts.push(attempt);
+                const response=await original.call(this,input,init);
+                attempt.http=response.status;
+                attempt.receipt=await response.clone().json();
+                if(attempts.length===1 && response.ok && attempt.receipt.status==='ok')
+                    return new Response(JSON.stringify({unexpected:true}),{
+                        status:200,headers:{'Content-Type':'application/json'}
+                    });
+                return response;
+            };
+        }""")
     try:
         upload.set_input_files({"name":name,"mimeType":"text/plain","buffer":content})
         if lose_receipt:
             retry = panel.get_by_role("button",name="Retry unconfirmed change",exact=True)
             expect(retry).to_be_visible()
+            first=page.evaluate("window.__attachmentReceiptTest.attempts[0]")
+            assert first["http"]==200 and first["receipt"]["status"]=="ok",first
+            assert first["bytes"]==list(content),first
+            committed=core(page,"attachment_list",{"id":record["id"]})["items"]
+            assert any(item["id"]==first["receipt"]["id"] and item["name"]==name for item in committed)
             expect(panel.get_by_role("button",name="Add file",exact=True)).to_be_disabled()
             dialog.get_by_role("button",name="Close task",exact=True).click()
             expect(dialog).to_have_count(0)
@@ -78,7 +97,14 @@ def verify_record_files(page, record, lose_receipt=False):
             expect(retry).to_be_visible()
             retry.click()
             expect(retry).to_have_count(0)
-            assert len(payloads)==2 and payloads[0]==payloads[1]
+            attempts=page.evaluate("window.__attachmentReceiptTest.attempts")
+            assert len(attempts)==2,attempts
+            assert attempts[0]["metadata"]==attempts[1]["metadata"],attempts
+            assert attempts[0]["bytes"]==attempts[1]["bytes"]==list(content),attempts
+            assert attempts[1]["http"]==200 and attempts[1]["receipt"]["status"]=="ok",attempts
+            assert attempts[1]["receipt"]["id"]==first["receipt"]["id"],attempts
+            assert attempts[1]["receipt"]["replayed"] is True,attempts
+            page.evaluate("window.__attachmentReceiptTest.restore()")
         expect(panel.get_by_role("button",name=name,exact=True)).to_be_visible()
         files=core(page,"attachment_list",{"id":record["id"]})["items"]
         assert len([item for item in files if item["name"]==name])==1
@@ -107,7 +133,7 @@ def verify_record_files(page, record, lose_receipt=False):
         assert page.evaluate("!document.querySelector('.app-shell > main').inert")
     finally:
         if lose_receipt:
-            page.unroute(pattern,lose)
+            page.evaluate("window.__attachmentReceiptTest?.restore()")
     print("PASS private attachment UI",record["kind"],flush=True)
 
 
