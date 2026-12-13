@@ -2,8 +2,8 @@
 
 Local adapter only. Sites supports a logical R2 binding, currently unset here.
 No bucket, routes, migration or public URLs are provisioned by this change.
-Verify conditional create, checksum enforcement and object readback in a local
-Worker integration before wiring the adapter into an authorized route.
+The Miniflare workerd test covers conditional creation, checksum validation,
+readback and deletion on a local R2 binding. Hosted R2 remains unverified.
 
 ## Proposed D1 lifecycle
 
