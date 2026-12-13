@@ -245,54 +245,54 @@ export function FolderExplorer({
   }
   return (
     <div className={styles.explorerTree}>
-      {command && (
-        <form aria-label="Folder change" className={styles.createForm} onSubmit={submit}>
-          {['move', 'move-folder'].includes(command.type) ? (
-            <label>
-              <span id={fieldLabel}>Destination</span>
-              <select
-                aria-labelledby={fieldLabel}
-                value={value}
-                onChange={(event) => setValue(event.target.value)}
-              >
-                <option value="">All documents</option>
-                {paths
-                  .filter(
-                    (path) =>
-                      command.type !== 'move-folder' ||
-                      (path !== command.target.path && !path.startsWith(command.target.path + '/')),
-                  )
-                  .map((path) => (
-                    <option key={path} value={path}>
-                      {path}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          ) : (
-            <label>
-              <span id={fieldLabel}>Folder name</span>
-              <input
-                aria-labelledby={fieldLabel}
-                required
-                maxLength={240}
-                value={value}
-                onChange={(event) => setValue(event.target.value)}
-              />
-            </label>
-          )}
-          {error && <p role="alert">{error}</p>}
-          <div className={styles.toolbar}>
-            <button type="button" onClick={() => setCommand(null)}>
-              Cancel
-            </button>
-            <button type="submit" disabled={disabled}>
-              Apply
-            </button>
-          </div>
-        </form>
-      )}
       <div className={styles.treeScroll} data-note-tree-scroll="">
+        {command && (
+          <form aria-label="Folder change" className={styles.createForm} onSubmit={submit}>
+            {['move', 'move-folder'].includes(command.type) ? (
+              <label>
+                <span id={fieldLabel}>Destination</span>
+                <select
+                  aria-labelledby={fieldLabel}
+                  value={value}
+                  onChange={(event) => setValue(event.target.value)}
+                >
+                  <option value="">All documents</option>
+                  {paths
+                    .filter(
+                      (path) =>
+                        command.type !== 'move-folder' ||
+                        (path !== command.target.path && !path.startsWith(command.target.path + '/')),
+                    )
+                    .map((path) => (
+                      <option key={path} value={path}>
+                        {path}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            ) : (
+              <label>
+                <span id={fieldLabel}>Folder name</span>
+                <input
+                  aria-labelledby={fieldLabel}
+                  required
+                  maxLength={240}
+                  value={value}
+                  onChange={(event) => setValue(event.target.value)}
+                />
+              </label>
+            )}
+            {error && <p role="alert">{error}</p>}
+            <div className={styles.toolbar}>
+              <button type="button" onClick={() => setCommand(null)}>
+                Cancel
+              </button>
+              <button type="submit" disabled={disabled}>
+                Apply
+              </button>
+            </div>
+          </form>
+        )}
         {partial && <small>Partial index. Folder rename and removal are unavailable.</small>}
         <ul className={styles.treeRoot}>
           {tree.root.children.map(renderNode)}

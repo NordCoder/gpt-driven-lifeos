@@ -314,6 +314,8 @@ with sync_playwright() as playwright:
         entry = note_entry(notes,record["id"],record["title"])
         expect(entry).to_be_visible()
         notes.get_by_role("button", name="Work/Ideas", exact=True).click()
+        expect(notes.get_by_label("Search notes",exact=True)).to_have_count(0)
+        notes.get_by_role("button",name="Explorer filters",exact=True).click()
         notes.get_by_label("Filter tag", exact=True).select_option("project")
         notes.get_by_label("Search notes", exact=True).fill("Portable")
         expect(entry).to_be_visible()

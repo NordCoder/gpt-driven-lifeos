@@ -28,7 +28,7 @@
   min-width: 0;
   overflow: hidden;
 }
-.list {
+.list:global(.browse-list) {
   --browse-row-height: 36px;
   --browse-row-padding: 6px;
   --browse-row-gap: 8px;
@@ -144,7 +144,7 @@
   .workspaceHeader button {
     min-height: var(--control-touch);
   }
-  .list {
+  .list:global(.browse-list) {
     --browse-row-height: 38px;
     flex: 1;
     border: 0;

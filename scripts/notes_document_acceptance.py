@@ -544,6 +544,7 @@ def verify_folder_explorer(page,core,note_id,title):
     expect(note_entry(notes,note_id,title)).to_have_count(0)
     notes.get_by_role("button",name="Expand "+renamed,exact=True).click()
     expect(note_entry(notes,note_id,title)).to_be_visible()
+    verify_explorer_controls(page,notes,note_id,title,renamed)
     # Rename an occupied folder; the child and marker must move together.
     occupied=renamed+"-occupied"
     explorer_option(page,folder_row(notes,renamed),"Folder options: "+renamed,"Rename folder")
@@ -676,3 +677,30 @@ def verify_clean_document(page,core,note_id):
     editor.dispose()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
     print("PASS clean document, aligned title/body, on-demand panels and native Undo/Redo",flush=True)
+
+
+def verify_explorer_controls(page,notes,note_id,title,path):
+    explorer=notes.get_by_role("complementary",name="Documents")
+    commands=explorer.get_by_role("group",name="File explorer commands")
+    expect(commands).to_be_visible()
+    expect(explorer.get_by_label("Search notes",exact=True)).to_have_count(0)
+    expect(explorer.get_by_label("Sort notes",exact=True)).to_have_count(0)
+    commands.get_by_role("button",name="Collapse all folders",exact=True).click()
+    expect(note_entry(notes,note_id,title)).to_have_count(0)
+    commands.get_by_role("button",name="Expand all folders",exact=True).click()
+    expect(note_entry(notes,note_id,title)).to_be_visible()
+    filters=commands.get_by_role("button",name="Explorer filters",exact=True)
+    filters.click()
+    expect(filters).to_have_attribute("aria-expanded","true")
+    explorer.get_by_label("Search notes",exact=True).fill(title)
+    explorer.get_by_label("Sort notes",exact=True).select_option("name")
+    expect(note_entry(notes,note_id,title)).to_be_visible()
+    expect(commands.get_by_role("button",name="Collapse all folders",exact=True)).to_be_disabled()
+    explorer.get_by_role("button",name="Clear filters",exact=True).click()
+    filters.click()
+    expect(explorer.get_by_label("Search notes",exact=True)).to_have_count(0)
+    expect(note_entry(notes,note_id,title)).to_be_visible()
+    # The file manager's controls remain outside the independently scrollable tree.
+    assert commands.evaluate("(node)=>!node.closest('[data-note-tree-scroll]')")
+    assert explorer.evaluate("(node)=>node.scrollWidth<=node.clientWidth+1")
+    print("PASS compact Browse explorer, collapsible tree and on-demand filters",flush=True)
