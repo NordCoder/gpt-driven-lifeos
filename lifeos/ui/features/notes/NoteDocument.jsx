@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import { ArrowLeft, BookOpen, Check, Code2, Download, Pencil, Settings2 } from 'lucide-react';
 import { api } from '../../shared/api/client.mjs';
 import { tagsOf } from '../../../domain/journal.mjs';
@@ -58,9 +59,14 @@ function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki, att
   const [fileError, setFileError] = useState('');
   const [editingTitle, setEditingTitle] = useState(false);
   const titleInput = useRef(null);
-  useEffect(() => {
-    if (editingTitle) titleInput.current?.focus({ preventScroll: true });
-  }, [editingTitle]);
+  function beginTitle() {
+    // iOS needs the focus call inside the initiating user gesture.
+    flushSync(() => {
+      if (mode === 'reading') setMode('live');
+      setEditingTitle(true);
+    });
+    titleInput.current?.focus({ preventScroll: true });
+  }
 
   function finishTitle() {
     const title = controller.getSnapshot().title;
@@ -83,7 +89,7 @@ function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki, att
     controller.edit(body + separator + attachmentMarkdown(item));
   }
   async function loadRemote() {
-    if (!window.confirm('Discard your local title and Markdown draft and load the server version?'))
+    if (!window.confirm('Discard local title and Markdown changes and load the server version?'))
       return;
     setReloadError('');
     try {
@@ -146,7 +152,7 @@ function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki, att
         />
       </div>
       <div className={styles.documentContent}>
-        <h2 className={styles.documentTitle} aria-label={state.title || 'Untitled'}>
+        <h2 className={styles.documentTitle} aria-label={state.title.trim() || 'Untitled'}>
           {editingTitle ? (
             <input
               ref={titleInput}
@@ -169,12 +175,9 @@ function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki, att
               type="button"
               aria-label="Rename note"
               title="Edit note title"
-              onClick={() => {
-                if (mode === 'reading') setMode('live');
-                setEditingTitle(true);
-              }}
+              onClick={beginTitle}
             >
-              {state.title || 'Untitled'}
+              {state.title.trim() || 'Untitled'}
             </button>
           )}
         </h2>

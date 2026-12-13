@@ -111,8 +111,18 @@ def assert_week_swipe(page):
     expect(root.locator(".week-slide-preview")).to_have_count(0)
     expect(label).to_have_text(initial)
 
+    # Changing animation preference during a held pointer must clear only
+    # the visuals, not discard the horizontal gesture awaiting pointerup.
+    gesture(strip,-90,0,None)
+    expect(root).to_have_attribute("data-week-slide","dragging")
     page.emulate_media(reduced_motion="reduce")
     page.wait_for_function("matchMedia('(prefers-reduced-motion: reduce)').matches")
+    expect(root.locator(".week-slide-preview")).to_have_count(0)
+    strip.evaluate("el=>el.__finishWeekGesture('pointerup')")
+    expect(label).not_to_have_text(initial)
+    gesture(strip,90,0)
+    expect(label).to_have_text(initial)
+
     gesture(strip,-90,0,None)
     expect(root.locator(".week-slide-preview")).to_have_count(0)
     expect(root).not_to_have_attribute("data-week-slide","dragging")

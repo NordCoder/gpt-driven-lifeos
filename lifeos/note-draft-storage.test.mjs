@@ -114,3 +114,24 @@ test('title-only unknown request survives reload exactly with later title and bo
   assert.deepEqual(readNoteDrafts(storage),[]);
   r.dispose();
 });
+
+test('legacy body-only checkpoint does not gain a title field on replay',async()=>{
+  const {storage,writes,open}=setup();
+  const old=record(1,'old');
+  const pending={id,expected_revision:1,mutation_key:'legacy_key',data:{body:'sent'}};
+  storage.setItem('lifeos.note-drafts.v1',JSON.stringify([{id,title:old.title,checkpoint:{
+    confirmed:{id,kind:'JournalEntry',revision:1,data:{body:'old'}},
+    body:'sent',phase:'unknown',error:'NETWORK_UNKNOWN',pending,
+  }}]));
+  const r=open();
+  const c=r.open(record(2,'sent'));
+  assert.equal(c.getSnapshot().title,'Note');
+  assert.equal(c.getSnapshot().phase,'unknown');
+  const replay=c.save();
+  assert.deepEqual(writes[0].args,pending);
+  writes[0].resolve({record:record(2,'sent')});
+  await replay;
+  assert.equal(c.getSnapshot().phase,'clean');
+  assert.deepEqual(readNoteDrafts(storage),[]);
+  r.dispose();
+});

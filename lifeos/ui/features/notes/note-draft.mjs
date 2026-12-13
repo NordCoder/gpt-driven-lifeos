@@ -141,14 +141,17 @@ export function createNoteSaveController(
   }
 
   function editTitle(title) {
-    if (typeof title === 'string' && title.length <= 300 && title !== state.title)
-      change({ title });
+    if (typeof title === 'string' && title.length <= 300 && title !== state.title) change({ title });
   }
 
   async function save() {
     if (disposed || inFlight || state.phase === 'clean' || state.phase === 'conflict') return;
     stopTimer();
     if (!pending) {
+      if (!titleDirty() && !bodyDirty()) {
+        publish({ phase: 'clean', error: null });
+        return;
+      }
       if (titleDirty() && !validTitle(state.title)) {
         publish({ phase: 'error', error: 'INVALID_TITLE' });
         return;

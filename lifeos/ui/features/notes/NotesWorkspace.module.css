@@ -267,7 +267,7 @@
   outline-offset: 3px;
 }
 .documentTitle input[aria-invalid='true'] {
-  outline: 1px solid var(--color-label-red);
+  outline: 1px solid var(--color-focus);
 }
 .saveState {
   display: inline-flex;
