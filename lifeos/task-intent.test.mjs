@@ -69,3 +69,10 @@ test('legacy completion rejects advanced or malformed clauses instead of silentl
   assert.equal(nextRepeatDate({data: {repeat: 'daily'}}, today), '2026-12-08');
   assert.equal(nextRepeatDate({data: {repeat: 'weekly'}}, today), '2026-12-14');
 });
+
+test('stored bare weekdays retain compatibility without accepting bare weekdays as new legacy rules', () => {
+  for (const repeat of ['воскресенье', 'вс', 'Sunday']) {
+    assert.equal(isSupportedRepeat(repeat), false, repeat);
+    assert.equal(nextRepeatDate({data: {repeat, due_date: '2026-12-07'}}, today), '2026-12-13', repeat);
+  }
+});

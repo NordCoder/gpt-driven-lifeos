@@ -119,7 +119,7 @@ export function nextRepeatDate(record, now = new Date()) {
   const repeat = String(record.data?.repeat || '').trim();
   if (!repeat) return null;
 
-  const cadence = legacyRepeatCadence(repeat);
+  const cadence = legacyRepeatCadence(repeat, { allowBareWeekday: true });
   if (!cadence) return undefined;
 
   const today = calendarBounds(now).today;
