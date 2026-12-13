@@ -3,7 +3,6 @@ import { createPortal, flushSync } from 'react-dom';
 import {
   ArrowLeft,
   BookOpen,
-  Check,
   Code2,
   Download,
   Link,
@@ -29,7 +28,7 @@ import {
 import { NoteDetailsPanel } from './NoteDetailsPanel.jsx';
 import { attachmentId, attachmentMarkdown } from './attachment-links.mjs';
 
-const modeLabels = [
+const editingModes = [
   ['live', 'Live Preview', Pencil],
   ['source', 'Source', Code2],
   ['reading', 'Reading', BookOpen],
@@ -95,6 +94,12 @@ function DocumentBody({
 }) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [mode, setMode] = useState('live');
+  const [editingMode, setEditingMode] = useState('live');
+
+  function changeMode(next) {
+    if (next !== 'reading') setEditingMode(next);
+    setMode(next);
+  }
   const [reloadError, setReloadError] = useState('');
   const [fileError, setFileError] = useState('');
   const [editingTitle, setEditingTitle] = useState(false);
@@ -123,7 +128,7 @@ function DocumentBody({
   function beginTitle() {
     // iOS needs the focus call inside the initiating user gesture.
     flushSync(() => {
-      if (mode === 'reading') setMode('live');
+      if (mode === 'reading') changeMode(editingMode);
       setEditingTitle(true);
     });
     titleInput.current?.focus({ preventScroll: true });
@@ -177,14 +182,6 @@ function DocumentBody({
       {controlsHost &&
         createPortal(
           <div className={styles.documentToolbar} inert={controlsBlocked}>
-            <button
-              type="button"
-              className="ghost-button"
-              onClick={onBack}
-              aria-label="Back to notes"
-            >
-              <ArrowLeft size={18} aria-hidden="true" />
-            </button>
             <span
               className={styles.saveState}
               role="status"
@@ -194,81 +191,93 @@ function DocumentBody({
             >
               {state.phase === 'saving' ? (
                 <Spinner />
-              ) : state.phase === 'clean' ? (
-                <Check size={15} aria-hidden="true" />
-              ) : (
+              ) : state.phase === 'clean' ? null : (
                 <span className={styles.saveDot} aria-hidden="true" />
               )}
               <span className={state.phase === 'clean' ? styles.visuallyHidden : undefined}>
                 {phaseLabels[state.phase]}
               </span>
             </span>
-            <div className={styles.modes} role="group" aria-label="Document mode">
-              {modeLabels.map(([value, label, Icon]) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-label={label}
-                  title={label}
-                  aria-pressed={mode === value}
-                  onClick={() => setMode(value)}
-                >
-                  <Icon size={18} aria-hidden="true" />
-                </button>
-              ))}
+            <div className={styles.documentPill} role="group" aria-label="Document controls">
+              <button
+                type="button"
+                className={styles.readingToggle}
+                aria-label={mode === 'reading' ? 'Resume editing' : 'Reading'}
+                title={mode === 'reading' ? 'Resume editing' : 'Reading'}
+                onClick={() => changeMode(mode === 'reading' ? editingMode : 'reading')}
+              >
+                {mode === 'reading' ? (
+                  <Pencil size={22} aria-hidden="true" />
+                ) : (
+                  <BookOpen size={22} aria-hidden="true" />
+                )}
+              </button>
+              <ActionMenu
+                label="Document options"
+                variant="system"
+                busy={attachments && attachmentPhase === 'sending'}
+                actions={[
+                  ...editingModes.map(([value, label, icon]) => ({
+                    label,
+                    icon,
+                    nativeGroup: 'View mode',
+                    selected: mode === value,
+                    onSelect: () => changeMode(value),
+                  })),
+                  {
+                    label: 'Backlinks',
+                    separatorBefore: true,
+                    icon: Link,
+                    onSelect: () => showPanel('backlinks'),
+                  },
+                  ...(attachments
+                    ? [
+                        {
+                          label: 'Attachments',
+                          icon: Paperclip,
+                          detail:
+                            attachmentPhase === 'unknown' ? 'Unconfirmed file change' : undefined,
+                          onSelect: () => showPanel('attachments'),
+                        },
+                        {
+                          label: 'Insert attachment at cursor',
+                          icon: Paperclip,
+                          disabled: mode === 'reading',
+                          onSelect: () => showPanel('insert'),
+                        },
+                      ]
+                    : []),
+                  {
+                    label: 'Edit note',
+                    icon: Settings2,
+                    disabled: state.phase !== 'clean',
+                    onSelect: onMetadata,
+                  },
+                  {
+                    label: 'Search workspace',
+                    icon: Search,
+                    separatorBefore: true,
+                    onSelect: onSearch,
+                  },
+                  {
+                    label: 'Export Markdown',
+                    icon: Download,
+                    onSelect: () => exportMarkdown(state.title.trim() || record.title, state.body),
+                  },
+                  {
+                    label: 'Back to notes',
+                    icon: ArrowLeft,
+                    separatorBefore: true,
+                    onSelect: onBack,
+                  },
+                  {
+                    label: 'Exit notes',
+                    icon: ArrowLeft,
+                    onSelect: onExit,
+                  },
+                ]}
+              />
             </div>
-            <ActionMenu
-              label="Document options"
-              variant="system"
-              busy={attachments && attachmentPhase === 'sending'}
-              actions={[
-                {
-                  label: 'Backlinks',
-                  icon: Link,
-                  onSelect: () => showPanel('backlinks'),
-                },
-                ...(attachments
-                  ? [
-                      {
-                        label: 'Attachments',
-                        icon: Paperclip,
-                        detail:
-                          attachmentPhase === 'unknown' ? 'Unconfirmed file change' : undefined,
-                        onSelect: () => showPanel('attachments'),
-                      },
-                      {
-                        label: 'Insert attachment at cursor',
-                        icon: Paperclip,
-                        disabled: mode === 'reading',
-                        onSelect: () => showPanel('insert'),
-                      },
-                    ]
-                  : []),
-                {
-                  label: 'Edit note',
-                  icon: Settings2,
-                  disabled: state.phase !== 'clean',
-                  onSelect: onMetadata,
-                },
-                {
-                  label: 'Search workspace',
-                  icon: Search,
-                  separatorBefore: true,
-                  onSelect: onSearch,
-                },
-                {
-                  label: 'Export Markdown',
-                  icon: Download,
-                  onSelect: () => exportMarkdown(state.title.trim() || record.title, state.body),
-                },
-                {
-                  label: 'Exit notes',
-                  icon: ArrowLeft,
-                  separatorBefore: true,
-                  onSelect: onExit,
-                },
-              ]}
-            />
           </div>,
           controlsHost,
         )}

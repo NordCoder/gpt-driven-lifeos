@@ -144,6 +144,7 @@ export function NotesWorkspace({
       data-note-space={scope}
       data-explorer-open={explorerOpen}
       data-document-open={hasDocument}
+      data-document-selected={Boolean(selected && !newDocument)}
       data-drawer-open={drawerOpen}
     >
       <header
@@ -164,17 +165,20 @@ export function NotesWorkspace({
         <button
           ref={toggle}
           type="button"
-          className="ghost-button"
+          className={'ghost-button ' + styles.explorerToggle}
           aria-label="Toggle file explorer"
           aria-expanded={explorerOpen}
           aria-controls="notes-file-explorer"
           disabled={!hasDocument}
           onClick={() => {
-            if (narrow) setMobileOpen((value) => !value);
-            else setDesktopOpen((value) => !value);
+            if (narrow) {
+              if (!mobileOpen && root.current?.contains(document.activeElement))
+                document.activeElement.blur();
+              setMobileOpen((value) => !value);
+            } else setDesktopOpen((value) => !value);
           }}
         >
-          <PanelLeft size={20} aria-hidden="true" />
+          <PanelLeft size={23} aria-hidden="true" />
         </button>
         <div className={styles.owner}>
           <strong>{title}</strong>
