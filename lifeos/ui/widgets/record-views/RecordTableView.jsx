@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { DirectoryList } from './DirectoryList.jsx';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { EmptyState as Empty } from '../../shared/ui/EmptyState.jsx';
 import { statusText, statusClass } from '../../entities/record/presentation.mjs';
@@ -31,6 +32,21 @@ export function RecordTableView({
     return matches && status;
   });
   const statuses = [...new Set(all.map((record) => record.data?.status).filter(Boolean))];
+  if (kind === 'Project' || kind === 'Area') {
+    return (
+      <DirectoryList
+        key={kind}
+        kind={kind}
+        items={filtered}
+        statuses={statuses}
+        filter={filter}
+        setFilter={setFilter}
+        onOpen={onOpen}
+        onAdd={onAdd}
+        partial={partial?.[kind]}
+      />
+    );
+  }
   return (
     <section className="data-view">
       <div className="view-toolbar">

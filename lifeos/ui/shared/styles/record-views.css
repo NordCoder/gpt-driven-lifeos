@@ -547,3 +547,24 @@ button.day.selected {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.directory-list .collection-grid {
+  display: block;
+}
+
+.directory-list select {
+  max-width: 46%;
+  min-height: var(--control-touch);
+  border: 0;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+}
+
+.directory-list .browse-row small {
+  max-width: 42%;
+  overflow-wrap: anywhere;
+  color: var(--color-text-muted);
+  font-size: var(--type-caption);
+  text-align: right;
+}
