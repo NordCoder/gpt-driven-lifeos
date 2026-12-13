@@ -271,6 +271,12 @@ with sync_playwright() as pw:
         expect(form.locator(".quick-add-highlight mark")).to_have_count(2)
         form.get_by_role("button",name="Scheduled",exact=True).click()
         schedule=form.get_by_role("group",name="Scheduled",exact=True)
+        assert schedule.evaluate("""el => {
+            const months=el.querySelector('[data-calendar-scroll]');
+            const hidden=node=>getComputedStyle(node).scrollbarWidth==='none' ||
+                getComputedStyle(node,'::-webkit-scrollbar').display==='none';
+            return hidden(el) && !hidden(months) && months.scrollHeight>months.clientHeight;
+        }""")
         occupied=schedule.locator('[data-calendar-day="2027-01-02"]')
         assert int(occupied.get_attribute("data-calendar-task-count")) >= 1
         expect(occupied).to_have_attribute("aria-pressed","false")

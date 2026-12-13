@@ -381,7 +381,13 @@ with sync_playwright() as pw:
                     const scroll=el.querySelector('[data-calendar-scroll]');
                     const grids=[...el.querySelectorAll('[data-calendar-month]')];
                     const circles=[...el.querySelectorAll('[data-calendar-circle]')];
-                    return el.scrollWidth<=el.clientWidth+1 &&
+                    const outer=el.closest('.composer-fields');
+                    const popover=el.closest('.quick-add-popover-schedule');
+                    const hidden=node=>node && (getComputedStyle(node).scrollbarWidth==='none' ||
+                        getComputedStyle(node,'::-webkit-scrollbar').display==='none');
+                    return outer && getComputedStyle(outer).overflowY==='auto' &&
+                      hidden(outer) && hidden(popover) && !hidden(scroll) &&
+                      el.scrollWidth<=el.clientWidth+1 &&
                       scroll.scrollWidth<=scroll.clientWidth+1 &&
                       scroll.scrollHeight>scroll.clientHeight &&
                       grids.length>=2 &&

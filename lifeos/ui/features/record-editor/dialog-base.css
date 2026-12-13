@@ -442,8 +442,10 @@
 
 /* Shared record composer follows the task editor's compact sheet geometry. */
 .modal-backdrop:has(> .record-composer) {
+  --record-composer-top: clamp(var(--space-5), 12dvh, 110px);
   place-items: start center;
-  padding: clamp(var(--space-5), 12vh, 110px) var(--space-5) var(--space-5);
+  grid-template-rows: minmax(0, 1fr);
+  padding: var(--record-composer-top) var(--space-5) var(--space-5);
   background: transparent;
   backdrop-filter: none;
 }
@@ -452,7 +454,9 @@
   flex-direction: column;
   box-sizing: border-box;
   width: min(100%, 600px);
-  max-height: min(88dvh, 620px);
+  min-height: 0;
+  min-width: 0;
+  max-height: min(88dvh, 620px, calc(100dvh - var(--record-composer-top) - var(--space-5)));
   overflow: clip;
   padding: var(--space-4-5) var(--space-4-5) var(--space-3);
   border: 1px solid var(--color-editor-border);
@@ -514,16 +518,23 @@
     top: var(--project-viewport-top, 0px);
     bottom: auto;
     height: min(100dvh, var(--project-viewport-height, 100dvh));
-    place-items: end center;
-    padding: env(safe-area-inset-top, 0px) 0 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: max(8px, env(safe-area-inset-top, 0px)) 8px max(8px, env(safe-area-inset-bottom, 0px));
     background: var(--palette-alpha-000000bb);
   }
   .modal-backdrop .editor-modal.record-composer {
-    width: 100%;
-    max-height: min(82dvh, var(--project-viewport-max-height, 82dvh));
-    padding: 8px var(--space-4) calc(10px + env(safe-area-inset-bottom, 0px));
-    border-radius: var(--radius-20) var(--radius-20) 0 0;
-    border-bottom: 0;
+    width: min(100%, 520px);
+    max-height: min(
+      var(--project-viewport-max-height, 82dvh),
+      calc(
+        100dvh - max(8px, env(safe-area-inset-top, 0px)) -
+          max(8px, env(safe-area-inset-bottom, 0px))
+      )
+    );
+    padding: var(--space-2) var(--space-3) var(--space-2-5);
+    border-radius: var(--radius-18);
   }
   .record-composer > .mobile-task-grabber-area {
     display: grid;

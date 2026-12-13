@@ -1,44 +1,156 @@
-"""Check shared record editor geometry, dismissal and draft safety in a synthetic workspace."""
+"""Exercise shared editor geometry and mutation safety in both browser engines."""
 import sys
+import uuid
 from playwright.sync_api import sync_playwright, expect
 
-with sync_playwright() as playwright:
-    for engine, width in ((playwright.chromium, 1280), (playwright.webkit, 320)):
-        browser = engine.launch()
-        page = browser.new_page(viewport={"width": width, "height": 680}, has_touch=width < 760)
-        page.set_default_timeout(8000)
-        page.goto(sys.argv[1] + '/lifeos#journal')
-        page.get_by_role('button', name='New journal entry').click()
-        dialog = page.get_by_role('dialog', name='Create journal')
+
+def geometry(dialog):
+    expect(dialog).to_be_visible()
+    assert dialog.evaluate("""el => {
+        const r=el.getBoundingClientRect();
+        const f=el.querySelector('.modal-footer').getBoundingClientRect();
+        const s=el.querySelector('.record-composer-scroll, .project-editor-scroll');
+        return r.left>=-1 && r.right<=innerWidth+1 && r.top>=-1 && r.bottom<=innerHeight+1 &&
+            f.top>=r.top-1 && f.bottom<=r.bottom+1 && el.scrollTop===0 &&
+            el.scrollWidth<=el.clientWidth+1 && s &&
+            getComputedStyle(s).overflowY==='auto' && s.clientHeight>0;
+    }"""), dialog.bounding_box()
+    assert dialog.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    assert dialog.page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+
+
+def check_sizes(page, dialog, title, draft, sizes):
+    for width, height in sizes:
+        page.set_viewport_size({"width":width,"height":height})
+        geometry(dialog)
+        expect(title).to_have_value(draft)
+
+
+def exercise(page, engine, touch):
+    page.set_default_timeout(10000)
+    start=(390,844) if touch else (1280,680)
+    sizes=((320,440),(844,390),start) if touch else ((844,390),start)
+    suffix=engine+(" touch " if touch else " desktop ")+uuid.uuid4().hex[:8]
+    page.goto(sys.argv[1] + '/lifeos#journal')
+    def open_journal():
+        page.get_by_role('button',name='New journal entry',exact=True).click()
+        dialog=page.get_by_role('dialog',name='Create journal',exact=True)
         expect(dialog).to_be_visible()
-        title = dialog.get_by_label('Title', exact=True)
-        title.fill('Composer regression ' + engine.name)
-        dialog.get_by_label('Body', exact=True).fill('Body retained after scrolling')
-        assert dialog.locator('.record-composer-scroll').evaluate('(el) => getComputedStyle(el).overflowY') == 'auto'
-        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
-        if width < 760:
-            grip = dialog.locator('.mobile-task-grabber-area')
-            expect(grip).to_be_visible()
-            bounds = grip.bounding_box()
-            x, y = bounds['x'] + bounds['width'] / 2, bounds['y'] + bounds['height'] / 2
-            page.mouse.move(x, y)
-            page.mouse.down()
-            page.mouse.move(x, y + 180, steps=12)
-            page.mouse.up()
-            expect(dialog).to_have_count(0)
-            page.get_by_role('button', name='New journal entry').click()
-            dialog = page.get_by_role('dialog', name='Create journal')
-            dialog.get_by_label('Title', exact=True).fill('Composer regression ' + engine.name)
-            dialog.get_by_label('Body', exact=True).fill('Body retained after scrolling')
-        dialog.get_by_role('button', name='Create', exact=True).click()
+        return dialog
+
+    dialog=open_journal()
+    title=dialog.get_by_label('Title',exact=True)
+    body=dialog.get_by_label('Body',exact=True)
+    draft='Composer regression '+suffix
+    title.fill(draft)
+    body.fill('Body retained after scrolling')
+    check_sizes(page,dialog,title,draft,sizes)
+    body.scroll_into_view_if_needed()
+    geometry(dialog)
+    expect(body).to_have_value('Body retained after scrolling')
+    if touch:
+        grip=dialog.locator('.mobile-task-grabber-area')
+        expect(grip).to_be_visible()
+        bounds=grip.bounding_box()
+        x,y=bounds['x']+bounds['width']/2,bounds['y']+bounds['height']/2
+        page.mouse.move(x,y)
+        page.mouse.down()
+        page.mouse.move(x,y+180,steps=12)
+        page.mouse.up()
         expect(dialog).to_have_count(0)
-        page.get_by_role('button', name='Composer regression ' + engine.name, exact=False).click()
-        dialog = page.get_by_role('dialog', name='Edit journal')
-        expect(dialog.get_by_label('Body', exact=True)).to_have_value('Body retained after scrolling')
-        dialog.get_by_label('Title', exact=True).fill('Composer edited ' + engine.name)
-        dialog.get_by_role('button', name='Save changes', exact=True).click()
-        expect(dialog).to_have_count(0)
-        page.reload()
-        expect(page.get_by_role('button', name='Composer edited ' + engine.name, exact=False)).to_be_visible()
-        print('PASS record composer create, edit, scroll and reload', engine.name, width, flush=True)
-        browser.close()
+        expect(page.get_by_role('button',name=draft,exact=False)).to_have_count(0)
+        dialog=open_journal()
+        title=dialog.get_by_label('Title',exact=True)
+        body=dialog.get_by_label('Body',exact=True)
+        title.fill(draft)
+        body.fill('Body retained after scrolling')
+
+    # A committed create with a lost response must replay exactly the same
+    # mutation, retain the locked draft and stay dismissible only after receipt.
+    requests=[]
+    def lose(route):
+        args=route.request.post_data_json
+        if args.get('title')!=draft:
+            route.continue_()
+            return
+        requests.append(args)
+        if len(requests)==1:
+            assert route.fetch().json()['status']=='ok'
+            route.fulfill(status=200,json={'unexpected':True})
+        else:
+            route.continue_()
+    page.route('**/api/lifeos/v1/create',lose)
+    dialog.get_by_role('button',name='Create',exact=True).click()
+    retry=dialog.get_by_role('button',name='Retry request',exact=True)
+    expect(retry).to_be_visible()
+    expect(title).to_be_disabled()
+    expect(body).to_have_value('Body retained after scrolling')
+    expect(dialog.get_by_role('button',name='Cancel',exact=True)).to_be_disabled()
+    check_sizes(page,dialog,title,draft,sizes)
+    page.keyboard.press('Escape')
+    expect(dialog).to_be_visible()
+    retry.click()
+    expect(dialog).to_have_count(0)
+    page.unroute('**/api/lifeos/v1/create',lose)
+    assert len(requests)==2 and requests[0]==requests[1]
+    row=page.get_by_role('button',name=draft,exact=False)
+    expect(row).to_have_count(1)
+    row.click()
+    edit=page.get_by_role('dialog',name='Edit journal',exact=True)
+    expect(edit.get_by_label('Body',exact=True)).to_have_value('Body retained after scrolling')
+    renamed='Composer edited '+suffix
+    edit.get_by_label('Title',exact=True).fill(renamed)
+    check_sizes(page,edit,edit.get_by_label('Title',exact=True),renamed,sizes)
+    edit.get_by_role('button',name='Save changes',exact=True).click()
+    expect(edit).to_have_count(0)
+    page.reload()
+    expect(page.get_by_role('button',name=renamed,exact=False)).to_have_count(1)
+
+    # All global record forms share the same bounded composer. Exercise their
+    # actual fields, responsive geometry and cancel path without writing data.
+    page.goto(sys.argv[1]+'/lifeos#inbox')
+    add=page.locator('.mobile-nav' if touch else '.header').get_by_role(
+        'button',name='Add record',exact=True)
+    menu=page.get_by_role('dialog',name='Add record',exact=True)
+    for option,label in (
+        ('Project','Create projects'),('Area','Create areas'),
+        ('Goal','Create goals'),('Event','Create events'),
+        ('Expense','Create expenses'),('Income','Create income'),
+        ('Collection','Create collections'),('Page','Create page'),
+    ):
+        add.click()
+        expect(menu).to_be_visible()
+        menu.get_by_text(option,exact=True).click()
+        form=page.get_by_role('dialog',name=label,exact=True)
+        field=form.get_by_label('Title',exact=True)
+        text='Discard '+option+' '+suffix
+        field.fill(text)
+        check_sizes(page,form,field,text,sizes)
+        form.get_by_role('button',name='Cancel',exact=True).click()
+        expect(form).to_have_count(0)
+        assert page.evaluate("!document.querySelector('.app-shell > main').inert")
+
+    page.goto(sys.argv[1]+'/lifeos#habits')
+    page.get_by_role('button',name='New habit',exact=True).click()
+    habit=page.get_by_role('dialog',name='Create habit',exact=True)
+    name=habit.get_by_label('Title',exact=True)
+    name.fill('Discard habit '+suffix)
+    check_sizes(page,habit,name,'Discard habit '+suffix,sizes)
+    habit.get_by_role('button',name='Cancel',exact=True).click()
+    expect(habit).to_have_count(0)
+    print('PASS record composers, viewport rotation, draft and exact retry',engine,touch,flush=True)
+
+
+with sync_playwright() as playwright:
+    for engine in (playwright.chromium,playwright.webkit):
+        browser=engine.launch()
+        try:
+            for touch in (False,True):
+                width,height=(390,844) if touch else (1280,680)
+                page=browser.new_page(viewport={"width":width,"height":height},has_touch=touch)
+                try:
+                    exercise(page,engine.name,touch)
+                finally:
+                    page.close()
+        finally:
+            browser.close()

@@ -277,13 +277,17 @@
 
 /* Section creation uses the same compact surface as task creation. */
 .modal-backdrop:has(> .section-create-dialog) {
+  --section-composer-top: clamp(var(--space-5), 12dvh, 110px);
   place-items: start center;
-  padding: clamp(var(--space-5), 12vh, 110px) var(--space-5) var(--space-5);
+  grid-template-rows: minmax(0, 1fr);
+  padding: var(--section-composer-top) var(--space-5) var(--space-5);
   background: transparent;
   backdrop-filter: none;
 }
 .modal-backdrop > .section-create-dialog {
   width: min(420px, 100%);
+  min-height: 0;
+  max-height: min(88dvh, calc(100dvh - var(--section-composer-top) - var(--space-5)));
   padding: var(--space-4-5) var(--space-4-5) var(--space-3);
   border: 1px solid var(--color-editor-border);
   border-radius: var(--radius-9);

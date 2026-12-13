@@ -41,9 +41,11 @@ export function useMobileSheet(
   useLayoutEffect(() => {
     if (!active || !panel.current) return;
     const node = panel.current;
-    const compact = node.matches(
-      '.mobile-task-composer, .mobile-task-view:not(.desktop-task-view), .section-mobile-sheet',
-    );
+    const compact =
+      node.matches(
+        '.mobile-task-composer, .mobile-task-view:not(.desktop-task-view), .section-mobile-sheet',
+      ) ||
+      (mobile && node.classList.contains('record-composer'));
     if (!mobile && !compact) return;
     const backdrop = node.parentElement;
     const viewport = window.visualViewport;

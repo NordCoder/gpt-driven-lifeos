@@ -24,6 +24,35 @@ def assert_browse_cards(page):
     areas.click()
     expect(areas).to_have_attribute("aria-expanded","true")
     assert page.evaluate("!document.querySelector('.app-shell > main').inert")
+    # Disclosure buttons must never paint their neighboring navigation rows,
+    # including after a real tap on WebKit with sticky hover behavior.
+    touch = page.evaluate("navigator.maxTouchPoints > 0")
+    area_toggle = browse.locator(".browse-area-heading > .browse-area-toggle").first
+    expect(area_toggle).to_be_visible()
+    controls = [area_toggle]
+    projects = browse.locator(".project-tree-heading > .project-tree-toggle:visible")
+    if projects.count():
+        controls.append(projects.first)
+    route = page.url
+    for toggle in controls:
+        row = toggle.locator("..").locator(".browse-row")
+        state = toggle.get_attribute("aria-expanded")
+        for next_state in ("false" if state == "true" else "true", state):
+            if touch:
+                toggle.tap()
+            else:
+                toggle.hover()
+                toggle.click()
+            expect(toggle).to_have_attribute("aria-expanded", next_state)
+            expect(toggle).to_have_css("background-color", "rgba(0, 0, 0, 0)")
+            expect(row).to_have_css("background-color", "rgba(0, 0, 0, 0)")
+            assert page.url == route
+        if not touch and page.evaluate("matchMedia('(hover: hover) and (pointer: fine)').matches"):
+            row.hover()
+            expect(row).not_to_have_css("background-color", "rgba(0, 0, 0, 0)")
+            toggle.hover()
+            expect(row).to_have_css("background-color", "rgba(0, 0, 0, 0)")
+    print("PASS Browse disclosure leaves navigation rows unhighlighted", flush=True)
 
 
 def assert_browse_creation(page):

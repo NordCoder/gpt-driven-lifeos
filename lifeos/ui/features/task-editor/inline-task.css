@@ -313,11 +313,16 @@
   color: var(--color-danger-text);
 }
 
-/* Keep the outer sheet scrollable on short screens. Months own the visible scrollbar. */
-.quick-add-popover-schedule {
+/* Keep every outer Scheduled surface scrollable on short screens.
+   Only CalendarMonths owns a visible scrollbar. */
+.quick-add-popover-schedule,
+.mobile-task-composer > .composer-fields:has(.quick-add-popover-schedule),
+.desktop-property-popover:has(.quick-add-popover-schedule) {
   scrollbar-width: none;
 }
 
-.quick-add-popover-schedule::-webkit-scrollbar {
+.quick-add-popover-schedule::-webkit-scrollbar,
+.mobile-task-composer > .composer-fields:has(.quick-add-popover-schedule)::-webkit-scrollbar,
+.desktop-property-popover:has(.quick-add-popover-schedule)::-webkit-scrollbar {
   display: none;
 }
