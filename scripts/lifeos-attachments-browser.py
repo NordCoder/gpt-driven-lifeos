@@ -6,6 +6,7 @@ import uuid
 from pathlib import Path
 import os
 from playwright.sync_api import sync_playwright, expect
+from notes_document_acceptance import document_option, note_entry
 
 def core(page, operation, args):
     return page.evaluate("""async ({operation,args}) => {
@@ -167,57 +168,82 @@ def verify_record_files(page, record, lose_receipt=False):
 def verify_note_files(page, note):
     url = sys.argv[1] + "/lifeos#notes:subject:" + note["data"]["subject_id"]
     page.goto(url)
-    title = page.locator("[data-notes-workspace]").get_by_role("button",name="Synthetic study note",exact=True)
+    notes = page.locator("[data-notes-workspace]")
+    title = note_entry(notes,note["id"],note["title"])
     title.click()
-    panel = page.get_by_role("region", name="Attachments")
-    panel.get_by_role("button", name="Attachments", exact=True).click()
+    dialog = notes.get_by_role("dialog",name="Attachments",exact=True)
+    panel = dialog.get_by_role("region",name="Attachments")
+    def open_files(command="Attachments"):
+        expect(panel).to_have_count(0)
+        document_option(page,command)
+        expect(dialog).to_be_visible()
+    def close_files():
+        dialog.get_by_role("button",name="Close note panel",exact=True).click()
+        expect(dialog).to_have_count(0)
+    open_files()
     name = "тест-" + uuid.uuid4().hex[:8] + ".html"
     content = b"<script>throw new Error('test')</script>"
     ready(panel)
     upload = panel.locator("input[type=file]")
-    with page.expect_response("**/api/lifeos/v1/attachment_upload") as result:
-        upload.set_input_files({"name": name, "mimeType": "text/html", "buffer": content})
-    assert result.value.ok, result.value.status
-    file_id = result.value.json()["id"]
-    settled(panel)
-    link = panel.get_by_role("button", name=name, exact=True)
+    # Lost upload confirmation survives dismissal of the on-demand dialog.
+    fault(page,"arm",operation="upload",id=note["id"])
+    try:
+        upload.set_input_files({"name":name,"mimeType":"text/html","buffer":content})
+        expect(panel).to_have_attribute("data-attachment-phase","unknown")
+        report=fault(page,"report")
+        assert report["lost"] and len(report["attempts"])==1,report
+        first=report["attempts"][0]
+        assert first["http"]==200 and first["receipt"]["status"]=="ok",first
+        file_id=first["receipt"]["id"]
+        close_files()
+        expect(notes.get_by_role("button",name="File change not confirmed",exact=True)).to_be_visible()
+        open_files()
+        panel.get_by_role("button",name="Retry unconfirmed change",exact=True).click()
+        settled(panel)
+        check_replay(page,first,content)
+    finally:
+        fault(page,"clear")
+    link = panel.get_by_role("button",name=name,exact=True)
     expect(link).to_be_visible()
     if page.evaluate("matchMedia('(max-width: 760px), (pointer: coarse)').matches"):
-        notes=page.locator("[data-notes-workspace]")
+        close_files()
         notes.get_by_role("button",name="Source",exact=True).click()
         editor=notes.locator(".cm-content")
         editor.click()
         editor.press("Control+Home")
-        tools=notes.get_by_role("toolbar",name="Markdown tools",exact=True)
-        expect(tools).to_be_visible()
-        tools.get_by_role("button",name="Insert attachment",exact=True).click()
-        expect(tools).to_have_count(0)
+        expect(notes.get_by_role("toolbar",name="Markdown tools")).to_have_count(0)
+        open_files("Insert attachment at cursor")
         expect(panel.get_by_role("button",name="Insert link to "+name,exact=True)).to_be_visible()
         panel.get_by_role("button",name="Insert link to "+name,exact=True).click()
+        expect(dialog).to_have_count(0)
         expect(notes.get_by_role("status",name="Document save status",exact=True)).to_have_attribute("data-save-phase","clean")
         saved=core(page,"get",{"id":note["id"]})["record"]
         expected="["+name+"](attachment:"+file_id+")"+note["data"]["body"]
         assert saved["data"]["body"]==expected,saved["data"]["body"]
-        print("PASS attachment inserted at original mobile editor cursor",flush=True)
+        print("PASS attachment inserted at original mobile editor cursor via document menu",flush=True)
     else:
         panel.get_by_role("button",name="Append link to "+name,exact=True).click()
-    page.get_by_role("button",name="Reading",exact=True).click()
+        expect(dialog).to_have_count(0)
+    notes.get_by_role("button",name="Reading",exact=True).click()
     embedded = page.locator("article a",has_text=name)
     expect(embedded).to_have_attribute("href","#attachment:"+file_id)
-    expect(page.get_by_role("status",name="Document save status",exact=True)).to_have_attribute("data-save-phase","clean")
+    expect(notes.get_by_role("status",name="Document save status",exact=True)).to_have_attribute("data-save-phase","clean")
     page.reload()
     title.click()
-    panel.get_by_role("button", name="Attachments", exact=True).click()
+    open_files()
     expect(link).to_be_visible()
-    page.get_by_role("button",name="Reading",exact=True).click()
+    close_files()
+    notes.get_by_role("button",name="Reading",exact=True).click()
     with page.expect_download() as downloaded:
         embedded.click()
     assert downloaded.value.path().read_bytes() == content
     assert downloaded.value.suggested_filename == name
-    panel.get_by_role("button", name="Remove " + name).click()
-    panel.get_by_role("button", name="Delete file").click()
+    open_files()
+    panel.get_by_role("button",name="Remove " + name).click()
+    panel.get_by_role("button",name="Delete file").click()
     settled(panel)
     expect(link).to_have_count(0)
+    close_files()
     embedded.click()
     expect(page.get_by_text("Attachment unavailable or download failed.",exact=True)).to_be_visible()
     # Restore the fixture body without leaving a stale test reference.
