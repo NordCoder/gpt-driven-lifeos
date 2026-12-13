@@ -1,4 +1,5 @@
 import React from 'react';
+import { LinkedNotes } from '../../features/record-editor/LinkedNotes.jsx';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { DataView } from '../../widgets/record-views/DataView.jsx';
 import { MultiKindView } from '../../widgets/record-views/MultiKindView.jsx';
@@ -163,6 +164,7 @@ export function AreaPage({
           query={query}
         />
       </div>
+      <LinkedNotes key={area.id} owner={area} onAdd={onAdd} onOpen={onOpen} />
     </section>
   );
 }

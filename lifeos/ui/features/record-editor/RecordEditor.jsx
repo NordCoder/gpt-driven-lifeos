@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { JournalBody } from './JournalBody.jsx';
 import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import { api, mutationKey, isUnknownOutcome } from '../../shared/api/client.mjs';
 import { kindLabels, moneyKinds } from '../../shared/config/record-labels.mjs';
@@ -700,6 +701,14 @@ export function RecordEditor({
                           ))}
                       </select>
                     </label>
+                  ) : kind === 'JournalEntry' && key === 'body' ? (
+                    <JournalBody
+                      key={key}
+                      name={key}
+                      definition={definition}
+                      value={data[key]}
+                      onChange={(value) => setField(key, value)}
+                    />
                   ) : (
                     <Field
                       key={key}

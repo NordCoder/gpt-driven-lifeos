@@ -1,4 +1,5 @@
 import React from 'react';
+import { LinkedNotes } from '../../features/record-editor/LinkedNotes.jsx';
 import { DataView } from '../../widgets/record-views/DataView.jsx';
 
 export function ProjectPage({ project, records, onOpen, onAdd, onComplete, query, view }) {
@@ -21,6 +22,7 @@ export function ProjectPage({ project, records, onOpen, onAdd, onComplete, query
         hideSortControl
         hideStatusFilter
       />
+      {project && <LinkedNotes key={project.id} owner={project} onAdd={onAdd} onOpen={onOpen} />}
     </section>
   );
 }
