@@ -17,6 +17,7 @@ export function NoteDetailsPanel({ dialogRef, title, onClose, children }) {
       ref={dialogRef}
       className={styles.detailsPanel}
       aria-labelledby={label}
+      aria-modal="true"
       onCancel={(event) => {
         event.preventDefault();
         onClose();

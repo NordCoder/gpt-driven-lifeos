@@ -21,7 +21,11 @@ import styles from './NotesWorkspace.module.css';
 import { exportMarkdown } from './note-export.mjs';
 import { Backlinks } from './Backlinks.jsx';
 import { MermaidDiagrams } from './MermaidDiagrams.jsx';
-import { Attachments, downloadAttachment, useAttachmentPhase } from '../attachments/Attachments.jsx';
+import {
+  Attachments,
+  downloadAttachment,
+  useAttachmentPhase,
+} from '../attachments/Attachments.jsx';
 import { NoteDetailsPanel } from './NoteDetailsPanel.jsx';
 import { attachmentId, attachmentMarkdown } from './attachment-links.mjs';
 
