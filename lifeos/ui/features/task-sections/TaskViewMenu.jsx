@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowDownUp, ListFilter, Pencil, Plus, RefreshCw } from 'lucide-react';
+import { ArrowDownUp, FileText, ListFilter, Pencil, Plus, RefreshCw } from 'lucide-react';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import { TASK_SORT_OPTIONS, taskSortLabel } from './sort-options.mjs';
 
@@ -16,6 +16,7 @@ export function TaskViewMenu({
   onEdit,
   editDisabled,
   onAddSubproject,
+  onOpenNotes,
   onAddSection,
   sectionDisabled,
   refreshing,
@@ -59,6 +60,16 @@ export function TaskViewMenu({
             ]
           : []),
         ...favoriteActions,
+        ...(onOpenNotes
+          ? [
+              {
+                label: 'Notes',
+                icon: FileText,
+                nativeGroup: 'Workspace',
+                onSelect: onOpenNotes,
+              },
+            ]
+          : []),
         ...(onEdit
           ? [
               {

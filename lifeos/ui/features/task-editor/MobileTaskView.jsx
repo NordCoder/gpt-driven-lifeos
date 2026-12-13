@@ -28,6 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../../shared/api/client.mjs';
+import { notesRouteFor } from '../notes/notes-routes.mjs';
 import { NativeActionMenu, usesNativeActionMenu } from '../../shared/ui/NativeActionMenu.jsx';
 import {
   emptyTaskActionSource,
@@ -427,6 +428,11 @@ export function MobileTaskView({
                 { label: 'Move to…', disabled, onSelect: () => onEdit('project') },
                 ...contextualActions,
                 {
+                  label: 'Notes',
+                  disabled: disabled || !onNavigate,
+                  onSelect: () => onNavigate?.(notesRouteFor(record)),
+                },
+                {
                   label: 'Archive task',
                   disabled: disabled || !onArchive,
                   onSelect: () => onArchive?.(),
@@ -488,6 +494,13 @@ export function MobileTaskView({
                 {action.label}
               </button>
             ))}
+            <button
+              type="button"
+              disabled={disabled || !onNavigate}
+              onClick={() => onNavigate?.(notesRouteFor(record))}
+            >
+              Notes
+            </button>
             <button
               type="button"
               disabled={disabled || !onArchive}

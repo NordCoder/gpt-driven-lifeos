@@ -7,6 +7,7 @@ import {
 import { CommandPalette } from '../features/workspace-search/CommandPalette.jsx';
 import { AppShell } from './layout/AppShell.jsx';
 import { normalizeRoute, viewSupportsFilter } from './navigation.mjs';
+import { notesRouteFor } from '../features/notes/notes-routes.mjs';
 import { rememberSearchResult } from '../features/workspace-search/command-model.mjs';
 import { WorkspaceRoutes } from './WorkspaceRoutes.jsx';
 import { WorkspaceEditors } from './WorkspaceEditors.jsx';
@@ -309,6 +310,8 @@ export function App() {
       selectedGoal,
       selectedSubject,
       selectedCollection,
+      selectedNoteOwner: workspace.selectedNoteOwner,
+      noteAreaId: workspace.noteAreaId,
     });
     if (readOnlyRecordKinds.has(inferred)) {
       setNotice('This record type is managed by integrations.');
@@ -532,6 +535,17 @@ export function App() {
                     heading={workspaceHeading(workspace, catalog)}
                     weekNavigation={weekNavigation}
                     favorite={favorite}
+                    onOpenNotes={(() => {
+                      const owner = active.startsWith('project:')
+                        ? selectedProject
+                        : active.startsWith('area:')
+                          ? selectedArea
+                          : active.startsWith('subject:')
+                            ? selectedSubject
+                            : null;
+                      const route = notesRouteFor(owner);
+                      return route ? () => select(route) : undefined;
+                    })()}
                     onNavigate={select}
                     onSearch={() => {
                       if (!editor && !addMenu) setPalette(true);

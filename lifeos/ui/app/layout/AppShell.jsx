@@ -32,6 +32,7 @@ export function AppShell({
   inboxSortDisabled,
   projectMenu,
   sectionMenu,
+  onOpenNotes,
   children,
   overlays,
 }) {
@@ -76,6 +77,7 @@ export function AppShell({
           inboxSortDisabled={inboxSortDisabled}
           projectMenu={projectMenu}
           sectionMenu={sectionMenu}
+          onOpenNotes={onOpenNotes}
         />
         {(notice || retryInline || undo || retries.size > 0 || favorite?.phase === 'unknown') && (
           <div className="notice" role="status">

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronRight, Plus, RefreshCw, Star, X } from 'lucide-react';
+import { ChevronRight, FileText, Plus, RefreshCw, Star, X } from 'lucide-react';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import { IconButton } from '../../shared/ui/Button.jsx';
 import { getRouteTitle } from '../navigation.mjs';
@@ -26,6 +26,7 @@ export function Header({
   inboxSortDisabled,
   projectMenu,
   sectionMenu,
+  onOpenNotes,
 }) {
   const favoriteActions = favorite?.record
     ? [
@@ -103,13 +104,14 @@ export function Header({
             label="Project options"
             {...projectMenu}
             favoriteActions={favoriteActions}
+            onOpenNotes={onOpenNotes}
             savingFavorite={savingFavorite}
             onAddSection={sectionMenu?.onAddSection}
             sectionDisabled={sectionMenu?.sectionDisabled}
             refreshing={refreshing}
             onRefresh={onRefresh}
           />
-        ) : sectionMenu || favorite?.record ? (
+        ) : sectionMenu || favorite?.record || onOpenNotes ? (
           <ActionMenu
             label={sectionMenu?.label || 'Page options'}
             variant="system"
@@ -117,6 +119,9 @@ export function Header({
             disabled={savingFavorite}
             actions={[
               ...favoriteActions,
+              ...(onOpenNotes
+                ? [{ label: 'Notes', icon: FileText, onSelect: onOpenNotes }]
+                : []),
               ...(sectionMenu
                 ? [
                     {
