@@ -724,7 +724,10 @@ export function RecordEditor({
                       key={key}
                       name={key}
                       definition={definition}
-                      custom={kind === 'CollectionRecord'}
+                      custom={
+                        kind === 'CollectionRecord' ||
+                        (kind === 'JournalEntry' && key === 'task_id')
+                      }
                       value={data[key]}
                       onChange={(value) => setField(key, value)}
                     />

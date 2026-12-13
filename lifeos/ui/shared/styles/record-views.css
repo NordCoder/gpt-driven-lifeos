@@ -568,3 +568,16 @@ button.day.selected {
   font-size: var(--type-caption);
   text-align: right;
 }
+
+.journal-list select {
+  min-width: 0;
+  flex: 1;
+}
+.journal-list .browse-row-label small {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}

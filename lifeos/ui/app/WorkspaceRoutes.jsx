@@ -1,4 +1,5 @@
 import React from 'react';
+import { JournalPage } from '../pages/journal/JournalPage.jsx';
 import { HabitsPage } from '../pages/habits/HabitsPage.jsx';
 import { DashboardPage } from '../features/dynamic-workspace/DashboardPage.jsx';
 import { PagesIndex } from '../features/dynamic-workspace/PagesIndex.jsx';
@@ -275,6 +276,8 @@ function WorkspaceContent({
       );
     case 'inbox':
       return <InboxPage {...common} partial={partial} sortMode={inboxSort} />;
+    case 'journal':
+      return <JournalPage {...common} />;
     case 'habits':
       return <HabitsPage {...common} tracker={actions.tracker} />;
     case 'collections':

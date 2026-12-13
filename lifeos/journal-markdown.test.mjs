@@ -30,3 +30,44 @@ test('Journal previews portable GFM without active content or remote embeds',t=>
  window.toggle();
  assert.equal(window.document.querySelector('textarea').value,source);
 });
+
+import { fixture, expectError } from './test-fixture.mjs';
+import { journalIndex } from './domain/journal.mjs';
+
+test('folder ancestry, tag normalization, body lookup and task references', async () => {
+  const f = fixture();
+  const task = await f.create('Task', 'Read');
+  const data = {
+    date: '2026-03-01',
+    body: 'Важная мысль',
+    folder: 'Work/Reading',
+    tags: 'Study, #study, book',
+    task_id: task.id,
+  };
+  const note = await f.create('JournalEntry', 'Thought', data);
+  const other = await f.create('JournalEntry', 'Unrelated', { ...data, folder: 'Workshop' });
+  const index = journalIndex([other, note], 'Work', 'study', 'МЫСЛЬ');
+  assert.deepEqual(index.notes, [note]);
+  assert.deepEqual(index.folders, ['Work', 'Work/Reading', 'Workshop']);
+  assert.deepEqual(index.tags, ['book', 'study']);
+  for (const folder of ['../file', '/abs', 'a//b', 'a\\b', 'a/..', 'bad\nname']) {
+    expectError(
+      await f.call('create', {
+        kind: 'JournalEntry',
+        title: 'Invalid',
+        data: { ...data, folder },
+        mutation_key: f.mutation(),
+      }),
+      'INVALID_ARGUMENT',
+    );
+  }
+  expectError(
+    await f.call('create', {
+      kind: 'JournalEntry',
+      title: 'Invalid',
+      data: { ...data, task_id: note.id },
+      mutation_key: f.mutation(),
+    }),
+    'INVALID_REFERENCE',
+  );
+});

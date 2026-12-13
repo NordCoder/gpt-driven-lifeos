@@ -1,0 +1,64 @@
+// Logical paths, never filesystem names or R2 keys.
+export function validFolder(path) {
+  if (typeof path !== 'string' || path.length > 240) return false;
+  const parts = path.split('/');
+  return (
+    parts.length <= 12 &&
+    parts.every(
+      (part) =>
+        part &&
+        part.trim() === part &&
+        part !== '.' &&
+        part !== '..' &&
+        !/[\\\p{Cc}\p{Cf}]/u.test(part),
+    )
+  );
+}
+export function tagsOf(raw) {
+  return [
+    ...new Set(
+      (raw || '')
+        .split(',')
+        .map((tag) => tag.trim().normalize('NFC').replace(/^#/, '').toLowerCase())
+        .filter(Boolean),
+    ),
+  ];
+}
+export function validTags(raw) {
+  return (
+    typeof raw === 'string' &&
+    raw.length <= 500 &&
+    !/[\p{Cc}\p{Cf}]/u.test(raw) &&
+    tagsOf(raw).length <= 30 &&
+    tagsOf(raw).every((tag) => tag.length <= 60)
+  );
+}
+export function journalIndex(records, folder, tag, query) {
+  const folders = new Set(),
+    tags = new Set();
+  const phrase = query.trim().normalize('NFC').toLowerCase();
+  const notes = records
+    .filter((note) => {
+      const { folder: path, tags: raw, body, date } = note.data;
+      if (path) {
+        const parts = path.split('/');
+        parts.forEach((_, i) => folders.add(parts.slice(0, i + 1).join('/')));
+      }
+      const labels = tagsOf(raw);
+      labels.forEach((label) => tags.add(label));
+      return (
+        (!folder || path === folder || path?.startsWith(folder + '/')) &&
+        (!tag || labels.includes(tag)) &&
+        [note.title, body, path, date, raw].some((text) =>
+          text?.normalize('NFC').toLowerCase().includes(phrase),
+        )
+      );
+    })
+    .sort(
+      (a, b) =>
+        b.data.date.localeCompare(a.data.date) ||
+        b.updated_at.localeCompare(a.updated_at) ||
+        a.id.localeCompare(b.id),
+    );
+  return { folders: [...folders].sort(), tags: [...tags].sort(), notes };
+}

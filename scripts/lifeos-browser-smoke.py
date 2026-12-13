@@ -293,6 +293,8 @@ with sync_playwright() as playwright:
         journal = page.get_by_role("dialog", name="Create journal", exact=True)
         journal.get_by_label("Title", exact=True).fill("Project Markdown fixture")
         journal.get_by_label("Body", exact=True).fill("**Portable** journal")
+        journal.get_by_label("Folder",exact=True).fill("Work/Ideas")
+        journal.get_by_label("Tags (comma-separated)",exact=True).fill("notes, project")
         journal.get_by_role("button", name="Preview Markdown").click()
         expect(journal.locator("article strong")).to_have_text("Portable")
         journal.get_by_role("button", name="Create", exact=True).click()
