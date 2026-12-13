@@ -173,7 +173,12 @@ function DocumentBody({
       {controlsHost &&
         createPortal(
           <div className={styles.documentToolbar} inert={controlsBlocked}>
-            <button type="button" className="ghost-button" onClick={onBack} aria-label="Back to notes">
+            <button
+              type="button"
+              className="ghost-button"
+              onClick={onBack}
+              aria-label="Back to notes"
+            >
               <ArrowLeft size={18} aria-hidden="true" />
             </button>
             <span
@@ -187,7 +192,9 @@ function DocumentBody({
                 <Spinner />
               ) : state.phase === 'clean' ? (
                 <Check size={15} aria-hidden="true" />
-              ) : null}
+              ) : (
+                <span className={styles.saveDot} aria-hidden="true" />
+              )}
               <span className={state.phase === 'clean' ? styles.visuallyHidden : undefined}>
                 {phaseLabels[state.phase]}
               </span>
@@ -221,7 +228,8 @@ function DocumentBody({
                       {
                         label: 'Attachments',
                         icon: Paperclip,
-                        detail: attachmentPhase === 'unknown' ? 'Unconfirmed file change' : undefined,
+                        detail:
+                          attachmentPhase === 'unknown' ? 'Unconfirmed file change' : undefined,
                         onSelect: () => showPanel('attachments'),
                       },
                       {
@@ -332,11 +340,7 @@ function DocumentBody({
         {mode !== 'source' && <MermaidDiagrams source={state.body} />}
         {!panel && fileError && <p role="alert">{fileError}</p>}
         {attachments && attachmentPhase === 'unknown' && !panel && (
-          <button
-            type="button"
-            className="ghost-button"
-            onClick={() => showPanel('attachments')}
-          >
+          <button type="button" className="ghost-button" onClick={() => showPanel('attachments')}>
             File change not confirmed
           </button>
         )}

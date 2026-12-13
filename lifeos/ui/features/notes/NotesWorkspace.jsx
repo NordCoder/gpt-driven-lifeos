@@ -142,7 +142,10 @@ export function NotesWorkspace({
       data-document-open={hasDocument}
       data-drawer-open={drawerOpen}
     >
-      <header className={styles.workspaceHeader} data-has-document={Boolean(selected && !newDocument)}>
+      <header
+        className={styles.workspaceHeader}
+        data-has-document={Boolean(selected && !newDocument)}
+      >
         {(!selected || newDocument) && (
           <button
             type="button"
