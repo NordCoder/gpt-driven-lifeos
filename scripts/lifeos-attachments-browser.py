@@ -16,11 +16,12 @@ def core(page, operation, args):
     }""", {"operation":operation,"args":args})
 
 
-def open_record(page, record):
+def open_record(page, record, navigate=True):
     base = sys.argv[1] + "/lifeos#"
     kind = record["kind"]
     if kind == "Task":
-        page.goto(base + "inbox")
+        if navigate:
+            page.goto(base + "inbox")
         row = page.locator('.task-row[data-task-id="' + record["id"] + '"]')
         row.get_by_role("button",name=record["title"],exact=True).click()
         dialog = page.get_by_role("dialog",name="Edit task",exact=True)
@@ -71,7 +72,7 @@ def verify_record_files(page, record, lose_receipt=False):
             expect(panel.get_by_role("button",name="Add file",exact=True)).to_be_disabled()
             dialog.get_by_role("button",name="Close task",exact=True).click()
             expect(dialog).to_have_count(0)
-            dialog = open_record(page,record)
+            dialog = open_record(page,record,navigate=False)
             panel = dialog.get_by_role("region",name="Attachments")
             retry = panel.get_by_role("button",name="Retry unconfirmed change",exact=True)
             expect(retry).to_be_visible()

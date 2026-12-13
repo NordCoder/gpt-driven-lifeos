@@ -33,21 +33,23 @@ def exercise(page, engine, touch):
     suffix=engine+(" touch " if touch else " desktop ")+uuid.uuid4().hex[:8]
     page.goto(sys.argv[1] + '/lifeos#journal')
     def open_journal():
-        page.get_by_role('button',name='New journal entry',exact=True).click()
+        add=page.locator('.mobile-nav' if touch else '.header').get_by_role('button',name='Add record',exact=True)
+        add.click()
+        page.get_by_role('dialog',name='Add record',exact=True).get_by_text('Journal entry',exact=True).click()
         dialog=page.get_by_role('dialog',name='Create journal',exact=True)
         expect(dialog).to_be_visible()
         return dialog
 
     dialog=open_journal()
     title=dialog.get_by_label('Title',exact=True)
-    body=dialog.get_by_label('Body',exact=True)
+    folder=dialog.get_by_label('Folder',exact=True)
     draft='Composer regression '+suffix
     title.fill(draft)
-    body.fill('Body retained after scrolling')
+    folder.fill('Composer/Regression')
     check_sizes(page,dialog,title,draft,sizes)
-    body.scroll_into_view_if_needed()
+    folder.scroll_into_view_if_needed()
     geometry(dialog)
-    expect(body).to_have_value('Body retained after scrolling')
+    expect(folder).to_have_value('Composer/Regression')
     if touch:
         grip=dialog.locator('.mobile-task-grabber-area')
         expect(grip).to_be_visible()
@@ -61,9 +63,9 @@ def exercise(page, engine, touch):
         expect(page.get_by_role('button',name=draft,exact=False)).to_have_count(0)
         dialog=open_journal()
         title=dialog.get_by_label('Title',exact=True)
-        body=dialog.get_by_label('Body',exact=True)
+        folder=dialog.get_by_label('Folder',exact=True)
         title.fill(draft)
-        body.fill('Body retained after scrolling')
+        folder.fill('Composer/Regression')
 
     # A committed create with a lost response must replay exactly the same
     # mutation, retain the locked draft and stay dismissible only after receipt.
@@ -84,7 +86,7 @@ def exercise(page, engine, touch):
     retry=dialog.get_by_role('button',name='Retry request',exact=True)
     expect(retry).to_be_visible()
     expect(title).to_be_disabled()
-    expect(body).to_have_value('Body retained after scrolling')
+    expect(folder).to_have_value('Composer/Regression')
     expect(dialog.get_by_role('button',name='Cancel',exact=True)).to_be_disabled()
     check_sizes(page,dialog,title,draft,sizes)
     page.keyboard.press('Escape')
@@ -93,18 +95,32 @@ def exercise(page, engine, touch):
     expect(dialog).to_have_count(0)
     page.unroute('**/api/lifeos/v1/create',lose)
     assert len(requests)==2 and requests[0]==requests[1]
-    row=page.get_by_role('button',name=draft,exact=False)
-    expect(row).to_have_count(1)
-    row.click()
+    notes=page.locator('[data-notes-workspace]')
+    expect(notes.get_by_role('heading',name=draft,exact=True)).to_be_visible()
+    assert requests[0]['data']['folder']=='Composer/Regression'
+    assert requests[0]['data']['body']==''
+    notes.get_by_role('button',name='Source',exact=True).click()
+    content=notes.locator('.cm-content')
+    content.click()
+    page.keyboard.insert_text('Body retained after scrolling')
+    expect(content).to_have_text('Body retained after scrolling')
+    expect(notes.get_by_role('status',name='Document save status',exact=True)).to_have_attribute('data-save-phase','clean')
+    notes.get_by_role('button',name='Edit note',exact=True).click()
     edit=page.get_by_role('dialog',name='Edit journal',exact=True)
-    expect(edit.get_by_label('Body',exact=True)).to_have_value('Body retained after scrolling')
+    expect(edit.get_by_label('Folder',exact=True)).to_have_value('Composer/Regression')
+    expect(edit.get_by_label('Body',exact=True)).to_have_count(0)
     renamed='Composer edited '+suffix
     edit.get_by_label('Title',exact=True).fill(renamed)
     check_sizes(page,edit,edit.get_by_label('Title',exact=True),renamed,sizes)
     edit.get_by_role('button',name='Save changes',exact=True).click()
     expect(edit).to_have_count(0)
+    expect(notes.get_by_role('heading',name=renamed,exact=True)).to_be_visible()
     page.reload()
-    expect(page.get_by_role('button',name=renamed,exact=False)).to_have_count(1)
+    expect(notes.get_by_role('heading',name=renamed,exact=True)).to_be_visible()
+    notes.get_by_role('button',name='Reading',exact=True).click()
+    expect(notes.locator('article')).to_contain_text('Body retained after scrolling')
+    notes.get_by_role('button',name='Back to notes',exact=True).click()
+    expect(page.locator('.journal-list').get_by_role('button',name=renamed,exact=False)).to_have_count(1)
 
     # All global record forms share the same bounded composer. Exercise their
     # actual fields, responsive geometry and cancel path without writing data.
