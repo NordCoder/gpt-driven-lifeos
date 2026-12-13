@@ -174,3 +174,122 @@ test('archived section is not inherited; a concurrent archive rolls back all wri
   }
  }
 })
+
+const legacyComplete=(f,row,key=f.mutation(),zone='UTC')=>f.call('complete_tree',{id:row.id,expected_revision:row.revision,mutation_key:key,legacy_zone:zone})
+const legacyReopen=(f,row)=>f.call('restore_tree',{id:row.id,expected_revision:row.revision,mutation_key:f.mutation(),legacy_reopen:true})
+
+// Simulate receipts created by the historical client, without re-enabling its
+// unsafe public create operation. The original task is deliberately untouched.
+function historicalSplitReceipt(f,root,successor){
+ const prior=f.sqlite.prepare('SELECT mutation_key,request_id FROM lifeos_changes WHERE record_id=? AND revision=1').get(successor.id)
+ const key='repeat_'+root.id+'_'+root.revision
+ f.sqlite.prepare('UPDATE lifeos_changes SET mutation_key=? WHERE request_id=?').run(key,prior.request_id)
+ f.sqlite.prepare('UPDATE lifeos_mutation_keys SET mutation_key=? WHERE request_id=?').run(key,prior.request_id)
+}
+
+test('legacy repeat completes and undoes atomically without changing its stored cadence or date gap',async()=>{
+ const f=fixture(),root=await f.create('Task','Legacy Sunday',{repeat:'каждое вс',due_date:'2090-01-15',scheduled_at:'2090-01-13T08:12:34.567Z',scheduled_has_time:true})
+ const child=await f.create('Task','Child',{parent_id:root.id}),key=f.mutation()
+ const done=await legacyComplete(f,root,key,'Europe/Tallinn')
+ assert.equal(done.status,'ok',JSON.stringify(done))
+ assert.equal(done.records.length,3)
+ const original=done.records.find(r=>r.id===root.id),next=done.records.find(r=>r.id!==root.id&&r.id!==child.id)
+ const expected=new Date(root.data.due_date+'T12:00:00Z')
+ expected.setUTCDate(expected.getUTCDate()+((7-expected.getUTCDay())%7||7))
+ const delta=(+expected-Date.parse(root.data.due_date+'T12:00:00Z'))/86400000
+ assert.equal(next.data.due_date,expected.toISOString().slice(0,10))
+ assert.equal(next.data.scheduled_at,new Date(Date.parse(root.data.scheduled_at)+delta*86400000).toISOString())
+ assert.equal(next.data.repeat,root.data.repeat)
+ assert.equal(next.data.recurrence,undefined)
+ assert.equal(next.data.scheduled_has_time,true)
+ assert.equal(original.data.status,'done')
+ assert.equal(done.records.find(r=>r.id===child.id).data.status,'done')
+ const replay=await legacyComplete(f,root,key,'Europe/Tallinn')
+ assert.equal(replay.replayed,true)
+ assert.deepEqual(replay.records,done.records)
+ assert.equal(count(f,'lifeos_records'),3)
+ expectError(await f.call('update',{id:original.id,expected_revision:original.revision,mutation_key:f.mutation(),data:{status:'todo'}}),'INVALID_STATE')
+ expectError(await f.call('update',{id:original.id,expected_revision:original.revision,mutation_key:f.mutation(),data:{repeat:null}}),'INVALID_STATE')
+ const undone=await legacyReopen(f,original)
+ assert.equal(undone.status,'ok',JSON.stringify(undone))
+ assert.equal(undone.records.find(r=>r.id===root.id).data.status,'todo')
+ assert.equal(undone.records.find(r=>r.id===child.id).data.status,'todo')
+ assert.ok(undone.records.find(r=>r.id===next.id).archived_at)
+ const again=await legacyComplete(f,undone.records.find(r=>r.id===root.id))
+ assert.equal(again.status,'ok')
+ assert.notEqual(again.records.at(-1).id,next.id)
+})
+
+test('legacy completion rolls back all writes and lost responses replay the same successor',async()=>{
+ for(const index of [0,1,2,3,4]){
+  const f=fixture(),root=await f.create('Task','Legacy',{repeat:'daily',due_date:'2090-01-01'})
+  f.fault.batchIndex=index
+  expectError(await legacyComplete(f,root),'OUTCOME_UNKNOWN')
+  assert.equal(count(f,'lifeos_records'),1)
+  assert.equal(count(f,'lifeos_change_groups'),0)
+  assert.equal((await f.call('get',{id:root.id})).record.data.status,'todo')
+ }
+ const f=fixture(),root=await f.create('Task','Legacy',{repeat:'weekly'}),key=f.mutation()
+ f.fault.afterCommit=true
+ const done=await legacyComplete(f,root,key)
+ assert.equal(done.status,'ok',JSON.stringify(done))
+ f.fault.afterCommit=false
+ const replay=await legacyComplete(f,root,key)
+ assert.equal(replay.replayed,true)
+ assert.deepEqual(replay.records,done.records)
+ assert.equal(count(f,'lifeos_records'),2)
+})
+
+test('legacy recurrence rejects invalid zones/rules and stale split writes before mutation',async()=>{
+ const f=fixture(),root=await f.create('Task','Legacy',{repeat:'daily',due_date:'2090-01-01'})
+ expectError(await complete(f,root),'INVALID_ARGUMENT')
+ expectError(await legacyComplete(f,root,f.mutation(),'Invalid/Zone'),'INVALID_ARGUMENT')
+ expectError(await f.call('create',{kind:'Task',title:'Stale client',data:{repeat:'daily'},mutation_key:'repeat_'+root.id+'_'+root.revision}),'INVALID_STATE')
+ expectError(await f.call('update',{id:root.id,expected_revision:root.revision,mutation_key:f.mutation(),data:{status:'done'}}),'INVALID_STATE')
+ const invalid=await f.create('Task','Invalid rule',{repeat:'every 3 days'})
+ const rejected=await legacyComplete(f,invalid)
+ expectError(rejected,'INVALID_STATE')
+ assert.equal(rejected.error.field,'recurrence.unsupported_legacy_rule')
+ assert.equal(count(f,'lifeos_change_groups'),0)
+ assert.equal(count(f,'lifeos_records'),2)
+})
+
+test('historical unpaired successor blocks atomic completion even after the root is edited',async()=>{
+ const f=fixture(),root=await f.create('Task','Old root',{repeat:'weekly'}),successor=await f.create('Task','Old successor',{repeat:'weekly'})
+ historicalSplitReceipt(f,root,successor)
+ const changed=await f.update(root,{title:'Edited old root'})
+ const result=await legacyComplete(f,changed)
+ expectError(result,'INVALID_STATE')
+ assert.equal(result.error.field,'recurrence.historical_successor')
+ assert.equal(count(f,'lifeos_records'),2)
+ assert.equal(count(f,'lifeos_change_groups'),0)
+})
+
+test('old imported completed legacy root can reopen only without a known split successor',async()=>{
+ const f=fixture(),root=await f.create('Task','Imported',{repeat:'daily',status:'done',completed_at:'2026-01-01T10:00:00Z'})
+ const reopened=await legacyReopen(f,root)
+ assert.equal(reopened.status,'ok')
+ assert.equal(reopened.records.length,1)
+ assert.equal(reopened.records[0].data.status,'todo')
+ assert.equal(reopened.records[0].data.completed_at,null)
+ const old=await f.create('Task','Historical',{repeat:'weekly',status:'done'})
+ const successor=await f.create('Task','Old successor',{repeat:'weekly'})
+ historicalSplitReceipt(f,old,successor)
+ const denied=await legacyReopen(f,old)
+ expectError(denied,'INVALID_STATE')
+ assert.equal(denied.error.field,'recurrence.historical_successor')
+})
+
+test('legacy recurring descendants and modified successor cannot be silently completed or undone',async()=>{
+ const f=fixture(),parent=await f.create('Task','Parent'),root=await f.create('Task','Legacy child',{repeat:'daily',parent_id:parent.id})
+ const blocked=await complete(f,parent)
+ expectError(blocked,'INVALID_STATE')
+ assert.equal(blocked.error.field,'recurrence.descendant')
+ const done=await legacyComplete(f,root)
+ assert.equal(done.status,'ok')
+ const [original,next]=done.records
+ assert.equal(next.data.parent_id,parent.id)
+ await f.update(next,{title:'Changed successor'})
+ expectError(await legacyReopen(f,original),'REVISION_CONFLICT')
+ assert.equal((await f.call('get',{id:root.id})).record.data.status,'done')
+})
