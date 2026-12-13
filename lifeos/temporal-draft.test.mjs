@@ -444,3 +444,12 @@ test('date field explicitly replaces legacy or structured rule and resets stale 
   assert.equal(cleared.scheduledAt,'');
   assert.equal(cleared.dueDate,initial.due_date);
 });
+
+test('legacy and structured status edits cannot bypass completion controls', () => {
+  const legacy={repeat:'weekly',status:'todo',due_date:'2027-01-03'};
+  const complete=draft('Call',{initial:legacy,enabled:false,manualStatus:'done'});
+  assert.equal(complete.repeatError,'Complete a recurring task through its completion control.');
+  const reopen=draft('Call',{initial:{...legacy,status:'done'},enabled:false,manualStatus:'todo'});
+  assert.equal(reopen.repeatError,'Undo completion through the completion control.');
+  assert.equal(draft('Call',{initial:legacy,enabled:false,manualStatus:'doing'}).repeatError,'');
+});

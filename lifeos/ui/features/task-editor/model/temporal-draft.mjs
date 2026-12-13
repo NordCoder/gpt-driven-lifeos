@@ -237,12 +237,12 @@ export function resolveTemporalDraft({
     (a, b) => a.start - b.start,
   );
   const cleanTitle = cleanShortcutTitle(title, allApplied);
-  if (
-    recurrence &&
-    ['done', 'completed'].includes(String(properties.status).toLowerCase()) &&
-    !['done', 'completed'].includes(String(initial.status || '').toLowerCase())
-  )
-    repeatError = 'Complete a recurring task through its completion control.';
+  const wasDone = ['done', 'completed'].includes(String(initial.status || '').toLowerCase());
+  const isDone = ['done', 'completed'].includes(String(properties.status).toLowerCase());
+  if ((recurrence || repeat || initial.recurrence || initial.repeat) && wasDone !== isDone)
+    repeatError = isDone
+      ? 'Complete a recurring task through its completion control.'
+      : 'Undo completion through the completion control.';
   return {
     title: cleanTitle,
     titleLabels: properties.titleLabels,

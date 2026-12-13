@@ -540,6 +540,39 @@ with sync_playwright() as pw:
         assert not errors,errors
         print("PASS DESKTOP structured recurrence create, complete, undo, edit and clear",flush=True)
 
+        legacy=create("Task","legacy recurrence",{"repeat":"каждое вс","due_date":"2090-01-15",
+            "scheduled_at":"2090-01-13T08:12:34.567Z","scheduled_has_time":True,"section_id":section["id"]},project_id=project["id"])
+        page.goto(url+"/lifeos#project:"+project["id"])
+        expect(row(legacy)).to_be_visible()
+        separate_creates=[]
+        def observe_legacy_write(request):
+            if request.url.endswith("/api/lifeos/v1/create"):
+                separate_creates.append(request.post_data_json)
+        page.on("request",observe_legacy_write)
+        with page.expect_response(lambda r:r.url.endswith("/api/lifeos/v1/complete_tree") and r.request.post_data_json.get("id")==legacy["id"]) as completed:
+            row(legacy).get_by_role("button",name="Complete "+legacy["title"],exact=True).click()
+        result=completed.value.json()
+        assert result["status"]=="ok",result
+        assert completed.value.request.post_data_json["legacy_zone"]=="UTC"
+        assert not separate_creates,separate_creates
+        next_legacy=next(item for item in result["records"] if item["id"]!=legacy["id"])
+        assert next_legacy["data"]["repeat"]=="каждое вс"
+        assert next_legacy["data"]["scheduled_at"].endswith("T08:12:34.567Z")
+        from datetime import date
+        assert date.fromisoformat(next_legacy["data"]["due_date"]).weekday()==6
+        assert (date.fromisoformat(next_legacy["data"]["due_date"])-date.fromisoformat(next_legacy["data"]["scheduled_at"][:10])).days==2
+        undo=page.get_by_title("Undo completion of "+legacy["title"],exact=True)
+        expect(undo).to_be_visible()
+        with page.expect_response(lambda r:r.url.endswith("/restore_tree") and r.request.post_data_json.get("id")==legacy["id"]) as restored:
+            undo.click()
+        assert restored.value.json()["status"]=="ok"
+        expect(row(legacy)).to_be_visible()
+        expect(row(next_legacy)).to_have_count(0)
+        assert read(legacy)["data"]["status"]=="todo" and read(next_legacy)["archived_at"]
+        page.remove_listener("request",observe_legacy_write)
+        assert not errors,errors
+        print("PASS DESKTOP legacy recurrence uses a single atomic receipt and undo",flush=True)
+
         # Long titles must remain editable without allowing the composer to grow offscreen.
         lane.get_by_role("button",name="Add task",exact=True).click()
         form=lane.get_by_role("form",name="Quick add task",exact=True)

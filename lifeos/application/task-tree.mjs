@@ -27,14 +27,14 @@ export const hasCreatedOccurrence=changes=>Boolean(changes?.some(change=>change.
 export async function unpairedLegacyWrite(db,rootId){
  const prefix='repeat_'+rootId+'_';
  return Boolean(await first(db,`SELECT c.record_id FROM lifeos_changes c
- WHERE substr(c.mutation_key,1,?)=? AND NOT EXISTS (
+ WHERE c.mutation_key GLOB ? AND NOT EXISTS (
   SELECT 1 FROM lifeos_change_groups g JOIN lifeos_requests req ON req.id=g.request_id
   JOIN json_each(g.changes_json) j
   WHERE req.operation='complete_tree' AND req.target_id=?
   AND json_extract(j.value,'$.before.id')=?
   AND json_extract(j.value,'$.before.revision')=CAST(substr(c.mutation_key,?) AS INTEGER)
   AND json_extract(j.value,'$.after.data.status')='done'
- ) LIMIT 1`,[prefix.length,prefix,rootId,rootId,prefix.length+1]))
+ ) LIMIT 1`,[prefix+'*',rootId,rootId,prefix.length+1]))
 }
 export async function historicalLegacySuccessor(db,root,changes){
  const prior=changes?.find(change=>change.after.id===root.id)
