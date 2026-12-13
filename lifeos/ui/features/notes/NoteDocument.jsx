@@ -22,7 +22,7 @@ const phaseLabels = {
   conflict: 'Version conflict',
 };
 
-export function NoteDocument({ record, registry, onBack, onMetadata, onTag }) {
+export function NoteDocument({ record, registry, onBack, onMetadata, onTag, wiki }) {
   const [controller, setController] = useState(null);
   useEffect(() => {
     setController(registry.open(record));
@@ -39,11 +39,12 @@ export function NoteDocument({ record, registry, onBack, onMetadata, onTag }) {
       onBack={onBack}
       onMetadata={onMetadata}
       onTag={onTag}
+      wiki={wiki}
     />
   );
 }
 
-function DocumentBody({ record, controller, onBack, onMetadata, onTag }) {
+function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki }) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [mode, setMode] = useState('live');
   const [reloadError, setReloadError] = useState('');
@@ -130,15 +131,15 @@ function DocumentBody({ record, controller, onBack, onMetadata, onTag }) {
           {reloadError && <small>{reloadError}</small>}
         </div>
       )}
-      <AtomicMarkdownEditor controller={controller} body={state.body} mode={mode} />
+      <AtomicMarkdownEditor controller={controller} body={state.body} mode={mode} wiki={wiki} />
       {mode === 'reading' && (
         <div className={styles.markdown}>
-          <MarkdownPreview source={state.body} />
+          <MarkdownPreview source={state.body} onWikiOpen={wiki.open} />
         </div>
       )}
       {mode === 'live' && (
         <small className={styles.editorHint}>
-          Use Source for image links and table editing. External images are not loaded.
+          Tables and formulas use Live Preview. External images are not loaded.
         </small>
       )}
     </>

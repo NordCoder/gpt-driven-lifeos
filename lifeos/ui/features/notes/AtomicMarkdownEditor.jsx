@@ -9,9 +9,12 @@ import {
   atomicMarkdownSyntax,
   highlightMarkdown,
   inlinePreview,
+  tables,
+  wikiLinks,
 } from '@atomic-editor/editor';
 import '@atomic-editor/editor/styles.css';
 import styles from './NotesWorkspace.module.css';
+import { liveMath } from './live-math.mjs';
 
 function openLink(raw) {
   try {
@@ -23,13 +26,25 @@ function openLink(raw) {
   }
 }
 
-function liveExtensions() {
-  // The upstream imageBlocks and table widgets are intentionally excluded:
-  // they fetch arbitrary resources contained in Markdown.
-  return [atomicMarkdownSyntax, inlinePreview({ onLinkClick: openLink })];
+function liveExtensions(links) {
+  return [
+    atomicMarkdownSyntax,
+    inlinePreview({ onLinkClick: openLink }),
+    tables({ onLinkClick: openLink }),
+    wikiLinks({
+      suggest: async (query) => links.current.suggest(query),
+      resolve: async (target) => links.current.resolve(target),
+      onOpen: (target) => links.current.open(target),
+    }),
+    liveMath,
+  ];
 }
 
-export function AtomicMarkdownEditor({ controller, body, mode }) {
+export function AtomicMarkdownEditor({ controller, body, mode, wiki }) {
+  const links = useRef(wiki);
+  useEffect(() => {
+    links.current = wiki;
+  }, [wiki]);
   const host = useRef(null);
   const instance = useRef(null);
   const [preview] = useState(() => new Compartment());
@@ -60,7 +75,7 @@ export function AtomicMarkdownEditor({ controller, body, mode }) {
           EditorView.lineWrapping,
           markdown({ base: markdownLanguage, extensions: highlightMarkdown }),
           atomicEditorTheme,
-          preview.of(liveExtensions()),
+          preview.of(liveExtensions(links)),
           EditorView.updateListener.of((update) => {
             if (update.docChanged && !applying) controller.edit(update.state.sliceDoc());
           }),
@@ -99,7 +114,7 @@ export function AtomicMarkdownEditor({ controller, body, mode }) {
   useEffect(() => {
     const view = instance.current?.view;
     if (!view) return;
-    view.dispatch({ effects: preview.reconfigure(mode === 'source' ? [] : liveExtensions()) });
+    view.dispatch({ effects: preview.reconfigure(mode === 'source' ? [] : liveExtensions(links)) });
     if (mode !== 'reading') view.requestMeasure();
   }, [mode, preview]);
 

@@ -1,62 +1,26 @@
 import React, { useState } from 'react';
-import { Marked } from 'marked';
-import DOMPurify from 'dompurify';
+import { previewMarkdown } from '../notes/markdown-engine.mjs';
 import { RecordField } from './RecordField.jsx';
 
-const markdown = new Marked({
-  gfm: true,
-  renderer: {
-    html: () => '',
-    image: () => '',
-  },
-});
-
-function preview(source) {
-  try {
-    return DOMPurify.sanitize(markdown.parse(source, { async: false }), {
-      ALLOWED_TAGS: [
-        'p',
-        'br',
-        'strong',
-        'em',
-        'del',
-        'code',
-        'pre',
-        'blockquote',
-        'ul',
-        'ol',
-        'li',
-        'hr',
-        'h1',
-        'h2',
-        'h3',
-        'h4',
-        'h5',
-        'h6',
-        'table',
-        'thead',
-        'tbody',
-        'th',
-        'tr',
-        'td',
-        'a',
-      ],
-      ALLOWED_ATTR: ['href', 'title', 'start'],
-      ALLOWED_URI_REGEXP: /^https?:\/\//i,
-      ALLOW_DATA_ATTR: false,
-      ALLOW_ARIA_ATTR: false,
-    });
-  } catch {
-    return null;
-  }
-}
-
-export function MarkdownPreview({ source }) {
-  const html = preview(source || '');
+export function MarkdownPreview({ source, onWikiOpen }) {
+  const html = previewMarkdown(source || '');
   return html === null ? (
     <p role="alert">Preview unavailable. Your Markdown is unchanged.</p>
   ) : (
-    <article aria-label="Markdown preview" dangerouslySetInnerHTML={{ __html: html }} />
+    <article
+      aria-label="Markdown preview"
+      onClick={(event) => {
+        const link = event.target.closest?.('a[href^="#note:"]');
+        if (!link) return;
+        event.preventDefault();
+        try {
+          onWikiOpen?.(decodeURIComponent(link.getAttribute('href').slice(6)));
+        } catch {
+          // Invalid targets remain inert.
+        }
+      }}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
   );
 }
 

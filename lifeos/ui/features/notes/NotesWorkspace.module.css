@@ -262,3 +262,16 @@
 .createForm .toolbar {
   justify-content: flex-end;
 }
+
+.markdown math,
+.editorHost :global(.lifeos-formula-widget) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.editorHost :global(.lifeos-formula-widget) {
+  color: var(--color-text-primary);
+}
+.editorHost :global(.cm-atomic-table) {
+  max-width: 100%;
+  overflow-x: auto;
+}
