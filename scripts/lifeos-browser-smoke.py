@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from task_touch_gesture import long_press_drag
-from notes_document_acceptance import verify_document_editor, verify_journal_document, document_option, note_entry
+from notes_document_acceptance import verify_document_editor, verify_journal_document, document_option, note_entry, choose_document_mode, expect_document_mode, back_to_notes
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -302,14 +302,14 @@ with sync_playwright() as playwright:
         form.get_by_label("Tags",exact=True).fill("notes, project")
         form.get_by_role("button", name="Create note", exact=True).click()
         expect(form).to_have_count(0)
-        notes.get_by_role("button", name="Source",exact=True).click()
+        choose_document_mode(page,"source")
         content = notes.locator(".cm-content")
         content.click()
         page.keyboard.insert_text("**Portable** journal")
         expect(notes.get_by_role("status",name="Document save status",exact=True)).to_have_attribute("data-save-phase","clean")
-        notes.get_by_role("button",name="Reading",exact=True).click()
+        choose_document_mode(page,"reading")
         expect(notes.locator("article strong")).to_have_text("Portable")
-        notes.get_by_role("button",name="Back to notes",exact=True).click()
+        back_to_notes(page)
         record = next(item for item in core_call("list", {"kind":"JournalEntry","project_id":project_route.split("#project:")[-1],"full":True,"limit":50})["items"] if item["title"]=="Project Markdown fixture")
         entry = note_entry(notes,record["id"],record["title"])
         expect(entry).to_be_visible()
@@ -327,7 +327,7 @@ with sync_playwright() as playwright:
         page.set_viewport_size({"width":390,"height":844})
         expect(notes.get_by_role("complementary", name="Documents")).not_to_be_visible()
         expect(notes.locator("article strong")).to_be_visible()
-        notes.get_by_role("button", name="Back to notes", exact=True).click()
+        back_to_notes(page)
         expect(entry).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
         page.set_viewport_size(viewport)
@@ -2116,13 +2116,13 @@ with sync_playwright() as playwright:
             expect(form).to_have_count(0)
             document = page.locator("[data-notes-workspace]")
             expect(document.get_by_role("heading", name=note_title, exact=True)).to_be_visible()
-            expect(document.get_by_role("button", name="Live Preview", exact=True)).to_have_attribute("aria-pressed", "true")
+            expect_document_mode(page,"live")
             note = next(row for row in core_call("list", {"kind":"JournalEntry","subject_id":subject["id"],"full":True,"limit":50})["items"] if row["title"] == note_title)
             linked_records.append(note)
             assert page.url.endswith("#note:" + note["id"])
             assert note["area_id"] == subject_table["area_id"] and note["data"]["subject_id"] == subject["id"]
             assert note["data"]["body"] == ""
-            activate(document.get_by_role("button", name="Source", exact=True))
+            choose_document_mode(page,"source")
             content = document.locator(".cm-content")
             activate(content)
             page.keyboard.insert_text("Synthetic subject note body")

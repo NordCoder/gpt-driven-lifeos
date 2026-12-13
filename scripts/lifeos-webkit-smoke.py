@@ -4,7 +4,7 @@ import sys
 from importlib.metadata import version
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-from notes_document_acceptance import verify_document_editor, verify_journal_document, note_entry
+from notes_document_acceptance import verify_document_editor, verify_journal_document, note_entry, choose_document_mode, expect_document_mode, back_to_notes
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -371,7 +371,7 @@ with sync_playwright() as playwright:
             page.set_viewport_size({"width":width,"height":height})
             expect(notes.locator("article strong")).to_be_visible()
             check_width()
-        notes.get_by_role("button",name="Back to notes",exact=True).tap()
+        back_to_notes(page)
         expect(entry).to_be_visible()
         page.goto(url + "/lifeos#journal")
         expect(page.locator(".journal-list")).to_be_visible()

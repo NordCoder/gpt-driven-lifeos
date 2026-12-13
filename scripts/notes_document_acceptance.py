@@ -45,6 +45,29 @@ def document_option(page, label, disabled=False, inspect_only=False):
     expect(panel).to_have_count(0)
 
 
+def expect_document_mode(page, mode):
+    document=page.locator("[data-notes-workspace] [data-document-mode]")
+    expect(document).to_have_attribute("data-document-mode",mode)
+    if mode!="reading":
+        expect(document.locator(".cm-editor")).to_have_attribute("data-editor-mode",mode)
+
+
+def choose_document_mode(page, mode):
+    notes=page.locator("[data-notes-workspace]")
+    document=notes.locator("[data-document-mode]")
+    current=document.get_attribute("data-document-mode")
+    if mode!=current:
+        if mode=="reading":
+            choose_document_mode(page,"reading")
+        else:
+            document_option(page,{"live":"Live Preview","source":"Source"}[mode])
+    expect_document_mode(page,mode)
+
+
+def back_to_notes(page):
+    document_option(page,"Back to notes")
+
+
 def verify_explorer_preserves_editor(page, notes, content, original):
     expect(page.locator(".app-shell")).to_have_class("app-shell is-notes-workspace")
     expect(page.locator(".sidebar, .mobile-nav, .header")).to_have_count(0)
@@ -64,7 +87,7 @@ def verify_explorer_preserves_editor(page, notes, content, original):
     expect(toggle).to_have_attribute("aria-expanded",initial)
     assert content.evaluate("(node, previous) => node === previous",editor)
     expect(content).to_have_text(original)
-    expect(notes.get_by_role("button",name="Source",exact=True)).to_have_attribute("aria-pressed","true")
+    expect_document_mode(page,"source")
     editor.dispose()
     print("PASS explorer toggle preserves mounted editor and document mode",flush=True)
 
@@ -72,18 +95,15 @@ def verify_explorer_preserves_editor(page, notes, content, original):
 def verify_document_editor(page, record, core):
     notes = page.locator("[data-notes-workspace]")
     content = notes.locator(".cm-content")
-    live = notes.get_by_role("button", name="Live Preview", exact=True)
-    source = notes.get_by_role("button", name="Source", exact=True)
-    reading = notes.get_by_role("button", name="Reading", exact=True)
     phase = notes.get_by_role("status", name="Document save status", exact=True)
     entry = note_entry(notes,record["id"],record["title"])
     original = record["data"]["body"]
     note_id = record["id"]
     marker = " Кириллица"
-    expect(live).to_have_attribute("aria-pressed", "true")
+    expect_document_mode(page,"live")
     expect(content).to_be_visible()
     # Source and Live Preview share the same underlying editor state.
-    source.click()
+    choose_document_mode(page,"source")
     expect(content).to_have_text(original)
     expect(phase).to_have_attribute("data-save-phase", "clean")
     verify_explorer_preserves_editor(page, notes, content, original)
@@ -119,7 +139,7 @@ def verify_document_editor(page, record, core):
         page.keyboard.insert_text(" draft")
         expected = original + marker + " draft"
         expect(content).to_have_text(expected)
-        notes.get_by_role("button", name="Back to notes", exact=True).click()
+        back_to_notes(page)
         expect(entry).to_be_visible()
         recovery = page.locator("details").filter(has=page.get_by_text("Unsaved note drafts (1)", exact=True))
         expect(recovery).to_be_visible()
@@ -139,7 +159,7 @@ def verify_document_editor(page, record, core):
         assert len(requests) == 1
         entry.click()
         expect(phase).to_have_attribute("data-save-phase", "unknown")
-        source.click()
+        choose_document_mode(page,"source")
         expect(content).to_have_text(expected)
         notes.get_by_role("button", name="Retry save", exact=True).click()
         expect(phase).to_have_attribute("data-save-phase", "clean")
@@ -165,9 +185,9 @@ def verify_document_editor(page, record, core):
     page.evaluate("window.dispatchEvent(new Event('focus'))")
     expect(content).to_have_text(original)
     expect(phase).to_have_attribute("data-save-phase", "clean")
-    live.click()
+    choose_document_mode(page,"live")
     expect(content.locator(".cm-atomic-strong")).to_be_attached()
-    reading.click()
+    choose_document_mode(page,"reading")
     expect(notes.locator("article strong")).to_be_visible()
     assert core("get", {"id": note_id})["record"]["revision"] == remote["revision"]
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
@@ -225,7 +245,7 @@ def verify_knowledge_features(page, record, core):
         expect(article.locator("code")).to_have_text("$x^2$")
         expect(article.locator("img, script, iframe")).to_have_count(0)
         expect(article.locator("a", has_text="Open linked note")).to_be_visible()
-        notes.get_by_role("button", name="Live Preview", exact=True).click()
+        choose_document_mode(page,"live")
         expect(notes.locator(".cm-atomic-table table")).to_be_visible()
         expect(notes.locator(".lifeos-formula-widget math").last).to_be_visible()
         expect(notes.locator(".cm-editor img[src], .cm-editor img[srcset]")).to_have_count(0)
@@ -238,13 +258,13 @@ def verify_knowledge_features(page, record, core):
         assert "two edited" in saved["data"]["body"], saved["data"]["body"]
         assert canary in saved["data"]["body"], "table source lost image markup"
         assert not requests, requests
-        notes.get_by_role("button", name="Reading", exact=True).click()
+        choose_document_mode(page,"reading")
         expect(article.locator("table")).to_contain_text("two edited")
         article.locator("a", has_text="Open linked note").click()
         expect(notes.get_by_role("heading", name=target["title"], exact=True)).to_be_visible()
-        notes.get_by_role("button", name="Back to notes", exact=True).click()
+        back_to_notes(page)
         note_entry(notes,record["id"],record["title"]).click()
-        notes.get_by_role("button", name="Reading", exact=True).click()
+        choose_document_mode(page,"reading")
         restored = core("update", {
             "id": record["id"], "expected_revision": saved["revision"],
             "mutation_key": "knowledge_restore_" + uuid.uuid4().hex,
@@ -325,7 +345,7 @@ def verify_extended_knowledge(page, record, core):
         })["record"]
         page.goto(route)
         note_entry(notes,record["id"],record["title"]).click()
-        notes.get_by_role("button", name="Reading", exact=True).click()
+        choose_document_mode(page,"reading")
         expect(notes.locator("article strong")).to_be_visible()
         print("PASS Mermaid opaque frame, exact Markdown export, cross-space route and backlinks", flush=True)
         return restored
@@ -349,7 +369,7 @@ def verify_journal_document(page, core):
     form.get_by_role("button", name="Create note", exact=True).click()
     notes = page.locator("[data-notes-workspace]")
     expect(notes.get_by_role("heading", name=title, exact=True)).to_be_visible()
-    expect(notes.get_by_role("button", name="Live Preview", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect_document_mode(page,"live")
     note_id = page.url.split("#note:")[-1]
     created = core("get", {"id": note_id})["record"]
     try:
@@ -357,18 +377,18 @@ def verify_journal_document(page, core):
         assert not created.get("project_id") and not created.get("area_id")
         assert not created["data"].get("subject_id") and not created["data"].get("task_id")
         assert created["data"]["folder"] == "Diary/December"
-        notes.get_by_role("button", name="Source", exact=True).click()
+        choose_document_mode(page,"source")
         content = notes.locator(".cm-content")
         content.click()
         page.keyboard.insert_text("**Diary**")
         expect(notes.get_by_role("status", name="Document save status", exact=True)).to_have_attribute("data-save-phase", "clean")
-        notes.get_by_role("button", name="Back to notes", exact=True).click()
+        back_to_notes(page)
         expect(journal).to_be_visible()
         note_entry(journal,note_id,title).click()
         expect(notes.get_by_role("heading", name=title, exact=True)).to_be_visible()
         page.reload()
         expect(notes).to_have_attribute("data-note-space","journal")
-        notes.get_by_role("button", name="Reading", exact=True).click()
+        choose_document_mode(page,"reading")
         expect(notes.locator("article strong")).to_have_text("Diary")
         saved = core("get", {"id": note_id})["record"]
         assert saved["data"]["body"] == "**Diary**"
@@ -380,7 +400,7 @@ def verify_journal_document(page, core):
         expect(notes.locator("article strong")).to_have_text("Diary")
         verify_inline_title(page,core,note_id,title)
         verify_clean_document(page,core,note_id)
-        notes.get_by_role("button", name="Back to notes", exact=True).click()
+        back_to_notes(page)
         expect(journal).to_be_visible()
         verify_folder_explorer(page,core,note_id,title)
         verify_duplicate_note_identity(page,core,note_id,title)
@@ -392,14 +412,14 @@ def verify_journal_document(page, core):
         palette.locator(".command-result").filter(has_text=title).click()
         expect(notes.get_by_role("heading", name=title, exact=True)).to_be_visible()
         assert page.url.endswith("#note:" + note_id)
-        expect(notes.get_by_role("button", name="Live Preview", exact=True)).to_be_visible()
-        notes.get_by_role("button", name="Back to notes", exact=True).click()
+        expect_document_mode(page,"live")
+        back_to_notes(page)
         expect(journal).to_be_visible()
         page.get_by_role("button", name="Search workspace", exact=True).click()
         palette.locator(".command-result").filter(has_text=title).click()
         expect(notes.get_by_role("heading", name=title, exact=True)).to_be_visible()
         assert page.url.endswith("#note:" + note_id)
-        notes.get_by_role("button", name="Back to notes", exact=True).click()
+        back_to_notes(page)
         expect(journal).to_be_visible()
         # The standalone search page uses the same canonical route.
         page.goto(page.url.split("#")[0] + "#search")
@@ -407,7 +427,7 @@ def verify_journal_document(page, core):
         page.locator(".workspace-search-result").filter(has_text=title).click()
         expect(notes.get_by_role("heading", name=title, exact=True)).to_be_visible()
         assert page.url.endswith("#note:" + note_id)
-        notes.get_by_role("button", name="Back to notes", exact=True).click()
+        back_to_notes(page)
         expect(journal).to_be_visible()
     finally:
         latest = core("get", {"id": note_id})["record"]
@@ -605,10 +625,10 @@ def verify_duplicate_note_identity(page,core,note_id,title):
             note_entry(notes,record["id"],title).click()
             expect(notes.get_by_role("heading",name=title,exact=True)).to_be_visible()
             assert page.url.endswith("#note:"+record["id"])
-            notes.get_by_role("button",name="Reading",exact=True).click()
+            choose_document_mode(page,"reading")
             expect(notes.locator("article")).to_contain_text(
                 "Distinct same-name document" if record["id"]==other_id else "Diary")
-            notes.get_by_role("button",name="Back to notes",exact=True).click()
+            back_to_notes(page)
             expect(note_entry(notes,record["id"],title)).to_be_visible()
     finally:
         latest=core("get",{"id":other_id})["record"]
@@ -637,7 +657,7 @@ def verify_clean_document(page,core,note_id):
           const left=node=>{const r=document.createRange();r.selectNodeContents(node);return r.getBoundingClientRect().left};
           return Math.abs(left(title)-left(body))<=2;
         }""",arg={"title":title.element_handle(),"body":body.element_handle()})
-    notes.get_by_role("button",name="Source",exact=True).click()
+    choose_document_mode(page,"source")
     expect(notes.locator(".cm-editor")).to_have_attribute("data-editor-mode","source")
     expect(content).to_have_text("**Diary**")
     aligned(content.locator(".cm-line").first)
@@ -673,9 +693,16 @@ def verify_clean_document(page,core,note_id):
     toggle.click()
     expect(toggle).to_have_attribute("aria-expanded",expanded)
     assert content.evaluate("(node, previous) => node === previous",editor)
-    notes.get_by_role("button",name="Reading",exact=True).click()
+    choose_document_mode(page,"reading")
     expect(notes.locator("article strong")).to_have_text("Diary")
     aligned(notes.locator("article strong"))
+    verify_floating_chrome(page,notes,content)
+    # Direct reading toggle must resume the prior editor mode, not silently
+    # reset Source to Live Preview or reconstruct the CodeMirror document.
+    notes.get_by_role("button",name="Resume editing",exact=True).click()
+    expect_document_mode(page,"source")
+    assert content.evaluate("(node, previous) => node === previous",editor)
+    choose_document_mode(page,"reading")
     expect(tools).to_have_count(0)
     editor.dispose()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
@@ -707,3 +734,48 @@ def verify_explorer_controls(page,notes,note_id,title,path):
     assert commands.evaluate("(node)=>!node.closest('[data-note-tree-scroll]')")
     assert explorer.evaluate("(node)=>node.scrollWidth<=node.clientWidth+1")
     print("PASS compact Browse explorer, collapsible tree and on-demand filters",flush=True)
+
+
+def verify_floating_chrome(page,notes,content):
+    toggle=notes.get_by_role("button",name="Toggle file explorer",exact=True)
+    controls=notes.get_by_role("group",name="Document controls",exact=True)
+    expect(controls).to_be_visible()
+    expect(controls.get_by_role("button",name="Resume editing",exact=True)).to_be_visible()
+    expect(notes.get_by_role("button",name="Source",exact=True)).to_have_count(0)
+    expect(notes.get_by_role("button",name="Back to notes",exact=True)).to_have_count(0)
+    assert controls.evaluate("""node=>{
+      const r=node.getBoundingClientRect(), style=getComputedStyle(node);
+      return r.width>=88 && r.width<=96 && r.height>=44 && r.height<=46 &&
+        parseFloat(style.borderTopLeftRadius)>=22 &&
+        node.scrollWidth<=node.clientWidth+2;
+    }""")
+    if not page.evaluate("matchMedia('(max-width:760px)').matches"):
+        return
+    expect(toggle).to_have_attribute("aria-expanded","false")
+    reader=notes.locator('[aria-label="Document"]')
+    original=reader.bounding_box()
+    assert original
+    editor=content.element_handle()
+    for motion in ("reduce","no-preference"):
+        page.emulate_media(reduced_motion=motion)
+        toggle.click()
+        expect(toggle).to_have_attribute("aria-expanded","true")
+        explorer=notes.get_by_role("complementary",name="Documents")
+        expect(explorer).to_be_visible()
+        expect(reader).to_have_attribute("inert","")
+        expect(controls).not_to_be_visible()
+        page.wait_for_function("""({reader,explorer,original})=>{
+          const a=reader.getBoundingClientRect(), b=explorer.getBoundingClientRect();
+          return Math.abs(a.left-b.right)<=2 && Math.abs(a.width-original.width)<=2;
+        }""",arg={"reader":reader.element_handle(),"explorer":explorer.element_handle(),"original":original})
+        assert content.evaluate("(node, previous) => node === previous",editor)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+        if motion=="reduce":
+            assert reader.evaluate("node=>getComputedStyle(node).transitionDuration==='0s'")
+        toggle.click()
+        expect(toggle).to_have_attribute("aria-expanded","false")
+        page.wait_for_function("""({reader,left})=>Math.abs(reader.getBoundingClientRect().left-left)<=2""",
+                               arg={"reader":reader.element_handle(),"left":original["x"]})
+        expect(controls).to_be_visible()
+    editor.dispose()
+    print("PASS floating controls, push drawer, preserved editor and reduced motion",flush=True)

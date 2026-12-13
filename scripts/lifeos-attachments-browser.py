@@ -6,7 +6,7 @@ import uuid
 from pathlib import Path
 import os
 from playwright.sync_api import sync_playwright, expect
-from notes_document_acceptance import document_option, note_entry
+from notes_document_acceptance import document_option, note_entry, choose_document_mode, expect_document_mode, back_to_notes
 
 def core(page, operation, args):
     return page.evaluate("""async ({operation,args}) => {
@@ -207,7 +207,7 @@ def verify_note_files(page, note):
     expect(link).to_be_visible()
     if page.evaluate("matchMedia('(max-width: 760px), (pointer: coarse)').matches"):
         close_files()
-        notes.get_by_role("button",name="Source",exact=True).click()
+        choose_document_mode(page,"source")
         editor=notes.locator(".cm-content")
         editor.click()
         editor.press("Control+Home")
@@ -224,7 +224,7 @@ def verify_note_files(page, note):
     else:
         panel.get_by_role("button",name="Append link to "+name,exact=True).click()
         expect(dialog).to_have_count(0)
-    notes.get_by_role("button",name="Reading",exact=True).click()
+    choose_document_mode(page,"reading")
     embedded = page.locator("article a",has_text=name)
     expect(embedded).to_have_attribute("href","#attachment:"+file_id)
     expect(notes.get_by_role("status",name="Document save status",exact=True)).to_have_attribute("data-save-phase","clean")
@@ -233,7 +233,7 @@ def verify_note_files(page, note):
     open_files()
     expect(link).to_be_visible()
     close_files()
-    notes.get_by_role("button",name="Reading",exact=True).click()
+    choose_document_mode(page,"reading")
     with page.expect_download() as downloaded:
         embedded.click()
     assert downloaded.value.path().read_bytes() == content

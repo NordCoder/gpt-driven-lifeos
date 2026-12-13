@@ -2,7 +2,7 @@
 import sys
 import uuid
 from playwright.sync_api import sync_playwright, expect
-from notes_document_acceptance import document_option, note_row, note_entry
+from notes_document_acceptance import document_option, note_row, note_entry, choose_document_mode, expect_document_mode, back_to_notes
 
 
 def geometry(dialog):
@@ -111,7 +111,7 @@ def exercise(page, engine, touch):
     assert page.url.endswith('#note:'+note_id)
     assert requests[0]['data']['folder']=='Composer/Regression'
     assert requests[0]['data']['body']==''
-    notes.get_by_role('button',name='Source',exact=True).click()
+    choose_document_mode(page,"source")
     content=notes.locator('.cm-content')
     content.click()
     page.keyboard.insert_text('Body retained after scrolling')
@@ -129,9 +129,9 @@ def exercise(page, engine, touch):
     expect(notes.get_by_role('heading',name=renamed,exact=True)).to_be_visible()
     page.reload()
     expect(notes.get_by_role('heading',name=renamed,exact=True)).to_be_visible()
-    notes.get_by_role('button',name='Reading',exact=True).click()
+    choose_document_mode(page,"reading")
     expect(notes.locator('article')).to_contain_text('Body retained after scrolling')
-    notes.get_by_role('button',name='Back to notes',exact=True).click()
+    back_to_notes(page)
     journal=page.locator('.journal-list')
     expect(note_row(journal,note_id)).to_have_count(1)
     expect(note_entry(journal,note_id,renamed)).to_be_visible()
