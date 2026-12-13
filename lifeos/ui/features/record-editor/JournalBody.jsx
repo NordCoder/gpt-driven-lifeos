@@ -67,11 +67,7 @@ export function JournalBody(props) {
       <button className="ghost-button" type="button" onClick={() => setReading(!reading)}>
         {reading ? 'Edit Markdown' : 'Preview Markdown'}
       </button>
-      {!reading ? (
-        <RecordField {...props} />
-      ) : (
-        <MarkdownPreview source={props.value} />
-      )}
+      {!reading ? <RecordField {...props} /> : <MarkdownPreview source={props.value} />}
     </div>
   );
 }

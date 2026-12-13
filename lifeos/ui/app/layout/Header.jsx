@@ -119,9 +119,7 @@ export function Header({
             disabled={savingFavorite}
             actions={[
               ...favoriteActions,
-              ...(onOpenNotes
-                ? [{ label: 'Notes', icon: FileText, onSelect: onOpenNotes }]
-                : []),
+              ...(onOpenNotes ? [{ label: 'Notes', icon: FileText, onSelect: onOpenNotes }] : []),
               ...(sectionMenu
                 ? [
                     {

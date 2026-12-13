@@ -25,11 +25,7 @@ export function NotesWorkspace({ owner, records, query = '', onAdd, onOpen }) {
         <div className={styles.heading}>
           <div className={styles.owner}>
             {owner.kind === 'Task' && !owner.archived_at ? (
-              <button
-                type="button"
-                className="ghost-button"
-                onClick={() => onOpen('Task', owner)}
-              >
+              <button type="button" className="ghost-button" onClick={() => onOpen('Task', owner)}>
                 {owner.title}
               </button>
             ) : (
