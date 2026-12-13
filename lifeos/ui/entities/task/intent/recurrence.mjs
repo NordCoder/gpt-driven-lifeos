@@ -23,6 +23,20 @@ const aliases = new Map([
   ['quarterly', { unit: 'month', interval: 3 }],
   ['ежеквартально', { unit: 'month', interval: 3 }],
 ]);
+const annualHolidays = new Map([
+  ['new year day', '01-01'],
+  ["new year's day", '01-01'],
+  ['новый год', '01-01'],
+  ['valentine', '02-14'],
+  ["valentine's day", '02-14'],
+  ['день святого валентина', '02-14'],
+  ['день валентина', '02-14'],
+  ['halloween', '10-31'],
+  ['хэллоуин', '10-31'],
+  ['new year eve', '12-31'],
+  ["new year's eve", '12-31'],
+  ['канун нового года', '12-31'],
+]);
 const ordinals = new Map([
   ['первую', 1],
   ['первый', 1],
@@ -121,7 +135,7 @@ function readFrequency(clause) {
   const annualOrdinals = dayList.map((value) => readWeekdayOrdinal(value, true));
   if (annualOrdinals.every(Boolean))
     return finish({ unit: 'year', annualWeekdayOrdinals: uniqueOrdinals(annualOrdinals) });
-  const annualDates = dayList.map(readAnnualDate);
+  const annualDates = dayList.map((value) => annualHolidays.get(value) ?? readAnnualDate(value));
   if (annualDates.every(Boolean))
     return finish({ unit: 'year', annualDates: [...new Set(annualDates)].sort() });
   if (/^(?:last day(?: of the month)?|последний день(?: месяца)?|последнее число(?: месяца)?)$/u.test(rest))
@@ -227,7 +241,19 @@ export function parseRecurrencePhrase(raw, reference) {
   if (bounds) {
     clause = bounds[1];
     start = readWholeDate(bounds[2], reference);
-    if (!start) return { status: 'unsupported' };
+    if (!start) {
+      // Todoist also writes elapsed anchors as "starting 6 am" or
+      // "с 9:00". A date bound must never silently become a clock time.
+      const frequency = readFrequency(clause);
+      const explicitClock = /^\d{1,2}:\d{2}(?:\s*(?:am|pm))?$|^\d{1,2}\s*(?:am|pm)$/u;
+      if (
+        !['minute', 'hour'].includes(frequency?.unit) ||
+        !(explicitClock.test(bounds[2]) || dayParts.has(bounds[2]))
+      )
+        return { status: 'unsupported' };
+      time = readWholeTime('at ' + bounds[2], reference);
+      if (!time) return { status: 'unsupported' };
+    }
     if (bounds[3]) {
       until = readWholeDate(bounds[3], reference);
       if (!until) return { status: 'unsupported' };
@@ -242,11 +268,12 @@ export function parseRecurrencePhrase(raw, reference) {
   }
   const timed = clause.match(/^(.+?)\s+(?:starting\s+)?((?:в|at)\s+.+)$/u);
   if (timed) {
+    if (time !== null) return { status: 'unsupported' };
     clause = timed[1];
     time = readWholeTime(timed[2], reference);
     if (!time) return { status: 'unsupported' };
   }
-  if (!timed) {
+  if (!timed && time === null) {
     const suffix = clause.match(/^(.+?)\s+(\d{1,2}:\d{2}(?:\s*(?:am|pm))?|\d{1,2}\s*(?:am|pm)|\S+)$/u);
     if (suffix && (/[\d:]/u.test(suffix[2][0]) || dayParts.has(suffix[2]))) {
       const candidate = readFrequency(suffix[1]);

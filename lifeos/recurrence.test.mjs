@@ -258,3 +258,19 @@ test('bounded duration is inclusive and expires at the calculated civil boundary
   assert.equal(firstOccurrence(ru,reference.now).day,'2026-12-15');
   assert.notEqual(parseRecurrencePhrase('every day until 15 December for 2 weeks',reference).status,'valid');
 });
+
+test('annual fifth weekdays can legitimately be more than eight years away', () => {
+  const rule=ruleFor('every 5th Monday Feb',{...reference,now:'2016-03-01T10:00:00Z'});
+  assert.equal(firstOccurrence(rule,'2016-03-01T10:00:00Z').day,'2044-02-29');
+  assert.equal(next(rule,instant('2044-02-29')).day,'2072-02-29');
+});
+
+test('elapsed anchor aliases and explicitly recurring holidays', () => {
+  const a=ruleFor('every 12 hours starting 9pm');
+  const b=ruleFor('каждые 12 часов с 21:00');
+  assert.deepEqual(a,b);
+  assert.equal(firstOccurrence(a,reference.now).at,'2026-12-09T19:00:00.000Z');
+  assert.equal(firstOccurrence(ruleFor('every Halloween'),reference.now).day,'2027-10-31');
+  assert.equal(firstOccurrence(ruleFor('каждый новый год'),reference.now).day,'2027-01-01');
+  assert.notEqual(parseRecurrencePhrase('every day starting 9pm',reference).status,'valid');
+});

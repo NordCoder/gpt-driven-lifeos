@@ -190,7 +190,9 @@ function calendarDay(rule, minimum) {
   }
   if (rule.annualWeekdayOrdinals) {
     const startYear = Number(min.slice(0, 4));
-    for (let year = startYear; year <= Math.min(9999, startYear + 8); year++) {
+    // A fifth weekday of February can be decades away. The Gregorian
+    // calendar repeats after 400 years, so an eight-year bound is insufficient.
+    for (let year = startYear; year <= Math.min(9999, startYear + 400); year++) {
       const candidates = rule.annualWeekdayOrdinals.flatMap(({month, weekday, ordinal}) =>
         daysInMonth({weekdayOrdinal: {weekday, ordinal}}, year * 12 + month - 1));
       const candidate = candidates.sort().find(day => day >= min);
