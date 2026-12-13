@@ -82,8 +82,7 @@ export function createNoteSaveController(
   }
 
   function observe(next) {
-    if (next?.id !== id || next.kind !== 'JournalEntry' || next.revision <= latest.revision)
-      return;
+    if (next?.id !== id || next.kind !== 'JournalEntry' || next.revision <= latest.revision) return;
     latest = next;
     if (pending) return; // A read cannot prove the outcome of an earlier write.
     stopTimer();
