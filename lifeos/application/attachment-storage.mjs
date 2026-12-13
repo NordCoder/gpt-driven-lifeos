@@ -9,7 +9,7 @@ function fileKey(row, state) {
   return 'lifeos/attachments/v1/' + id(row.id);
 }
 
-function validateMetadata(row) {
+export function validateMetadata(row) {
   integer(row.size, 'size', 1, MAX_ATTACHMENT_BYTES);
   if (typeof row.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(row.sha256))
     throw fail('INVALID_ARGUMENT', 'sha256');
