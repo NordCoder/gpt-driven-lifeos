@@ -764,8 +764,23 @@ with sync_playwright() as pw:
             expect(recurrent_row).to_be_visible()
             expect(page.locator('.task-row[data-task-id="'+successor["id"]+'"]')).to_have_count(0)
             assert read(original)["data"]["status"]=="todo" and read(successor)["archived_at"]
+            recurrent_row.get_by_role("button",name=recurring_title,exact=True).tap()
+            view().get_by_role("button",name="Scheduled",exact=True).tap()
+            schedule=field("schedule")
+            natural=schedule.get_by_role("textbox",name="Schedule from text",exact=True)
+            natural.fill("каждое 15 число с 2090-01-01")
+            with page.expect_response(lambda r:r.url.endswith("/api/lifeos/v1/update") and r.request.post_data_json.get("id")==original["id"]) as saved:
+                schedule.get_by_role("button",name="Done",exact=True).tap()
+            assert saved.value.json()["status"]=="ok"
+            expect(view()).to_be_visible()
+            changed_rule=read(original)
+            assert changed_rule["data"]["recurrence"]["monthDays"]==[15]
+            assert changed_rule["data"]["scheduled_at"]=="2090-01-15T12:00:00.000Z"
+            assert changed_rule["data"]["due_date"]=="2090-02-01"
+            view().get_by_role("button",name="Close task",exact=True).tap()
+            expect(view()).to_have_count(0)
             assert not errors,errors
-            print("PASS mobile structured recurrence recognition, completion and undo "+engine,flush=True)
+            print("PASS mobile structured recurrence recognition, completion, undo and date field "+engine,flush=True)
 
             lane.get_by_role("button",name="Add task",exact=True).tap()
             form=page.get_by_role("dialog",name="Create task",exact=True)

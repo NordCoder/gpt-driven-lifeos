@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Clock, Repeat2, X } from 'lucide-react';
 import { makeClock } from '../../../entities/task/intent/calendar.mjs';
 import { TemporalFieldInput } from '../ui/TemporalFieldInput.jsx';
+import { parseTemporalField, temporalFieldOverrides } from '../model/temporal-draft.mjs';
 import { CalendarMonths } from './CalendarMonths.jsx';
 import { scheduleOnDay } from './calendar-model.mjs';
 import { calendarTaskCounts } from './calendar-load.mjs';
@@ -30,6 +31,7 @@ export function TemporalPicker({
   const [screen, setScreen] = useState('calendar');
   const [localError, setLocalError] = useState('');
   const [timeInput, setTimeInput] = useState(null);
+  const [fieldValue, setFieldValue] = useState('');
   const draft = project(overrides);
   const schedule = { at: draft.scheduledAt, hasTime: draft.hasTime };
   const clock = useMemo(() => makeClock(reference), [reference]);
@@ -62,13 +64,22 @@ export function TemporalPicker({
   }
 
   function chooseDay(value) {
+    setFieldValue('');
+    setLocalError('');
     setTimeInput(null);
     if (kind === 'deadline') {
       if (value !== day) setOverrides((current) => ({ ...current, manualDueDate: value }));
+    } else if (!value) {
+      setOverrides((current) => ({
+        ...current,
+        manualSchedule: { at: '', hasTime: false },
+        manualRepeat: '',
+      }));
     } else setSchedule(scheduleOnDay(value, schedule, reference));
   }
 
   function chooseTime(value) {
+    setFieldValue('');
     setTimeInput(value);
     if (!value && !day) {
       setLocalError('');
@@ -83,7 +94,28 @@ export function TemporalPicker({
 
   function chooseRepeat(value) {
     if (value === repeat) return;
+    setFieldValue('');
+    setLocalError('');
     setOverrides((current) => ({ ...current, manualRepeat: value }));
+  }
+
+  function applyText(confirm = false) {
+    const result = parseTemporalField(fieldValue, kind, reference);
+    if (result.error) {
+      setLocalError(result.error);
+      return;
+    }
+    const next = { ...overrides, ...temporalFieldOverrides(result, kind) };
+    const projected = project(next);
+    if (projected.repeatError && kind === 'schedule') {
+      setLocalError(projected.repeatError);
+      return;
+    }
+    setTimeInput(null);
+    setFieldValue('');
+    setLocalError('');
+    setOverrides(next);
+    if (confirm) onConfirm(next);
   }
 
   function done() {
@@ -91,7 +123,8 @@ export function TemporalPicker({
       setScreen('calendar');
       return;
     }
-    if (!error) onConfirm(overrides);
+    if (fieldValue.trim()) applyText(true);
+    else if (!error) onConfirm(overrides);
   }
 
   return (
@@ -115,7 +148,7 @@ export function TemporalPicker({
           aria-busy={busy || undefined}
           className={styles.confirm}
           aria-label={screen === 'calendar' ? 'Done' : 'Done with ' + screen}
-          disabled={busy || (screen === 'calendar' && Boolean(error))}
+          disabled={busy || (screen === 'calendar' && Boolean(error) && !fieldValue.trim())}
           onClick={done}
         >
           {busy ? <Spinner /> : <Check size={22} aria-hidden="true" />}
@@ -125,12 +158,12 @@ export function TemporalPicker({
         <>
           <TemporalFieldInput
             kind={kind}
-            reference={reference}
-            onApply={(result) => {
-              setTimeInput(null);
-              if (kind === 'deadline') chooseDay(result.dueDate);
-              else setSchedule(result.schedule);
+            value={fieldValue}
+            onChange={(value) => {
+              setFieldValue(value);
+              setLocalError('');
             }}
+            onApply={() => applyText()}
           />
           <CalendarMonths
             kind={kind}

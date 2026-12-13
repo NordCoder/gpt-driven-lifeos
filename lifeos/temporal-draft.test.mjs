@@ -5,6 +5,7 @@ import {
   parseTemporalField,
   remapRejectedSpans,
   resolveTemporalDraft,
+  temporalFieldOverrides,
 } from './ui/features/task-editor/model/temporal-draft.mjs';
 
 const reference = intentReference(new Date('2026-12-09T10:00:00Z'), 'Europe/Tallinn');
@@ -407,4 +408,39 @@ test('Sunday abbreviation works in quick add, explicit repeat and existing legac
   assert.equal(legacyEdit.repeat, 'каждую сб');
   assert.equal(legacyEdit.recurrence, null);
   assert.equal(legacyEdit.repeatError, '');
+});
+
+test('date field, Quick Add and explicit repeat use the same structured rule and occurrence', () => {
+  const phrase='каждое вс в 19:00';
+  const quick=draft('Call '+phrase);
+  const field=parseTemporalField(phrase,'schedule',reference);
+  const overrides=temporalFieldOverrides(field,'schedule');
+  const projected=draft('Call',{...overrides,manualSchedule:overrides.manualSchedule});
+  assert.deepEqual(projected.recurrence,quick.recurrence);
+  assert.equal(projected.scheduledAt,field.schedule.at);
+  assert.equal(projected.scheduledAt,quick.scheduledAt);
+  assert.equal(projected.hasTime,true);
+  assert.equal(projected.repeatText,phrase);
+  assert.ok(parseTemporalField(phrase,'deadline',reference).error);
+  assert.ok(parseTemporalField('every mon at 8pm, tue at 9pm','schedule',reference).error);
+});
+
+test('date field explicitly replaces legacy or structured rule and resets stale schedule overrides', () => {
+  const initial={repeat:'weekly',due_date:'2027-01-03',scheduled_at:'2026-12-10T10:00:00Z',scheduled_has_time:false};
+  const field=parseTemporalField('every other fri','schedule',reference);
+  const overrides=temporalFieldOverrides(field,'schedule');
+  const projected=draft('Call',{initial,enabled:false,manualSchedule:{at:'2027-01-04T10:00:00Z',hasTime:false},...overrides});
+  assert.equal(projected.repeat,'');
+  assert.equal(projected.recurrence.interval,2);
+  assert.deepEqual(projected.recurrence.weekdays,[5]);
+  assert.equal(projected.scheduledAt,'2026-12-18T10:00:00.000Z');
+  assert.equal(projected.dueDate,initial.due_date);
+  const persisted={recurrence:projected.recurrence,scheduled_at:projected.scheduledAt,scheduled_has_time:false,due_date:initial.due_date};
+  const moved=draft('Call',{initial:persisted,enabled:false,...temporalFieldOverrides(parseTemporalField('tomorrow','schedule',reference),'schedule')});
+  assert.deepEqual(moved.recurrence,persisted.recurrence);
+  assert.equal(moved.scheduledAt,'2026-12-10T10:00:00.000Z');
+  const cleared=draft('Call',{initial:persisted,enabled:false,...temporalFieldOverrides(parseTemporalField('no date','schedule',reference),'schedule')});
+  assert.equal(cleared.recurrence,null);
+  assert.equal(cleared.scheduledAt,'');
+  assert.equal(cleared.dueDate,initial.due_date);
 });

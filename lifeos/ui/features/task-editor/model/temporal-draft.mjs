@@ -107,12 +107,16 @@ export function resolveTemporalDraft({
   const originalRepeatText = taskRepeatLabel(initial);
   let manualFirst;
   let repeatError = '';
-  const explicitRepeat = manualRepeat !== null && manualRepeat !== originalRepeatText;
+  // A recurrence entered in the date field explicitly sets the whole
+  // structured rule, even when replacing a simple legacy repeat string.
+  const structuredField = manualRepeat !== null && typeof manualRepeat === 'object';
+  const repeatInput = structuredField ? manualRepeat.phrase : manualRepeat;
+  const explicitRepeat = structuredField || (repeatInput !== null && repeatInput !== originalRepeatText);
   if (explicitRepeat) {
-    const value = manualRepeat.trim();
+    const value = repeatInput.trim();
     if (!value) {
       manual.recurrence = '';
-    } else if (initial.repeat && !initial.recurrence && isSupportedRepeat(value)) {
+    } else if (!structuredField && initial.repeat && !initial.recurrence && isSupportedRepeat(value)) {
       // Preserve old semantics when deliberately choosing another legacy rule.
       manual.recurrence = value;
     } else {
@@ -260,7 +264,7 @@ export function resolveTemporalDraft({
     hasTime: Boolean(schedule.at && schedule.hasTime),
     repeat,
     recurrence,
-    repeatText: manualRepeat ?? (recurrence ? recurrenceLabel(recurrence) : repeat),
+    repeatText: repeatInput ?? (recurrence ? recurrenceLabel(recurrence) : repeat),
     repeatError,
   };
 }
@@ -270,6 +274,14 @@ export function parseTemporalField(value, kind, reference) {
   const raw = value.trim();
   if (!raw) return { error: 'Enter a date or time.' };
   if (raw.length > 300) return { error: 'Date expression is too long.' };
+  const recurrence = parseRecurrencePhrase(raw, reference);
+  if (recurrence.status === 'valid') {
+    if (kind === 'deadline') return { error: 'A deadline cannot repeat.' };
+    return {
+      repeatPhrase: raw,
+      schedule: { at: recurrence.first.at, hasTime: recurrence.first.hasTime },
+    };
+  }
   const clock = makeClock(reference);
   const ordinal = readDayOfMonthField(raw, clock);
   const parsed = ordinal
@@ -309,4 +321,18 @@ export function parseTemporalField(value, kind, reference) {
   return at
     ? { schedule: { at, hasTime: Boolean(time) } }
     : { error: 'This local date or time is unavailable.' };
+}
+
+// Date-field expressions change the entire pattern; a calendar day or time
+// choice remains a one-occurrence override. Both preview and submit project
+// these same overrides against the immutable editor reference.
+export function temporalFieldOverrides(result, kind) {
+  if (result.error) return {};
+  if (kind === 'deadline') return { manualDueDate: result.dueDate };
+  if (result.repeatPhrase)
+    return { manualRepeat: { phrase: result.repeatPhrase }, manualSchedule: null };
+  return {
+    manualSchedule: result.schedule,
+    ...(!result.schedule.at && { manualRepeat: '' }),
+  };
 }

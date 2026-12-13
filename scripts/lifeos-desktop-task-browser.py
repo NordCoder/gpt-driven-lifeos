@@ -516,6 +516,19 @@ with sync_playwright() as pw:
         assert updated["data"]["recurrence"]["unit"]=="week" and updated["data"]["recurrence"]["interval"]==2
         assert updated["data"]["scheduled_at"]=="2090-01-02T12:00:00.000Z"
         assert updated["data"]["due_date"]=="2090-02-01"
+        detail().get_by_role("button",name="Scheduled",exact=True).click()
+        schedule=field("schedule")
+        natural=schedule.get_by_role("textbox",name="Schedule from text",exact=True)
+        natural.fill("every last day of the month starting 2090-01-01")
+        natural.press("Enter")
+        expect(schedule.get_by_role("button",name="Repeat",exact=True)).to_contain_text("last day")
+        assert read(original)==updated
+        schedule.get_by_role("button",name="Done",exact=True).click()
+        expect(schedule).to_have_count(0)
+        updated=read(original)
+        assert updated["data"]["recurrence"]["lastMonthDay"] is True
+        assert updated["data"]["scheduled_at"]=="2090-01-31T12:00:00.000Z"
+        assert updated["data"]["due_date"]=="2090-02-01"
         detail().get_by_role("button",name="Repeat",exact=True).click()
         panel=field("repeat")
         panel.get_by_role("button",name="Clear repeat",exact=True).click()
