@@ -4,7 +4,7 @@ import sys
 from importlib.metadata import version
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-from notes_document_acceptance import verify_document_editor
+from notes_document_acceptance import verify_document_editor, verify_journal_document
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -379,6 +379,7 @@ with sync_playwright() as playwright:
         core("archive", {"id":sample["id"],"expected_revision":sample["revision"],
                          "mutation_key":"webkit_scoped_note_cleanup"})
         print("PASS WEBKIT scoped notes navigation, safe reader and viewport rotation",flush=True)
+        verify_journal_document(page, core)
         # No screenshots before this gate: WebKit's Playwright screenshotter
         # can inject temporary inline styles. Keep the application console
         # and CSP gate entirely unfiltered.

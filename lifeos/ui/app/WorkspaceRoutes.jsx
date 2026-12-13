@@ -315,7 +315,9 @@ function WorkspaceContent({
     case 'inbox':
       return <InboxPage {...common} partial={partial} sortMode={inboxSort} />;
     case 'journal':
-      return <JournalPage {...common} />;
+      return (
+        <JournalPage {...common} creation={actions.noteCreation} onNavigate={actions.navigate} />
+      );
     case 'habits':
       return <HabitsPage {...common} tracker={actions.tracker} />;
     case 'collections':

@@ -1,11 +1,41 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { FileText, Plus } from 'lucide-react';
 import { journalIndex, tagsOf } from '../../../domain/journal.mjs';
+import { NewNoteForm } from '../../features/notes/NewNoteForm.jsx';
+import { documentRouteFor } from '../../features/notes/notes-routes.mjs';
 
-export function JournalPage({ records, query = '', onOpen, onAdd }) {
+export function JournalPage({ records, query = '', creation, onNavigate }) {
   const [folder, setFolder] = useState('');
   const [tag, setTag] = useState('');
+  const [creating, setCreating] = useState(false);
+  const state = useSyncExternalStore(creation.subscribe, creation.getSnapshot);
+  const ownPending = state.scope === 'journal' && ['saving', 'unknown'].includes(state.phase);
+  useEffect(() => {
+    if (state.scope !== 'journal' || state.phase !== 'created') return;
+    if (!records.JournalEntry?.some((note) => note.id === state.record.id)) return;
+    const route = documentRouteFor(state.record);
+    if (!route) return;
+    creation.reset();
+    setCreating(false);
+    onNavigate(route);
+  }, [state, records, creation, onNavigate]);
   const { notes, folders, tags } = journalIndex(records.JournalEntry || [], folder, tag, query);
+  if (creating || ownPending) {
+    return (
+      <section className="data-view journal-list">
+        <NewNoteForm
+          creation={creation}
+          scope="journal"
+          folder={folder}
+          tag={tag}
+          onCancel={() => {
+            creation.reset();
+            setCreating(false);
+          }}
+        />
+      </section>
+    );
+  }
   return (
     <section className="data-view browse-list directory-list journal-list">
       <div className="browse-group-heading">
@@ -37,11 +67,11 @@ export function JournalPage({ records, query = '', onOpen, onAdd }) {
           className="browse-group-add"
           type="button"
           aria-label="New journal entry"
-          onClick={() =>
-            onAdd('JournalEntry', {
-              data: { ...(tag ? { tags: tag } : {}), ...(folder ? { folder } : {}) },
-            })
-          }
+          disabled={['saving', 'unknown'].includes(state.phase)}
+          onClick={() => {
+            creation.reset();
+            setCreating(true);
+          }}
         >
           <Plus size={19} />
         </button>
@@ -61,7 +91,7 @@ export function JournalPage({ records, query = '', onOpen, onAdd }) {
               key={note.id}
               className="browse-row"
               type="button"
-              onClick={() => onOpen('JournalEntry', note)}
+              onClick={() => onNavigate(documentRouteFor(note))}
             >
               <span className="browse-icon">
                 <FileText />

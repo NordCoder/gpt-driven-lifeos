@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from task_touch_gesture import long_press_drag
-from notes_document_acceptance import verify_document_editor
+from notes_document_acceptance import verify_document_editor, verify_journal_document
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -332,6 +332,7 @@ with sync_playwright() as playwright:
         visit("journal", ".journal-list")
         expect(page.get_by_text("Project Markdown fixture", exact=True)).to_have_count(0)
         expect(page.get_by_text("Synthetic study note", exact=True)).to_have_count(0)
+        verify_journal_document(page, core_call)
         page.goto(project_route)
         expect(page.locator(".project-view")).to_be_visible()
         page.screenshot(path=str(output / "project-desktop.png"))

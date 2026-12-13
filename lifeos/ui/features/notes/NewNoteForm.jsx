@@ -2,6 +2,7 @@ import React, { useState, useSyncExternalStore } from 'react';
 import { resolveEditorContext } from '../record-editor/record-context.mjs';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { validFolder, validTags } from '../../../domain/journal.mjs';
+import { calendarBounds } from '../../config.mjs';
 import styles from './NotesWorkspace.module.css';
 
 export function PendingNoteCreation({ creation, active }) {
@@ -27,13 +28,17 @@ export function NewNoteForm({ creation, scope, owner, areaId, folder, tag, onCan
   const [path, setPath] = useState(own ? state.args?.data?.folder || folder : folder);
   const [tags, setTags] = useState(own ? state.args?.data?.tags || tag : tag);
   const [validation, setValidation] = useState('');
+  const [date, setDate] = useState(() =>
+    own && state.args?.data?.date ? state.args.data.date : calendarBounds(new Date()).today,
+  );
+  const diary = scope === 'journal';
   function submit(event) {
     event.preventDefault();
     if (locked) {
       if (state.phase === 'unknown') void creation.retry();
       return;
     }
-    if (!title.trim() || (path && !validFolder(path)) || !validTags(tags)) {
+    if (!title.trim() || (diary && !date) || (path && !validFolder(path)) || !validTags(tags)) {
       setValidation('Enter a title and valid folder path and tags.');
       return;
     }
@@ -43,7 +48,13 @@ export function NewNoteForm({ creation, scope, owner, areaId, folder, tag, onCan
       active: scope,
       selectedNoteOwner: owner,
       noteAreaId: areaId,
-      defaults: { data: { ...(path ? { folder: path } : {}), ...(tags ? { tags } : {}) } },
+      defaults: {
+        data: {
+          ...(diary ? { date } : {}),
+          ...(path ? { folder: path } : {}),
+          ...(tags ? { tags } : {}),
+        },
+      },
     });
     void creation.start(scope, { ...defaults, title: title.trim() });
   }
@@ -60,6 +71,18 @@ export function NewNoteForm({ creation, scope, owner, areaId, folder, tag, onCan
           required
         />
       </label>
+      {diary && (
+        <label>
+          Date
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            disabled={locked}
+            required
+          />
+        </label>
+      )}
       <label>
         Folder
         <input

@@ -260,3 +260,47 @@ def verify_extended_knowledge(page, record, core):
             "id": target["id"], "expected_revision": target["revision"],
             "mutation_key": "cross_cleanup_" + uuid.uuid4().hex,
         })
+
+
+def verify_journal_document(page, core):
+    """The diary uses the same full document editor, with its own date and scope."""
+    title = "Diary editor " + uuid.uuid4().hex[:8]
+    journal = page.locator(".journal-list")
+    journal.get_by_role("button", name="New journal entry", exact=True).click()
+    form = journal.get_by_role("form", name="New document", exact=True)
+    form.get_by_label("Title", exact=True).fill(title)
+    form.get_by_label("Date", exact=True).fill("2026-12-10")
+    form.get_by_label("Folder", exact=True).fill("Diary/December")
+    form.get_by_label("Tags", exact=True).fill("diarytest")
+    form.get_by_role("button", name="Create note", exact=True).click()
+    notes = page.locator("[data-notes-workspace]")
+    expect(notes.get_by_role("heading", name=title, exact=True)).to_be_visible()
+    expect(notes.get_by_role("button", name="Live Preview", exact=True)).to_have_attribute("aria-pressed", "true")
+    note_id = page.url.split("#note:")[-1]
+    created = core("get", {"id": note_id})["record"]
+    try:
+        assert created["data"]["date"] == "2026-12-10"
+        assert not created.get("project_id") and not created.get("area_id")
+        assert not created["data"].get("subject_id") and not created["data"].get("task_id")
+        assert created["data"]["folder"] == "Diary/December"
+        notes.get_by_role("button", name="Source", exact=True).click()
+        content = notes.locator(".cm-content")
+        content.click()
+        page.keyboard.insert_text("**Diary**")
+        expect(notes.get_by_role("status", name="Document save status", exact=True)).to_have_attribute("data-save-phase", "clean")
+        notes.get_by_role("button", name="Back to notes", exact=True).click()
+        expect(journal).to_be_visible()
+        journal.get_by_role("button").filter(has_text=title).click()
+        expect(notes.get_by_role("heading", name=title, exact=True)).to_be_visible()
+        page.reload()
+        notes.get_by_role("button", name="Reading", exact=True).click()
+        expect(notes.locator("article strong")).to_have_text("Diary")
+        saved = core("get", {"id": note_id})["record"]
+        assert saved["data"]["body"] == "**Diary**"
+        notes.get_by_role("button", name="Back to notes", exact=True).click()
+        expect(journal).to_be_visible()
+    finally:
+        latest = core("get", {"id": note_id})["record"]
+        core("archive", {"id": note_id, "expected_revision": latest["revision"],
+                         "mutation_key": "diary_cleanup_" + uuid.uuid4().hex})
+    print("PASS diary creation, date, standalone Markdown editing and reload", flush=True)
