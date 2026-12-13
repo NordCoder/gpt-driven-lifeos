@@ -195,7 +195,8 @@ export function AtomicMarkdownEditor({
         if (
           !held ||
           held.doc !== view.state.doc ||
-          (view.composing || composition.current) ||
+          view.composing ||
+          composition.current ||
           view.state.sliceDoc() !== controller.getSnapshot().body
         )
           return false;
