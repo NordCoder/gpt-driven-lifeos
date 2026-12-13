@@ -757,9 +757,31 @@ def verify_floating_chrome(page,notes,content):
     assert original
     editor=content.element_handle()
     viewport=page.viewport_size
+    initial_motion="reduce" if page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches") else "no-preference"
+    header=notes.locator('header[data-has-document="true"]')
+
+    def assert_slide_policy(motion):
+        # The global reduced-motion fallback sets duration to 0.01ms !important.
+        # A local transition-property of none disables the slide regardless of duration.
+        for surface in (reader,header):
+            state=surface.evaluate("""node=>{
+              const style=getComputedStyle(node);
+              return {
+                properties: style.transitionProperty.split(',').map(value=>value.trim()),
+                durations: style.transitionDuration.split(',').map(value=>parseFloat(value)),
+                active: node.getAnimations().filter(animation=>'transitionProperty' in animation).length
+              };
+            }""")
+            if motion=="reduce":
+                assert state["properties"]==["none"] and state["active"]==0, state
+            else:
+                assert state["properties"]==["transform"] and state["durations"][0]>0, state
+
     for width,motion in ((320,"reduce"),(viewport["width"],"no-preference")):
         page.set_viewport_size({"width":width,"height":viewport["height"]})
         page.emulate_media(reduced_motion=motion)
+        page.wait_for_function("motion=>matchMedia('(prefers-reduced-motion: '+motion+')').matches",arg=motion)
+        assert_slide_policy(motion)
         original=reader.bounding_box()
         toggle.click()
         expect(toggle).to_have_attribute("aria-expanded","true")
@@ -777,13 +799,14 @@ def verify_floating_chrome(page,notes,content):
           const rect=node.getBoundingClientRect();
           return rect.width>=44 && rect.height>=44 && rect.left>=0 && rect.right<=innerWidth+1;
         }""")
-        if motion=="reduce":
-            assert reader.evaluate("node=>getComputedStyle(node).transitionDuration==='0s'")
+        assert_slide_policy(motion)
         toggle.click()
         expect(toggle).to_have_attribute("aria-expanded","false")
         page.wait_for_function("""({reader,left})=>Math.abs(reader.getBoundingClientRect().left-left)<=2""",
                                arg={"reader":reader.element_handle(),"left":original["x"]})
         expect(controls).to_be_visible()
+        assert_slide_policy(motion)
     page.set_viewport_size(viewport)
+    page.emulate_media(reduced_motion=initial_motion)
     editor.dispose()
     print("PASS floating controls, push drawer, preserved editor and reduced motion",flush=True)
