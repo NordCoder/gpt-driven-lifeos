@@ -5,13 +5,13 @@ import { documentRouteFor } from './notes-routes.mjs';
 export function useWikiNavigation({ records, onNavigate, onLocal }) {
   const [index] = useState(createWikiIndex);
   const [linkError, setLinkError] = useState('');
-  const alive = useRef(true);
-  const generation = useRef(0);
+  const lifecycle = useRef({ alive: true, generation: 0 });
   useEffect(() => {
-    alive.current = true;
+    const lifetime = lifecycle.current;
+    lifetime.alive = true;
     return () => {
-      alive.current = false;
-      generation.current++;
+      lifetime.alive = false;
+      lifetime.generation++;
     };
   }, []);
   const wiki = {
@@ -31,10 +31,10 @@ export function useWikiNavigation({ records, onNavigate, onLocal }) {
       }
     },
     async open(target) {
-      const current = ++generation.current;
+      const current = ++lifecycle.current.generation;
       try {
         const note = await index.resolve(target);
-        if (!alive.current || current !== generation.current) return;
+        if (!lifecycle.current.alive || current !== lifecycle.current.generation) return;
         const route = documentRouteFor(note);
         if (!route) {
           setLinkError('Note unavailable, ambiguous, or outside the loaded title index.');
@@ -44,7 +44,7 @@ export function useWikiNavigation({ records, onNavigate, onLocal }) {
         if (onLocal && records.some((row) => row.id === note.id)) onLocal(note);
         else onNavigate(route);
       } catch {
-        if (alive.current && current === generation.current)
+        if (lifecycle.current.alive && current === lifecycle.current.generation)
           setLinkError('Could not open linked note.');
       }
     },

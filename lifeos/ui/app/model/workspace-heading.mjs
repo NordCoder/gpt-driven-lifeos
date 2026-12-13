@@ -1,7 +1,11 @@
 import { getRouteTitle } from '../navigation.mjs';
 import { projectAncestors } from '../../features/workspace-navigation/project-tree.mjs';
 import { recordAppearance } from '../../../domain/appearance.mjs';
-import { parseNotesRoute, parseDocumentRoute, noteSpaceRoute } from '../../features/notes/notes-routes.mjs';
+import {
+  parseNotesRoute,
+  parseDocumentRoute,
+  noteSpaceRoute,
+} from '../../features/notes/notes-routes.mjs';
 
 export function workspaceHeading(workspace, catalog = {}) {
   const { active, loadedView, error } = workspace;

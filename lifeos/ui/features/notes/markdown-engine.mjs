@@ -160,7 +160,9 @@ export const markdown = new Marked(
       link(token) {
         const id = attachmentId(token.href);
         if (!id) return false;
-        return '<a href="#attachment:' + id + '">' + escapeHtml(token.text || 'Attachment') + '</a>';
+        return (
+          '<a href="#attachment:' + id + '">' + escapeHtml(token.text || 'Attachment') + '</a>'
+        );
       },
     },
   },

@@ -19,7 +19,9 @@ export function parseDocumentRoute(route) {
 }
 
 export function documentRouteFor(record) {
-  return record?.kind === 'JournalEntry' && !record.archived_at && /^los_[a-f0-9]{32}$/.test(record.id)
+  return record?.kind === 'JournalEntry' &&
+    !record.archived_at &&
+    /^los_[a-f0-9]{32}$/.test(record.id)
     ? 'note:' + record.id
     : null;
 }
