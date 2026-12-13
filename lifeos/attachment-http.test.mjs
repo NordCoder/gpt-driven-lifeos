@@ -147,6 +147,26 @@ test('owner web attachment lifecycle on local D1 and R2 preserves revision, repl
       expectError(await upload(abandoned), 'INVALID_STATE');
       assert.equal((await call('attachment_list', { id })).items.length, 1);
       assert.equal((await bucket.list()).objects.length, 1);
+      const archived = await call('archive', {
+        id,
+        expected_revision: record.revision,
+        mutation_key: 'archive_file_owner',
+      });
+      assert.equal(archived.status, 'ok', JSON.stringify(archived));
+      expectError(await call('attachment_list', { id }), 'INVALID_REFERENCE');
+      expectError(await call('attachment_download', target), 'INVALID_REFERENCE');
+      expectError(await upload(), 'INVALID_REFERENCE');
+      const restored = await call('restore', {
+        id,
+        expected_revision: archived.record.revision,
+        mutation_key: 'restore_file_owner',
+      });
+      assert.equal(restored.status, 'ok', JSON.stringify(restored));
+      const replay = await upload();
+      assert.equal(replay.id, saved.id);
+      assert.equal(replay.replayed, true);
+      expectError(await upload({ ...meta, mutation_key: 'stale_owner_revision' }), 'REVISION_CONFLICT');
+      assert.equal((await call('attachment_list', { id })).items.length, 1);
     }
     const removal = {
       ...target,
