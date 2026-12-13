@@ -62,3 +62,41 @@ export function journalIndex(records, folder, tag, query) {
     );
   return { folders: [...folders].sort(), tags: [...tags].sort(), notes };
 }
+
+// Existing links remain the source of truth. A document has exactly one
+// primary space even when a legacy record also carries broader context.
+export const NOTE_SCOPE_FIELDS = Object.freeze([
+  Object.freeze({ type: 'task', field: 'task_id', target: 'Task', data: true }),
+  Object.freeze({ type: 'subject', field: 'subject_id', target: 'CollectionRecord', data: true }),
+  Object.freeze({ type: 'project', field: 'project_id', target: 'Project', data: false }),
+  Object.freeze({ type: 'area', field: 'area_id', target: 'Area', data: false }),
+]);
+
+export const NOTE_SCOPES = Object.freeze(['journal', ...NOTE_SCOPE_FIELDS.map(({ type }) => type)]);
+
+export function noteScopeOf(note) {
+  if (note?.kind !== 'JournalEntry') return null;
+  for (const { type, field, data } of NOTE_SCOPE_FIELDS) {
+    const ownerId = (data ? note.data : note)?.[field];
+    if (ownerId != null) return { type, ownerId };
+  }
+  return { type: 'journal', ownerId: null };
+}
+
+export function noteScopeSource(type, ownerId = null) {
+  if (!NOTE_SCOPES.includes(type)) throw new TypeError('Invalid note scope');
+  if (type === 'journal') {
+    if (ownerId !== null) throw new TypeError('Journal has no owner');
+    return { kind: 'JournalEntry', note_scope: type };
+  }
+  if (typeof ownerId !== 'string' || !/^los_[a-f0-9]{32}$/.test(ownerId))
+    throw new TypeError('Invalid note owner');
+  return { kind: 'JournalEntry', note_scope: type, note_owner_id: ownerId };
+}
+
+export function noteDefaults(type, ownerId = null) {
+  noteScopeSource(type, ownerId);
+  const scope = NOTE_SCOPE_FIELDS.find((entry) => entry.type === type);
+  if (!scope) return {};
+  return scope.data ? { data: { [scope.field]: ownerId } } : { [scope.field]: ownerId };
+}

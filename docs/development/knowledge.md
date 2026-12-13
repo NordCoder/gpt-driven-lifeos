@@ -6,6 +6,16 @@ Use the existing JournalEntry record for dated standalone and contextual notes. 
 
 Folders are virtual slash-delimited paths, up to 12 segments. Selecting a parent includes descendants. Tags are comma-separated, case-insensitive and normalized to NFC for matching. A note can belong to one folder and have multiple tags. These logical labels grant no access and never form filesystem paths. Workspace search includes body and metadata. The journal filters loaded entries and reports partial results. The Core list query still searches titles. For a larger corpus, index normalized text and tags on writes and verify hosted indexing support before depending on it.
 
+## Primary document spaces (Notes Foundation)
+
+Retain JournalEntry, record IDs, existing revisions, references and audit history. Do not copy or migrate existing notes merely to classify them. Primary ownership is derived deterministically from the first non-null link: task_id, subject_id, project_id, area_id, otherwise journal. Broader links remain useful context, not additional memberships. Archived or temporarily unavailable owners do not cause a document to become a journal entry.
+
+The additive list filters `kind: JournalEntry, note_scope: journal` or `note_scope: task|subject|project|area, note_owner_id: <id>` apply before pagination. Scope type and owner kind are validated. Existing area_id, project_id and subject_id filters retain broad legacy semantics and can still be combined. Omitting note_scope keeps the existing MCP/HTTP behavior. No schema or migration changes are required.
+
+The upcoming workspace will switch navigation and list rendering together, so no task/subject document becomes inaccessible while the new routes are being built. Until that UI slice is integrated, the previous editor and journal screen remain usable. Use scoped sources for every new workspace, and keep search/archive capable of finding all notes. Folder paths and tags are local to the selected scope; identical paths in different scopes do not merge. A note moved between scopes preserves its ID, body, history and attachments.
+
+Keep the current 12,000-character / 16 KiB record bounds until a separately tested document-body storage design replaces them. Do not globally increase limits or invent a second copy of the text.
+
 ## Renderer decision
 
 - Marked provides GFM tables, fenced code and extensible renderers. It emits HTML and requires a separate sanitizer.
