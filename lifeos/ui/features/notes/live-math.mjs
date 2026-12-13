@@ -49,7 +49,9 @@ class FormulaWidget extends WidgetType {
   }
 
   eq(other) {
-    return this.formula.text === other.formula.text && this.formula.display === other.formula.display;
+    return (
+      this.formula.text === other.formula.text && this.formula.display === other.formula.display
+    );
   }
 
   toDOM() {

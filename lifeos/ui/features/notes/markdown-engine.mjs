@@ -105,7 +105,11 @@ const tags = [
   'span',
 ];
 const escapeHtml = (value) =>
-  value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+  value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
 
 // A narrow application link adapter for Marked, not a second Markdown parser.
 // Marked owns tokenization context, so fenced and inline code stay literal.
@@ -129,7 +133,11 @@ const wiki = {
   renderer(token) {
     try {
       return (
-        '<a href="#note:' + encodeURIComponent(token.target) + '">' + escapeHtml(token.label) + '</a>'
+        '<a href="#note:' +
+        encodeURIComponent(token.target) +
+        '">' +
+        escapeHtml(token.label) +
+        '</a>'
       );
     } catch {
       return escapeHtml(token.raw);

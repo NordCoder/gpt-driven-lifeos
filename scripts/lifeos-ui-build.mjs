@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import { build } from 'esbuild';
 import { readLifeOSStyles } from './lifeos-styles.mjs';
 
@@ -23,7 +24,11 @@ export async function buildLifeOSUI() {
           if (original.split(call).length !== 2 || original.split('img.src = src;').length !== 2)
             throw new Error('Review Atomic table image policy before updating the dependency');
           safeTableLoaded = true;
-          return { contents: original.replace(call, 'const imgs = [];'), loader: 'js' };
+          return {
+            contents: original.replace(call, 'const imgs = [];'),
+            loader: 'js',
+            resolveDir: dirname(args.path),
+          };
         });
       },
     }],
