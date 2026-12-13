@@ -17,7 +17,10 @@ const source = [
   '', '~~~js', 'const x = 1;', '~~~', '',
   '<script>window.__unexpectedExecution = true</script>',
   '', '[unsafe](javascript:alert(1))',
-  '', '![remote](https://example.invalid/probe.png)', '', 'End.',
+  '', '![remote](https://example.invalid/probe.png)',
+  '', '![same origin](/probe-image.png)',
+  '', '<img src="/probe-image.png" onerror="window.__unexpectedExecution = true">',
+  '', 'End.',
 ].join('\n');
 const tableSource = [
   '# Table image capability', '', '| Item | Preview |', '| --- | --- |',

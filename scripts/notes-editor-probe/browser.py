@@ -49,6 +49,22 @@ thread = threading.Thread(target=server.serve_forever, daemon=True)
 thread.start()
 url = "http://127.0.0.1:" + str(server.server_port)
 
+def assert_inert_editor_dom(page):
+    # CodeMirror uses src-less img.cm-widgetBuffer nodes as caret boundaries.
+    # See https://discuss.codemirror.net/t/widget-placement/8833 .
+    # Allow exactly those inert nodes, never any resource-bearing element.
+    unsafe = page.locator(".cm-editor").evaluate("""el => {
+        return [...el.querySelectorAll('img, script, iframe, object, embed, video, audio, source, link')]
+            .filter(node => !(node.tagName === 'IMG' &&
+                node.classList.contains('cm-widgetBuffer') &&
+                !node.hasAttribute('src') && !node.hasAttribute('srcset') &&
+                [...node.attributes].every(a => ['class','aria-hidden','contenteditable','draggable','alt','role'].includes(a.name))))
+            .map(node => node.outerHTML.slice(0, 300));
+    }""")
+    assert not unsafe, unsafe
+    assert not page.evaluate("Boolean(window.__unexpectedExecution)")
+
+
 def inspect(browser, width, table_mode=False):
     page = browser.new_page(viewport={"width": width, "height": 680}, has_touch=width < 760)
     errors, requests, external = [], [], []
@@ -79,8 +95,7 @@ def inspect(browser, width, table_mode=False):
             expect(page.locator(".cm-atomic-h1")).to_be_attached()
             expect(page.locator(".cm-atomic-strong")).to_be_attached()
             expect(page.locator(".cm-atomic-task-checkbox")).to_be_attached()
-            assert page.locator(".cm-editor img, .cm-editor script").count() == 0
-            assert not page.evaluate("Boolean(window.__unexpectedExecution)")
+            assert_inert_editor_dom(page)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
             # Exercise the actual editor input, not a React textarea mock.
             page.evaluate("notesProbe.end()")
@@ -96,7 +111,8 @@ def inspect(browser, width, table_mode=False):
             page.evaluate("notesProbe.live(true)")
             expect(page.locator(".cm-atomic-h1")).to_be_attached()
             assert page.evaluate("notesProbe.source()") == original
-            assert page.locator(".cm-editor img").count() == 0
+            assert_inert_editor_dom(page)
+            assert all(request in {url + "/", url + "/editor.mjs", url + "/editor.css"} for request in requests), requests
         assert not errors, errors
         assert not external, external
         assert not page.evaluate("window.__csp"), page.evaluate("window.__csp")
