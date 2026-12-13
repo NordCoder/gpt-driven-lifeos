@@ -19,6 +19,8 @@ const beforeReceipt = new Set([
   'ACCESS_DENIED',
   'IDEMPOTENCY_CONFLICT',
   'INVALID_REFERENCE',
+  'INVALID_STATE',
+  'NOT_FOUND',
 ]);
 
 async function hashFile(file) {

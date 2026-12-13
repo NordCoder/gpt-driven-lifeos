@@ -179,6 +179,7 @@ function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki, att
       {fileError && <p role="alert">{fileError}</p>}
       {attachments && (
         <Attachments
+          key={record.id}
           record={record}
           onInsert={insertAttachment}
           writesDisabled={state.phase !== 'clean'}

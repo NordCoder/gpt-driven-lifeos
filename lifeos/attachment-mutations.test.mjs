@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createAttachmentMutations } from './ui/features/attachments/attachment-mutations.mjs';
 import { createMutationMarkers } from './ui/shared/api/mutation-markers.mjs';
+import { currentAttachmentList, validAttachmentList } from './ui/features/attachments/attachment-list.mjs';
 
 const owner = 'los_' + '1'.repeat(32);
 const other = 'los_' + '2'.repeat(32);
@@ -154,4 +155,35 @@ test('unreadable File fails locally without issuing or persisting a mutation', a
   await registry.start(owner, upload);
   assert.deepEqual(registry.snapshot(owner), { phase: 'rejected', error: 'FILE_READ_FAILED' });
   assert.deepEqual(markers.list(), []);
+});
+
+test('list snapshots never cross an owner, mutation, cursor or refresh generation', () => {
+  const state = { phase: 'idle' };
+  const key = { id: owner, state, cursor: null, attempt: 0 };
+  const result = { items: [], partial: false, next_cursor: null };
+  const list = { ...key, phase: 'ready', result };
+  assert.equal(currentAttachmentList(list, key), list);
+  assert.equal(currentAttachmentList(null, key), null);
+  for (const patch of [
+    { id: other },
+    { state: { phase: 'confirmed' } },
+    { state: { phase: 'sending' } },
+    { cursor: fileId },
+    { attempt: 1 },
+  ])
+    assert.equal(currentAttachmentList(list, { ...key, ...patch }), null);
+  const sending = { ...key, state: { phase: 'sending' } };
+  assert.equal(currentAttachmentList({ ...list, ...sending }, sending), null);
+});
+
+test('attachment list fails closed on cross-owner, malformed or duplicate metadata', () => {
+  const item = { id: fileId, record_id: owner, revision: 2, name: 'file.txt' };
+  const result = { items: [item], partial: false, next_cursor: null };
+  assert.equal(validAttachmentList(owner, result), true);
+  assert.equal(validAttachmentList(owner, { ...result, partial: true, next_cursor: fileId }), true);
+  assert.equal(validAttachmentList(other, result), false);
+  assert.equal(validAttachmentList(owner, { ...result, items: [item, item] }), false);
+  assert.equal(validAttachmentList(owner, { ...result, items: [{ ...item, revision: 1 }] }), false);
+  assert.equal(validAttachmentList(owner, { ...result, partial: true, next_cursor: other }), false);
+  assert.equal(validAttachmentList(owner, { ...result, items: null }), false);
 });

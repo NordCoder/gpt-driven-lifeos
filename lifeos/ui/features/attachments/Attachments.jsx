@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Paperclip, Trash2 } from 'lucide-react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { mutationKey } from '../../shared/api/client.mjs';
-
 import { createAttachmentMutations } from './attachment-mutations.mjs';
+import { currentAttachmentList, validAttachmentList } from './attachment-list.mjs';
 
 async function request(action, args, file) {
   const headers = { 'Content-Type': 'application/json', 'X-LifeOS-Client': '1' };
@@ -60,10 +60,7 @@ export function Attachments({ record, onInsert, writesDisabled = false }) {
   const busy = state.phase === 'sending';
   const unknown = state.phase === 'unknown';
   // A result from a previous operation or cursor is never a current list.
-  const current =
-    !busy && list?.state === state && list.cursor === cursor && list.attempt === attempt
-      ? list
-      : null;
+  const current = currentAttachmentList(list, { id, state, cursor, attempt });
   let listPhase = current?.phase ?? 'loading';
   if (!open) listPhase = 'closed';
   else if (busy) listPhase = 'waiting';
@@ -74,11 +71,11 @@ export function Attachments({ record, onInsert, writesDisabled = false }) {
     request('list', { id, cursor }).then(
       (result) => {
         if (!active) return;
-        const valid = Array.isArray(result.items);
-        setList({ state, cursor, attempt, phase: valid ? 'ready' : 'error', result });
+        const valid = validAttachmentList(id, result);
+        setList({ id, state, cursor, attempt, phase: valid ? 'ready' : 'error', result });
       },
       () => {
-        if (active) setList({ state, cursor, attempt, phase: 'error' });
+        if (active) setList({ id, state, cursor, attempt, phase: 'error' });
       },
     );
     return () => {
