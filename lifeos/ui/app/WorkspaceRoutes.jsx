@@ -210,7 +210,9 @@ function WorkspaceContent({
   }
   switch (active) {
     case 'search':
-      return <SearchPage records={records} partial={partial} onOpen={open} />;
+      return (
+        <SearchPage records={records} partial={partial} onOpen={open} onNavigate={actions.navigate} />
+      );
     case 'tasks':
       return <FiltersPage {...common} catalog={catalog} partial={partial} />;
     case 'pages':

@@ -3,11 +3,17 @@ import { Search } from 'lucide-react';
 import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
 import { searchRecords } from './search-model.mjs';
 import { kindLabels } from '../../shared/config/record-labels.mjs';
+import { documentRouteFor } from '../notes/notes-routes.mjs';
 
-export function SearchPage({ records, partial, onOpen }) {
+export function SearchPage({ records, partial, onOpen, onNavigate }) {
   const [query, setQuery] = useState('');
   const input = useRef(null);
   const matches = searchRecords(records, query);
+  function openResult(record) {
+    const route = documentRouteFor(record);
+    if (route) onNavigate(route);
+    else onOpen(record.kind, record);
+  }
   useEffect(() => {
     input.current?.focus();
   }, []);
@@ -25,7 +31,7 @@ export function SearchPage({ records, partial, onOpen }) {
           onKeyDown={(event) => {
             if (event.key === 'Enter' && matches.length === 1) {
               event.preventDefault();
-              onOpen(matches[0].kind, matches[0]);
+              openResult(matches[0]);
             }
           }}
         />
@@ -40,7 +46,7 @@ export function SearchPage({ records, partial, onOpen }) {
         <button
           key={record.id}
           className="workspace-search-result"
-          onClick={() => onOpen(record.kind, record)}
+          onClick={() => openResult(record)}
         >
           <RecordAppearance record={record} />
           <span>{record.title}</span>

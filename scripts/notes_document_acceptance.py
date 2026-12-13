@@ -299,6 +299,31 @@ def verify_journal_document(page, core):
         assert saved["data"]["body"] == "**Diary**"
         notes.get_by_role("button", name="Back to notes", exact=True).click()
         expect(journal).to_be_visible()
+        # Search result and recent result must both open the actual document,
+        # not the old metadata composer.
+        page.get_by_role("button", name="Search workspace", exact=True).click()
+        palette = page.get_by_role("dialog", name="Command palette", exact=True)
+        palette.get_by_role("textbox", name="Search all records", exact=True).fill(title)
+        palette.locator(".command-result").filter(has_text=title).click()
+        expect(notes.get_by_role("heading", name=title, exact=True)).to_be_visible()
+        assert page.url.endswith("#note:" + note_id)
+        expect(notes.get_by_role("button", name="Live Preview", exact=True)).to_be_visible()
+        notes.get_by_role("button", name="Back to notes", exact=True).click()
+        expect(journal).to_be_visible()
+        page.get_by_role("button", name="Search workspace", exact=True).click()
+        palette.locator(".command-result").filter(has_text=title).click()
+        expect(notes.get_by_role("heading", name=title, exact=True)).to_be_visible()
+        assert page.url.endswith("#note:" + note_id)
+        notes.get_by_role("button", name="Back to notes", exact=True).click()
+        expect(journal).to_be_visible()
+        # The standalone search page uses the same canonical route.
+        page.goto(page.url.split("#")[0] + "#search")
+        page.get_by_role("textbox", name="Search all records", exact=True).fill(title)
+        page.locator(".workspace-search-result").filter(has_text=title).click()
+        expect(notes.get_by_role("heading", name=title, exact=True)).to_be_visible()
+        assert page.url.endswith("#note:" + note_id)
+        notes.get_by_role("button", name="Back to notes", exact=True).click()
+        expect(journal).to_be_visible()
     finally:
         latest = core("get", {"id": note_id})["record"]
         core("archive", {"id": note_id, "expected_revision": latest["revision"],

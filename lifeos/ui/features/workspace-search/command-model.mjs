@@ -3,6 +3,7 @@ import { readAll } from '../../shared/api/pagination.mjs';
 import { searchKinds, searchRecords, normalizeSearch } from './search-model.mjs';
 import { taskDestination } from '../../entities/task/presentation.mjs';
 import { kindLabels } from '../../shared/config/record-labels.mjs';
+import { documentRouteFor } from '../notes/notes-routes.mjs';
 
 export const commandActions = [
   { id: 'new-task', title: 'New task', detail: 'Create', kind: 'Task' },
@@ -59,7 +60,14 @@ function recordEntry(record, records) {
     record.kind === 'Task'
       ? 'Task · ' + taskDestination(record, records).label
       : kindLabels[record.kind] || record.kind;
-  return { id: 'record:' + record.id, title: record.title, detail, record };
+  const route = documentRouteFor(record);
+  return {
+    id: 'record:' + record.id,
+    title: record.title,
+    detail,
+    record,
+    ...(route ? { route } : {}),
+  };
 }
 
 // Keep only identifiers; resolve records again when opening the palette.

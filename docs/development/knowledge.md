@@ -99,3 +99,5 @@ Browser gates cover an actual opaque-origin Mermaid frame, no parent document ac
 ## Diary document workflow
 
 The Journal retains its dated list and folder/tag filters. Opening an entry uses the existing stable document route, not a separate Markdown composer. The local New journal entry action uses the same app-owned idempotent creation queue as contextual notes, with an explicit editable diary date defaulting to the current local day. The confirmed new entry opens in Live Preview; returning from the editor returns to the Journal. No new storage or schema changes are involved. Global record creation and metadata editing retain the existing composer. Chromium and WebKit acceptance exercise diary creation, date, independent scope, body editing and reload.
+
+Workspace search and recent note results open the same stable document route as the diary and wiki links. The search result retains its record identity for recent history. Metadata editing is still explicit; archived records remain excluded from search.

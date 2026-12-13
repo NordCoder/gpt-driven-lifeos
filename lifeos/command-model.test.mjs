@@ -80,3 +80,19 @@ test('partial index retains immediate records outside its cap without duplicates
   });
   assert.deepEqual(merged.Task, [fresh, other]);
 });
+
+
+test('active Markdown search results and recents navigate to stable documents', () => {
+  const id = 'los_' + 'a'.repeat(32);
+  const note = { id, kind: 'JournalEntry', title: 'Private diary', data: { body: 'Unique source' } };
+  const entry = commandResults('unique source', { JournalEntry: [note] })[0];
+  assert.equal(entry.route, 'note:' + id);
+  assert.equal(entry.record, note);
+  const recent = rememberSearchResult([], entry);
+  const renamed = { ...note, title: 'Renamed diary' };
+  const restored = recentSearchResults(recent, { JournalEntry: [renamed] })[0];
+  assert.equal(restored.route, entry.route);
+  assert.equal(restored.title, renamed.title);
+  assert.deepEqual(commandResults('private diary', { JournalEntry: [{ ...note, archived_at: 'now' }] }), []);
+  assert.deepEqual(recentSearchResults(recent, { JournalEntry: [{ ...note, archived_at: 'now' }] }), []);
+});
