@@ -5,6 +5,7 @@ import { Header } from './Header.jsx';
 import { Sidebar } from './Sidebar.jsx';
 import { MobileNavigation } from './MobileNavigation.jsx';
 import { RecoveryNotice } from './RecoveryNotice.jsx';
+import { isNotesRoute } from '../../features/notes/notes-routes.mjs';
 
 export function AppShell({
   active,
@@ -38,7 +39,9 @@ export function AppShell({
 }) {
   const [collapsed, setCollapsed] = useState(readSidebarPreference);
   useEffect(() => writeSidebarPreference(collapsed), [collapsed]);
+  const notesMode = isNotesRoute(active);
   const layoutClass =
+    (notesMode && ' main-scroll-notes') ||
     {
       home: ' main-scroll-overview',
       browse: ' main-scroll-browse',
@@ -48,37 +51,45 @@ export function AppShell({
     }[active] || (active.startsWith('page:') ? ' main-scroll-overview' : '');
 
   return (
-    <div className={'app-shell' + (collapsed ? ' is-sidebar-collapsed' : '')}>
-      <Sidebar
-        active={active}
-        catalog={catalog}
-        onNavigate={onNavigate}
-        onSearch={onSearch}
-        collapsed={collapsed}
-        onToggleCollapse={() => setCollapsed((value) => !value)}
-      />
-      <main id="main-content" tabIndex={-1}>
-        <Header
-          key={active}
+    <div
+      className={
+        'app-shell' + (notesMode ? ' is-notes-workspace' : collapsed ? ' is-sidebar-collapsed' : '')
+      }
+    >
+      {!notesMode && (
+        <Sidebar
           active={active}
-          heading={heading}
-          weekNavigation={weekNavigation}
-          favorite={favorite}
+          catalog={catalog}
           onNavigate={onNavigate}
           onSearch={onSearch}
-          onAdd={onAdd}
-          query={query}
-          onQueryChange={onQueryChange}
-          onRefresh={onRefresh}
-          refreshing={refreshing}
-          syncedAt={syncedAt}
-          inboxSort={inboxSort}
-          onInboxSortChange={onInboxSortChange}
-          inboxSortDisabled={inboxSortDisabled}
-          projectMenu={projectMenu}
-          sectionMenu={sectionMenu}
-          onOpenNotes={onOpenNotes}
+          collapsed={collapsed}
+          onToggleCollapse={() => setCollapsed((value) => !value)}
         />
+      )}
+      <main id="main-content" tabIndex={-1}>
+        {!notesMode && (
+          <Header
+            key={active}
+            active={active}
+            heading={heading}
+            weekNavigation={weekNavigation}
+            favorite={favorite}
+            onNavigate={onNavigate}
+            onSearch={onSearch}
+            onAdd={onAdd}
+            query={query}
+            onQueryChange={onQueryChange}
+            onRefresh={onRefresh}
+            refreshing={refreshing}
+            syncedAt={syncedAt}
+            inboxSort={inboxSort}
+            onInboxSortChange={onInboxSortChange}
+            inboxSortDisabled={inboxSortDisabled}
+            projectMenu={projectMenu}
+            sectionMenu={sectionMenu}
+            onOpenNotes={onOpenNotes}
+          />
+        )}
         {(notice || retryInline || undo || retries.size > 0 || favorite?.phase === 'unknown') && (
           <div className="notice" role="status">
             <span>
@@ -123,13 +134,15 @@ export function AppShell({
           {children}
         </div>
       </main>
-      <MobileNavigation
-        active={active}
-        catalog={catalog}
-        onNavigate={onNavigate}
-        onAdd={onAdd}
-        onCreateKind={onCreateKind}
-      />
+      {!notesMode && (
+        <MobileNavigation
+          active={active}
+          catalog={catalog}
+          onNavigate={onNavigate}
+          onAdd={onAdd}
+          onCreateKind={onCreateKind}
+        />
+      )}
       {overlays}
     </div>
   );

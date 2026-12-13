@@ -445,3 +445,21 @@
     transform: translateY(0);
   }
 }
+
+/* Notes has its own responsive chrome; keep the same main and overlay roots. */
+.app-shell.is-notes-workspace > main {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  margin-left: 0;
+}
+.app-shell.is-notes-workspace .main-scroll-notes {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  max-width: none;
+  padding: 0;
+  overflow: auto;
+}

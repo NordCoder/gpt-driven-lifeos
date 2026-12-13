@@ -30,3 +30,17 @@ export function noteSpaceRoute(record) {
   const scope = noteScopeOf(record);
   return scope?.ownerId ? 'notes:' + scope.type + ':' + scope.ownerId : 'journal';
 }
+
+export function isNotesRoute(route) {
+  return Boolean(parseNotesRoute(route) || parseDocumentRoute(route));
+}
+
+export function notesExitRoute(scope, owner) {
+  const space = parseNotesRoute(scope);
+  if (!space?.ownerId || owner?.id !== space.ownerId || owner.archived_at) return 'browse';
+  if (space.type !== 'task') return space.type + ':' + owner.id;
+  if (owner.project_id) return 'project:' + owner.project_id;
+  if (owner.data?.subject_id) return 'subject:' + owner.data.subject_id;
+  if (owner.area_id) return 'area:' + owner.area_id;
+  return 'inbox';
+}

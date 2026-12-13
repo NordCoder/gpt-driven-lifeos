@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useHabitLog } from '../pages/habits/useHabitLog.mjs';
 import {
   FilterPreferences,
@@ -7,7 +7,13 @@ import {
 import { CommandPalette } from '../features/workspace-search/CommandPalette.jsx';
 import { AppShell } from './layout/AppShell.jsx';
 import { normalizeRoute, viewSupportsFilter } from './navigation.mjs';
-import { documentRouteFor, notesRouteFor } from '../features/notes/notes-routes.mjs';
+import {
+  documentRouteFor,
+  isNotesRoute,
+  notesExitRoute,
+  notesRouteFor,
+  parseNotesRoute,
+} from '../features/notes/notes-routes.mjs';
 import { createNoteDraftRegistry } from '../features/notes/note-draft-registry.mjs';
 import { NoteDraftRecovery } from '../features/notes/NoteDraftRecovery.jsx';
 import { createNoteCreation } from '../features/notes/note-create.mjs';
@@ -54,6 +60,7 @@ import { readOnlyRecordKinds } from '../shared/config/record-kinds.mjs';
 
 export function App() {
   const [query, setQuery] = useState('');
+  const noteOrigin = useRef(null);
   // A display preference for the current app session; not a record mutation.
   const [inboxSort, setInboxSort] = useState('manual');
   const [projectPreferences, setProjectPreferences] = useState(() => new Map());
@@ -247,8 +254,21 @@ export function App() {
     ? new Set([...mutationWrites, ...previewIds])
     : mutationWrites;
   const select = (view) => {
+    if (isNotesRoute(view) && !isNotesRoute(active)) noteOrigin.current = { view, active };
     navigate(view);
     setQuery('');
+  };
+  const exitNotes = (scope, owner) => {
+    const space = parseNotesRoute(scope);
+    const origin = noteOrigin.current;
+    const fallback = notesExitRoute(scope, owner);
+    const destination =
+      (space?.type === 'task' || scope === 'journal') && origin?.view === scope
+        ? origin.active
+        : fallback;
+    select(destination);
+    if (space?.type === 'task' && owner?.id === space.ownerId && !owner.archived_at)
+      setEditor({ origin: destination, kind: 'Task', record: owner });
   };
   const open = (
     kind,
@@ -493,6 +513,7 @@ export function App() {
     noteDrafts,
     noteCreation,
     navigate: select,
+    exitNotes,
     search: () => {
       if (!editor && !addMenu) setPalette(true);
     },
@@ -691,7 +712,11 @@ export function App() {
                     <NoteDraftRecovery registry={noteDrafts} />
                     <PendingNoteCreation
                       creation={noteCreation}
-                      active={workspace.loadedView === active && !workspace.error ? active : null}
+                      active={
+                        workspace.loadedView === active && !workspace.error
+                          ? workspace.noteSpaceRoute || active
+                          : null
+                      }
                     />
                     <WorkspaceRoutes
                       workspace={visibleWorkspace(

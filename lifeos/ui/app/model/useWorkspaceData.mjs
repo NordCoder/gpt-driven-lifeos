@@ -148,6 +148,7 @@ export function useWorkspaceData({ onNotice }) {
             'SUBJECT_UNAVAILABLE',
             'COLLECTION_UNAVAILABLE',
             'NOTE_UNAVAILABLE',
+            'NOTE_SPACE_UNAVAILABLE',
           ].includes(caught.code);
         if ((retainSnapshot || loadedViewRef.current === view) && !unavailable) {
           onNotice('Could not refresh. Your last confirmed changes are shown.');
@@ -292,7 +293,7 @@ export function useWorkspaceData({ onNotice }) {
       setState((previous) => ({
         ...previous,
         ...mergeSelectedRecords(previous, items),
-        records: mergeConfirmedRecords(previous.records, items, view),
+        records: mergeConfirmedRecords(previous.records, items, view, previous.noteSpaceRoute),
         dashboard: mergeDashboard(previous.dashboard, items),
       }));
     },
@@ -364,6 +365,7 @@ export function useWorkspaceData({ onNotice }) {
     error,
     selectedNoteOwner: confirmedView ? state.noteOwner || null : null,
     noteAreaId: confirmedView ? state.noteAreaId || null : null,
+    noteSpaceRoute: confirmedView ? state.noteSpaceRoute || null : null,
     selectedArea: confirmedView ? state.area || null : null,
     areaMode: state.areaMode || null,
     areaIssue: state.areaIssue || '',

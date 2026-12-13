@@ -5,9 +5,9 @@ import { parseNotesRoute, parseDocumentRoute } from '../../features/notes/notes-
  * Apply confirmed server records, never optimistic copies of a write request.
  * Keep the existing route scoping policy and remove archived rows.
  */
-export function mergeConfirmedRecords(current, items, view) {
+export function mergeConfirmedRecords(current, items, view, resolvedNoteSpace = null) {
   const next = { ...current };
-  const noteSpace = parseNotesRoute(view);
+  const noteSpace = parseNotesRoute(resolvedNoteSpace || view);
   const documentId = parseDocumentRoute(view);
   for (const item of items || []) {
     if (!item || !next[item.kind]) continue;
@@ -18,7 +18,7 @@ export function mergeConfirmedRecords(current, items, view) {
     const archivedView = view === 'archive';
     const scope = noteSpace && noteScopeOf(item);
     const relevant =
-      (!documentId || (item.kind === 'JournalEntry' && item.id === documentId)) &&
+      (!documentId || noteSpace || (item.kind === 'JournalEntry' && item.id === documentId)) &&
       (!noteSpace || (scope?.type === noteSpace.type && scope.ownerId === noteSpace.ownerId)) &&
       (!view.startsWith('area:') || item.area_id === view.slice(5)) &&
       (!view.startsWith('project:') || item.project_id === view.slice(8)) &&

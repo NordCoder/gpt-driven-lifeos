@@ -1,8 +1,6 @@
 import React from 'react';
-import { JournalPage } from '../pages/journal/JournalPage.jsx';
 import { NotesWorkspace } from '../features/notes/NotesWorkspace.jsx';
-import { parseNotesRoute, parseDocumentRoute } from '../features/notes/notes-routes.mjs';
-import { StandaloneNote } from '../features/notes/StandaloneNote.jsx';
+import { isNotesRoute, parseDocumentRoute } from '../features/notes/notes-routes.mjs';
 import { HabitsPage } from '../pages/habits/HabitsPage.jsx';
 import { DashboardPage } from '../features/dynamic-workspace/DashboardPage.jsx';
 import { PagesIndex } from '../features/dynamic-workspace/PagesIndex.jsx';
@@ -110,45 +108,54 @@ function WorkspaceContent({
   const { open, add, complete, moveTaskDate, editSubject, openActivityRecord, refresh } = actions;
   const common = { records, onOpen: open, onAdd: add, onComplete: complete, query, partial };
 
-  if (loading || loadedView !== active) {
-    return active === 'calendar' ? (
+  const notesMode = isNotesRoute(active);
+  const scope = workspace.noteSpaceRoute || active;
+  const exitNotes = () => actions.exitNotes(scope, workspace.selectedNoteOwner);
+  if (loading || loadedView !== active || error) {
+    const feedback = error ? (
+      <ErrorState detail={error} onRetry={() => void refresh()} />
+    ) : active === 'calendar' ? (
       <CalendarPage records={{ Task: [], Event: [] }} onOpen={open} onAdd={add} loading />
     ) : (
       <LoadingState />
     );
-  }
-  if (error) return <ErrorState detail={error} onRetry={() => void refresh()} />;
-  const documentId = parseDocumentRoute(active);
-  if (documentId) {
-    const record = (records.JournalEntry || []).find((note) => note.id === documentId);
-    return record ? (
-      <StandaloneNote
-        key={record.id}
-        record={record}
-        registry={actions.noteDrafts}
-        onNavigate={actions.navigate}
-        onEdit={actions.edit}
-        attachments={Boolean(workspace.schema?.attachments)}
-      />
+    return notesMode ? (
+      <>
+        <button type="button" className="ghost-button" onClick={exitNotes}>
+          Exit notes
+        </button>
+        {feedback}
+      </>
     ) : (
-      <ErrorState detail="NOTE_UNAVAILABLE" onRetry={() => void refresh()} />
+      feedback
     );
   }
-  const noteSpace = parseNotesRoute(active);
-  if (noteSpace?.ownerId) {
+  if (notesMode) {
+    const documentId = parseDocumentRoute(active);
+    if (documentId && !(records.JournalEntry || []).some((note) => note.id === documentId))
+      return (
+        <>
+          <button type="button" className="ghost-button" onClick={exitNotes}>
+            Exit notes
+          </button>
+          <ErrorState detail="NOTE_UNAVAILABLE" onRetry={() => void refresh()} />
+        </>
+      );
     return (
       <NotesWorkspace
-        key={active}
+        key={scope + ':' + (documentId || 'index')}
         owner={workspace.selectedNoteOwner}
         registry={actions.noteDrafts}
         creation={actions.noteCreation}
-        scope={active}
+        scope={scope}
+        documentId={documentId}
         areaId={workspace.noteAreaId}
         records={records.JournalEntry || []}
         query={query}
-        onOpen={open}
         onEdit={actions.edit}
         onNavigate={actions.navigate}
+        onExit={exitNotes}
+        onSearch={actions.search}
         attachments={Boolean(workspace.schema?.attachments)}
       />
     );
@@ -322,10 +329,6 @@ function WorkspaceContent({
       );
     case 'inbox':
       return <InboxPage {...common} partial={partial} sortMode={inboxSort} />;
-    case 'journal':
-      return (
-        <JournalPage {...common} creation={actions.noteCreation} onNavigate={actions.navigate} />
-      );
     case 'habits':
       return <HabitsPage {...common} tracker={actions.tracker} />;
     case 'collections':

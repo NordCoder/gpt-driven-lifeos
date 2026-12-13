@@ -8,8 +8,12 @@ import { resolveAreaView } from '../../pages/areas/area-model.mjs';
 import { searchKinds } from '../../features/workspace-search/search-model.mjs';
 import { recordKindByView } from '../../shared/config/record-kinds.mjs';
 import { queryArchive } from '../../pages/archive/archive-model.mjs';
-import { NOTE_SCOPE_FIELDS, noteScopeSource } from '../../../domain/journal.mjs';
-import { parseNotesRoute, parseDocumentRoute } from '../../features/notes/notes-routes.mjs';
+import { NOTE_SCOPE_FIELDS, noteScopeOf, noteScopeSource } from '../../../domain/journal.mjs';
+import {
+  parseNotesRoute,
+  parseDocumentRoute,
+  noteSpaceRoute,
+} from '../../features/notes/notes-routes.mjs';
 
 const kindsByView = {
   browse: [],
@@ -156,12 +160,13 @@ export async function queryView(
   { expandedSubjects = () => [], request = api, list = readAll } = {},
 ) {
   const documentId = parseDocumentRoute(view);
+  let document = null;
   if (documentId) {
     const { record } = await request('get', { id: documentId });
-    const note = requireRouteRecord(record, documentId, 'JournalEntry', 'NOTE_UNAVAILABLE');
-    return { records: { JournalEntry: [note] }, partial: {} };
+    document = requireRouteRecord(record, documentId, 'JournalEntry', 'NOTE_UNAVAILABLE');
   }
-  const noteScope = parseNotesRoute(view);
+  const spaceRoute = document ? noteSpaceRoute(document) : view;
+  const noteScope = parseNotesRoute(spaceRoute);
   if (noteScope) {
     const { type, ownerId } = noteScope;
     let noteOwner = null;
@@ -181,10 +186,25 @@ export async function queryView(
       }
     }
     const notes = await list(noteScopeSource(type, ownerId));
+    const scoped = notes.items.filter((record) => {
+      const scope = noteScopeOf(record);
+      return !record.archived_at && scope?.type === type && scope.ownerId === ownerId;
+    });
+    if (document) {
+      // The selected note may be outside the bounded list. Never lose a direct
+      // link because of pagination, or replace its revision with an older row.
+      const current = scoped.find((record) => record.id === document.id);
+      if (!current || current.revision < document.revision) {
+        const index = scoped.findIndex((record) => record.id === document.id);
+        if (index < 0) scoped.unshift(document);
+        else scoped[index] = document;
+      }
+    }
     return {
       noteOwner,
       noteAreaId,
-      records: { JournalEntry: notes.items },
+      noteSpaceRoute: spaceRoute,
+      records: { JournalEntry: scoped },
       partial: { JournalEntry: notes.partial },
     };
   }
