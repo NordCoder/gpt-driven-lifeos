@@ -15,7 +15,8 @@ const units = ['minute', 'hour', 'day', 'week', 'month', 'year'];
 const allowed = new Set([
   'version', 'unit', 'interval', 'basis', 'anchor', 'zone', 'time',
   'start', 'until', 'weekdays', 'monthDays', 'weekdayOrdinal', 'businessOrdinal',
-  'anchorInstant', 'annualDates', 'lastMonthDay',
+  'anchorInstant', 'annualDates', 'lastMonthDay', 'annualWeekdayOrdinals',
+  'businessOrdinals', 'businessInterval', 'weekdayOrdinals',
 ]);
 const validDay = (value) => {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/u.test(value)) return false;
@@ -35,6 +36,18 @@ const ascending = (items, max) =>
   items.every((value, i) => Number.isInteger(value) && value >= 1 && value <= max &&
     (i === 0 || value > items[i - 1]));
 const elapsed = (rule) => rule.unit === 'minute' || rule.unit === 'hour';
+const validBusinessOrdinal = (value) => Number.isInteger(value) &&
+  (value === -1 || (value >= 1 && value <= 23));
+const validWeekdayOrdinal = (value, annual = false) => plainObject(value) &&
+  Object.keys(value).length === (annual ? 3 : 2) &&
+  Number.isInteger(value.weekday) && value.weekday >= 1 && value.weekday <= 7 &&
+  [-1, 1, 2, 3, 4, 5].includes(value.ordinal) &&
+  (!annual || (Number.isInteger(value.month) && value.month >= 1 && value.month <= 12));
+const ordinalKey = (value) => ((value.month ?? 0) * 7 + value.weekday) * 7 + value.ordinal + 1;
+const validOrdinalList = (values, annual) => Array.isArray(values) &&
+  values.length > 0 && values.length <= (annual ? 504 : 42) &&
+  values.every((value, i) => validWeekdayOrdinal(value, annual) &&
+    (i === 0 || ordinalKey(value) > ordinalKey(values[i - 1])));
 
 export function validateRecurrence(rule) {
   if (!plainObject(rule) || Object.keys(rule).some((key) => !allowed.has(key))) return false;
@@ -50,7 +63,8 @@ export function validateRecurrence(rule) {
   }
   if (rule.start !== undefined && (!validDay(rule.start) || rule.start !== rule.anchor)) return false;
   if (rule.until !== undefined && (!validDay(rule.until) || rule.until < rule.anchor)) return false;
-  const selectors = ['weekdays', 'monthDays', 'weekdayOrdinal', 'businessOrdinal', 'annualDates', 'lastMonthDay']
+  const selectors = ['weekdays', 'monthDays', 'weekdayOrdinal', 'businessOrdinal', 'annualDates', 'lastMonthDay',
+    'annualWeekdayOrdinals', 'businessOrdinals', 'businessInterval', 'weekdayOrdinals']
     .filter((key) => Object.hasOwn(rule, key));
   if (selectors.length > 1 || (selectors.length && rule.basis === 'completion')) return false;
   if (rule.weekdays !== undefined && (rule.unit !== 'week' || !ascending(rule.weekdays, 7))) return false;
@@ -62,16 +76,21 @@ export function validateRecurrence(rule) {
     !rule.annualDates.every((value, i) => typeof value === 'string' &&
       validDay('2000-' + value) && (i === 0 || value > rule.annualDates[i - 1]))
   )) return false;
-  if (rule.weekdayOrdinal !== undefined) {
-    const value = rule.weekdayOrdinal;
-    if (rule.unit !== 'month' || !plainObject(value) ||
-        Object.keys(value).length !== 2 ||
-        !Number.isInteger(value.weekday) || value.weekday < 1 || value.weekday > 7 ||
-        ![-1, 1, 2, 3, 4, 5].includes(value.ordinal)) return false;
-  }
+  if (rule.weekdayOrdinal !== undefined &&
+      (rule.unit !== 'month' || !validWeekdayOrdinal(rule.weekdayOrdinal))) return false;
+  if (rule.weekdayOrdinals !== undefined &&
+      (rule.unit !== 'month' || !validOrdinalList(rule.weekdayOrdinals, false))) return false;
+  if (rule.annualWeekdayOrdinals !== undefined &&
+      (rule.unit !== 'year' || rule.interval !== 1 || !validOrdinalList(rule.annualWeekdayOrdinals, true))) return false;
   if (rule.businessOrdinal !== undefined &&
-      (rule.unit !== 'month' || !Number.isInteger(rule.businessOrdinal) ||
-       (rule.businessOrdinal !== -1 && (rule.businessOrdinal < 1 || rule.businessOrdinal > 23)))) return false;
+      (rule.unit !== 'month' || !validBusinessOrdinal(rule.businessOrdinal))) return false;
+  if (rule.businessOrdinals !== undefined &&
+      (rule.unit !== 'month' || !Array.isArray(rule.businessOrdinals) ||
+       !rule.businessOrdinals.length || rule.businessOrdinals.length > 24 ||
+       !rule.businessOrdinals.every((value, i) => validBusinessOrdinal(value) &&
+         (i === 0 || value > rule.businessOrdinals[i - 1])))) return false;
+  if (rule.businessInterval !== undefined &&
+      (rule.unit !== 'day' || rule.businessInterval !== true)) return false;
   if (elapsed(rule)) {
     if (!validInstant(rule.anchorInstant) || rule.time !== null || selectors.length) return false;
     const clock = makeClock({ now: rule.anchorInstant, zone: rule.zone });
@@ -98,33 +117,60 @@ function daysInMonth(rule, index) {
   const end = Number(last.slice(8));
   if (rule.monthDays) return rule.monthDays.map((day) => civilDay(year, month, day)).filter(Boolean);
   if (rule.lastMonthDay) return [last];
-  if (rule.businessOrdinal !== undefined) {
-    if (rule.businessOrdinal === -1) {
-      let day = last;
-      while (weekday(day) > 5) day = addDays(day, -1);
-      return [day];
-    }
-    let count = 0;
+  if (rule.businessOrdinal !== undefined || rule.businessOrdinals) {
+    const selectors = rule.businessOrdinals || [rule.businessOrdinal];
+    const workdays = [];
     for (let d = 1; d <= end; d++) {
       const day = civilDay(year, month, d);
-      if (weekday(day) <= 5 && ++count === rule.businessOrdinal) return [day];
+      if (weekday(day) <= 5) workdays.push(day);
     }
-    return [];
+    return [...new Set(selectors.map(n => n === -1 ? workdays.at(-1) : workdays[n - 1]).filter(Boolean))].sort();
   }
-  if (rule.weekdayOrdinal) {
-    const { weekday: wanted, ordinal } = rule.weekdayOrdinal;
-    if (ordinal === -1) return [addDays(last, -((weekday(last) - wanted + 7) % 7))];
-    const day = 1 + (wanted - weekday(first) + 7) % 7 + 7 * (ordinal - 1);
-    return day <= end ? [civilDay(year, month, day)] : [];
+  if (rule.weekdayOrdinal || rule.weekdayOrdinals) {
+    const selectors = rule.weekdayOrdinals || [rule.weekdayOrdinal];
+    return [...new Set(selectors.flatMap(({weekday: wanted, ordinal}) => {
+      if (ordinal === -1) return [addDays(last, -((weekday(last) - wanted + 7) % 7))];
+      const day = 1 + (wanted - weekday(first) + 7) % 7 + 7 * (ordinal - 1);
+      return day <= end ? [civilDay(year, month, day)] : [];
+    }))].sort();
   }
   // An interval anchored on the 31st clamps in February without drifting
   // to the 28th in March. Explicit monthDays instead skip missing dates.
   return [civilDay(year, month, Math.min(Number(rule.anchor.slice(8)), end))];
 }
 
+// Count and advance civil weekdays in O(1) full-week arithmetic. Weekends
+// are skipped, public holidays are deliberately not inferred from locale.
+function businessDayOnOrAfter(day) {
+  while (day && weekday(day) > 5) day = addDays(day, 1);
+  return day;
+}
+function businessIndex(first, day) {
+  const delta = difference(day, first);
+  const weeks = Math.floor(delta / 7);
+  let count = weeks * 5;
+  for (let i = weeks * 7; i < delta; i++) {
+    if (weekday(addDays(first, i)) <= 5) count++;
+  }
+  return count;
+}
+function businessDayAt(first, index) {
+  let day = addDays(first, Math.floor(index / 5) * 7);
+  for (let left = index % 5; day && left > 0; left--) {
+    day = businessDayOnOrAfter(addDays(day, 1));
+  }
+  return day;
+}
 function calendarDay(rule, minimum) {
   const min = minimum < rule.anchor ? rule.anchor : minimum;
   if (rule.until && min > rule.until) return null;
+  if (rule.businessInterval) {
+    const first = businessDayOnOrAfter(rule.anchor);
+    const target = businessDayOnOrAfter(min);
+    if (!first || !target) return null;
+    const index = businessIndex(first, target);
+    return businessDayAt(first, Math.ceil(index / rule.interval) * rule.interval);
+  }
   if (rule.unit === 'day' || (rule.unit === 'week' && !rule.weekdays)) {
     const step = rule.interval * (rule.unit === 'week' ? 7 : 1);
     return addDays(rule.anchor, Math.ceil(difference(min, rule.anchor) / step) * step);
@@ -139,6 +185,16 @@ function calendarDay(rule, minimum) {
         const candidate = addDays(firstWeek, aligned * 7 + day - 1);
         if (candidate && candidate >= min) return candidate;
       }
+    }
+    return null;
+  }
+  if (rule.annualWeekdayOrdinals) {
+    const startYear = Number(min.slice(0, 4));
+    for (let year = startYear; year <= Math.min(9999, startYear + 8); year++) {
+      const candidates = rule.annualWeekdayOrdinals.flatMap(({month, weekday, ordinal}) =>
+        daysInMonth({weekdayOrdinal: {weekday, ordinal}}, year * 12 + month - 1));
+      const candidate = candidates.sort().find(day => day >= min);
+      if (candidate) return candidate;
     }
     return null;
   }

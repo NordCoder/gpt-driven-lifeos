@@ -222,3 +222,39 @@ test('new selectors reject malformed or contradictory combinations', () => {
   assert.equal(validateRecurrence({...annual,annualDates:['02-30']}),false);
   assert.equal(validateRecurrence({...annual,weekdays:[1]}),false);
 });
+
+test('weekday intervals differ from monthly workday ordinals', () => {
+  const rule=ruleFor('every 3 workday');
+  assert.equal(rule.businessInterval,true);
+  assert.equal(firstOccurrence(rule,reference.now).day,'2026-12-09');
+  assert.equal(next(rule,instant('2026-12-09')).day,'2026-12-14');
+  assert.equal(next(rule,instant('2026-12-09'),instant('2026-12-15')).day,'2026-12-17');
+  const weekend=ruleFor('каждые 2 рабочих дня',{...reference,now:'2026-12-12T10:00:00Z'});
+  assert.equal(firstOccurrence(weekend,'2026-12-12T10:00:00Z').day,'2026-12-14');
+  assert.equal(next(weekend,instant('2026-12-14')).day,'2026-12-16');
+});
+
+test('compound monthly and annual selectors produce unique chronological occurrences', () => {
+  const business=ruleFor('every 15th workday, first workday, last workday');
+  assert.deepEqual(business.businessOrdinals,[-1,1,15]);
+  assert.equal(firstOccurrence(business,reference.now).day,'2026-12-21');
+  assert.equal(next(business,instant('2026-12-21')).day,'2026-12-31');
+  assert.equal(next(business,instant('2026-12-31')).day,'2027-01-01');
+  const monthly=ruleFor('every 2nd and 4th Friday');
+  assert.equal(firstOccurrence(monthly,reference.now).day,'2026-12-11');
+  assert.equal(next(monthly,instant('2026-12-11')).day,'2026-12-25');
+  const annual=ruleFor('every 1st wed jan, 3rd thu jul');
+  assert.equal(firstOccurrence(annual,reference.now).day,'2027-01-06');
+  assert.equal(next(annual,instant('2027-01-06')).day,'2027-07-15');
+  assert.equal(next(annual,instant('2027-07-15')).day,'2028-01-05');
+});
+
+test('bounded duration is inclusive and expires at the calculated civil boundary', () => {
+  const rule=ruleFor('everyday for 3 weeks');
+  assert.equal(rule.until,'2026-12-29');
+  assert.deepEqual(next(rule,instant('2026-12-29')),{status:'exhausted'});
+  const ru=ruleFor('каждый день с 15 декабря в течение 2 недель');
+  assert.equal(ru.until,'2026-12-28');
+  assert.equal(firstOccurrence(ru,reference.now).day,'2026-12-15');
+  assert.notEqual(parseRecurrencePhrase('every day until 15 December for 2 weeks',reference).status,'valid');
+});

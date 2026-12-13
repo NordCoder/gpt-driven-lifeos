@@ -23,9 +23,13 @@ export type RecurrenceRule = {
   weekdays?: number[];
   monthDays?: number[];
   annualDates?: string[];
+  annualWeekdayOrdinals?: { month: number; weekday: number; ordinal: number }[];
   lastMonthDay?: true;
   weekdayOrdinal?: { weekday: number; ordinal: number };
   businessOrdinal?: number;
+  businessOrdinals?: number[];
+  businessInterval?: true;
+  weekdayOrdinals?: { weekday: number; ordinal: number }[];
   anchorInstant?: string;
 };
 

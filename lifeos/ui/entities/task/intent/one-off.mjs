@@ -294,7 +294,7 @@ export function parseTaskInput(raw, context) {
     return end;
   };
   const recurrenceStart = pattern(
-    '(?:every!?|ev!?|daily|weekly|monthly|yearly|annually|quarterly|weekdays|ежедневно|еженедельно|ежемесячно|ежегодно|ежеквартально|кажд(?:ый|ую|ое|ые)?!?|по будням)',
+    '(?:everyday|every!?|ev!?|daily|weekly|monthly|yearly|annually|quarterly|weekdays|ежедневно|еженедельно|ежемесячно|ежегодно|ежеквартально|кажд(?:ый|ую|ое|ые)?!?|по будням)',
   );
   for (let i = 0; i < raw.length; ) {
     const protectedRange = ranges.find((range) => i >= range.start && i < range.end);

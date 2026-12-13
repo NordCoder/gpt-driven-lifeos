@@ -1,12 +1,13 @@
 // Strict whole-clause grammar. No partially recognized recurrence is saved.
 // The composer and explicit Repeat field use the same domain grammar.
 import { firstOccurrence, validateRecurrence } from '../../../../domain/recurrence.mjs';
-import { addDays, civilDay, makeClock, wallInstants, weekday } from './calendar.mjs';
+import { addDays, addMonths, civilDay, makeClock, wallInstants, weekday } from './calendar.mjs';
 import { dayParts, months, normalizeWord, units, weekdays } from './lexicon.mjs';
 import { parseTaskInput, removeIntentSpans } from './one-off.mjs';
 
 const aliases = new Map([
   ['daily', { unit: 'day' }],
+  ['everyday', { unit: 'day' }],
   ['ежедневно', { unit: 'day' }],
   ['weekly', { unit: 'week' }],
   ['еженедельно', { unit: 'week' }],
@@ -56,6 +57,27 @@ function readAnnualDate(value) {
   return month && day ? civilDay(2000, month, day)?.slice(5) || null : null;
 }
 const uniqueSorted = (items) => [...new Set(items)].sort((a, b) => a - b);
+const ordinalKey = (value) => ((value.month ?? 0) * 7 + value.weekday) * 7 + value.ordinal + 1;
+const uniqueOrdinals = (items) =>
+  [...new Map(items.map((item) => [ordinalKey(item), item])).values()].sort(
+    (a, b) => ordinalKey(a) - ordinalKey(b),
+  );
+function readWeekdayOrdinal(value, annual = false) {
+  const match = annual
+    ? value.match(/^(\S+)\s+(\S+)\s+(?:of\s+)?(\S+)$/u)
+    : value.match(/^(\S+)\s+(\S+)$/u);
+  if (!match) return null;
+  const ordinal = readOrdinal(match[1]);
+  const weekday = weekdays.get(match[2]);
+  const month = annual ? months.get(match[3]) : null;
+  return ordinal !== null && weekday && (!annual || month)
+    ? { weekday, ordinal, ...(annual && { month }) }
+    : null;
+}
+function readBusinessOrdinal(value) {
+  const match = value.match(/^(\S+)\s+(?:рабочий день|business day|workday|weekday)$/u);
+  return match ? readOrdinal(match[1]) : null;
+}
 const normalize = (value) => normalizeWord(value.trim()).replace(/\s+/gu, ' ');
 
 function readFrequency(clause) {
@@ -81,6 +103,11 @@ function readFrequency(clause) {
     if (days.every((word) => weekdays.has(word)))
       return finish({ unit: 'week', interval: Number(selectedWeeks[1]), weekdays: uniqueSorted(days.map((word) => weekdays.get(word))) });
   }
+  const businessInterval = rest.match(
+    /^(\d{1,5})\s+(?:workdays?|business days?|рабоч(?:ий день|их (?:дня|дней)|ие дни))$/u,
+  );
+  if (businessInterval)
+    return finish({ unit: 'day', interval: Number(businessInterval[1]), businessInterval: true });
   const interval = rest.match(/^(?:(\d{1,5})\s+)?(\S+)$/u);
   if (interval && units.has(interval[2]))
     return finish({ unit: units.get(interval[2]), interval: Number(interval[1] || 1) });
@@ -91,6 +118,9 @@ function readFrequency(clause) {
       unit: 'week',
       weekdays: uniqueSorted(dayList.map((word) => weekdays.get(word))),
     });
+  const annualOrdinals = dayList.map((value) => readWeekdayOrdinal(value, true));
+  if (annualOrdinals.every(Boolean))
+    return finish({ unit: 'year', annualWeekdayOrdinals: uniqueOrdinals(annualOrdinals) });
   const annualDates = dayList.map(readAnnualDate);
   if (annualDates.every(Boolean))
     return finish({ unit: 'year', annualDates: [...new Set(annualDates)].sort() });
@@ -100,20 +130,27 @@ function readFrequency(clause) {
   const values = splitList(monthDays).map(readNumber);
   if (values.every((value) => value !== null))
     return finish({ unit: 'month', monthDays: uniqueSorted(values) });
-  const business = rest.match(
-    /^(\S+)\s+(?:рабочий день|business day|workday|weekday)(?: месяца| of the month)?$/u,
-  );
-  if (business && readOrdinal(business[1]) !== null)
-    return finish({ unit: 'month', businessOrdinal: readOrdinal(business[1]) });
-  const ordinal = rest.match(/^(\S+)\s+(\S+)(?:\s+(?:месяца|of the month))?$/u);
-  if (ordinal && readOrdinal(ordinal[1]) !== null && weekdays.has(ordinal[2]))
-    return finish({
-      unit: 'month',
-      weekdayOrdinal: {
-        weekday: weekdays.get(ordinal[2]),
-        ordinal: readOrdinal(ordinal[1]),
-      },
-    });
+  const monthClause = rest.replace(/\s+(?:месяца|of the month)$/u, '');
+  const businessOrdinals = splitList(monthClause).map(readBusinessOrdinal);
+  if (businessOrdinals.every((value) => value !== null)) {
+    const values = uniqueSorted(businessOrdinals);
+    return finish(values.length === 1
+      ? { unit: 'month', businessOrdinal: values[0] }
+      : { unit: 'month', businessOrdinals: values });
+  }
+  let monthlyOrdinals = splitList(monthClause).map((value) => readWeekdayOrdinal(value));
+  // Also accept a shared weekday, e.g. every 2nd and 4th Friday.
+  if (!monthlyOrdinals.every(Boolean)) {
+    const shared = monthClause.match(/^(.+)\s+(\S+)$/u);
+    if (shared && weekdays.has(shared[2]))
+      monthlyOrdinals = splitList(shared[1]).map((value) => readWeekdayOrdinal(value + ' ' + shared[2]));
+  }
+  if (monthlyOrdinals.every(Boolean)) {
+    const values = uniqueOrdinals(monthlyOrdinals);
+    return finish(values.length === 1
+      ? { unit: 'month', weekdayOrdinal: values[0] }
+      : { unit: 'month', weekdayOrdinals: values });
+  }
   return null;
 }
 
@@ -132,6 +169,7 @@ export function legacyRepeatCadence(raw, { allowBareWeekday = false } = {}) {
     !frequency ||
     frequency.basis !== 'scheduled' ||
     (frequency.interval ?? 1) !== 1 ||
+    frequency.businessInterval ||
     !['day', 'week'].includes(frequency.unit)
   )
     return null;
@@ -181,6 +219,8 @@ export function parseRecurrencePhrase(raw, reference) {
   let start,
     until,
     time = null;
+  const duration = clause.match(/^(.+?)\s+(?:for|в течение)\s+(\d{1,5})\s+(\S+)$/u);
+  if (duration) clause = duration[1];
   // A date bound is parsed with the same strict one-off grammar. Restrict
   // modifier order instead of guessing at combinations we cannot evaluate.
   const bounds = clause.match(/^(.+?)\s+(?:с|from)\s+(.+?)(?:\s+(?:до|until)\s+(.+))?$/u);
@@ -222,6 +262,18 @@ export function parseRecurrencePhrase(raw, reference) {
   const { skipFirst, ...frequency } = parsedFrequency;
   const clock = makeClock(reference);
   const isElapsed = ['minute', 'hour'].includes(frequency.unit);
+  if (duration) {
+    const amount = Number(duration[2]);
+    const unit = units.get(duration[3]);
+    if (until || amount < 1 || amount > 10000 || !['day', 'week', 'month', 'year'].includes(unit))
+      return { status: 'unsupported' };
+    const from = start || clock.day;
+    const exclusive = unit === 'month' || unit === 'year'
+      ? addMonths(from, amount * (unit === 'year' ? 12 : 1))
+      : addDays(from, amount * (unit === 'week' ? 7 : 1));
+    until = exclusive && addDays(exclusive, -1);
+    if (!until) return { status: 'invalid' };
+  }
   if (isElapsed && start) return { status: 'unsupported' };
   let anchor = start || clock.day;
   if (skipFirst && !start) {

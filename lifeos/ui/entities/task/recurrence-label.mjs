@@ -15,6 +15,10 @@ export function recurrenceLabel(rule) {
   if (rule.weekdays) {
     cadence = rule.weekdays.map((day) => days[day - 1]).join(', ');
     if (rule.interval > 1) cadence = rule.interval + ' weeks on ' + cadence;
+  } else if (rule.annualWeekdayOrdinals) {
+    cadence = rule.annualWeekdayOrdinals
+      .map((item) => ordinals[item.ordinal] + ' ' + days[item.weekday - 1] + ' ' + months[item.month - 1])
+      .join(', ');
   } else if (rule.annualDates) {
     cadence = rule.annualDates
       .map((date) => months[Number(date.slice(0, 2)) - 1] + ' ' + Number(date.slice(3)))
@@ -23,21 +27,23 @@ export function recurrenceLabel(rule) {
     cadence = 'last day of the month';
   } else if (rule.monthDays) {
     cadence = rule.monthDays.map(ordinal).join(', ') + ' of the month';
-  } else if (rule.weekdayOrdinal) {
-    cadence =
-      ordinals[rule.weekdayOrdinal.ordinal] +
-      ' ' +
-      days[rule.weekdayOrdinal.weekday - 1] +
-      ' of the month';
-  } else if (rule.businessOrdinal) {
-    cadence = (ordinals[rule.businessOrdinal] || ordinal(rule.businessOrdinal)) + ' business day';
+  } else if (rule.weekdayOrdinal || rule.weekdayOrdinals) {
+    cadence = (rule.weekdayOrdinals || [rule.weekdayOrdinal])
+      .map((item) => ordinals[item.ordinal] + ' ' + days[item.weekday - 1])
+      .join(', ') + ' of the month';
+  } else if (rule.businessOrdinal || rule.businessOrdinals) {
+    cadence = (rule.businessOrdinals || [rule.businessOrdinal])
+      .map((item) => (ordinals[item] || ordinal(item)) + ' business day')
+      .join(', ');
+  } else if (rule.businessInterval) {
+    cadence = rule.interval + ' workdays';
   } else {
     cadence = rule.interval === 1 ? rule.unit : rule.interval + ' ' + rule.unit + 's';
   }
   if (
     rule.unit === 'month' &&
     rule.interval > 1 &&
-    (rule.monthDays || rule.weekdayOrdinal || rule.businessOrdinal)
+    (rule.monthDays || rule.lastMonthDay || rule.weekdayOrdinal || rule.weekdayOrdinals || rule.businessOrdinal || rule.businessOrdinals)
   )
     cadence = rule.interval + ' months · ' + cadence;
   return (
