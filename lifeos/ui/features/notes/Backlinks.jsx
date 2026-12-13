@@ -16,6 +16,7 @@ export function Backlinks({ record, wiki }) {
   }
   return (
     <details
+      data-note-backlinks=""
       onToggle={(event) => {
         if (event.currentTarget.open && !busy) void load();
       }}

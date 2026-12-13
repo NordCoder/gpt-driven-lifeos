@@ -25,13 +25,7 @@ export function useWeekSwipe(root, { weekKey, blocked, onPrevious, onNext }) {
   const motionPreference = useRef(null);
   const [previewing, setPreviewing] = useState(false);
 
-  const reset = useCallback(() => {
-    clearTimeout(timer.current);
-    timer.current = null;
-    const drag = gesture.current;
-    gesture.current = null;
-    releaseCapture(drag);
-    settling.current = false;
+  const clearPreview = useCallback(() => {
     const node = root.current;
     if (node) {
       delete node.dataset.weekSlide;
@@ -39,6 +33,16 @@ export function useWeekSwipe(root, { weekKey, blocked, onPrevious, onNext }) {
     }
     setPreviewing(false);
   }, [root]);
+
+  const reset = useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = null;
+    const drag = gesture.current;
+    gesture.current = null;
+    releaseCapture(drag);
+    settling.current = false;
+    clearPreview();
+  }, [clearPreview]);
 
   // A header action, an external week change or a long-press drag must win
   // over a pending swipe. Reset before painting the newly committed week.
@@ -54,17 +58,19 @@ export function useWeekSwipe(root, { weekKey, blocked, onPrevious, onNext }) {
     const query = window.matchMedia?.(REDUCED_MOTION);
     motionPreference.current = query;
     const onChange = (event) => {
-      if (event.matches && root.current?.dataset.weekSlide) reset();
+      // A late media-query event must not cancel a pointer that is still held.
+      // Let an already committed settlement finish on its existing timer.
+      if (event.matches) clearPreview();
     };
     query?.addEventListener('change', onChange);
     return () => {
       query?.removeEventListener('change', onChange);
       motionPreference.current = null;
     };
-  }, [root, reset]);
+  }, [clearPreview]);
 
   const prefersReducedMotion = () =>
-    motionPreference.current?.matches ?? window.matchMedia?.(REDUCED_MOTION).matches ?? false;
+    window.matchMedia?.(REDUCED_MOTION).matches ?? motionPreference.current?.matches ?? false;
 
   const setPan = (value, phase) => {
     const node = root.current;
@@ -150,12 +156,7 @@ export function useWeekSwipe(root, { weekKey, blocked, onPrevious, onNext }) {
       if (prefersReducedMotion()) {
         // A reduced-motion gesture still navigates on release, but has no
         // translated pages or previews while the pointer is held.
-        setPreviewing(false);
-        const node = root.current;
-        if (node) {
-          delete node.dataset.weekSlide;
-          node.style.removeProperty('--week-pan');
-        }
+        clearPreview();
         return;
       }
       setPreviewing(true);

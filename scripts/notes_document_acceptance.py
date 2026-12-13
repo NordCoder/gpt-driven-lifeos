@@ -268,7 +268,7 @@ def verify_extended_knowledge(page, record, core):
         expect(notes.get_by_role("heading", name=target["title"], exact=True)).to_be_visible()
         expect(notes).to_have_attribute("data-note-space","journal")
         notes.get_by_text("Backlinks", exact=True).click()
-        notes.locator("details").filter(has=notes.get_by_text("Backlinks",exact=True)).get_by_role("button", name=record["title"], exact=True).click()
+        notes.locator("[data-note-backlinks]").get_by_role("button", name=record["title"], exact=True).click()
         expect(notes.get_by_role("heading", name=record["title"], exact=True)).to_be_visible()
         assert page.url.endswith("#note:" + record["id"])
         expect(notes).to_have_attribute("data-note-space",route.split("#")[-1])
