@@ -1,12 +1,21 @@
 import { useRef, useState } from 'react';
 import { api, isUnknownOutcome, mutationKey } from '../../../shared/api/client.mjs';
+import { taskWritePreview } from './task-write-preview.mjs';
 import { clearTaskDraft } from './draft-store.mjs';
 import { inlineCreateRequest } from './inline-create.mjs';
 import { isTaskDone } from '../../../entities/task/status.mjs';
 
 // Drafts and the immutable retry request belong to the app, not the current route.
-export function useInlineTaskCreation({ active, resolve, applyRecords, refresh, onNotice }) {
+export function useInlineTaskCreation({
+  active,
+  tasks = [],
+  resolve,
+  applyRecords,
+  refresh,
+  onNotice,
+}) {
   const [drafts, setDrafts] = useState(() => new Map());
+  const [modalPreview, setModalPreview] = useState(null);
   const [pending, setPending] = useState(null);
   const journal = useRef(null);
   const generation = useRef(0);
@@ -21,6 +30,7 @@ export function useInlineTaskCreation({ active, resolve, applyRecords, refresh, 
   }
 
   function open(key, defaults) {
+    if (journal.current?.key === key) return;
     setDrafts((previous) => {
       if (previous.has(key)) return previous;
       return new Map(previous).set(key, {
@@ -45,7 +55,14 @@ export function useInlineTaskCreation({ active, resolve, applyRecords, refresh, 
   }
 
   function clear(key) {
-    if (journal.current?.key !== key) change(key, null);
+    const operation = journal.current;
+    if (operation?.key === key) {
+      if (operation.phase !== 'saving' || !operation.nextDraft) return;
+      journal.current = { ...operation, nextDraft: null };
+      setPending(journal.current);
+      return;
+    }
+    change(key, drafts.get(key)?.nextDraft || null);
   }
 
   async function send(operation) {
@@ -54,22 +71,19 @@ export function useInlineTaskCreation({ active, resolve, applyRecords, refresh, 
     setPending(journal.current);
     try {
       const result = await api(operation.op, operation.args);
+      const next = journal.current.nextDraft;
       journal.current = null;
       setPending(null);
       clearTaskDraft(operation.draft.record, operation.draft.defaults);
-      change(
-        operation.key,
-        operation.keepAdding && !operation.draft.record
-          ? { ...operation.draft, error: '', generation: ++generation.current }
-          : null,
-      );
+      change(operation.key, next);
       const changed = result.records || [result.record];
       applyRecords(changed, operation.view);
       onNotice(operation.draft.record ? 'Changes saved' : 'Task added', 1800);
       void refresh({ background: true });
     } catch (caught) {
+      const nextDraft = journal.current?.nextDraft;
       if (isUnknownOutcome(caught)) {
-        journal.current = { ...operation, phase: 'unknown' };
+        journal.current = { ...operation, nextDraft, phase: 'unknown' };
         setPending(journal.current);
         onNotice('Task change not confirmed. Retry the original request.');
       } else {
@@ -77,6 +91,7 @@ export function useInlineTaskCreation({ active, resolve, applyRecords, refresh, 
         setPending(null);
         change(operation.key, {
           ...operation.draft,
+          nextDraft,
           error: caught.code || 'Could not add task',
         });
         onNotice(caught.code || 'Could not save task');
@@ -109,19 +124,54 @@ export function useInlineTaskCreation({ active, resolve, applyRecords, refresh, 
         }
       : inlineCreateRequest(values.title, { ...draft.defaults, ...values });
     if (!args || !values.title.trim()) return;
-    void send({
+    // Give Enter a fresh composer immediately. It can accept text while
+    // the journal serializes submissions. Separate draft keys preserve both
+    // inputs if we need to bring back the original form for retry.
+    let nextDraft = draft.nextDraft;
+    if (!record && values.keepAdding && !nextDraft) {
+      const nextGeneration = ++generation.current;
+      nextDraft = {
+        defaults: { ...draft.defaults, inlineScope: key + ':next:' + nextGeneration },
+        generation: nextGeneration,
+        view: draft.view,
+      };
+    }
+    const operation = {
       key,
       args,
       op: record ? (values.moveTree ? 'move_tree' : 'update') : 'create',
       view: draft.view,
       draft,
-      keepAdding: values.keepAdding === true,
-    });
+      nextDraft,
+    };
+    void send({ ...operation, preview: taskWritePreview(operation, tasks) });
   }
 
   function retry() {
     if (journal.current?.phase === 'unknown') void send(journal.current);
   }
 
-  return { active, drafts, pending, open, openEdit, change, clear, submit, retry };
+  const inlinePreview = pending?.phase === 'saving' ? pending.preview : null;
+  // Keep the original draft in the journal for rollback and exact replay.
+  // A pending edit is represented by its projected, read-only task row.
+  let visibleDrafts = drafts;
+  if (inlinePreview && (pending.draft.record || pending.nextDraft)) {
+    visibleDrafts = new Map(drafts);
+    if (pending.nextDraft) visibleDrafts.set(pending.key, pending.nextDraft);
+    else visibleDrafts.delete(pending.key);
+  }
+
+  return {
+    active,
+    drafts: visibleDrafts,
+    pending,
+    open,
+    openEdit,
+    change,
+    clear,
+    submit,
+    retry,
+    setModalPreview,
+    previews: [inlinePreview, modalPreview].filter(Boolean),
+  };
 }

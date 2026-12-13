@@ -13,7 +13,7 @@ export function InlineTaskAdd({
   const inline = useContext(InlineTaskContext);
   const key = inline?.active + ':' + slot;
   const draft = inline?.drafts.get(key);
-  const own = inline?.pending?.key === key;
+  const own = inline?.pending?.key === key && inline.pending.draft.generation === draft?.generation;
   if (!draft) {
     return (
       <button

@@ -2,10 +2,12 @@ import React, { useContext, useRef, useState } from 'react';
 import TaskEditor, { clearTaskDraft } from './TaskEditor.jsx';
 import { MobileTaskView } from './MobileTaskView.jsx';
 import { api, mutationKey, isUnknownOutcome } from '../../shared/api/client.mjs';
+import { taskWritePreview } from './model/task-write-preview.mjs';
 import { inlineCreateRequest } from './model/inline-create.mjs';
 import { mobileTaskPatch, mobileSubtaskDefaults } from './model/mobile-task-patch.mjs';
 import {
   ActiveTaskWritesContext,
+  InlineTaskContext,
   ArchiveContext,
   PendingContext,
 } from '../../entities/task/contexts.mjs';
@@ -35,6 +37,7 @@ export function TaskEditorBridge({
   const creatingChild = detail && field === 'subtask';
   const record = detail ? (creatingChild ? null : detailRecord) : editor.record;
   const defaults = creatingChild ? mobileSubtaskDefaults(detailRecord, sections) : editor.defaults;
+  const inline = useContext(InlineTaskContext);
   const archive = useContext(ArchiveContext);
   const taskId = (record || detailRecord)?.id;
   const taskPending = useContext(PendingContext).has(taskId);
@@ -56,6 +59,7 @@ export function TaskEditorBridge({
   const send = async (request) => {
     if (!request || inFlight.current) return;
     inFlight.current = true;
+    inline?.setModalPreview?.(request.preview);
     setSaving(true);
     setError('');
     try {
@@ -83,6 +87,7 @@ export function TaskEditorBridge({
             : caught.code || caught.message || 'Could not save task',
       );
     } finally {
+      inline?.setModalPreview?.(null);
       inFlight.current = false;
       setSaving(false);
     }
@@ -124,6 +129,10 @@ export function TaskEditorBridge({
       record,
       defaults,
     };
+    pending.current.preview = taskWritePreview(
+      { ...pending.current, view: editor.origin },
+      records.Task || [],
+    );
     void send(pending.current);
   };
 

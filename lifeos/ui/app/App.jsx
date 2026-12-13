@@ -12,6 +12,7 @@ import { WorkspaceEditors } from './WorkspaceEditors.jsx';
 import { useSpaceFavorite } from '../features/workspace-navigation/useSpaceFavorite.mjs';
 import { useNavigationCatalog } from '../features/workspace-navigation/useNavigationCatalog.mjs';
 import { CATALOG_KINDS } from '../features/workspace-navigation/catalog-loader.mjs';
+import { previewWorkspace } from '../features/task-editor/model/task-write-preview.mjs';
 import { useInlineTaskCreation } from '../features/task-editor/model/useInlineTaskCreation.mjs';
 import { useNotice } from './model/useNotice.mjs';
 import { useWorkspaceData } from './model/useWorkspaceData.mjs';
@@ -142,8 +143,8 @@ export function App() {
     moveTaskDate,
     moves,
     retryMove,
-    pendingTasks,
-    activeTaskWrites,
+    pendingTasks: mutationPending,
+    activeTaskWrites: mutationWrites,
     completionPhases,
     retries,
     exits,
@@ -209,6 +210,7 @@ export function App() {
   };
   const inline = useInlineTaskCreation({
     active,
+    tasks: workspace.records.Task,
     resolve: (defaults) =>
       resolveEditorContext({
         kind: 'Task',
@@ -225,6 +227,11 @@ export function App() {
     onNotice: setNotice,
   });
 
+  const previewIds = inline.previews.map((preview) => preview.id);
+  const pendingTasks = new Set([...mutationPending, ...previewIds]);
+  const activeTaskWrites = previewIds.length
+    ? new Set([...mutationWrites, ...previewIds])
+    : mutationWrites;
   const select = (view) => {
     navigate(view);
     setQuery('');
@@ -642,7 +649,10 @@ export function App() {
                     }
                   >
                     <WorkspaceRoutes
-                      workspace={visibleWorkspace(workspace, exits)}
+                      workspace={visibleWorkspace(
+                        previewWorkspace(workspace, inline.previews),
+                        exits,
+                      )}
                       catalog={catalog}
                       actions={actions}
                       query={query}
