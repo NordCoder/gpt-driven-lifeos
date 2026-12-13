@@ -5,6 +5,7 @@ import {
   defaultKeymap,
   history,
   historyKeymap,
+  isolateHistory,
   redo,
   redoDepth,
   undo,
@@ -73,21 +74,35 @@ export function AtomicMarkdownEditor({
   const instance = useRef(null);
   const [preview] = useState(() => new Compartment());
   const [unavailable, setUnavailable] = useState(false);
-  const [status, setStatus] = useState({ focused: false, composing: false, undo: false, redo: false });
+  const [status, setStatus] = useState({
+    focused: false,
+    composing: false,
+    undo: false,
+    redo: false,
+  });
+  const [accessoryFocused, setAccessoryFocused] = useState(false);
   const heldSelection = useRef(null);
+  const composition = useRef(false);
 
   function run(command) {
     const view = instance.current?.view;
     if (!view || mode === 'reading' || accessoryBlocked) return;
     if (command === 'keyboard') {
       view.contentDOM.blur();
+      setAccessoryFocused(false);
       setStatus((previous) => ({ ...previous, focused: false }));
       return;
     }
-    if (view.composing) return;
+    if (
+      view.composing ||
+      composition.current ||
+      view.state.sliceDoc() !== controller.getSnapshot().body
+    )
+      return;
     if (command === 'attachment') {
       heldSelection.current = { doc: view.state.doc, selection: view.state.selection.main };
       view.contentDOM.blur();
+      setAccessoryFocused(false);
       onAttachments?.();
       return;
     }
@@ -95,7 +110,13 @@ export function AtomicMarkdownEditor({
     else if (command === 'redo') redo(view);
     else {
       const change = markdownCommand(view.state.doc.toString(), view.state.selection.main, command);
-      if (change) view.dispatch({ ...change, userEvent: 'input.format', scrollIntoView: true });
+      if (change)
+        view.dispatch({
+          ...change,
+          annotations: isolateHistory.of('full'),
+          userEvent: 'input.format',
+          scrollIntoView: true,
+        });
     }
     view.focus();
   }
@@ -126,11 +147,21 @@ export function AtomicMarkdownEditor({
           markdown({ base: markdownLanguage, extensions: highlightMarkdown }),
           atomicEditorTheme,
           preview.of(liveExtensions(links)),
+          EditorView.domEventHandlers({
+            compositionstart() {
+              composition.current = true;
+              setStatus((previous) => ({ ...previous, composing: true }));
+            },
+            compositionend() {
+              composition.current = false;
+              setStatus((previous) => ({ ...previous, composing: false }));
+            },
+          }),
           EditorView.updateListener.of((update) => {
             if (update.docChanged && !applying) controller.edit(update.state.sliceDoc());
             const next = {
               focused: update.view.hasFocus,
-              composing: update.view.composing,
+              composing: composition.current || update.view.composing,
               undo: undoDepth(update.state) > 0,
               redo: redoDepth(update.state) > 0,
             };
@@ -164,7 +195,7 @@ export function AtomicMarkdownEditor({
         if (
           !held ||
           held.doc !== view.state.doc ||
-          view.composing ||
+          (view.composing || composition.current) ||
           view.state.sliceDoc() !== controller.getSnapshot().body
         )
           return false;
@@ -172,6 +203,7 @@ export function AtomicMarkdownEditor({
         view.dispatch({
           changes: { from, to, insert: text },
           selection: { anchor: from + text.length },
+          annotations: isolateHistory.of('full'),
           userEvent: 'input.format',
           scrollIntoView: true,
         });
@@ -185,6 +217,7 @@ export function AtomicMarkdownEditor({
       if (editorApi.current === bridge) editorApi.current = null;
       instance.current = null;
       heldSelection.current = null;
+      composition.current = false;
       view.destroy();
     };
   }, [controller, preview, editorApi]);
@@ -194,6 +227,31 @@ export function AtomicMarkdownEditor({
     // React rendering and this effect. Never replace it with an older prop.
     instance.current?.replace(controller.getSnapshot().body);
   }, [body, controller]);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    let height = viewport.height;
+    let frame = 0;
+    function resize() {
+      const shrank = viewport.height < height - 12;
+      height = viewport.height;
+      if (!shrank || Math.abs(viewport.scale - 1) > 0.02) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const view = instance.current?.view;
+        if (view?.hasFocus) {
+          view.requestMeasure();
+          view.dispatch({ scrollIntoView: true });
+        }
+      });
+    }
+    viewport.addEventListener('resize', resize);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener('resize', resize);
+    };
+  }, []);
 
   useEffect(() => {
     const view = instance.current?.view;
@@ -211,7 +269,13 @@ export function AtomicMarkdownEditor({
         status={status}
         run={run}
         attachments={Boolean(onAttachments)}
-        active={status.focused && mode !== 'reading' && !accessoryBlocked && !unavailable}
+        active={
+          (status.focused || accessoryFocused) &&
+          mode !== 'reading' &&
+          !accessoryBlocked &&
+          !unavailable
+        }
+        onFocusChange={setAccessoryFocused}
       />
     </div>
   );

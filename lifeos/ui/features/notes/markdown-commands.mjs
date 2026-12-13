@@ -5,8 +5,9 @@ export function markdownCommand(text, range, command) {
   if (from < 0 || to < from || to > text.length) return null;
   const selected = text.slice(from, to);
   const reverse = anchor > head;
-  const wrap = (left, right) => {
+  const wrap = (left, right, toggle = true) => {
     if (
+      toggle &&
       from >= left.length &&
       text.slice(from - left.length, from) === left &&
       text.slice(to, to + right.length) === right
@@ -26,8 +27,30 @@ export function markdownCommand(text, range, command) {
     };
   };
   if (command === 'bold') return wrap('**', '**');
-  if (command === 'italic') return wrap('*', '*');
-  if (command === 'code') return selected.includes('\n') ? wrap('\x60\x60\x60\n', '\n\x60\x60\x60') : wrap('\x60', '\x60');
+  if (command === 'italic') {
+    // Do not mistake a bold pair for an existing italic delimiter.
+    const left = text.slice(0, from).match(/\*+$/)?.[0].length || 0;
+    const right = text.slice(to).match(/^\*+/)?.[0].length || 0;
+    return wrap('*', '*', left % 2 === 1 && right % 2 === 1);
+  }
+  if (command === 'code') {
+    const ticks = '\x60';
+    if (!selected.includes('\n')) return wrap(ticks, ticks);
+    const longest = Math.max(2, ...(selected.match(/\x60+/g) || []).map((run) => run.length));
+    const fence = ticks.repeat(longest + 1);
+    const before = from > 0 && text[from - 1] !== '\n' ? '\n' : '';
+    const after = to < text.length && text[to] !== '\n' ? '\n' : '';
+    return wrap(before + fence + '\n', '\n' + fence + after, false);
+  }
+  if (command === 'tag') {
+    if (selected && !/^[\p{L}\p{N}_/-]+$/u.test(selected)) return null;
+    if (from > 0 && text[from - 1] === '#') return null;
+    const insert = '#' + selected;
+    return {
+      changes: { from, to, insert },
+      selection: { anchor: from + insert.length },
+    };
+  }
   if (command === 'wiki') {
     // Opening brackets trigger the existing wiki completion engine.
     if (!selected)
@@ -44,9 +67,7 @@ export function markdownCommand(text, range, command) {
   const end = newline < 0 ? text.length : newline;
   const lines = text.slice(start, end).split('\n');
   const remove = lines.every((line) => line.startsWith(prefix));
-  const insert = lines
-    .map((line) => (remove ? line.slice(prefix.length) : prefix + line))
-    .join('\n');
+  const insert = lines.map((line) => (remove ? line.slice(prefix.length) : prefix + line)).join('\n');
   const mapPosition = (position) => {
     let oldOffset = start;
     let newOffset = start;
@@ -71,8 +92,9 @@ export function visibleNotesHeight({ layoutHeight, height, offsetTop, scale, top
     ![layoutHeight, height, offsetTop, scale, top].every(Number.isFinite) ||
     Math.abs(scale - 1) > 0.02 ||
     height <= 0 ||
-    layoutHeight - (height + offsetTop) < 80
+    layoutHeight - height < 80
   )
     return null;
-  return Math.max(0, Math.floor(height + offsetTop - Math.max(0, top)));
+  const bottom = Math.min(layoutHeight, height + offsetTop);
+  return Math.max(0, Math.floor(bottom - Math.max(0, top)));
 }

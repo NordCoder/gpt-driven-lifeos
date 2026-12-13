@@ -82,7 +82,6 @@ function DocumentBody({
   const [editingTitle, setEditingTitle] = useState(false);
   const titleInput = useRef(null);
   const editorApi = useRef(null);
-  const filePanel = useRef(null);
   const [revealFiles, setRevealFiles] = useState(0);
   const [insertAtCursor, setInsertAtCursor] = useState(false);
 
@@ -90,7 +89,6 @@ function DocumentBody({
     setFileError('');
     setInsertAtCursor(true);
     setRevealFiles((value) => value + 1);
-    filePanel.current?.scrollIntoView({ block: 'nearest' });
   }
   function beginTitle() {
     // iOS needs the focus call inside the initiating user gesture.
@@ -119,7 +117,9 @@ function DocumentBody({
   function insertAttachment(item) {
     if (insertAtCursor && mode !== 'reading') {
       if (!editorApi.current?.insertHeld(attachmentMarkdown(item))) {
-        setFileError('The document changed. Return to the editor and select the insertion point again.');
+        setFileError(
+          'The document changed. Return to the editor and select the insertion point again.',
+        );
         setInsertAtCursor(false);
         return;
       }
@@ -278,16 +278,14 @@ function DocumentBody({
         {mode !== 'source' && <MermaidDiagrams source={state.body} />}
         {fileError && <p role="alert">{fileError}</p>}
         {attachments && (
-          <div ref={filePanel}>
-            <Attachments
-              key={record.id}
-              record={record}
-              onInsert={insertAttachment}
-              reveal={revealFiles}
-              insertAtCursor={insertAtCursor && mode !== 'reading'}
-              writesDisabled={state.phase !== 'clean'}
-            />
-          </div>
+          <Attachments
+            key={record.id}
+            record={record}
+            onInsert={insertAttachment}
+            reveal={revealFiles}
+            insertAtCursor={insertAtCursor && mode !== 'reading'}
+            writesDisabled={state.phase !== 'clean'}
+          />
         )}
         <Backlinks record={record} wiki={wiki} />
       </div>
