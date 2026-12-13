@@ -58,7 +58,7 @@ def choose_document_mode(page, mode):
     current=document.get_attribute("data-document-mode")
     if mode!=current:
         if mode=="reading":
-            choose_document_mode(page,"reading")
+            notes.get_by_role("button",name="Reading",exact=True).click()
         else:
             document_option(page,{"live":"Live Preview","source":"Source"}[mode])
     expect_document_mode(page,mode)
@@ -756,8 +756,11 @@ def verify_floating_chrome(page,notes,content):
     original=reader.bounding_box()
     assert original
     editor=content.element_handle()
-    for motion in ("reduce","no-preference"):
+    viewport=page.viewport_size
+    for width,motion in ((320,"reduce"),(viewport["width"],"no-preference")):
+        page.set_viewport_size({"width":width,"height":viewport["height"]})
         page.emulate_media(reduced_motion=motion)
+        original=reader.bounding_box()
         toggle.click()
         expect(toggle).to_have_attribute("aria-expanded","true")
         explorer=notes.get_by_role("complementary",name="Documents")
@@ -770,6 +773,10 @@ def verify_floating_chrome(page,notes,content):
         }""",arg={"reader":reader.element_handle(),"explorer":explorer.element_handle(),"original":original})
         assert content.evaluate("(node, previous) => node === previous",editor)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+        assert toggle.evaluate("""node=>{
+          const rect=node.getBoundingClientRect();
+          return rect.width>=44 && rect.height>=44 && rect.left>=0 && rect.right<=innerWidth+1;
+        }""")
         if motion=="reduce":
             assert reader.evaluate("node=>getComputedStyle(node).transitionDuration==='0s'")
         toggle.click()
@@ -777,5 +784,6 @@ def verify_floating_chrome(page,notes,content):
         page.wait_for_function("""({reader,left})=>Math.abs(reader.getBoundingClientRect().left-left)<=2""",
                                arg={"reader":reader.element_handle(),"left":original["x"]})
         expect(controls).to_be_visible()
+    page.set_viewport_size(viewport)
     editor.dispose()
     print("PASS floating controls, push drawer, preserved editor and reduced motion",flush=True)

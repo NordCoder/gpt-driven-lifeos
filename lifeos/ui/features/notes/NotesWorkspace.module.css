@@ -1,11 +1,12 @@
 .workspace {
   --color-canvas: var(--color-black);
   --notes-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --notes-drawer-width: min(84%, 360px);
+  --notes-drawer-width: min(84%, 360px, calc(100% - 56px));
   --notes-control-size: 44px;
   --notes-header-inset: 12px;
   --notes-header-height: calc(
-    env(safe-area-inset-top, 0px) + 2 * var(--notes-header-inset) + var(--notes-control-size)
+    env(safe-area-inset-top, 0px) + var(--notes-header-inset) + var(--notes-header-inset) +
+      var(--notes-control-size)
   );
   --notes-chrome: var(--color-border-strong);
   --notes-body-ink: var(--palette-neutral-d6d6d9);
@@ -305,9 +306,11 @@
   display: flex;
   flex: none;
   align-items: center;
+  box-sizing: border-box;
   height: var(--notes-control-size);
-  border: 1px solid var(--palette-alpha-ffffff12);
+  border: 0;
   border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--palette-alpha-ffffff12);
   background: var(--notes-chrome);
   color: var(--notes-body-ink);
 }
@@ -422,7 +425,8 @@
     pointer-events: none;
   }
   .workspace[data-document-selected='true'] .explorerToggle,
-  .workspace[data-document-selected='true'] .documentControls {
+  .workspace[data-document-selected='true'] .documentPill,
+  .workspace[data-document-selected='true'] .saveState {
     pointer-events: auto;
   }
   .workspaceHeader[data-has-document='true'] .owner {
@@ -459,6 +463,10 @@
   .workspace[data-document-selected='true'] .workspaceHeader,
   .workspace[data-document-selected='true'] .reader {
     transition: transform var(--motion-normal) var(--motion-ease);
+  }
+  .workspace[data-viewport-occluded='true'] .workspaceHeader[data-has-document='true'] {
+    /* Keep the same inset while the native keyboard is displayed. */
+    padding-bottom: var(--notes-header-inset);
   }
   .documentToolbar {
     justify-content: flex-end;
@@ -669,7 +677,7 @@
   padding-block: 4px;
   padding-inline: var(--browse-row-padding);
   border-radius: var(--radius-7);
-  color: var(--color-text-secondary);
+  color: var(--notes-body-ink);
   font-size: var(--font-size-16);
 }
 .list .treeRow > :global(.browse-row)::after {
@@ -700,9 +708,6 @@
 .list .treeRow > .note {
   gap: 8px;
   padding-inline-start: 6px;
-}
-.list .treeRow > :global(.browse-row) {
-  color: var(--notes-body-ink);
 }
 .noteDate {
   flex: none;
