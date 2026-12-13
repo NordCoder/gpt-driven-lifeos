@@ -2712,29 +2712,39 @@ with sync_playwright() as playwright:
             linked_records.append(repeat_fixture)
             page.reload()
             repeated_requests=[]
+            committed_receipt=[]
             def lose_repeat_receipt(route):
                 args=route.request.post_data_json
-                if args.get("title")!=repeat_title:
+                if args.get("id")!=repeat_fixture["id"]:
                     route.continue_()
                     return
                 repeated_requests.append(args)
                 if len(repeated_requests)==1:
                     committed=route.fetch().json()
                     assert committed["status"]=="ok",committed
+                    committed_receipt.append(committed)
                     route.fulfill(status=200,json={"unexpected":True})
                 else:
-                    route.continue_()
-            page.route("**/api/lifeos/v1/create",lose_repeat_receipt)
+                    replay=route.fetch().json()
+                    assert replay["status"]=="ok" and replay["replayed"] is True,replay
+                    assert replay["records"]==committed_receipt[0]["records"],replay
+                    route.fulfill(status=200,json=replay)
+            page.route("**/api/lifeos/v1/complete_tree",lose_repeat_receipt)
             activate(page.get_by_role("button",name="Complete "+repeat_title,exact=True))
             retry=page.locator(".notice").get_by_role("button",name="Retry",exact=True)
             expect(retry).to_be_visible()
-            assert core_call("get",{"id":repeat_fixture["id"]})["record"]["data"]["status"]=="todo"
+            assert core_call("get",{"id":repeat_fixture["id"]})["record"]["data"]["status"]=="done"
+            before_retry=core_call("list",{"kind":"Task","project_id":project_record["id"],"query":repeat_title,"full":True,"limit":50})["items"]
+            assert len(before_retry)==2,before_retry
+            assert len(committed_receipt)==1 and len(committed_receipt[0]["records"])==2
             activate(retry)
             expect(page.get_by_text("Task completed",exact=True)).to_be_visible()
-            page.unroute("**/api/lifeos/v1/create",lose_repeat_receipt)
+            page.unroute("**/api/lifeos/v1/complete_tree",lose_repeat_receipt)
             assert len(repeated_requests)==2 and repeated_requests[0]==repeated_requests[1]
+            assert repeated_requests[0]["legacy_zone"]==page.evaluate("Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'")
             repeated=core_call("list",{"kind":"Task","project_id":project_record["id"],"query":repeat_title,"full":True,"limit":50})["items"]
             assert len(repeated)==2,repeated
+            assert {item["id"] for item in before_retry}=={item["id"] for item in repeated}
             next_occurrence=next(item for item in repeated if item["id"]!=repeat_fixture["id"])
             linked_records.append(next_occurrence)
             assert next_occurrence["data"]["status"]=="todo" and next_occurrence["data"]["due_date"]=="2027-02-07"

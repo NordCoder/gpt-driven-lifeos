@@ -542,7 +542,9 @@ with sync_playwright() as pw:
 
         legacy=create("Task","legacy recurrence",{"repeat":"каждое вс","due_date":"2090-01-15",
             "scheduled_at":"2090-01-13T08:12:34.567Z","scheduled_has_time":True,"section_id":section["id"]},project_id=project["id"])
-        page.goto(url+"/lifeos#project:"+project["id"])
+        # The fixture was inserted directly through the API. Reload the
+        # active route so the app starts from a fresh catalog snapshot.
+        page.reload()
         expect(row(legacy)).to_be_visible()
         separate_creates=[]
         def observe_legacy_write(request):
