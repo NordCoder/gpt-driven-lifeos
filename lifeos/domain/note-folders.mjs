@@ -11,6 +11,8 @@ export async function validateNoteFolder(db, record, previous) {
     throw fail('INVALID_ARGUMENT', 'title');
   if (old && (old.type !== scope.type || old.ownerId !== scope.ownerId))
     throw fail('INVALID_REFERENCE', 'folder.scope');
+  if (previous && record.data.folder.startsWith(previous.data.folder + '/'))
+    throw fail('INVALID_REFERENCE', 'folder');
   const links = NOTE_SCOPE_FIELDS.filter(({ field, data }) => (data ? record.data : record)[field] != null);
   // A folder has one explicit owner, not inherited secondary context.
   if (links.length > 1) throw fail('INVALID_REFERENCE', 'folder.scope');
@@ -58,6 +60,12 @@ export function noteFolderGuard(record, previous) {
     const old = previous.data.folder;
     sql += " AND NOT EXISTS (SELECT 1 FROM lifeos_records f WHERE f.kind IN ('JournalEntry','NoteFolder') AND f.archived_at IS NULL AND f.id<>? AND " + predicate.sql + ' AND (' + path + '=? OR substr(' + path + ',1,length(?)+1)=?||\'/\'))';
     bind.push(record.id, ...predicate.bind, old, old, old);
+    if (!record.archived_at) {
+      // Renaming/moving must not merge into a path implied by another note.
+      const next = record.data.folder;
+      sql += " AND NOT EXISTS (SELECT 1 FROM lifeos_records f WHERE f.kind IN ('JournalEntry','NoteFolder') AND f.archived_at IS NULL AND f.id<>? AND " + predicate.sql + ' AND (' + path + '=? OR substr(' + path + ',1,length(?)+1)=?||\'/\'))';
+      bind.push(record.id, ...predicate.bind, next, next, next);
+    }
   }
   return { sql, bind };
 }

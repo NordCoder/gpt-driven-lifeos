@@ -76,13 +76,16 @@ export function createFolderMutations({
   }
 
   async function send(intent) {
+    const args = intent.args;
+    if (args.data) Object.freeze(args.data);
+    Object.freeze(args);
     publish({ ...intent, phase: 'saving', error: null });
     try {
       const result = await request(intent.operation, intent.args);
       const record = result?.record;
       const scope = vaultScopeOf(record);
       const expected = parseNotesRoute(intent.scope);
-      const { operation, args } = intent;
+      const { operation } = intent;
       const folder = operation === 'create' || operation === 'archive' || args.title !== undefined;
       if (
         !validId(record?.id) ||

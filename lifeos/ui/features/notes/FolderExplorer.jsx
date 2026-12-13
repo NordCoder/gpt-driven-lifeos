@@ -26,7 +26,11 @@ export function FolderExplorer({
   const paths = [...tree.nodes.keys()].filter(Boolean).sort();
   function begin(type, target) {
     setCommand({ type, target });
-    setValue(type === 'rename' ? target.name : type === 'move' ? target.data.folder || '' : '');
+    let initial = '';
+    if (type === 'rename') initial = target.name;
+    if (type === 'move') initial = target.data.folder || '';
+    if (type === 'move-folder') initial = folderParent(target.path);
+    setValue(initial);
     setError('');
   }
   function submit(event) {
@@ -45,13 +49,16 @@ export function FolderExplorer({
         data: { folder: value || null },
       });
     } else {
-      const path = folderPath(type === 'rename' ? folderParent(target.path) : target, value);
+      const moving = type === 'move-folder';
+      const parent = type === 'rename' ? folderParent(target.path) : moving ? value : target;
+      const path = folderPath(parent, moving ? target.name : value);
       if (!path || tree.nodes.has(path)) {
         setError('Enter an unused folder name.');
         return;
       }
-      if (type === 'rename') {
+      if (type === 'rename' || moving) {
         if (partial || !emptyFolder(tree.nodes.get(target.path))) return;
+        if (moving && (!tree.nodes.has(value) || path.startsWith(target.path + '/'))) return;
         mutate('update', {
           id: target.marker.id,
           expected_revision: target.marker.revision,
@@ -121,6 +128,11 @@ export function FolderExplorer({
                 label: 'Rename folder',
                 disabled: partial || !leaf,
                 onSelect: () => begin('rename', node),
+              },
+              {
+                label: 'Move empty folder',
+                disabled: partial || !leaf,
+                onSelect: () => begin('move-folder', node),
               },
               {
                 label: 'Delete empty folder',
@@ -200,14 +212,20 @@ export function FolderExplorer({
       </div>
       {command && (
         <form aria-label="Folder change" className={styles.createForm} onSubmit={submit}>
-          {command.type === 'move' ? (
+          {['move', 'move-folder'].includes(command.type) ? (
             <label>
               Destination
               <select value={value} onChange={(event) => setValue(event.target.value)}>
                 <option value="">All documents</option>
-                {paths.map((path) => (
-                  <option key={path}>{path}</option>
-                ))}
+                {paths
+                  .filter(
+                    (path) =>
+                      command.type !== 'move-folder' ||
+                      (path !== command.target.path && !path.startsWith(command.target.path + '/')),
+                  )
+                  .map((path) => (
+                    <option key={path}>{path}</option>
+                  ))}
               </select>
             </label>
           ) : (

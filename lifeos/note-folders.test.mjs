@@ -44,6 +44,8 @@ test('folder guard refuses occupied paths, including a concurrent child inserted
   const f=fixture();
   const folder=await f.create('NoteFolder','A%',{folder:'A%'});
   const other=await f.create('JournalEntry','Other',{...data,folder:'A%2'});
+  expectError(await f.call('update',{id:folder.id,expected_revision:folder.revision,mutation_key:f.mutation(),title:'A%2',data:{folder:'A%2'}}),'REVISION_CONFLICT');
+  expectError(await f.call('update',{id:folder.id,expected_revision:folder.revision,mutation_key:f.mutation(),title:'Nested',data:{folder:'A%/Nested'}}),'INVALID_REFERENCE');
   const renamed=await f.update(folder,{title:'A%',data:{folder:'Other/A%'}});
   const child=await f.create('JournalEntry','Child',{...data,folder:'Other/A%/Nested'});
   const archive={id:renamed.id,expected_revision:renamed.revision,mutation_key:f.mutation()};
