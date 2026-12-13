@@ -173,8 +173,14 @@ export interface ApiOperations {
   update: { args: UpdateArgs; result: MutationReceipt & { record: LifeOSRecord } };
   archive: { args: RevisionMutation; result: MutationReceipt & { record: LifeOSRecord } };
   restore: { args: RevisionMutation; result: MutationReceipt & { record: LifeOSRecord } };
-  complete_tree: { args: RevisionMutation; result: MutationReceipt & { records: Task[] } };
-  restore_tree: { args: RevisionMutation; result: MutationReceipt & { records: Task[] } };
+  complete_tree: {
+    args: RevisionMutation & { legacy_zone?: string };
+    result: MutationReceipt & { records: Task[] };
+  };
+  restore_tree: {
+    args: RevisionMutation & { legacy_reopen?: true };
+    result: MutationReceipt & { records: Task[] };
+  };
   move_tree: {
     args: UpdateArgs & {
       sibling_positions?: Array<{ id: string; expected_revision: number; position: number }>;

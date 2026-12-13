@@ -3,61 +3,35 @@ import { completionTargets } from './optimistic-exit.mjs';
 import { completionUndoRequest } from './undo-request.mjs';
 import { api, isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
-import { nextRepeatDate } from '../../task-intent.mjs';
 import { checkedScheduleAtDay } from '../../shared/lib/planning-dates.mjs';
-import { repeatDates } from './model/repeat-dates.mjs';
-import { inheritedActiveSection } from '../task-editor/model/task-scope.mjs';
 import { completionExitDelay } from './completion-motion.mjs';
 
 const UNKNOWN_NOTICE = 'The result is unknown. Retry the same request to check it.';
 
-function completionRequest(record, sections, sectionLookupComplete) {
+function completionRequest(record) {
+  const legacy = Boolean(record.data?.repeat && !record.data?.recurrence);
   if (isTaskDone(record)) {
+    const recurrent = Boolean(record.data?.recurrence || legacy);
     return {
-      phase: 'complete',
-      operation: record.data?.recurrence ? 'restore_tree' : 'update',
+      operation: recurrent ? 'restore_tree' : 'update',
       args: {
         id: record.id,
         expected_revision: record.revision,
         mutation_key: mutationKey(),
-        ...(record.data?.recurrence ? {} : { data: { status: 'todo', completed_at: null } }),
+        ...(legacy && { legacy_reopen: true }),
+        ...(!recurrent && { data: { status: 'todo', completed_at: null } }),
       },
       record,
     };
   }
 
-  const next = record.data?.recurrence ? null : nextRepeatDate(record);
-  if (record.data?.repeat && !next) return null;
-  const {
-    completed_at: _completedAt,
-    routine_id: _routineId,
-    routine_date: _routineDate,
-    ...data
-  } = record.data;
-  const repeatArgs = next
-    ? {
-        kind: 'Task',
-        title: record.title,
-        mutation_key: 'repeat_' + record.id + '_' + record.revision,
-        data: {
-          ...data,
-          status: 'todo',
-          ...repeatDates(record.data, next),
-          ...inheritedActiveSection(data, sections, sectionLookupComplete),
-        },
-        ...(record.area_id && { area_id: record.area_id }),
-        ...(record.project_id && { project_id: record.project_id }),
-      }
-    : null;
-
   return {
-    phase: repeatArgs ? 'repeat' : 'complete',
-    repeatArgs,
     operation: 'complete_tree',
     args: {
       id: record.id,
       expected_revision: record.revision,
       mutation_key: 'complete_' + record.id + '_' + record.revision,
+      ...(legacy && { legacy_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }),
     },
     record,
   };
@@ -90,8 +64,6 @@ export function useTaskMutations({
   refresh,
   onNotice,
   taskRecords = [],
-  sections = [],
-  sectionLookupComplete = false,
 }) {
   const finishing = useRef(new Set());
   const completionJournal = useRef(new Map());
@@ -131,7 +103,7 @@ export function useTaskMutations({
         (id) =>
           finishing.current.has(id) ||
           [...completionJournal.current.values()].some(
-            (pending) => !pending.blocked && pending.targets.some((target) => target.id === id),
+            (pending) => pending.targets.some((target) => target.id === id),
           ) ||
           moveJournal.current.has(id) ||
           orderJournal.current?.ids.includes(id),
@@ -226,7 +198,7 @@ export function useTaskMutations({
         finishing.current.has(id) ||
         moveJournal.current.has(id) ||
         [...completionJournal.current.values()].some(
-          (operation) => !operation.blocked && operation.targets.some((target) => target.id === id),
+          (operation) => operation.targets.some((target) => target.id === id),
         ),
     );
   }
@@ -248,11 +220,6 @@ export function useTaskMutations({
       else hide();
     });
     try {
-      if (operation.phase === 'repeat') {
-        const created = await api('create', operation.repeatArgs);
-        applyRecords([created.record]);
-        operation.phase = 'complete';
-      }
       const result = await api(operation.operation, operation.args);
       await animation;
       applyRecords(result.records || [result.record]);
@@ -286,14 +253,17 @@ export function useTaskMutations({
       if (isUnknownOutcome(caught)) {
         onNotice(UNKNOWN_NOTICE);
         setRetry(record.id, { title: record.title, run: () => runExit(operation) });
-      } else if (operation.repeatArgs && operation.phase === 'complete') {
-        operation.blocked = true;
-        onNotice(
-          'The next occurrence was created, but completion failed. Review both tasks before continuing.',
-        );
       } else {
         completionJournal.current.delete(record.id);
-        onNotice(caught.code || 'Could not update task');
+        if (caught.field === 'recurrence.historical_successor')
+          onNotice('A previous client created a separate occurrence. Review both tasks before continuing.');
+        else if (caught.field === 'recurrence.unsupported_legacy_rule')
+          onNotice('Stored repeat rule is not supported. Edit Repeat to set a valid schedule.');
+        else if (caught.field === 'recurrence.unavailable_legacy_wall_time')
+          onNotice('The next local time is unavailable. Edit the scheduled time first.');
+        else if (caught.field === 'recurrence.descendant')
+          onNotice('Complete recurring subtasks individually first.');
+        else onNotice(caught.code || 'Could not update task');
       }
       void refresh({ background: true });
     } finally {
@@ -304,19 +274,8 @@ export function useTaskMutations({
   }
 
   function complete(record) {
-    const existing = completionJournal.current.get(record.id);
-    if (existing?.blocked) {
-      onNotice(
-        'The recurring task changed after its next occurrence was created. Review both tasks before continuing.',
-      );
-      return;
-    }
-    if (existing) return;
-    const operation = completionRequest(record, sections, sectionLookupComplete);
-    if (!operation) {
-      onNotice('Stored repeat rule is not supported. Edit Repeat to set a valid schedule.');
-      return;
-    }
+    if (completionJournal.current.has(record.id)) return;
+    const operation = completionRequest(record);
     operation.targets =
       operation.operation === 'complete_tree' ? completionTargets(record, taskRecords) : [record];
     if (conflicts(operation.targets.map((target) => target.id))) return;
@@ -328,7 +287,6 @@ export function useTaskMutations({
     if (conflicts([record.id])) return false;
     const operation = {
       operation: record.archived_at ? 'restore' : 'archive',
-      phase: 'complete',
       record,
       targets: [record],
       args: { id: record.id, expected_revision: record.revision, mutation_key: mutationKey() },
@@ -345,7 +303,7 @@ export function useTaskMutations({
       finishing.current.has(record.id) ||
       [...completionJournal.current.values()].some(
         (operation) =>
-          !operation.blocked && operation.targets.some((target) => target.id === record.id),
+          operation.targets.some((target) => target.id === record.id),
       )
     )
       return 'skipped';
@@ -527,7 +485,6 @@ export function useTaskMutations({
       ...(orderJournal.current?.ids || []),
       ...(undo && undo.phase !== 'available' ? undo.ids : []),
       ...[...completionJournal.current.values()]
-        .filter((operation) => !operation.blocked)
         .flatMap((operation) => operation.targets.map((target) => target.id)),
     ]),
     completionPhases,

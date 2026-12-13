@@ -1,5 +1,4 @@
-import { calendarBounds, localDate } from './config.mjs';
-import { addDays, weekday } from './entities/task/intent/calendar.mjs';
+import { legacyNextDate } from '../domain/legacy-recurrence.mjs';
 import { legacyRepeatCadence } from './entities/task/intent/recurrence.mjs';
 
 const weekdayNames = {
@@ -116,22 +115,8 @@ export function isSupportedRepeat(value) {
 }
 
 export function nextRepeatDate(record, now = new Date()) {
-  const repeat = String(record.data?.repeat || '').trim();
-  if (!repeat) return null;
-
-  const cadence = legacyRepeatCadence(repeat, { allowBareWeekday: true });
-  if (!cadence) return undefined;
-
-  const today = calendarBounds(now).today;
-  const scheduled = record.data?.due_date || localDate(record.data?.scheduled_at) || today;
-  const base = scheduled < today ? today : scheduled;
-  // Preserve the historical deadline/planned-day anchor. Structured rules
-  // have a separate, atomic lifecycle and an independent fixed deadline.
-  const step =
-    cadence.weekday !== undefined
-      ? (cadence.weekday - weekday(base) + 7) % 7 || 7
-      : cadence.unit === 'day'
-        ? 1
-        : 7;
-  return addDays(base, step) || undefined;
+  return legacyNextDate(record.data || {}, {
+    now,
+    zone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+  });
 }

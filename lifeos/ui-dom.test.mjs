@@ -41,6 +41,7 @@ test('mounted task editor creates a task without React runtime errors',async t=>
   const schemas=schemaInfo();
   const tasks=[{id:'los_cccccccccccccccccccccccccccccccc',kind:'Task',title:'Existing task',revision:1,area_id:null,project_id:null,data:{status:'todo',repeat:'weekly',due_date:'2026-12-07',section_id:'los_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'}}];
   let failFirstCompletion=true;
+  const completionReceipts=new Map();
 
   Object.defineProperty(globalThis,'window',{configurable:true,value:window});
   Object.defineProperty(globalThis,'document',{configurable:true,value:window.document});
@@ -73,11 +74,15 @@ test('mounted task editor creates a task without React runtime errors',async t=>
       return Response.json({status:'ok',record});
     }
     if(op==='complete_tree'){
+      if(completionReceipts.has(args.mutation_key))return Response.json(completionReceipts.get(args.mutation_key));
       const record=tasks.find(task=>task.id===args.id);
       if(!record)throw new Error(`Missing synthetic task ${args.id}`);
+      const next={...record,id:'los_dddddddddddddddddddddddddddddddd',revision:1,data:{...record.data,status:'todo',due_date:'2026-12-14'}};
+      tasks.push(next);
       record.data={...record.data,status:'done',completed_at:'2026-12-07T09:00:00.000Z'};
       record.revision++;
-      const response={status:'ok',records:[record],completed_ids:[record.id]};
+      const response={status:'ok',records:[record,next]};
+      completionReceipts.set(args.mutation_key,structuredClone(response));
       if(failFirstCompletion){failFirstCompletion=false;throw new Error('Response lost after commit');}
       return Response.json(response);
     }
@@ -135,9 +140,11 @@ test('mounted task editor creates a task without React runtime errors',async t=>
     window.document.querySelector('[aria-label="Complete Prepare weekly review"]').click();
     await waitFor(()=>window.document.body.textContent.includes('The result is unknown. Retry the same request to check it.'));
     const repeatCreates=requests.filter(request=>request.op==='create'&&request.args.mutation_key.startsWith('repeat_'));
-    assert.equal(repeatCreates.length,1,'first completion creates exactly one next occurrence');
+    assert.equal(repeatCreates.length,0,'legacy completion never sends a separate create');
+    assert.equal(tasks.filter(task=>task.title==='Prepare weekly review'&&task.data.status==='todo').length,1);
     const firstCompletion=requests.find(request=>request.op==='complete_tree');
     assert.ok(firstCompletion,'completion request was sent');
+    assert.equal(firstCompletion.args.legacy_zone,Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC');
     const retryButton=[...window.document.querySelectorAll('button')].find(button=>button.textContent.trim()==='Retry');
     assert.ok(retryButton,'unknown completion exposes a retry action');
     retryButton.click();
@@ -145,7 +152,9 @@ test('mounted task editor creates a task without React runtime errors',async t=>
     await waitFor(()=>window.document.body.textContent.includes('Task completed'));
     const completionRequests=requests.filter(request=>request.op==='complete_tree');
     assert.deepEqual(completionRequests[1].args,firstCompletion.args,'retry reuses the exact frozen completion arguments');
-    assert.equal(requests.filter(request=>request.op==='create'&&request.args.mutation_key.startsWith('repeat_')).length,1,'retry does not create another occurrence');
+    assert.equal(requests.filter(request=>request.op==='create'&&request.args.mutation_key.startsWith('repeat_')).length,0,'retry does not create a separate occurrence');
+    assert.equal(tasks.filter(task=>task.title==='Prepare weekly review'&&task.data.status==='todo').length,1);
+    assert.equal(tasks.filter(task=>task.title==='Prepare weekly review').length,2);
     await waitFor(()=>unsectioned().querySelectorAll('.task-row').length===1);
     assert.ok(window.document.querySelector('.task-sections'),'task list and section remain mounted after completion');
     assert.equal(window.document.querySelector('.section-head').getAttribute('aria-expanded'),'false','collapsed section state survives task completion');
