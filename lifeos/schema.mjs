@@ -44,7 +44,7 @@ export const SYSTEM_SCHEMAS=Object.freeze({
  Routine:{...common,status:lifecycle,habit:{type:'habit'},cadence:text(1000),next_date:date()},
  DailyPlan:{date:date(true),status:select(['draft','approved','closed']),task_ids:refs('Task'),notes:text(8000)},
  WeeklyPlan:{week_start:date(true),status:select(['draft','approved','closed']),task_ids:refs('Task'),goal_ids:refs('Goal'),notes:text(8000)},
- JournalEntry:{date:date(true),body:text(12000,true),folder:text(240),tags:text(500),task_id:ref('Task'),subject_id:ref('CollectionRecord')},
+ JournalEntry:{date:date(true),body:{...text(12000,true),min:0},folder:text(240),tags:text(500),task_id:ref('Task'),subject_id:ref('CollectionRecord')},
  Expense:money,Income:money,
  Metric:{date:date(true),value:number(true),unit:text(80),notes:text(4000)},
  Review:{period_start:date(true),period_end:date(true),period:select(['daily','weekly','monthly','custom']),body:text(12000,true)},
@@ -66,7 +66,7 @@ export function validateFields(fields){if(!Array.isArray(fields)||fields.length>
 // Existing keys/types and choices remain valid. No destructive schema edits in MVP.
 export function checkSchemaEvolution(oldFields,newFields){const map=new Map(newFields.map(f=>[f.key,f]));for(const old of oldFields){const n=map.get(old.key);if(!n||n.type!==old.type||n.target!==old.target||(old.options||[]).some(o=>!n.options?.includes(o)))throw fail('SCHEMA_CONFLICT','fields')}}
 function validateValue(v,s,k,references){if(v===null){if(s.required)throw fail('INVALID_ARGUMENT',k);return}switch(s.type){
- case 'text':string(v,k,s.max??4000,s.required?1:0);break
+ case 'text':string(v,k,s.max??4000,s.min??(s.required?1:0));break
  case 'number':if(typeof v!=='number'||!Number.isFinite(v)||Math.abs(v)>1e12||v<(s.min??-Infinity)||v>(s.max??Infinity))throw fail('INVALID_ARGUMENT',k);break
  case 'integer':integer(v,k,s.min??0,s.max??Number.MAX_SAFE_INTEGER);break
  case 'rating':integer(v,k,1,10);break

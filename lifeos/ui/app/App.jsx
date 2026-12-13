@@ -10,6 +10,8 @@ import { normalizeRoute, viewSupportsFilter } from './navigation.mjs';
 import { notesRouteFor } from '../features/notes/notes-routes.mjs';
 import { createNoteDraftRegistry } from '../features/notes/note-draft-registry.mjs';
 import { NoteDraftRecovery } from '../features/notes/NoteDraftRecovery.jsx';
+import { createNoteCreation } from '../features/notes/note-create.mjs';
+import { PendingNoteCreation } from '../features/notes/NewNoteForm.jsx';
 import { rememberSearchResult } from '../features/workspace-search/command-model.mjs';
 import { WorkspaceRoutes } from './WorkspaceRoutes.jsx';
 import { WorkspaceEditors } from './WorkspaceEditors.jsx';
@@ -83,6 +85,9 @@ export function App() {
     createNoteDraftRegistry({ onConfirmed: (record) => mergeRecords([record]) }),
   );
   useEffect(() => () => noteDrafts.dispose(), [noteDrafts]);
+  const [noteCreation] = useState(() =>
+    createNoteCreation({ onConfirmed: (record) => mergeRecords([record]) }),
+  );
   const weekNavigation = useWeekNavigation(active === 'week');
   useEffect(() => {
     setQuery('');
@@ -484,6 +489,7 @@ export function App() {
   const actions = {
     tracker,
     noteDrafts,
+    noteCreation,
     navigate: select,
     search: () => {
       if (!editor && !addMenu) setPalette(true);
@@ -681,6 +687,7 @@ export function App() {
                     }
                   >
                     <NoteDraftRecovery registry={noteDrafts} />
+                    <PendingNoteCreation creation={noteCreation} active={active} />
                     <WorkspaceRoutes
                       workspace={visibleWorkspace(
                         previewWorkspace(workspace, inline.previews),

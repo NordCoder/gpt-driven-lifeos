@@ -59,3 +59,7 @@ The inline editor acceptance now drives actual CodeMirror input in Chromium and 
 ## Reload recovery
 
 Unconfirmed user-authored Markdown and the exact body-only mutation request are checkpointed in sessionStorage, scoped to the current tab. This deliberately changes the earlier memory-only design to support reload recovery. Confirmed and explicitly discarded drafts are removed. A restored in-flight request is treated as unknown, never automatically replayed on startup. Reopening the note reconciles with the fetched revision; explicit retry retains the original mutation key. Storage can be disabled or exhausted, and closing the tab may lose the draft. No credentials, Telegram data, attachment bytes or unrelated record fields are stored. Browser storage is not encrypted by the app; do not treat it as a long-term private vault.
+
+## Inline note creation
+
+Contextual workspaces now create a named empty Markdown document directly, then open the full editor. The JournalEntry body must still be present and non-null, but may be empty; required text on other record kinds remains unchanged. One app-owned creation queue preserves the exact request on unknown outcomes, including same-tab reloads, and never starts another create while the result is uncertain. Creation in Journal and property editing still use their existing composer. No D1 migration or new resource is needed.

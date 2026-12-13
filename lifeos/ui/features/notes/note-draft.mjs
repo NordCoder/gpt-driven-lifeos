@@ -29,6 +29,7 @@ export function createNoteSaveController(
   let pending = null;
   let timer = null;
   let inFlight = false;
+  let disposed = false;
   let state = {
     body: bodyOf(record),
     revision: record.revision,
@@ -60,7 +61,7 @@ export function createNoteSaveController(
 
   function arm() {
     stopTimer();
-    if (state.phase !== 'dirty' || pending) return;
+    if (disposed || state.phase !== 'dirty' || pending) return;
     timer = schedule(() => {
       timer = null;
       void save();
@@ -117,7 +118,7 @@ export function createNoteSaveController(
   }
 
   async function save() {
-    if (inFlight || state.phase === 'clean' || state.phase === 'conflict') return;
+    if (disposed || inFlight || state.phase === 'clean' || state.phase === 'conflict') return;
     stopTimer();
     if (!pending) {
       pending = Object.freeze({
@@ -210,5 +211,11 @@ export function createNoteSaveController(
     // Used by a workspace owner on shutdown. Does not cancel a write or
     // discard the original request, which may have committed on the server.
     stopTimer,
+    resume: arm,
+    dispose() {
+      disposed = true;
+      stopTimer();
+      listeners.clear();
+    },
   };
 }

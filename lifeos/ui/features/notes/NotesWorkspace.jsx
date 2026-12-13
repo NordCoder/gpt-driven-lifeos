@@ -1,14 +1,37 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { ChevronRight, FileText, Folder, Plus, Search } from 'lucide-react';
 import { journalIndex } from '../../../domain/journal.mjs';
 import { NoteDocument } from './NoteDocument.jsx';
+import { NewNoteForm } from './NewNoteForm.jsx';
 import styles from './NotesWorkspace.module.css';
 
-export function NotesWorkspace({ owner, registry, records, query = '', onAdd, onOpen }) {
+export function NotesWorkspace({
+  owner,
+  registry,
+  creation,
+  scope,
+  areaId,
+  records,
+  query = '',
+  onOpen,
+}) {
   const [folder, setFolder] = useState('');
   const [tag, setTag] = useState('');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState(null);
+  const [creating, setCreating] = useState(false);
+  const creationState = useSyncExternalStore(creation.subscribe, creation.getSnapshot);
+  const ownPending =
+    creationState.scope === scope && ['saving', 'unknown'].includes(creationState.phase);
+  const newDocument = creating || ownPending;
+  useEffect(() => {
+    if (creationState.phase !== 'created' || creationState.scope !== scope) return;
+    const id = creationState.record.id;
+    if (!records.some((record) => record.id === id)) return;
+    setCreating(false);
+    setSelectedId(id);
+    creation.reset();
+  }, [creationState, scope, records, creation]);
   const { notes, folders, tags } = journalIndex(records, folder, tag, search || query);
   const selected = records.find((note) => note.id === selectedId);
   const chooseFolder = (path) => {
@@ -18,7 +41,7 @@ export function NotesWorkspace({ owner, registry, records, query = '', onAdd, on
   if (!owner) return <p>Note space unavailable</p>;
   return (
     <section
-      className={styles.workspace + (selected ? ' ' + styles.selected : '')}
+      className={styles.workspace + (selected || newDocument ? ' ' + styles.selected : '')}
       data-notes-workspace=""
     >
       <aside className={styles.list} aria-label="Documents">
@@ -37,12 +60,14 @@ export function NotesWorkspace({ owner, registry, records, query = '', onAdd, on
             type="button"
             className="ghost-button"
             aria-label="New note"
-            disabled={Boolean(owner.archived_at)}
-            onClick={() =>
-              onAdd('JournalEntry', {
-                data: { ...(folder ? { folder } : {}), ...(tag ? { tags: tag } : {}) },
-              })
+            disabled={
+              Boolean(owner.archived_at) || ['saving', 'unknown'].includes(creationState.phase)
             }
+            onClick={() => {
+              creation.reset();
+              setSelectedId(null);
+              setCreating(true);
+            }}
           >
             <Plus size={19} aria-hidden="true" />
           </button>
@@ -106,7 +131,11 @@ export function NotesWorkspace({ owner, registry, records, query = '', onAdd, on
               className={'browse-row ' + styles.note}
               key={note.id}
               aria-current={selected?.id === note.id ? 'true' : undefined}
-              onClick={() => setSelectedId(note.id)}
+              onClick={() => {
+                if (ownPending) return;
+                setCreating(false);
+                setSelectedId(note.id);
+              }}
             >
               <span className="browse-icon">
                 <FileText size={17} aria-hidden="true" />
@@ -123,7 +152,20 @@ export function NotesWorkspace({ owner, registry, records, query = '', onAdd, on
         </div>
       </aside>
       <div className={styles.reader} aria-label="Document">
-        {selected ? (
+        {newDocument ? (
+          <NewNoteForm
+            creation={creation}
+            scope={scope}
+            owner={owner}
+            areaId={areaId}
+            folder={folder}
+            tag={tag}
+            onCancel={() => {
+              creation.reset();
+              setCreating(false);
+            }}
+          />
+        ) : selected ? (
           <NoteDocument
             key={selected.id}
             record={selected}

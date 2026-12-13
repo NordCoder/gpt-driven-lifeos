@@ -243,3 +243,22 @@
     overflow-wrap: anywhere;
   }
 }
+
+.createForm {
+  display: grid;
+  gap: var(--space-3);
+}
+.createForm label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption);
+}
+.createForm input {
+  width: 100%;
+  min-width: 0;
+  font-size: var(--font-size-16);
+}
+.createForm .toolbar {
+  justify-content: flex-end;
+}

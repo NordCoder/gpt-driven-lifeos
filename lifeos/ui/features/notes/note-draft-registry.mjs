@@ -22,7 +22,7 @@ export function createNoteDraftRegistry({
 
   function remove(entry) {
     entry.unsubscribe();
-    entry.controller.stopTimer();
+    entry.controller.dispose();
     entries.delete(entry.id);
   }
 
@@ -88,6 +88,7 @@ export function createNoteDraftRegistry({
       entry.active = true;
       entry.title = record.title;
       entry.controller.observe(record);
+      entry.controller.resume();
       refresh();
       return entry.controller;
     },

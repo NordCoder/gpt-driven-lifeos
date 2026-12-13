@@ -124,9 +124,11 @@ function WorkspaceContent({
         key={active}
         owner={workspace.selectedNoteOwner}
         registry={actions.noteDrafts}
+        creation={actions.noteCreation}
+        scope={active}
+        areaId={workspace.noteAreaId}
         records={records.JournalEntry || []}
         query={query}
-        onAdd={add}
         onOpen={open}
       />
     );

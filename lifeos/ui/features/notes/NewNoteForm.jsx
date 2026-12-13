@@ -1,0 +1,109 @@
+import React, { useState, useSyncExternalStore } from 'react';
+import { resolveEditorContext } from '../record-editor/record-context.mjs';
+import { Spinner } from '../../shared/ui/Spinner.jsx';
+import { validFolder, validTags } from '../../../domain/journal.mjs';
+import styles from './NotesWorkspace.module.css';
+
+export function PendingNoteCreation({ creation, active }) {
+  const state = useSyncExternalStore(creation.subscribe, creation.getSnapshot);
+  if (!['saving', 'unknown'].includes(state.phase) || state.scope === active) return null;
+  return (
+    <div className="warning" role="status">
+      <span>{state.phase === 'saving' ? 'Creating note…' : 'Note creation not confirmed.'}</span>
+      {state.phase === 'unknown' && (
+        <button type="button" onClick={() => void creation.retry()}>
+          Retry note creation
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function NewNoteForm({ creation, scope, owner, areaId, folder, tag, onCancel }) {
+  const state = useSyncExternalStore(creation.subscribe, creation.getSnapshot);
+  const own = state.scope === scope;
+  const locked = own && ['saving', 'unknown'].includes(state.phase);
+  const [title, setTitle] = useState(own ? state.args?.title || '' : '');
+  const [path, setPath] = useState(own ? state.args?.data?.folder || folder : folder);
+  const [tags, setTags] = useState(own ? state.args?.data?.tags || tag : tag);
+  const [validation, setValidation] = useState('');
+  function submit(event) {
+    event.preventDefault();
+    if (locked) {
+      if (state.phase === 'unknown') void creation.retry();
+      return;
+    }
+    if (!title.trim() || (path && !validFolder(path)) || !validTags(tags)) {
+      setValidation('Enter a title and valid folder path and tags.');
+      return;
+    }
+    setValidation('');
+    const { defaults } = resolveEditorContext({
+      kind: 'JournalEntry',
+      active: scope,
+      selectedNoteOwner: owner,
+      noteAreaId: areaId,
+      defaults: { data: { ...(path ? { folder: path } : {}), ...(tags ? { tags } : {}) } },
+    });
+    void creation.start(scope, { ...defaults, title: title.trim() });
+  }
+  return (
+    <form className={styles.createForm} aria-label="New document" onSubmit={submit}>
+      <h2>New note</h2>
+      <label>
+        Title
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          maxLength={300}
+          disabled={locked}
+          required
+        />
+      </label>
+      <label>
+        Folder
+        <input
+          value={path}
+          onChange={(e) => setPath(e.target.value)}
+          maxLength={240}
+          disabled={locked}
+        />
+      </label>
+      <label>
+        Tags
+        <input
+          value={tags}
+          onChange={(e) => setTags(e.target.value)}
+          maxLength={500}
+          disabled={locked}
+        />
+      </label>
+      {(validation || (own && state.error)) && (
+        <p role="alert">
+          {validation ||
+            (state.phase === 'unknown'
+              ? 'Creation not confirmed. Retry uses the original request.'
+              : state.error)}
+        </p>
+      )}
+      <div className={styles.toolbar}>
+        <button type="button" className="ghost-button" disabled={locked} onClick={onCancel}>
+          Cancel
+        </button>
+        <button
+          type="submit"
+          className="ghost-button"
+          disabled={state.phase === 'saving' || (!own && state.phase === 'unknown')}
+        >
+          {state.phase === 'saving' ? (
+            <Spinner label="Creating note" />
+          ) : own && state.phase === 'unknown' ? (
+            'Retry request'
+          ) : (
+            'Create note'
+          )}
+        </button>
+      </div>
+    </form>
+  );
+}
