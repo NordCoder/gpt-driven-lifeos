@@ -261,7 +261,8 @@ export function FolderExplorer({
                     .filter(
                       (path) =>
                         command.type !== 'move-folder' ||
-                        (path !== command.target.path && !path.startsWith(command.target.path + '/')),
+                        (path !== command.target.path &&
+                          !path.startsWith(command.target.path + '/')),
                     )
                     .map((path) => (
                       <option key={path} value={path}>
