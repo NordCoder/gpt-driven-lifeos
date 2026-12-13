@@ -1,3 +1,5 @@
+import { parseNotesRoute } from '../features/notes/notes-routes.mjs';
+
 export const primaryNavigation = [
   ['search', 'Search', 'search'],
   ['inbox', 'Inbox', 'inbox'],
@@ -58,13 +60,17 @@ const detailTitles = {
 
 export function normalizeRoute(hash = '') {
   const route = String(hash).replace(/^#/, '');
-  if (routeTitles.has(route)) return route;
+  if (routeTitles.has(route) || parseNotesRoute(route)) return route;
   if (/^(collection|area|subject|project|goal|page):los_[a-f0-9]{32}$/.test(route)) return route;
   return 'home';
 }
 
 export function getRouteTitle(route) {
-  return routeTitles.get(route) ?? detailTitles[route.split(':')[0]] ?? 'Workspace';
+  return (
+    routeTitles.get(route) ??
+    (parseNotesRoute(route) ? 'Notes' : detailTitles[route.split(':')[0]]) ??
+    'Workspace'
+  );
 }
 
 const filterableViews = new Set([
@@ -89,5 +95,9 @@ const filterableViews = new Set([
 
 /** The search dialog offers a local filter only where the route consumes it. */
 export function viewSupportsFilter(route) {
-  return filterableViews.has(route) || /^(project|subject|collection):/.test(route);
+  return (
+    Boolean(parseNotesRoute(route)) ||
+    filterableViews.has(route) ||
+    /^(project|subject|collection):/.test(route)
+  );
 }

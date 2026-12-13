@@ -361,6 +361,8 @@ export function useWorkspaceData({ onNotice }) {
     refreshing,
     syncedAt: loadedView === active ? state.syncedAt : null,
     error,
+    selectedNoteOwner: confirmedView ? state.noteOwner || null : null,
+    noteAreaId: confirmedView ? state.noteAreaId || null : null,
     selectedArea: confirmedView ? state.area || null : null,
     areaMode: state.areaMode || null,
     areaIssue: state.areaIssue || '',

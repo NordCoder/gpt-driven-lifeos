@@ -51,9 +51,17 @@ function preview(source) {
   }
 }
 
+export function MarkdownPreview({ source }) {
+  const html = preview(source || '');
+  return html === null ? (
+    <p role="alert">Preview unavailable. Your Markdown is unchanged.</p>
+  ) : (
+    <article aria-label="Markdown preview" dangerouslySetInnerHTML={{ __html: html }} />
+  );
+}
+
 export function JournalBody(props) {
   const [reading, setReading] = useState(false);
-  const html = reading ? preview(props.value || '') : null;
   return (
     <div className="journal-body">
       <button className="ghost-button" type="button" onClick={() => setReading(!reading)}>
@@ -61,10 +69,8 @@ export function JournalBody(props) {
       </button>
       {!reading ? (
         <RecordField {...props} />
-      ) : html === null ? (
-        <p role="alert">Preview unavailable. Your Markdown is unchanged.</p>
       ) : (
-        <article aria-label="Markdown preview" dangerouslySetInnerHTML={{ __html: html }} />
+        <MarkdownPreview source={props.value} />
       )}
     </div>
   );

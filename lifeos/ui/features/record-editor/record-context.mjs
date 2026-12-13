@@ -1,6 +1,8 @@
 import { localNoon } from '../../shared/lib/planning-dates.mjs';
 import { calendarBounds } from '../../config.mjs';
 import { recordKindByView } from '../../shared/config/record-kinds.mjs';
+import { noteDefaults } from '../../../domain/journal.mjs';
+import { parseNotesRoute } from '../notes/notes-routes.mjs';
 
 export function resolveEditorContext({
   kind,
@@ -11,10 +13,14 @@ export function resolveEditorContext({
   selectedGoal,
   selectedSubject,
   selectedCollection,
+  selectedNoteOwner,
+  noteAreaId,
   now = new Date(),
 }) {
+  const noteSpace = parseNotesRoute(active);
   const inferred =
     kind ||
+    (noteSpace ? 'JournalEntry' : null) ||
     (active === 'home'
       ? 'Task'
       : active.startsWith('collection:')
@@ -42,6 +48,18 @@ export function resolveEditorContext({
     if (supportsArea && areaId && !Object.hasOwn(context, 'area_id')) context.area_id = areaId;
   };
   if (!defaults.preserveScope) {
+    if (
+      inferred === 'JournalEntry' &&
+      noteSpace?.ownerId &&
+      selectedNoteOwner?.id === noteSpace.ownerId
+    ) {
+      const owned = noteDefaults(noteSpace.type, noteSpace.ownerId);
+      for (const key of ['area_id', 'project_id']) {
+        if (Object.hasOwn(owned, key) && !Object.hasOwn(context, key)) context[key] = owned[key];
+      }
+      context.data = { ...owned.data, ...context.data };
+      inheritArea(noteAreaId);
+    }
     if (selectedArea && active === 'area:' + selectedArea.id) inheritArea(selectedArea.id);
     if (selectedSubject && active === 'subject:' + selectedSubject.id) {
       if (supportsSubject && !Object.hasOwn(context.data || {}, 'subject_id'))

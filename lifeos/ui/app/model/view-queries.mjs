@@ -8,6 +8,8 @@ import { resolveAreaView } from '../../pages/areas/area-model.mjs';
 import { searchKinds } from '../../features/workspace-search/search-model.mjs';
 import { recordKindByView } from '../../shared/config/record-kinds.mjs';
 import { queryArchive } from '../../pages/archive/archive-model.mjs';
+import { NOTE_SCOPE_FIELDS, noteScopeSource } from '../../../domain/journal.mjs';
+import { parseNotesRoute } from '../../features/notes/notes-routes.mjs';
 
 const kindsByView = {
   browse: [],
@@ -153,6 +155,33 @@ export async function queryView(
   view,
   { expandedSubjects = () => [], request = api, list = readAll } = {},
 ) {
+  const noteScope = parseNotesRoute(view);
+  if (noteScope) {
+    const { type, ownerId } = noteScope;
+    let noteOwner = null;
+    let noteAreaId = null;
+    if (ownerId) {
+      const expected = NOTE_SCOPE_FIELDS.find((entry) => entry.type === type).target;
+      const { record } = await request('get', { id: ownerId });
+      // Archived owners retain their notes; only new creation is disabled.
+      if (record?.id !== ownerId || record.kind !== expected)
+        throw new LifeOSApiError('NOTE_SPACE_UNAVAILABLE');
+      noteOwner = record;
+      noteAreaId = type === 'area' ? ownerId : record.area_id || null;
+      if (type === 'subject' && !noteAreaId && record.collection_id) {
+        const { record: collection } = await request('get', { id: record.collection_id });
+        if (collection?.kind === 'Collection' && collection.id === record.collection_id)
+          noteAreaId = collection.area_id || null;
+      }
+    }
+    const notes = await list(noteScopeSource(type, ownerId));
+    return {
+      noteOwner,
+      noteAreaId,
+      records: { JournalEntry: notes.items },
+      partial: { JournalEntry: notes.partial },
+    };
+  }
   if (view === 'archive') return queryArchive(list);
   if (view === 'activity') {
     const result = await request('activity', { limit: 30 });

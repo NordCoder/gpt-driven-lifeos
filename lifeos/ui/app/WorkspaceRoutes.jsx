@@ -1,5 +1,7 @@
 import React from 'react';
 import { JournalPage } from '../pages/journal/JournalPage.jsx';
+import { NotesWorkspace } from '../features/notes/NotesWorkspace.jsx';
+import { parseNotesRoute } from '../features/notes/notes-routes.mjs';
 import { HabitsPage } from '../pages/habits/HabitsPage.jsx';
 import { DashboardPage } from '../features/dynamic-workspace/DashboardPage.jsx';
 import { PagesIndex } from '../features/dynamic-workspace/PagesIndex.jsx';
@@ -115,6 +117,19 @@ function WorkspaceContent({
     );
   }
   if (error) return <ErrorState detail={error} onRetry={() => void refresh()} />;
+  const noteSpace = parseNotesRoute(active);
+  if (noteSpace?.ownerId) {
+    return (
+      <NotesWorkspace
+        key={active}
+        owner={workspace.selectedNoteOwner}
+        records={records.JournalEntry || []}
+        query={query}
+        onAdd={add}
+        onOpen={open}
+      />
+    );
+  }
   if (dashboard && (active === 'home' || active.startsWith('page:'))) {
     return (
       <DashboardPage

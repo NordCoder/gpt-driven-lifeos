@@ -1,0 +1,142 @@
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 248px) minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+  align-items: start;
+}
+.list {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.heading, .toolbar, .search, .tag {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.owner {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.owner small, .toolbar small, .tag, .empty {
+  color: var(--color-text-muted);
+  font-size: var(--type-caption);
+}
+.search {
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-9);
+  color: var(--color-text-muted);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+}
+.folders {
+  display: grid;
+  gap: var(--space-0-5);
+}
+.folders button, .tags button {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 36px;
+  min-width: 0;
+  border: 0;
+  border-radius: var(--radius-7);
+  padding: var(--space-2);
+  background: transparent;
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+.folders button[aria-pressed='true'], .note[aria-current='true'] {
+  background: var(--color-surface-hover);
+}
+.folders button span:last-child {
+  overflow-wrap: anywhere;
+}
+.indent {
+  color: var(--color-text-muted);
+}
+.tag select {
+  flex: 1;
+  min-width: 0;
+}
+.reader {
+  min-width: 0;
+  min-height: 320px;
+  border-left: 1px solid var(--color-border-subtle);
+  padding-inline: var(--space-5);
+  overflow-wrap: anywhere;
+}
+.toolbar small {
+  flex: 1;
+  min-width: 0;
+}
+.reader h2 {
+  margin-block: var(--space-4) var(--space-2);
+  font-size: var(--type-title);
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.tags button {
+  color: var(--color-label-purple);
+  font-size: var(--type-caption);
+}
+.markdown {
+  color: var(--color-text-primary);
+  line-height: 1.65;
+  min-width: 0;
+}
+.markdown pre, .markdown table {
+  max-width: 100%;
+  overflow: auto;
+}
+.markdown pre {
+  padding: var(--space-3);
+  background: var(--color-surface-control);
+  border-radius: var(--radius-7);
+}
+.markdown table {
+  display: block;
+  border-collapse: collapse;
+}
+.markdown td, .markdown th {
+  border: 1px solid var(--color-border-subtle);
+  padding: var(--space-2);
+}
+.markdown a {
+  color: var(--color-label-purple);
+}
+@media (max-width: 760px) {
+  .workspace {
+    display: block;
+  }
+  .workspace:not(.selected) .reader, .selected .list {
+    display: none;
+  }
+  .reader {
+    padding: 0;
+    border: 0;
+    min-height: 0;
+  }
+  .folders button, .tags button {
+    min-height: var(--control-touch);
+  }
+  .search input, .tag select {
+    font-size: var(--font-size-16);
+  }
+}

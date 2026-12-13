@@ -1,9 +1,13 @@
+import { noteScopeOf } from '../../../domain/journal.mjs';
+import { parseNotesRoute } from '../../features/notes/notes-routes.mjs';
+
 /**
  * Apply confirmed server records, never optimistic copies of a write request.
  * Keep the existing route scoping policy and remove archived rows.
  */
 export function mergeConfirmedRecords(current, items, view) {
   const next = { ...current };
+  const noteSpace = parseNotesRoute(view);
   for (const item of items || []) {
     if (!item || !next[item.kind]) continue;
     const list = next[item.kind];
@@ -11,13 +15,15 @@ export function mergeConfirmedRecords(current, items, view) {
     // A replayed mutation may return a receipt older than the displayed record.
     if (existing && existing.revision > item.revision) continue;
     const archivedView = view === 'archive';
+    const scope = noteSpace && noteScopeOf(item);
     const relevant =
+      (!noteSpace || (scope?.type === noteSpace.type && scope.ownerId === noteSpace.ownerId)) &&
       (!view.startsWith('area:') || item.area_id === view.slice(5)) &&
       (!view.startsWith('project:') || item.project_id === view.slice(8)) &&
       (!view.startsWith('collection:') || item.collection_id === view.slice(11)) &&
       (!view.startsWith('subject:') || item.data?.subject_id === view.slice(8));
     if (existing) {
-      const moved = !relevant && /^(project|collection|subject):/.test(view);
+      const moved = !relevant && (noteSpace || /^(project|collection|subject):/.test(view));
       next[item.kind] =
         Boolean(item.archived_at) !== archivedView || moved
           ? list.filter((row) => row.id !== item.id)
@@ -33,7 +39,7 @@ export function mergeConfirmedRecords(current, items, view) {
 // even before the background route query finishes.
 export function mergeSelectedRecords(state, items) {
   const next = {};
-  for (const key of ['area', 'project', 'goal', 'subject', 'collection']) {
+  for (const key of ['area', 'project', 'goal', 'subject', 'collection', 'noteOwner']) {
     const current = state[key];
     if (!current) continue;
     const updated = items.find((item) => item?.id === current.id && item.kind === current.kind);
