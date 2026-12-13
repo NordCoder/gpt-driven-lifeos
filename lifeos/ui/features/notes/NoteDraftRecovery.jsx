@@ -45,8 +45,8 @@ export function NoteDraftRecovery({ registry }) {
         <details className="warning">
           <summary>Unsaved note drafts ({entries.length})</summary>
           <p>
-            Unconfirmed note changes are retained in this tab, including reloads when browser storage is
-            available. Copy it before closing the tab.
+            Unconfirmed note changes are retained in this tab, including reloads when browser
+            storage is available. Copy it before closing the tab.
           </p>
           {entries.map((entry) => (
             <DraftRow key={entry.id} entry={entry} registry={registry} />

@@ -78,8 +78,7 @@ export function createNoteDraftRegistry({
   }
 
   for (const saved of readNoteDrafts(storage)) {
-    if (!entries.has(saved.id))
-      makeEntry(saved.checkpoint.confirmed, false, saved.checkpoint);
+    if (!entries.has(saved.id)) makeEntry(saved.checkpoint.confirmed, false, saved.checkpoint);
   }
   refresh();
 

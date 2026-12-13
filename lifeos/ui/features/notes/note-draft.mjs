@@ -100,7 +100,8 @@ export function createNoteSaveController(
         body,
         title,
         revision: confirmed.revision,
-        phase: body !== bodyOf(confirmed) || title.trim() !== titleOf(confirmed) ? 'dirty' : 'clean',
+        phase:
+          body !== bodyOf(confirmed) || title.trim() !== titleOf(confirmed) ? 'dirty' : 'clean',
         error: null,
       });
     } else {
@@ -141,7 +142,8 @@ export function createNoteSaveController(
   }
 
   function editTitle(title) {
-    if (typeof title === 'string' && title.length <= 300 && title !== state.title) change({ title });
+    if (typeof title === 'string' && title.length <= 300 && title !== state.title)
+      change({ title });
   }
 
   async function save() {
