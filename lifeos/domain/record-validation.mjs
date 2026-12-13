@@ -2,6 +2,7 @@ import { KINDS, fail, id, validateData } from '../schema.mjs'
 import { INTEGRATION_DEFAULTS } from '../integrations.mjs'
 import { requireRecord, getRecord } from '../persistence/records.mjs'
 import { first } from '../persistence/d1.mjs'
+import { validateNoteFolder } from './note-folders.mjs'
 
 export const nullableId=(x,k)=>x===null?null:id(x,k)
 export const requireKind=x=>{if(!KINDS.includes(x))throw fail('INVALID_ARGUMENT','kind');return x}
@@ -10,7 +11,7 @@ export const defaultStatus={Area:'active',Goal:'active',Project:'active',Task:'t
 export async function validateRecord(db,r,{checkCollection=true,previous=null}={}){if(r.area_id){if(r.area_id===r.id)throw fail('INVALID_REFERENCE','area_id');await requireRecord(db,r.area_id,'Area','area_id')}if(r.project_id){if(r.project_id===r.id)throw fail('INVALID_REFERENCE','project_id');await requireRecord(db,r.project_id,'Project','project_id')}
  let fields=[];if(r.kind==='CollectionRecord'){if(!r.collection_id)throw fail('INVALID_ARGUMENT','collection_id');const c=await requireRecord(db,r.collection_id,'Collection','collection_id');if(checkCollection&&c.archived_at)throw fail('COLLECTION_ARCHIVED','collection_id');fields=c.data.fields}else if(r.collection_id!==null)throw fail('INVALID_ARGUMENT','collection_id')
  const historicalSection=r.kind==='Task'&&previous?.data?.section_id===r.data.section_id&&previous?.project_id===r.project_id&&previous?.area_id===r.area_id&&(previous?.data?.subject_id??null)===(r.data.subject_id??null);
- const {encoded,refs}=validateData(r.kind,r.data,fields);const checked=new Set();for(const ref of refs){
+ const {encoded,refs}=validateData(r.kind,r.data,fields);if(r.kind==='NoteFolder')await validateNoteFolder(db,r,previous);const checked=new Set();for(const ref of refs){
   // Keep imported broken links editable until explicitly repaired, but never
   // accept a new dangling or cyclic relationship.
   if(r.kind==='Task'&&ref.field==='parent_id'&&previous?.data?.parent_id===ref.id)continue;

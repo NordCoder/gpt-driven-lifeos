@@ -13,7 +13,7 @@ import { NOTE_SCOPE_FIELDS, NOTE_SCOPES } from '../domain/journal.mjs'
 async function appendNoteScope(db,args,clauses,bind){
   const hasScope=own(args,'note_scope'),hasOwner=own(args,'note_owner_id');
   if(!hasScope&&!hasOwner)return;
-  if(args.kind!=='JournalEntry'||!hasScope||!NOTE_SCOPES.includes(args.note_scope))
+  if(!['JournalEntry','NoteFolder'].includes(args.kind)||!hasScope||!NOTE_SCOPES.includes(args.note_scope))
     throw fail('INVALID_ARGUMENT','note_scope');
   if((args.note_scope==='journal')===hasOwner)throw fail('INVALID_ARGUMENT','note_owner_id');
   for(const scope of NOTE_SCOPE_FIELDS){

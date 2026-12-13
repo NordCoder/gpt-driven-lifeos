@@ -11,6 +11,7 @@ import { projectParentSql, projectParentGuard } from '../domain/project-parent.m
 import { treeMutation } from './task-tree.mjs'
 import { moveTaskTree } from './move-task-tree.mjs'
 import { cleanupSubjectNotes } from './subject-notes-cleanup.mjs'
+import { noteFolderGuard } from '../domain/note-folders.mjs'
 
 const doneTask=r=>['done','completed'].includes(String(r.data.status||'').toLowerCase())
 function guardRecurrenceStatus(previous,next){
@@ -39,7 +40,7 @@ export async function mutate(db,op,args,request_id){
   if(newParent&&!(await first(db,parentChainSql,[newParent,r.id])))throw fail('INVALID_REFERENCE','parent_id');
   newProjectParent=r.kind==='Project'?r.project_id:null;
   if(newProjectParent&&!(await first(db,projectParentSql,[newProjectParent,r.id,newProjectParent])))throw fail('INVALID_REFERENCE','project_id');
-  statement=q(db,`INSERT INTO lifeos_records(${columns}) SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE (? IS NULL OR EXISTS (SELECT 1 FROM lifeos_records WHERE id=? AND kind='Collection' AND archived_at IS NULL))`+sectionGuard+parentChainGuard+projectParentGuard,[r.id,r.kind,r.title,encoded,r.area_id,r.project_id,r.collection_id,r.revision,r.created_at,r.updated_at,r.archived_at,request_id,r.collection_id,r.collection_id,newSection,newSection,newParent,newParent,r.id,newProjectParent,newProjectParent,r.id,newProjectParent]);
+  const folderGuard=noteFolderGuard(r,null);statement=q(db,`INSERT INTO lifeos_records(${columns}) SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE (? IS NULL OR EXISTS (SELECT 1 FROM lifeos_records WHERE id=? AND kind='Collection' AND archived_at IS NULL))`+sectionGuard+parentChainGuard+projectParentGuard+folderGuard.sql,[r.id,r.kind,r.title,encoded,r.area_id,r.project_id,r.collection_id,r.revision,r.created_at,r.updated_at,r.archived_at,request_id,r.collection_id,r.collection_id,newSection,newSection,newParent,newParent,r.id,newProjectParent,newProjectParent,r.id,newProjectParent,...folderGuard.bind]);
  }else{
   only(args,op==='update'?['mutation_key','id','expected_revision','title','data','area_id','project_id']:['mutation_key','id','expected_revision']);const recordId=id(args.id),rev=integer(args.expected_revision,'expected_revision');prev=await getRecord(db,recordId);if(!prev)throw fail('NOT_FOUND');if(prev.revision!==rev)throw fail('REVISION_CONFLICT');if(op==='restore'?!prev.archived_at:!!prev.archived_at)throw fail('INVALID_STATE');
   r={...prev,revision:prev.revision+1,updated_at:now()};
@@ -53,7 +54,7 @@ export async function mutate(db,op,args,request_id){
   if(newParent&&!(await first(db,parentChainSql,[newParent,r.id])))throw fail('INVALID_REFERENCE','parent_id');
   newProjectParent=r.kind==='Project'&&r.project_id!==prev.project_id?r.project_id:null;
   if(newProjectParent&&!(await first(db,projectParentSql,[newProjectParent,r.id,newProjectParent])))throw fail('INVALID_REFERENCE','project_id');
-  statement=q(db,`UPDATE lifeos_records SET title=?,data_json=?,area_id=?,project_id=?,revision=?,updated_at=?,archived_at=?,last_request_id=? WHERE id=? AND revision=? AND (?=1 OR collection_id IS NULL OR EXISTS(SELECT 1 FROM lifeos_records c WHERE c.id=lifeos_records.collection_id AND c.kind='Collection' AND c.archived_at IS NULL))`+sectionGuard+parentChainGuard+projectParentGuard,[r.title,encoded,r.area_id,r.project_id,r.revision,r.updated_at,r.archived_at,request_id,r.id,rev,op==='archive'?1:0,newSection,newSection,newParent,newParent,r.id,newProjectParent,newProjectParent,r.id,newProjectParent]);
+  const folderGuard=noteFolderGuard(r,prev);statement=q(db,`UPDATE lifeos_records SET title=?,data_json=?,area_id=?,project_id=?,revision=?,updated_at=?,archived_at=?,last_request_id=? WHERE id=? AND revision=? AND (?=1 OR collection_id IS NULL OR EXISTS(SELECT 1 FROM lifeos_records c WHERE c.id=lifeos_records.collection_id AND c.kind='Collection' AND c.archived_at IS NULL))`+sectionGuard+parentChainGuard+projectParentGuard+folderGuard.sql,[r.title,encoded,r.area_id,r.project_id,r.revision,r.updated_at,r.archived_at,request_id,r.id,rev,op==='archive'?1:0,newSection,newSection,newParent,newParent,r.id,newProjectParent,newProjectParent,r.id,newProjectParent,...folderGuard.bind]);
  }
  // All four statements are one D1 batch transaction. CAS failure inserts no change.
  // Exact before/after snapshots enable a field diff; credentials and request bodies are not logged.

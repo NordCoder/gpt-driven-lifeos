@@ -75,7 +75,11 @@ export const NOTE_SCOPE_FIELDS = Object.freeze([
 export const NOTE_SCOPES = Object.freeze(['journal', ...NOTE_SCOPE_FIELDS.map(({ type }) => type)]);
 
 export function noteScopeOf(note) {
-  if (note?.kind !== 'JournalEntry') return null;
+  return note?.kind === 'JournalEntry' ? vaultScopeOf(note) : null;
+}
+
+export function vaultScopeOf(note) {
+  if (!['JournalEntry', 'NoteFolder'].includes(note?.kind)) return null;
   for (const { type, field, data } of NOTE_SCOPE_FIELDS) {
     const ownerId = (data ? note.data : note)?.[field];
     if (ownerId != null) return { type, ownerId };
@@ -99,4 +103,8 @@ export function noteDefaults(type, ownerId = null) {
   const scope = NOTE_SCOPE_FIELDS.find((entry) => entry.type === type);
   if (!scope) return {};
   return scope.data ? { data: { [scope.field]: ownerId } } : { [scope.field]: ownerId };
+}
+
+export function noteFolderSource(type, ownerId = null) {
+  return { ...noteScopeSource(type, ownerId), kind: 'NoteFolder' };
 }
