@@ -8,6 +8,7 @@ import { AtomicMarkdownEditor } from './AtomicMarkdownEditor.jsx';
 import styles from './NotesWorkspace.module.css';
 import { exportMarkdown } from './note-export.mjs';
 import { Backlinks } from './Backlinks.jsx';
+import { MermaidDiagrams } from './MermaidDiagrams.jsx';
 import { Attachments, downloadAttachment } from '../attachments/Attachments.jsx';
 import { attachmentId, attachmentMarkdown } from './attachment-links.mjs';
 
@@ -174,6 +175,7 @@ function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki, att
           />
         </div>
       )}
+      {mode !== 'source' && <MermaidDiagrams source={state.body} />}
       {fileError && <p role="alert">{fileError}</p>}
       {attachments && (
         <Attachments

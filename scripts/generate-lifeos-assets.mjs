@@ -1,5 +1,7 @@
 import {readFile,writeFile} from 'node:fs/promises';
 import {buildLifeOSUI} from './lifeos-ui-build.mjs';
+import {build} from 'esbuild';
+import {fileURLToPath} from 'node:url';
 const root=new URL('../lifeos/ui/',import.meta.url), assets={};
 for (const name of ['index.html', 'config.mjs', 'presets.mjs']) {
   assets[name] = await readFile(new URL(name, root), 'utf8');
@@ -10,6 +12,10 @@ for (const name of ['nunito-sans-latin-wght-normal.woff2','nunito-sans-cyrillic-
 const reactApp = await buildLifeOSUI();
 assets['react-app.css'] = reactApp.css;
 assets['react-app.mjs'] = reactApp.js;
+// Separate isolated renderer. Never execute the Mermaid bundle in LifeOS itself.
+const diagram=await build({entryPoints:[fileURLToPath(new URL('features/notes/diagram-frame.mjs',root))],bundle:true,format:'iife',platform:'browser',target:'es2022',minify:true,write:false,legalComments:'none',define:{'process.env.NODE_ENV':'"production"'}});
+if(diagram.outputFiles.length!==1)throw Error('Expected single isolated diagram bundle');
+assets['diagram-frame.js']=diagram.outputFiles[0].text;
 const result='// Generated from UI source. Do not edit; run node scripts/generate-lifeos-assets.mjs.\nexport const assets=Object.freeze('+JSON.stringify(assets,null,1)+');\n';
 const target=new URL('assets.generated.mjs',root);
 if(process.argv.includes('--check')){if(await readFile(target,'utf8')!==result)throw Error('LifeOS generated assets are stale')}else await writeFile(target,result);

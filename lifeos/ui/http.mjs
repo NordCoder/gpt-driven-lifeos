@@ -48,6 +48,37 @@ export function uiResponse(request, env) {
   const site = request.headers.get('sec-fetch-site');
   if (site && site === 'cross-site' && request.headers.get('sec-fetch-mode') !== 'navigate')
     return res('Access denied', 403);
+  if (path === '/lifeos/diagram-renderer') {
+    // Opaque origin, no storage/network access, no navigation privileges.
+    // Inline styles are permitted only inside this dedicated sandbox.
+    const nonce = crypto.randomUUID().replaceAll('-', '');
+    const policy =
+      "default-src 'none'; script-src 'nonce-" +
+      nonce +
+      "'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; font-src 'none'; " +
+      "frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; " +
+      "frame-ancestors 'self'; object-src 'none'; sandbox allow-scripts";
+    const script = assets['diagram-frame.js'].replace(/<\/script/gi, '<\\/script');
+    const body =
+      '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<meta name="diagram-parent" content="' +
+      new URL(request.url).origin +
+      '"><style>body{margin:0;color:#ddd;background:#151515;font:14px system-ui}#diagram{padding:8px;overflow:auto}svg{max-width:100%;height:auto}</style></head>' +
+      '<body><main id="diagram" aria-label="Mermaid diagram"></main><script nonce="' +
+      nonce +
+      '">' +
+      script +
+      '</script></body></html>';
+    return new Response(request.method === 'HEAD' ? null : body, {
+      status: 200,
+      headers: {
+        ...headers,
+        'content-security-policy': policy,
+        'content-type': 'text/html; charset=utf-8',
+        'x-frame-options': 'SAMEORIGIN',
+      },
+    });
+  }
   const f = files.get(path);
   if (
     path === '/lifeos/preview' ||
@@ -66,7 +97,11 @@ export function uiResponse(request, env) {
     // Per-document nonce, only after the existing owner and ingress checks.
     // CodeMirror's trusted generated style elements receive this nonce.
     const nonce = crypto.randomUUID().replaceAll('-', '');
-    const policy = CSP.replace("style-src 'self'", "style-src 'self' 'nonce-" + nonce + "'");
+    const policy =
+      CSP.replace("style-src 'self'", "style-src 'self' 'nonce-" + nonce + "'") +
+      '; frame-src ' +
+      new URL(request.url).origin +
+      '/lifeos/diagram-renderer';
     return res(body.replace('__LIFEOS_STYLE_NONCE__', nonce), 200, f[1], policy);
   }
   return res(body, 200, f[1]);
