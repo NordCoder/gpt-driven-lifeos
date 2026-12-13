@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from task_touch_gesture import long_press_drag
-from notes_document_acceptance import verify_document_editor, verify_journal_document
+from notes_document_acceptance import verify_document_editor, verify_journal_document, document_option
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -320,7 +320,7 @@ with sync_playwright() as playwright:
         record = next(item for item in core_call("list", {"kind":"JournalEntry","project_id":project_route.split("#project:")[-1],"full":True,"limit":50})["items"] if item["title"]=="Project Markdown fixture")
         verify_document_editor(page, record, core_call)
         expect(notes.locator("article strong")).to_have_text("Portable")
-        expect(notes.get_by_role("button", name="Edit note", exact=True)).to_be_visible()
+        document_option(page,"Edit note",inspect_only=True)
         viewport = page.viewport_size
         page.set_viewport_size({"width":390,"height":844})
         expect(notes.get_by_role("complementary", name="Documents")).not_to_be_visible()

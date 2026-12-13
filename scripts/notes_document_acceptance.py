@@ -3,6 +3,35 @@ import uuid
 from playwright.sync_api import expect
 
 
+def document_option(page, label, disabled=False, inspect_only=False):
+    notes=page.locator("[data-notes-workspace]")
+    native=notes.get_by_role("combobox",name="Document options",exact=True)
+    if native.count():
+        option=native.locator("option").filter(has_text=label)
+        expect(option).to_have_count(1)
+        if disabled:
+            expect(option).to_be_disabled()
+        else:
+            expect(option).to_be_enabled()
+            if not inspect_only:
+                native.select_option(label=label)
+        return
+    trigger=notes.get_by_role("button",name="Document options",exact=True)
+    trigger.click()
+    panel=page.get_by_role("group",name="Document options",exact=True)
+    action=panel.get_by_role("button",name=label,exact=True)
+    if disabled:
+        expect(action).to_be_disabled()
+    else:
+        expect(action).to_be_enabled()
+        if not inspect_only:
+            action.click()
+            expect(panel).to_have_count(0)
+            return
+    page.keyboard.press("Escape")
+    expect(panel).to_have_count(0)
+
+
 def verify_explorer_preserves_editor(page, notes, content, original):
     expect(page.locator(".app-shell")).to_have_class("app-shell is-notes-workspace")
     expect(page.locator(".sidebar, .mobile-nav, .header")).to_have_count(0)
@@ -71,7 +100,7 @@ def verify_document_editor(page, record, core):
         page.keyboard.insert_text(marker)
         expect(content).to_have_text(original + marker)
         expect(phase).to_have_attribute("data-save-phase", "unknown")
-        expect(notes.get_by_role("button", name="Edit note", exact=True)).to_be_disabled()
+        document_option(page,"Edit note",disabled=True)
         # A second edit must not change the already-submitted frozen request.
         content.press("End")
         page.keyboard.insert_text(" draft")
@@ -257,7 +286,7 @@ def verify_extended_knowledge(page, record, core):
         }""")
         assert child.locator("#diagram script,#diagram foreignObject,#diagram image,#diagram a").count() == 0
         with page.expect_download() as downloaded:
-            notes.get_by_role("button", name="Export Markdown", exact=True).click()
+            document_option(page,"Export Markdown")
         assert downloaded.value.suggested_filename.endswith(".md")
         assert downloaded.value.path().read_bytes() == source.encode("utf-8")
         notes.locator("article a", has_text="Cross-space target").click()
@@ -326,12 +355,13 @@ def verify_journal_document(page, core):
         expect(notes.locator("article strong")).to_have_text("Diary")
         saved = core("get", {"id": note_id})["record"]
         assert saved["data"]["body"] == "**Diary**"
-        notes.get_by_role("button", name="Edit note", exact=True).click()
+        document_option(page,"Edit note")
         metadata = page.get_by_role("dialog", name="Edit journal", exact=True)
         expect(metadata.get_by_label("Body", exact=True)).to_have_count(0)
         expect(metadata.get_by_label("Title", exact=True)).to_have_value(title)
         metadata.get_by_role("button", name="Cancel", exact=True).click()
         expect(notes.locator("article strong")).to_have_text("Diary")
+        verify_inline_title(page,core,note_id,title)
         notes.get_by_role("button", name="Back to notes", exact=True).click()
         expect(journal).to_be_visible()
         # Search result and recent result must both open the actual document,
@@ -409,3 +439,28 @@ def verify_context_exit(page, core):
     expect(inspector).to_have_count(0)
     assert page.evaluate("!document.querySelector('.app-shell > main').inert")
     print("PASS notes exit returns to area, project, subject and original task inspector",flush=True)
+
+
+def verify_inline_title(page,core,note_id,title):
+    notes=page.locator("[data-notes-workspace]")
+    phase=notes.get_by_role("status",name="Document save status",exact=True)
+    renamed=title+" renamed"
+    before=core("get",{"id":note_id})["record"]
+    notes.get_by_role("button",name="Rename note",exact=True).click()
+    field=notes.get_by_role("textbox",name="Note title",exact=True)
+    expect(field).to_be_focused()
+    field.fill(renamed)
+    field.press("Enter")
+    expect(notes.get_by_role("heading",name=renamed,exact=True)).to_be_visible()
+    expect(phase).to_have_attribute("data-save-phase","clean")
+    saved=core("get",{"id":note_id})["record"]
+    assert saved["title"]==renamed and saved["data"]["body"]==before["data"]["body"]
+    assert saved["revision"]==before["revision"]+1
+    page.reload()
+    expect(notes.get_by_role("heading",name=renamed,exact=True)).to_be_visible()
+    notes.get_by_role("button",name="Rename note",exact=True).click()
+    field.fill(title)
+    field.press("Enter")
+    expect(phase).to_have_attribute("data-save-phase","clean")
+    assert core("get",{"id":note_id})["record"]["title"]==title
+    print("PASS inline title, shared revision queue and exact body preservation",flush=True)

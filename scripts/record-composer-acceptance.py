@@ -2,6 +2,7 @@
 import sys
 import uuid
 from playwright.sync_api import sync_playwright, expect
+from notes_document_acceptance import document_option
 
 
 def geometry(dialog):
@@ -107,7 +108,7 @@ def exercise(page, engine, touch):
     page.keyboard.insert_text('Body retained after scrolling')
     expect(content).to_have_text('Body retained after scrolling')
     expect(notes.get_by_role('status',name='Document save status',exact=True)).to_have_attribute('data-save-phase','clean')
-    notes.get_by_role('button',name='Edit note',exact=True).click()
+    document_option(page,'Edit note')
     edit=page.get_by_role('dialog',name='Edit journal',exact=True)
     expect(edit.get_by_label('Folder',exact=True)).to_have_value('Composer/Regression')
     expect(edit.get_by_label('Body',exact=True)).to_have_count(0)

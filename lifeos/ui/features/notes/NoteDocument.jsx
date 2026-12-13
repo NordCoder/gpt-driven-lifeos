@@ -1,9 +1,10 @@
-import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { ArrowLeft, Check, Download, Pencil } from 'lucide-react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ArrowLeft, BookOpen, Check, Code2, Download, Pencil, Settings2 } from 'lucide-react';
 import { api } from '../../shared/api/client.mjs';
 import { tagsOf } from '../../../domain/journal.mjs';
 import { MarkdownPreview } from '../record-editor/JournalBody.jsx';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
+import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import { AtomicMarkdownEditor } from './AtomicMarkdownEditor.jsx';
 import styles from './NotesWorkspace.module.css';
 import { exportMarkdown } from './note-export.mjs';
@@ -13,9 +14,9 @@ import { Attachments, downloadAttachment } from '../attachments/Attachments.jsx'
 import { attachmentId, attachmentMarkdown } from './attachment-links.mjs';
 
 const modeLabels = [
-  ['live', 'Live Preview'],
-  ['source', 'Source'],
-  ['reading', 'Reading'],
+  ['live', 'Live Preview', Pencil],
+  ['source', 'Source', Code2],
+  ['reading', 'Reading', BookOpen],
 ];
 
 const phaseLabels = {
@@ -55,6 +56,19 @@ function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki, att
   const [mode, setMode] = useState('live');
   const [reloadError, setReloadError] = useState('');
   const [fileError, setFileError] = useState('');
+  const [editingTitle, setEditingTitle] = useState(false);
+  const titleInput = useRef(null);
+  useEffect(() => {
+    if (editingTitle) titleInput.current?.focus({ preventScroll: true });
+  }, [editingTitle]);
+
+  function finishTitle() {
+    const title = controller.getSnapshot().title;
+    if (title.trim()) controller.editTitle(title.trim());
+    setEditingTitle(false);
+    if (['dirty', 'error'].includes(controller.getSnapshot().phase)) void controller.save();
+  }
+
   function openAttachment(target) {
     const id = attachmentId(target);
     if (!id || !attachments) return;
@@ -69,7 +83,8 @@ function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki, att
     controller.edit(body + separator + attachmentMarkdown(item));
   }
   async function loadRemote() {
-    if (!window.confirm('Discard your local Markdown draft and load the server version?')) return;
+    if (!window.confirm('Discard your local title and Markdown draft and load the server version?'))
+      return;
     setReloadError('');
     try {
       const { record: latest } = await api('get', { id: record.id });
@@ -79,12 +94,11 @@ function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki, att
     }
   }
   return (
-    <>
-      <div className={styles.toolbar}>
+    <div className={styles.document} data-document-mode={mode}>
+      <div className={styles.documentToolbar}>
         <button type="button" className="ghost-button" onClick={onBack} aria-label="Back to notes">
-          <ArrowLeft size={17} aria-hidden="true" />
+          <ArrowLeft size={18} aria-hidden="true" />
         </button>
-        <small>{record.data.folder || 'Documents'}</small>
         <span
           className={styles.saveState}
           role="status"
@@ -99,98 +113,131 @@ function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki, att
           ) : null}
           <span>{phaseLabels[state.phase]}</span>
         </span>
-        <button
-          type="button"
-          className="ghost-button"
-          aria-label="Export Markdown"
-          title="Download current Markdown, including unsaved edits"
-          onClick={() => exportMarkdown(record.title, state.body)}
-        >
-          <Download size={17} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className="ghost-button"
-          onClick={onMetadata}
-          disabled={state.phase !== 'clean'}
-          aria-label="Edit note"
-          title="Edit title, metadata and attachments"
-        >
-          <Pencil size={17} aria-hidden="true" />
-        </button>
-      </div>
-      <h2>{record.title}</h2>
-      <div className={styles.tags}>
-        {tagsOf(record.data.tags).map((tag) => (
-          <button key={tag} type="button" onClick={() => onTag(tag)}>
-            #{tag}
-          </button>
-        ))}
-      </div>
-      <div className={styles.modes} role="group" aria-label="Document mode">
-        {modeLabels.map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={mode === value}
-            onClick={() => setMode(value)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {['unknown', 'error', 'conflict'].includes(state.phase) && (
-        <div className={styles.saveError} role="alert">
-          <span>
-            {state.phase === 'conflict'
-              ? 'The note changed elsewhere. Your local draft is retained.'
-              : state.phase === 'unknown'
-                ? 'Save not confirmed. Retry uses the original request.'
-                : 'Your draft is retained: ' + state.error}
-          </span>
-          {state.phase === 'conflict' ? (
-            <button type="button" className="ghost-button" onClick={loadRemote}>
-              Load server version
+        <div className={styles.modes} role="group" aria-label="Document mode">
+          {modeLabels.map(([value, label, Icon]) => (
+            <button
+              key={value}
+              type="button"
+              aria-label={label}
+              title={label}
+              aria-pressed={mode === value}
+              onClick={() => setMode(value)}
+            >
+              <Icon size={18} aria-hidden="true" />
             </button>
+          ))}
+        </div>
+        <ActionMenu
+          label="Document options"
+          variant="system"
+          actions={[
+            {
+              label: 'Edit note',
+              icon: Settings2,
+              disabled: state.phase !== 'clean',
+              onSelect: onMetadata,
+            },
+            {
+              label: 'Export Markdown',
+              icon: Download,
+              onSelect: () => exportMarkdown(state.title.trim() || record.title, state.body),
+            },
+          ]}
+        />
+      </div>
+      <div className={styles.documentContent}>
+        <h2 className={styles.documentTitle} aria-label={state.title || 'Untitled'}>
+          {editingTitle ? (
+            <input
+              ref={titleInput}
+              aria-label="Note title"
+              aria-invalid={!state.title.trim()}
+              value={state.title}
+              maxLength={300}
+              onChange={(event) => controller.editTitle(event.target.value)}
+              onBlur={finishTitle}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === 'Enter' || event.key === 'Escape') {
+                  event.preventDefault();
+                  event.currentTarget.blur();
+                }
+              }}
+            />
           ) : (
-            <button type="button" className="ghost-button" onClick={() => void controller.save()}>
-              Retry save
+            <button
+              type="button"
+              aria-label="Rename note"
+              title="Edit note title"
+              onClick={() => {
+                if (mode === 'reading') setMode('live');
+                setEditingTitle(true);
+              }}
+            >
+              {state.title || 'Untitled'}
             </button>
           )}
-          {reloadError && <small>{reloadError}</small>}
-        </div>
-      )}
-      <AtomicMarkdownEditor
-        controller={controller}
-        body={state.body}
-        mode={mode}
-        wiki={{ ...wiki, openAttachment }}
-      />
-      {mode === 'reading' && (
-        <div className={styles.markdown}>
-          <MarkdownPreview
-            source={state.body}
-            onWikiOpen={wiki.open}
-            onAttachmentOpen={openAttachment}
-          />
-        </div>
-      )}
-      {mode !== 'source' && <MermaidDiagrams source={state.body} />}
-      {fileError && <p role="alert">{fileError}</p>}
-      {attachments && (
-        <Attachments
-          key={record.id}
-          record={record}
-          onInsert={insertAttachment}
-          writesDisabled={state.phase !== 'clean'}
+        </h2>
+        {(record.data.folder || tagsOf(record.data.tags).length > 0) && (
+          <div className={styles.tags}>
+            {record.data.folder && <small>{record.data.folder}</small>}
+            {tagsOf(record.data.tags).map((tag) => (
+              <button key={tag} type="button" onClick={() => onTag(tag)}>
+                #{tag}
+              </button>
+            ))}
+          </div>
+        )}
+        {['unknown', 'error', 'conflict'].includes(state.phase) && (
+          <div className={styles.saveError} role="alert">
+            <span>
+              {state.phase === 'conflict'
+                ? 'The note changed elsewhere. Your local draft is retained.'
+                : state.phase === 'unknown'
+                  ? 'Save not confirmed. Retry uses the original request.'
+                  : state.error === 'INVALID_TITLE'
+                    ? 'Enter a non-empty title. Your draft is retained.'
+                    : 'Your draft is retained: ' + state.error}
+            </span>
+            {state.phase === 'conflict' ? (
+              <button type="button" className="ghost-button" onClick={loadRemote}>
+                Load server version
+              </button>
+            ) : (
+              <button type="button" className="ghost-button" onClick={() => void controller.save()}>
+                Retry save
+              </button>
+            )}
+            {reloadError && <small>{reloadError}</small>}
+          </div>
+        )}
+        <AtomicMarkdownEditor
+          controller={controller}
+          body={state.body}
+          mode={mode}
+          wiki={{ ...wiki, openAttachment }}
         />
-      )}
-      <Backlinks record={record} wiki={wiki} />
-      {mode === 'live' && (
-        <small className={styles.editorHint}>
-          Tables and formulas use Live Preview. External images are not loaded.
-        </small>
-      )}
-    </>
+        {mode === 'reading' && (
+          <div className={styles.markdown}>
+            <MarkdownPreview
+              source={state.body}
+              onWikiOpen={wiki.open}
+              onAttachmentOpen={openAttachment}
+            />
+          </div>
+        )}
+        {mode !== 'source' && <MermaidDiagrams source={state.body} />}
+        {fileError && <p role="alert">{fileError}</p>}
+        {attachments && (
+          <Attachments
+            key={record.id}
+            record={record}
+            onInsert={insertAttachment}
+            writesDisabled={state.phase !== 'clean'}
+          />
+        )}
+        <Backlinks record={record} wiki={wiki} />
+      </div>
+    </div>
   );
 }
