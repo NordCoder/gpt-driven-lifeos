@@ -43,9 +43,7 @@ export function AtomicMarkdownEditor({ controller, body, mode }) {
     }
     const initial = controller.getSnapshot().body;
     const separator =
-      initial.includes('\r\n') && !initial.replaceAll('\r\n', '').includes('\n')
-        ? '\r\n'
-        : '\n';
+      initial.includes('\r\n') && !initial.replaceAll('\r\n', '').includes('\n') ? '\r\n' : '\n';
     let applying = false;
     const view = new EditorView({
       parent: host.current,
