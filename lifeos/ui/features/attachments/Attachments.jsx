@@ -73,6 +73,8 @@ async function send(id, operation) {
         'REVISION_CONFLICT',
         'INVALID_STATE',
         'NOT_FOUND',
+        'IDEMPOTENCY_CONFLICT',
+        'NOT_CONFIGURED',
       ].includes(error.code)
     ) {
       publish(id, { error: error.code });
@@ -97,6 +99,7 @@ export function Attachments({ record, onInsert, writesDisabled = false }) {
   const [confirm, setConfirm] = useState(null);
   const [error, setError] = useState('');
   const input = useRef(null);
+  const writeBlocked = writesDisabled || Boolean(state?.busy || state?.retry);
   useEffect(() => {
     if (!open || state?.busy) return;
     let active = true;
@@ -115,7 +118,7 @@ export function Attachments({ record, onInsert, writesDisabled = false }) {
   function choose(event) {
     const file = event.target.files[0];
     event.target.value = '';
-    if (!file || writesDisabled) return;
+    if (!file || writesDisabled || pending.get(id)?.busy || pending.get(id)?.retry) return;
     if (!file.size || file.size > 4194304) {
       setError('Choose a non-empty file up to 4 MiB.');
       return;
@@ -151,19 +154,34 @@ export function Attachments({ record, onInsert, writesDisabled = false }) {
       </button>
       {open && (
         <>
-          <input ref={input} hidden type="file" aria-label="Attachment file" onChange={choose} />
+          <input
+            ref={input}
+            hidden
+            type="file"
+            aria-label="Attachment file"
+            disabled={writeBlocked}
+            onChange={choose}
+          />
           <button
             type="button"
             className="ghost-button"
-            disabled={writesDisabled || Boolean(state?.busy || state?.retry)}
+            disabled={writeBlocked}
             onClick={() => input.current.click()}
           >
             Add file
           </button>
           {state?.retry && (
-            <button type="button" className="ghost-button" onClick={() => send(id, state.retry)}>
-              Retry unconfirmed change
-            </button>
+            <div role="status">
+              <small>File change not confirmed.</small>
+              <button
+                type="button"
+                className="ghost-button"
+                disabled={writesDisabled}
+                onClick={() => send(id, state.retry)}
+              >
+                Retry unconfirmed change
+              </button>
+            </div>
           )}
           {(error || state?.error) && (
             <p role="alert">{error || 'File change rejected: ' + state.error}</p>
@@ -191,6 +209,7 @@ export function Attachments({ record, onInsert, writesDisabled = false }) {
                   type="button"
                   className="ghost-button"
                   aria-label={'Append link to ' + item.name}
+                  disabled={Boolean(state?.busy || state?.retry)}
                   onClick={() => onInsert(item)}
                 >
                   Insert link
@@ -201,7 +220,7 @@ export function Attachments({ record, onInsert, writesDisabled = false }) {
                   <button
                     type="button"
                     className="danger-button"
-                    disabled={Boolean(state?.busy || state?.retry)}
+                    disabled={writeBlocked}
                     onClick={() => {
                       setConfirm(null);
                       setCursor(null);
@@ -227,6 +246,7 @@ export function Attachments({ record, onInsert, writesDisabled = false }) {
                   type="button"
                   className="ghost-button"
                   aria-label={'Remove ' + item.name}
+                  disabled={writeBlocked}
                   onClick={() => setConfirm(item.id)}
                 >
                   <Trash2 size={15} />

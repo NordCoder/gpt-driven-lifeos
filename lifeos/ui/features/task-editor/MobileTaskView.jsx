@@ -580,7 +580,9 @@ export function MobileTaskView({
                 </div>
               </>
             )}
-            {attachments && !record.archived_at && <Attachments key={record.id} record={record} />}
+            {attachments && !record.archived_at && (
+              <Attachments key={record.id} record={record} writesDisabled={disabled} />
+            )}
             <div className="mobile-subtasks">
               <button
                 type="button"

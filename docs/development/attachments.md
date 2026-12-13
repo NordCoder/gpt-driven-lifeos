@@ -15,3 +15,7 @@ Migration 0007 adds metadata to the existing D1. No hosted resources have been c
 Each attachment currently has one owning record. For shared files add a file-to-record join with unique pairs, authorize each link and delete only after the last unlink and a retention interval. No content-addressed cross-record access. Before enabling hosted writes, implement backup and restore checks for D1 plus an immutable object manifest, reconciliation for stale and missing objects, transfer limits and a retention policy. Export Markdown and a manifest alongside ID-based files, never using display names as paths.
 
 Local tests use Miniflare workerd with D1 and R2. Run node --test lifeos/attachment-*.test.mjs and python scripts/run-browser-tests.py --attachments-only. Browser tests use an isolated synthetic owner and a local bucket.
+
+## Cross-record browser acceptance
+
+The existing attachment panel is exercised in actual task inspectors, project and area editors, and Markdown documents. The local browser suite checks upload, exact retry after a lost response and inspector closure, verified download after reload, removal, and unchanged owner revisions. File mutations are disabled while the owning editor is saving or has an unresolved change; an uncertain attachment operation retains its original bytes and mutation key. These checks do not enable hosted R2.

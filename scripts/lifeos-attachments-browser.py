@@ -1,6 +1,107 @@
 """Private attachment UI against an isolated owner and an ephemeral local R2 bucket."""
 import sys
+import uuid
 from playwright.sync_api import sync_playwright, expect
+
+def core(page, operation, args):
+    return page.evaluate("""async ({operation,args}) => {
+        const response = await fetch('/api/lifeos/v1/' + operation, {
+            method:'POST', credentials:'same-origin',
+            headers:{'Content-Type':'application/json','X-LifeOS-Client':'1'},
+            body:JSON.stringify(args)
+        });
+        const result=await response.json();
+        if(result.status!=='ok') throw Error(JSON.stringify(result));
+        return result;
+    }""", {"operation":operation,"args":args})
+
+
+def open_record(page, record):
+    base = sys.argv[1] + "/lifeos#"
+    kind = record["kind"]
+    if kind == "Task":
+        page.goto(base + "inbox")
+        row = page.locator('.task-row[data-task-id="' + record["id"] + '"]')
+        row.get_by_role("button",name=record["title"],exact=True).click()
+        dialog = page.get_by_role("dialog",name="Edit task",exact=True)
+        expect(dialog.get_by_role("button",name="Edit task name",exact=True)).to_have_text(record["title"])
+    elif kind == "Project":
+        page.goto(base + "project:" + record["id"])
+        expect(page.locator(".project-view")).to_be_visible()
+        native = page.get_by_role("combobox",name="Project options",exact=True)
+        if native.count():
+            native.select_option(label="Edit project")
+        else:
+            page.get_by_role("button",name="Project options",exact=True).click()
+            page.get_by_role("group",name="Project options",exact=True).get_by_role("button",name="Edit project",exact=True).click()
+        dialog = page.get_by_role("dialog",name="Edit projects",exact=True)
+    else:
+        page.goto(base + "area:" + record["id"])
+        page.get_by_role("button",name="Edit area",exact=True).click()
+        dialog = page.get_by_role("dialog",name="Edit areas",exact=True)
+    expect(dialog).to_be_visible()
+    return dialog
+
+
+def verify_record_files(page, record, lose_receipt=False):
+    name = record["kind"] + "-" + uuid.uuid4().hex[:8] + ".txt"
+    content = b"private synthetic attachment"
+    before = core(page,"get",{"id":record["id"]})["record"]
+    dialog = open_record(page, record)
+    panel = dialog.get_by_role("region",name="Attachments")
+    panel.get_by_role("button",name="Attachments",exact=True).click()
+    upload = panel.locator("input[type=file]")
+    payloads = []
+    def lose(route):
+        payloads.append((route.request.headers["x-lifeos-file"],route.request.post_data_buffer))
+        if len(payloads) == 1:
+            response = route.fetch()
+            assert response.ok
+            route.fulfill(status=200,json={"unexpected":True})
+        else:
+            route.continue_()
+    pattern = "**/api/lifeos/v1/attachment_upload"
+    if lose_receipt:
+        page.route(pattern,lose)
+    try:
+        upload.set_input_files({"name":name,"mimeType":"text/plain","buffer":content})
+        if lose_receipt:
+            retry = panel.get_by_role("button",name="Retry unconfirmed change",exact=True)
+            expect(retry).to_be_visible()
+            expect(panel.get_by_role("button",name="Add file",exact=True)).to_be_disabled()
+            dialog.get_by_role("button",name="Close task",exact=True).click()
+            expect(dialog).to_have_count(0)
+            dialog = open_record(page,record)
+            panel = dialog.get_by_role("region",name="Attachments")
+            retry = panel.get_by_role("button",name="Retry unconfirmed change",exact=True)
+            expect(retry).to_be_visible()
+            retry.click()
+            expect(retry).to_have_count(0)
+            assert len(payloads)==2 and payloads[0]==payloads[1]
+        expect(panel.get_by_role("button",name=name,exact=True)).to_be_visible()
+        files=core(page,"attachment_list",{"id":record["id"]})["items"]
+        assert len([item for item in files if item["name"]==name])==1
+        assert core(page,"get",{"id":record["id"]})["record"]["revision"]==before["revision"]
+        page.reload()
+        dialog=open_record(page,record)
+        panel=dialog.get_by_role("region",name="Attachments")
+        panel.get_by_role("button",name="Attachments",exact=True).click()
+        link=panel.get_by_role("button",name=name,exact=True)
+        with page.expect_download() as downloaded:
+            link.click()
+        assert downloaded.value.path().read_bytes()==content
+        assert downloaded.value.suggested_filename==name
+        panel.get_by_role("button",name="Remove "+name,exact=True).click()
+        panel.get_by_role("button",name="Delete file",exact=True).click()
+        expect(link).to_have_count(0)
+        assert not any(item["name"]==name for item in core(page,"attachment_list",{"id":record["id"]})["items"])
+        assert core(page,"get",{"id":record["id"]})["record"]["revision"]==before["revision"]
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+    finally:
+        if lose_receipt:
+            page.unroute(pattern,lose)
+    print("PASS private attachment UI",record["kind"],flush=True)
+
 
 with sync_playwright() as pw:
     for engine, width in [(pw.chromium, 1120), (pw.webkit, 375)]:
@@ -67,4 +168,9 @@ with sync_playwright() as pw:
         }""", {"id":note["id"],"body":note["data"]["body"]})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
         print("PASS private file upload, reload, binary download and removal", engine.name, flush=True)
+        task = next(item for item in core(page,"list",{"kind":"Task","full":True,"limit":50})["items"] if item["title"]=="Synthetic root task")
+        project = next(item for item in core(page,"list",{"kind":"Project","full":True,"limit":50})["items"] if item["title"]=="Synthetic project")
+        area = core(page,"get",{"id":note["area_id"]})["record"]
+        for record in (task,project,area):
+            verify_record_files(page,record,lose_receipt=record["kind"]=="Task")
         browser.close()

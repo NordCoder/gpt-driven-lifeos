@@ -474,7 +474,9 @@ export function RecordEditor({
               disabled={saving || retry || readOnly}
               onSave={save}
             />
-            {schema?.attachments && record && <Attachments key={record.id} record={record} />}
+            {schema?.attachments && record && (
+              <Attachments key={record.id} record={record} writesDisabled={saving || retry} />
+            )}
           </div>
         )}
         {!projectEditor && (!record?.archived_at || readOnly) && (
@@ -734,7 +736,7 @@ export function RecordEditor({
               record &&
               !record.archived_at &&
               ['JournalEntry', 'Area'].includes(kind) && (
-                <Attachments key={record.id} record={record} />
+                <Attachments key={record.id} record={record} writesDisabled={saving || retry} />
               )}
           </div>
         )}
