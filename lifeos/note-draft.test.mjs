@@ -204,3 +204,27 @@ test('empty title is retained as a draft and never sent',async()=>{
   await save;
   assert.equal(c.getSnapshot().phase,'clean');
 });
+
+test('malformed receipts and replay preflight denials keep the original submitted patch', async () => {
+  const {controller:c,writes} = fixture();
+  c.edit('submitted');
+  const sent=c.save();
+  writes[0].resolve(null);
+  await sent;
+  assert.equal(c.getSnapshot().phase,'unknown');
+  const retry=c.save();
+  assert.equal(writes[1].args,writes[0].args);
+  writes[1].reject({code:'AUTH_REQUIRED'});
+  await retry;
+  assert.equal(c.getSnapshot().phase,'unknown');
+  const skippedRevision=c.save();
+  assert.equal(writes[2].args,writes[0].args);
+  writes[2].resolve({record:record(3,'submitted')});
+  await skippedRevision;
+  assert.equal(c.getSnapshot().phase,'unknown');
+  const confirmed=c.save();
+  assert.equal(writes[3].args,writes[0].args);
+  writes[3].resolve({record:record(2,'submitted')});
+  await confirmed;
+  assert.equal(c.getSnapshot().phase,'clean');
+});

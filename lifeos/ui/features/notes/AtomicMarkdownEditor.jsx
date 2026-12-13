@@ -160,6 +160,9 @@ export function AtomicMarkdownEditor({
           }),
           EditorView.updateListener.of((update) => {
             if (update.docChanged && !applying) controller.edit(update.state.sliceDoc());
+            // Returning to the document and selecting a different position
+            // invalidates a previously held file insertion point.
+            if (update.selectionSet && update.view.hasFocus) heldSelection.current = null;
             const next = {
               focused: update.view.hasFocus,
               composing: composition.current || update.view.composing,

@@ -360,6 +360,14 @@ export function App() {
       selectedNoteOwner: workspace.selectedNoteOwner,
       noteAreaId: workspace.noteAreaId,
     });
+    if (
+      inferred === 'JournalEntry' &&
+      (noteMutationPending(noteCreation.getSnapshot()) ||
+        noteMutationPending(folderMutations.getSnapshot()))
+    ) {
+      setNotice('Resolve the pending note or folder change before creating another note.');
+      return;
+    }
     if (readOnlyRecordKinds.has(inferred)) {
       setNotice('This record type is managed by integrations.');
       return;

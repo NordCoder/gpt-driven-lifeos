@@ -40,3 +40,26 @@ test('inline creation reuses original request after lost response and reload',as
   assert.equal(c.getSnapshot().record,record);
   assert.equal(values.size,0);
 });
+
+test('invalid creation receipts cannot replace the original immutable intent',async()=>{
+  const calls=[];
+  const id='los_'+'a'.repeat(32);
+  const c=createNoteCreation({storage:null,key:()=> 'ui_'+'1'.repeat(32),
+    request:(op,args)=>new Promise((resolve,reject)=>calls.push({op,args,resolve,reject}))});
+  const first=c.start('journal',{title:'Original',data:{date:'2026-12-13',folder:'Work'}});
+  const args=calls[0].args;
+  assert.ok(Object.isFrozen(args)&&Object.isFrozen(args.data));
+  calls[0].resolve({record:{...args,id,revision:1,data:{...args.data,folder:'Other'}}});
+  await first;
+  assert.equal(c.getSnapshot().phase,'unknown');
+  const retry=c.retry();
+  assert.equal(calls[1].args,args);
+  calls[1].reject({code:'ACCESS_DENIED'});
+  await retry;
+  assert.equal(c.getSnapshot().phase,'unknown');
+  const final=c.retry();
+  assert.equal(calls[2].args,args);
+  calls[2].resolve({record:{...args,id,revision:1}});
+  await final;
+  assert.equal(c.getSnapshot().phase,'created');
+});
