@@ -133,3 +133,7 @@ VisualViewport resize/scroll events constrain the workspace only at normal zoom 
 ## Obsidian-style notes workspace — stage 5 stabilization
 
 Note title/body saves, note creation and folder changes share the same conservative outcome classifier. Incomplete receipts or missing error codes retain the original mutation intent. Preflight denials during a replay cannot prove that the earlier request did not commit. Valid receipts must have the expected next revision; note saves also check that the other field was preserved, and creation checks the actual title and submitted fields. The inline note-creation and folder-operation queues mutually block new structural changes during unresolved operations, but recovery remains available. The global composer checks these pending operations before opening a new note form. A cursor attachment insertion never silently falls back to append: the user can explicitly cancel it or select the insertion point again.
+
+### Stage 5 — acceptance contracts
+
+Folder command fields have stable accessible labels independent of dynamic options. The explorer exposes a note row identity by record ID and a distinct open-document control. Browser acceptance uses those identities for opening documents and operating menus; it covers two identical titles, independently moving the target, preserving the other note byte-for-byte, and opening each canonical document. Composer replay acceptance checks the complete original and replay receipts, then verifies one document row rather than counting all related menu buttons.

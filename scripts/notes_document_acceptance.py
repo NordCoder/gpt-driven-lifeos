@@ -380,6 +380,7 @@ def verify_journal_document(page, core):
         notes.get_by_role("button", name="Back to notes", exact=True).click()
         expect(journal).to_be_visible()
         verify_folder_explorer(page,core,note_id,title)
+        verify_duplicate_note_identity(page,core,note_id,title)
         # Search result and recent result must both open the actual document,
         # not the old metadata composer.
         page.get_by_role("button", name="Search workspace", exact=True).click()
@@ -504,10 +505,7 @@ def choose_destination(form, path):
     expect(destination).to_be_visible()
     # Both role and explicit label must identify the same field regardless
     # of the number, order or names of available destinations.
-    assert destination.element_handle().evaluate(
-        "(node, other) => node === other",
-        form.get_by_label("Destination",exact=True).element_handle(),
-    )
+    expect(destination.and_(form.get_by_label("Destination",exact=True))).to_have_count(1)
     expect(destination).to_be_enabled()
     destination.select_option(value=path)
     expect(destination).to_have_value(path)
@@ -567,6 +565,56 @@ def verify_folder_explorer(page,core,note_id,title):
     expect(notes.get_by_role("button",name=renamed,exact=True)).to_have_count(0)
     expect(note_entry(notes,note_id,title)).to_be_visible()
     print("PASS persistent empty folders, rename, move, collapse and archive",flush=True)
+
+
+def verify_duplicate_note_identity(page,core,note_id,title):
+    notes=page.locator("[data-notes-workspace]")
+    original=core("get",{"id":note_id})["record"]
+    same_name=core("create",{
+        "kind":"JournalEntry","title":title,
+        "mutation_key":"same_title_"+uuid.uuid4().hex,
+        "data":{"date":"2026-12-10","body":"Distinct same-name document",
+                "folder":"Identity/"+uuid.uuid4().hex[:8]},
+    })["record"]
+    other_id=same_name["id"]
+    try:
+        page.reload()
+        expect(note_row(notes,note_id)).to_have_count(1)
+        expect(note_row(notes,other_id)).to_have_count(1)
+        expect(notes.locator("[data-note-open]").and_(
+            notes.get_by_role("button",name=title,exact=True)
+        )).to_have_count(2)
+        # Identical human-readable names must not choose the wrong menu.
+        explorer_option(page,note_row(notes,other_id),"Note options: "+title,"Move note")
+        form=notes.get_by_role("form",name="Folder change",exact=True)
+        choose_destination(form,"")
+        form.get_by_role("button",name="Apply",exact=True).click()
+        # The old implicit folder vanishes only when the exact move is confirmed.
+        expect(notes.locator('[data-folder-path="'+same_name["data"]["folder"]+'"]')).to_have_count(0)
+        expect(note_entry(notes,other_id,title)).to_be_visible()
+        saved=core("get",{"id":other_id})["record"]
+        assert saved["data"]["folder"] is None
+        assert saved["data"]["body"]==same_name["data"]["body"]
+        assert saved["revision"]==same_name["revision"]+1
+        assert core("get",{"id":note_id})["record"]==original
+        for record in (saved,original):
+            note_entry(notes,record["id"],title).click()
+            expect(notes.get_by_role("heading",name=title,exact=True)).to_be_visible()
+            assert page.url.endswith("#note:"+record["id"])
+            notes.get_by_role("button",name="Reading",exact=True).click()
+            expect(notes.locator("article")).to_contain_text(
+                "Distinct same-name document" if record["id"]==other_id else "Diary")
+            notes.get_by_role("button",name="Back to notes",exact=True).click()
+            expect(note_entry(notes,record["id"],title)).to_be_visible()
+    finally:
+        latest=core("get",{"id":other_id})["record"]
+        if not latest["archived_at"]:
+            core("archive",{"id":other_id,"expected_revision":latest["revision"],
+                            "mutation_key":"same_title_cleanup_"+uuid.uuid4().hex})
+    page.reload()
+    expect(note_row(notes,other_id)).to_have_count(0)
+    expect(note_entry(notes,note_id,title)).to_be_visible()
+    print("PASS duplicate note titles retain independent identity, menus and body",flush=True)
 
 
 def verify_mobile_markdown_tools(page,core,note_id):

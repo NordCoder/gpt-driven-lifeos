@@ -38,3 +38,10 @@ Pushes to `refactor/lifeos-architecture` now trigger CI. While quality dependenc
 ## First CI result (2026-12-07)
 
 Run 47841513946: 176/176 tests, production build and all four Worker runtime suites passed. Typecheck passed for the API scope. ESLint reported five warnings. Browser tooling failed because ubuntu-latest resolved to Ubuntu 26.04, unsupported by Playwright 1.56. Pin Ubuntu 24.04. A one-time branch-guarded job applies the reviewed SHA-256-pinned dependency and formatting patches, then resolves the warnings. The ordinary runtime and quality jobs stay read-only and check the resulting commit. The one-time job successfully committed dependency and formatting changes, and was removed. All ongoing jobs use read-only permissions.
+
+## Regression contracts for schema and browser acceptance
+
+- Use the explicit public-kind manifest in `lifeos/test-system-kinds.mjs` as the one expected compatibility set. Compare names, not counts, in source, web and MCP/Worker acceptance. A domain-specific test must not assert the total number of unrelated record kinds.
+- Native select controls with dynamic options need an explicit accessible name, independent of option text; use an associated label or aria-labelledby that names only the label text. Verify the accessible role and name, then select the actual option value.
+- Record rows identify the record by immutable ID. Document titles are display names and need not be unique. Scope menu and navigation locators to the row before using exact accessible names. Check actual backend identities and receipts for duplicate-creation tests rather than counting buttons with substring-matched names.
+- Before a normal push, run the locked formatter and quality gate (`npm run format`, `npm run quality:check`), then the applicable tests. Keep formatter-only changes separate. If the editor environment cannot run the locked tools, use CI's exact formatter diff and report that the local gate is unverified; never approximate the formatter or bypass its checks.
