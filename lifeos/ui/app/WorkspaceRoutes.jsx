@@ -1,7 +1,8 @@
 import React from 'react';
 import { JournalPage } from '../pages/journal/JournalPage.jsx';
 import { NotesWorkspace } from '../features/notes/NotesWorkspace.jsx';
-import { parseNotesRoute } from '../features/notes/notes-routes.mjs';
+import { parseNotesRoute, parseDocumentRoute } from '../features/notes/notes-routes.mjs';
+import { StandaloneNote } from '../features/notes/StandaloneNote.jsx';
 import { HabitsPage } from '../pages/habits/HabitsPage.jsx';
 import { DashboardPage } from '../features/dynamic-workspace/DashboardPage.jsx';
 import { PagesIndex } from '../features/dynamic-workspace/PagesIndex.jsx';
@@ -117,6 +118,22 @@ function WorkspaceContent({
     );
   }
   if (error) return <ErrorState detail={error} onRetry={() => void refresh()} />;
+  const documentId = parseDocumentRoute(active);
+  if (documentId) {
+    const record = (records.JournalEntry || []).find((note) => note.id === documentId);
+    return record ? (
+      <StandaloneNote
+        key={record.id}
+        record={record}
+        registry={actions.noteDrafts}
+        onNavigate={actions.navigate}
+        onOpen={open}
+        attachments={Boolean(workspace.schema?.attachments)}
+      />
+    ) : (
+      <ErrorState detail="NOTE_UNAVAILABLE" onRetry={() => void refresh()} />
+    );
+  }
   const noteSpace = parseNotesRoute(active);
   if (noteSpace?.ownerId) {
     return (
@@ -130,6 +147,8 @@ function WorkspaceContent({
         records={records.JournalEntry || []}
         query={query}
         onOpen={open}
+        onNavigate={actions.navigate}
+        attachments={Boolean(workspace.schema?.attachments)}
       />
     );
   }

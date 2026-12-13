@@ -9,7 +9,7 @@ import { searchKinds } from '../../features/workspace-search/search-model.mjs';
 import { recordKindByView } from '../../shared/config/record-kinds.mjs';
 import { queryArchive } from '../../pages/archive/archive-model.mjs';
 import { NOTE_SCOPE_FIELDS, noteScopeSource } from '../../../domain/journal.mjs';
-import { parseNotesRoute } from '../../features/notes/notes-routes.mjs';
+import { parseNotesRoute, parseDocumentRoute } from '../../features/notes/notes-routes.mjs';
 
 const kindsByView = {
   browse: [],
@@ -155,6 +155,12 @@ export async function queryView(
   view,
   { expandedSubjects = () => [], request = api, list = readAll } = {},
 ) {
+  const documentId = parseDocumentRoute(view);
+  if (documentId) {
+    const { record } = await request('get', { id: documentId });
+    const note = requireRouteRecord(record, documentId, 'JournalEntry', 'NOTE_UNAVAILABLE');
+    return { records: { JournalEntry: [note] }, partial: {} };
+  }
   const noteScope = parseNotesRoute(view);
   if (noteScope) {
     const { type, ownerId } = noteScope;

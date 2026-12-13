@@ -147,6 +147,7 @@ export function useWorkspaceData({ onNotice }) {
             'GOAL_UNAVAILABLE',
             'SUBJECT_UNAVAILABLE',
             'COLLECTION_UNAVAILABLE',
+            'NOTE_UNAVAILABLE',
           ].includes(caught.code);
         if ((retainSnapshot || loadedViewRef.current === view) && !unavailable) {
           onNotice('Could not refresh. Your last confirmed changes are shown.');

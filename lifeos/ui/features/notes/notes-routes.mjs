@@ -1,4 +1,4 @@
-import { NOTE_SCOPE_FIELDS } from '../../../domain/journal.mjs';
+import { NOTE_SCOPE_FIELDS, noteScopeOf } from '../../../domain/journal.mjs';
 
 /** A contextual route is an identity, not a title or a filesystem path. */
 export function parseNotesRoute(route) {
@@ -12,4 +12,19 @@ export function notesRouteFor(owner) {
   return scope && /^los_[a-f0-9]{32}$/.test(owner.id)
     ? 'notes:' + scope.type + ':' + owner.id
     : null;
+}
+
+export function parseDocumentRoute(route) {
+  return /^note:(los_[a-f0-9]{32})$/.exec(route)?.[1] || null;
+}
+
+export function documentRouteFor(record) {
+  return record?.kind === 'JournalEntry' && !record.archived_at && /^los_[a-f0-9]{32}$/.test(record.id)
+    ? 'note:' + record.id
+    : null;
+}
+
+export function noteSpaceRoute(record) {
+  const scope = noteScopeOf(record);
+  return scope?.ownerId ? 'notes:' + scope.type + ':' + scope.ownerId : 'journal';
 }

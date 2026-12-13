@@ -1,5 +1,5 @@
 import { noteScopeOf } from '../../../domain/journal.mjs';
-import { parseNotesRoute } from '../../features/notes/notes-routes.mjs';
+import { parseNotesRoute, parseDocumentRoute } from '../../features/notes/notes-routes.mjs';
 
 /**
  * Apply confirmed server records, never optimistic copies of a write request.
@@ -8,6 +8,7 @@ import { parseNotesRoute } from '../../features/notes/notes-routes.mjs';
 export function mergeConfirmedRecords(current, items, view) {
   const next = { ...current };
   const noteSpace = parseNotesRoute(view);
+  const documentId = parseDocumentRoute(view);
   for (const item of items || []) {
     if (!item || !next[item.kind]) continue;
     const list = next[item.kind];
@@ -17,6 +18,7 @@ export function mergeConfirmedRecords(current, items, view) {
     const archivedView = view === 'archive';
     const scope = noteSpace && noteScopeOf(item);
     const relevant =
+      (!documentId || (item.kind === 'JournalEntry' && item.id === documentId)) &&
       (!noteSpace || (scope?.type === noteSpace.type && scope.ownerId === noteSpace.ownerId)) &&
       (!view.startsWith('area:') || item.area_id === view.slice(5)) &&
       (!view.startsWith('project:') || item.project_id === view.slice(8)) &&

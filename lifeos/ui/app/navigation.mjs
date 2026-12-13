@@ -1,4 +1,4 @@
-import { parseNotesRoute } from '../features/notes/notes-routes.mjs';
+import { parseNotesRoute, parseDocumentRoute } from '../features/notes/notes-routes.mjs';
 
 export const primaryNavigation = [
   ['search', 'Search', 'search'],
@@ -60,7 +60,7 @@ const detailTitles = {
 
 export function normalizeRoute(hash = '') {
   const route = String(hash).replace(/^#/, '');
-  if (routeTitles.has(route) || parseNotesRoute(route)) return route;
+  if (routeTitles.has(route) || parseNotesRoute(route) || parseDocumentRoute(route)) return route;
   if (/^(collection|area|subject|project|goal|page):los_[a-f0-9]{32}$/.test(route)) return route;
   return 'home';
 }
@@ -68,6 +68,7 @@ export function normalizeRoute(hash = '') {
 export function getRouteTitle(route) {
   return (
     routeTitles.get(route) ??
+    (parseDocumentRoute(route) ? 'Document' : null) ??
     (parseNotesRoute(route) ? 'Notes' : detailTitles[route.split(':')[0]]) ??
     'Workspace'
   );

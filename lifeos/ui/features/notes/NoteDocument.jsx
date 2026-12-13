@@ -1,11 +1,13 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import { ArrowLeft, Check, Pencil } from 'lucide-react';
+import { ArrowLeft, Check, Download, Pencil } from 'lucide-react';
 import { api } from '../../shared/api/client.mjs';
 import { tagsOf } from '../../../domain/journal.mjs';
 import { MarkdownPreview } from '../record-editor/JournalBody.jsx';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { AtomicMarkdownEditor } from './AtomicMarkdownEditor.jsx';
 import styles from './NotesWorkspace.module.css';
+import { exportMarkdown } from './note-export.mjs';
+import { Backlinks } from './Backlinks.jsx';
 
 const modeLabels = [
   ['live', 'Live Preview'],
@@ -22,7 +24,7 @@ const phaseLabels = {
   conflict: 'Version conflict',
 };
 
-export function NoteDocument({ record, registry, onBack, onMetadata, onTag, wiki }) {
+export function NoteDocument({ record, registry, onBack, onMetadata, onTag, wiki, attachments }) {
   const [controller, setController] = useState(null);
   useEffect(() => {
     setController(registry.open(record));
@@ -40,11 +42,12 @@ export function NoteDocument({ record, registry, onBack, onMetadata, onTag, wiki
       onMetadata={onMetadata}
       onTag={onTag}
       wiki={wiki}
+      attachments={attachments}
     />
   );
 }
 
-function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki }) {
+function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki, attachments }) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [mode, setMode] = useState('live');
   const [reloadError, setReloadError] = useState('');
@@ -79,6 +82,15 @@ function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki }) {
           ) : null}
           <span>{phaseLabels[state.phase]}</span>
         </span>
+        <button
+          type="button"
+          className="ghost-button"
+          aria-label="Export Markdown"
+          title="Download current Markdown, including unsaved edits"
+          onClick={() => exportMarkdown(record.title, state.body)}
+        >
+          <Download size={17} aria-hidden="true" />
+        </button>
         <button
           type="button"
           className="ghost-button"
@@ -137,6 +149,7 @@ function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki }) {
           <MarkdownPreview source={state.body} onWikiOpen={wiki.open} />
         </div>
       )}
+      <Backlinks record={record} wiki={wiki} />
       {mode === 'live' && (
         <small className={styles.editorHint}>
           Tables and formulas use Live Preview. External images are not loaded.

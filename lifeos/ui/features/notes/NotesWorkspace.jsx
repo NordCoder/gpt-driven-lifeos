@@ -3,7 +3,7 @@ import { ChevronRight, FileText, Folder, Plus, Search } from 'lucide-react';
 import { journalIndex } from '../../../domain/journal.mjs';
 import { NoteDocument } from './NoteDocument.jsx';
 import { NewNoteForm } from './NewNoteForm.jsx';
-import { resolveNoteLink, suggestNoteLinks } from './note-links.mjs';
+import { useWikiNavigation } from './useWikiNavigation.mjs';
 import styles from './NotesWorkspace.module.css';
 
 export function NotesWorkspace({
@@ -15,29 +15,19 @@ export function NotesWorkspace({
   records,
   query = '',
   onOpen,
+  onNavigate,
+  attachments,
 }) {
   const [folder, setFolder] = useState('');
   const [tag, setTag] = useState('');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [creating, setCreating] = useState(false);
-  const [linkError, setLinkError] = useState('');
-  const wiki = {
-    suggest: (query) => suggestNoteLinks(records, query),
-    resolve: (target) => {
-      const note = resolveNoteLink(records, target);
-      return note ? { target: note.id, label: note.title, status: 'resolved' } : null;
-    },
-    open: (target) => {
-      const note = resolveNoteLink(records, target);
-      if (!note) {
-        setLinkError('Note not found in this space, or its title is ambiguous.');
-        return;
-      }
-      setLinkError('');
-      setSelectedId(note.id);
-    },
-  };
+  const { wiki, linkError } = useWikiNavigation({
+    records,
+    onNavigate,
+    onLocal: (note) => setSelectedId(note.id),
+  });
   const creationState = useSyncExternalStore(creation.subscribe, creation.getSnapshot);
   const ownPending =
     creationState.scope === scope && ['saving', 'unknown'].includes(creationState.phase);
@@ -193,6 +183,7 @@ export function NotesWorkspace({
             onMetadata={() => onOpen('JournalEntry', selected)}
             onTag={setTag}
             wiki={wiki}
+            attachments={attachments}
           />
         ) : (
           <p className={styles.empty}>Select a document to read it.</p>

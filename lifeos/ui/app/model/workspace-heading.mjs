@@ -1,13 +1,22 @@
 import { getRouteTitle } from '../navigation.mjs';
 import { projectAncestors } from '../../features/workspace-navigation/project-tree.mjs';
 import { recordAppearance } from '../../../domain/appearance.mjs';
-import { parseNotesRoute } from '../../features/notes/notes-routes.mjs';
+import { parseNotesRoute, parseDocumentRoute, noteSpaceRoute } from '../../features/notes/notes-routes.mjs';
 
 export function workspaceHeading(workspace, catalog = {}) {
   const { active, loadedView, error } = workspace;
   const fallback = { title: getRouteTitle(active), parents: [] };
   if (loadedView !== active || error) return fallback;
 
+  const documentId = parseDocumentRoute(active);
+  if (documentId) {
+    const note = workspace.records?.JournalEntry?.find((row) => row.id === documentId);
+    if (note)
+      return {
+        title: note.title,
+        parents: [{ title: 'Notes', route: noteSpaceRoute(note) }],
+      };
+  }
   const notes = parseNotesRoute(active);
   if (notes?.ownerId && workspace.selectedNoteOwner?.id === notes.ownerId) {
     const owner = workspace.selectedNoteOwner;
