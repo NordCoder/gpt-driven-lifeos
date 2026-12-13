@@ -3,6 +3,30 @@ import uuid
 from playwright.sync_api import expect
 
 
+def verify_explorer_preserves_editor(page, notes, content, original):
+    expect(page.locator(".app-shell")).to_have_class("app-shell is-notes-workspace")
+    expect(page.locator(".sidebar, .mobile-nav, .header")).to_have_count(0)
+    toggle=notes.get_by_role("button",name="Toggle file explorer",exact=True)
+    explorer=notes.get_by_role("complementary",name="Documents")
+    expect(toggle).to_be_enabled()
+    initial=toggle.get_attribute("aria-expanded")
+    editor=content.element_handle()
+    toggle.click()
+    expect(toggle).to_have_attribute("aria-expanded","false" if initial=="true" else "true")
+    if initial=="true":
+        expect(explorer).not_to_be_visible()
+    else:
+        expect(explorer).to_be_visible()
+        expect(notes.locator("[aria-label='Document']")).to_have_attribute("inert","")
+    toggle.click()
+    expect(toggle).to_have_attribute("aria-expanded",initial)
+    assert content.evaluate("(node, previous) => node === previous",editor)
+    expect(content).to_have_text(original)
+    expect(notes.get_by_role("button",name="Source",exact=True)).to_have_attribute("aria-pressed","true")
+    editor.dispose()
+    print("PASS explorer toggle preserves mounted editor and document mode",flush=True)
+
+
 def verify_document_editor(page, record, core):
     notes = page.locator("[data-notes-workspace]")
     content = notes.locator(".cm-content")
@@ -20,6 +44,7 @@ def verify_document_editor(page, record, core):
     source.click()
     expect(content).to_have_text(original)
     expect(phase).to_have_attribute("data-save-phase", "clean")
+    verify_explorer_preserves_editor(page, notes, content, original)
     requests = []
 
     def lost_receipt(route):
@@ -238,12 +263,15 @@ def verify_extended_knowledge(page, record, core):
         notes.locator("article a", has_text="Cross-space target").click()
         expect(notes.get_by_role("heading", name=target["title"], exact=True)).to_be_visible()
         assert page.url.endswith("#note:" + target["id"])
+        expect(notes).to_have_attribute("data-note-space","journal")
         page.reload()
         expect(notes.get_by_role("heading", name=target["title"], exact=True)).to_be_visible()
+        expect(notes).to_have_attribute("data-note-space","journal")
         notes.get_by_text("Backlinks", exact=True).click()
-        notes.get_by_role("button", name=record["title"], exact=True).click()
+        notes.locator("details").filter(has=notes.get_by_text("Backlinks",exact=True)).get_by_role("button", name=record["title"], exact=True).click()
         expect(notes.get_by_role("heading", name=record["title"], exact=True)).to_be_visible()
         assert page.url.endswith("#note:" + record["id"])
+        expect(notes).to_have_attribute("data-note-space",route.split("#")[-1])
         restored = core("update", {
             "id": record["id"], "expected_revision": changed["revision"],
             "mutation_key": "extended_restore_" + uuid.uuid4().hex,
@@ -293,6 +321,7 @@ def verify_journal_document(page, core):
         journal.get_by_role("button").filter(has_text=title).click()
         expect(notes.get_by_role("heading", name=title, exact=True)).to_be_visible()
         page.reload()
+        expect(notes).to_have_attribute("data-note-space","journal")
         notes.get_by_role("button", name="Reading", exact=True).click()
         expect(notes.locator("article strong")).to_have_text("Diary")
         saved = core("get", {"id": note_id})["record"]

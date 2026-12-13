@@ -31,15 +31,24 @@ test('exact ID links work beyond the bounded note index',async()=>{
  assert.equal((await index.suggest('linked'))[0].target,linked.id);
  assert.equal(lists,1);
 });
-test('standalone document reads and cache updates cannot introduce another note',async()=>{
+test('direct document reads include only the owning vault and keep the selected note',async()=>{
  const route='note:'+target.id;
  assert.equal(normalizeRoute('#'+route),route);
  assert.equal(noteSpaceRoute(linked),'notes:project:'+id('f'));
  assert.equal(noteSpaceRoute(target),'journal');
- const result=await queryView(route,{request:async(op,args)=>{assert.equal(op,'get');assert.equal(args.id,target.id);return {record:target}},list:()=>assert.fail('standalone must not list')});
- assert.deepEqual(result.records.JournalEntry,[target]);
- assert.deepEqual(mergeConfirmedRecords(result.records,[linked],route).JournalEntry,[target]);
- assert.deepEqual(mergeConfirmedRecords(result.records,[{...target,revision:2,archived_at:'now'}],route).JournalEntry,[]);
+ const request=async(op,args)=>{assert.equal(op,'get');assert.equal(args.id,target.id);return {record:target}};
+ const result=await queryView(route,{request,list:async source=>{
+  assert.deepEqual(source,{kind:'JournalEntry',note_scope:'journal'});
+  return {items:[named,linked],partial:true};
+ }});
+ assert.equal(result.noteSpaceRoute,'journal');
+ assert.deepEqual(result.records.JournalEntry,[target,named]);
+ assert.equal(result.partial.JournalEntry,true);
+ const merge=items=>mergeConfirmedRecords(result.records,items,route,result.noteSpaceRoute).JournalEntry;
+ assert.deepEqual(merge([linked]),[target,named]);
+ assert.deepEqual(merge([{...target,revision:2,archived_at:'now'}]),[named]);
+ assert.deepEqual(merge([code]),[code,target,named]);
+ await assert.rejects(queryView(route,{request,list:async()=>({items:[named],partial:false})}),{code:'NOTE_UNAVAILABLE'});
 });
 test('attachment links and export names are inert and stable; diagram tokens exclude literal code',()=>{
  const file={id:id('e'),name:'File [one].pdf'};

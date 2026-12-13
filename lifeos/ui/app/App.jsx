@@ -339,7 +339,7 @@ export function App() {
     const { kind: inferred, defaults: context } = resolveEditorContext({
       kind,
       defaults,
-      active,
+      active: !kind || kind === 'JournalEntry' ? workspace.noteSpaceRoute || active : active,
       selectedArea,
       selectedProject,
       selectedGoal,
@@ -458,7 +458,11 @@ export function App() {
         event.shiftKey
       )
         return;
-      if (event.key.toLowerCase() !== 'q' || !window.matchMedia?.('(min-width: 761px)').matches)
+      if (
+        isNotesRoute(active) ||
+        event.key.toLowerCase() !== 'q' ||
+        !window.matchMedia?.('(min-width: 761px)').matches
+      )
         return;
       if (
         editor ||

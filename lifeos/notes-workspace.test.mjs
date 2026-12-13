@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeRoute, getRouteTitle, viewSupportsFilter } from './ui/app/navigation.mjs';
-import { parseNotesRoute, notesRouteFor } from './ui/features/notes/notes-routes.mjs';
+import { parseNotesRoute, notesRouteFor, isNotesRoute, notesExitRoute } from './ui/features/notes/notes-routes.mjs';
 import { queryView } from './ui/app/model/view-queries.mjs';
 import { mergeConfirmedRecords } from './ui/app/model/record-cache.mjs';
 import { resolveEditorContext } from './ui/features/record-editor/record-context.mjs';
@@ -75,4 +75,40 @@ test('contextual creation inherits exact owner, area and folder without rewritin
   assert.equal(taskNote.kind,'JournalEntry');
   assert.equal(taskNote.defaults.data.task_id,task.id);
   assert.equal(taskNote.defaults.area_id,task.area_id);
+});
+
+test('direct project document loads its owner and sibling notes without cross-scope data', async () => {
+  const sibling = {...note, id:id('d')};
+  const foreign = {...note, id:id('e'), project_id:null, area_id:null};
+  const older = {...note, revision:0};
+  const direct = 'note:'+note.id;
+  const snapshot = await queryView(direct, {
+    request:async(op,args)=> {
+      assert.equal(op,'get');
+      return {record: args.id===note.id ? note : project};
+    },
+    list:async source=>{
+      assert.deepEqual(source,{kind:'JournalEntry',note_scope:'project',note_owner_id:project.id});
+      return {items:[older,sibling,foreign],partial:false};
+    },
+  });
+  assert.equal(snapshot.noteSpaceRoute,route);
+  assert.equal(snapshot.noteOwner,project);
+  assert.deepEqual(snapshot.records.JournalEntry,[note,sibling]);
+  const merged=mergeConfirmedRecords(snapshot.records,[{...sibling,revision:2},foreign],direct,snapshot.noteSpaceRoute);
+  assert.deepEqual(merged.JournalEntry,[note,{...sibling,revision:2}]);
+  assert.deepEqual(mergeConfirmedRecords(merged,[{...sibling,revision:3,project_id:null,area_id:null}],direct,route).JournalEntry,[note]);
+});
+
+test('notes shell routes and context exit are deterministic', () => {
+  assert.equal(isNotesRoute('journal'),true);
+  assert.equal(isNotesRoute(route),true);
+  assert.equal(isNotesRoute('note:'+note.id),true);
+  assert.equal(isNotesRoute('project:'+project.id),false);
+  assert.equal(notesExitRoute(route,project),'project:'+project.id);
+  assert.equal(notesExitRoute(route,{...project,archived_at:'now'}),'browse');
+  assert.equal(notesExitRoute('journal',null),'browse');
+  const task={kind:'Task',id:id('f'),project_id:project.id,data:{}};
+  assert.equal(notesExitRoute(notesRouteFor(task),task),'project:'+project.id);
+  assert.equal(notesExitRoute(notesRouteFor(task),{...task,project_id:null}),'inbox');
 });

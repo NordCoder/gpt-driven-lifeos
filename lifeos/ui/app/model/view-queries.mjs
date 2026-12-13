@@ -193,11 +193,12 @@ export async function queryView(
     if (document) {
       // The selected note may be outside the bounded list. Never lose a direct
       // link because of pagination, or replace its revision with an older row.
-      const current = scoped.find((record) => record.id === document.id);
-      if (!current || current.revision < document.revision) {
-        const index = scoped.findIndex((record) => record.id === document.id);
-        if (index < 0) scoped.unshift(document);
-        else scoped[index] = document;
+      const index = scoped.findIndex((record) => record.id === document.id);
+      if (index < 0) {
+        if (!notes.partial) throw new LifeOSApiError('NOTE_UNAVAILABLE');
+        scoped.unshift(document);
+      } else if (scoped[index].revision < document.revision) {
+        scoped[index] = document;
       }
     }
     return {

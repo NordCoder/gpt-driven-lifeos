@@ -112,13 +112,15 @@ function WorkspaceContent({
   const scope = workspace.noteSpaceRoute || active;
   const exitNotes = () => actions.exitNotes(scope, workspace.selectedNoteOwner);
   if (loading || loadedView !== active || error) {
-    const feedback = error ? (
-      <ErrorState detail={error} onRetry={() => void refresh()} />
-    ) : active === 'calendar' ? (
-      <CalendarPage records={{ Task: [], Event: [] }} onOpen={open} onAdd={add} loading />
-    ) : (
-      <LoadingState />
-    );
+    let feedback = <LoadingState />;
+    if (loading || loadedView !== active) {
+      if (active === 'calendar')
+        feedback = (
+          <CalendarPage records={{ Task: [], Event: [] }} onOpen={open} onAdd={add} loading />
+        );
+    } else {
+      feedback = <ErrorState detail={error} onRetry={() => void refresh()} />;
+    }
     return notesMode ? (
       <>
         <button type="button" className="ghost-button" onClick={exitNotes}>

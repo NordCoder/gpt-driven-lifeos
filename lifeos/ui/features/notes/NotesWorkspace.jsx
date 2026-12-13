@@ -8,9 +8,12 @@ import { documentRouteFor } from './notes-routes.mjs';
 import styles from './NotesWorkspace.module.css';
 
 function useNarrowWorkspace() {
-  const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 760px)').matches);
+  const [narrow, setNarrow] = useState(
+    () => window.matchMedia?.('(max-width: 760px)').matches ?? false,
+  );
   useEffect(() => {
-    const media = window.matchMedia('(max-width: 760px)');
+    const media = window.matchMedia?.('(max-width: 760px)');
+    if (!media) return;
     const update = () => setNarrow(media.matches);
     media.addEventListener('change', update);
     update();

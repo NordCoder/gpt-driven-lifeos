@@ -31,7 +31,9 @@ def exercise(page, engine, touch):
     start=(390,844) if touch else (1280,680)
     sizes=((320,440),(844,390),start) if touch else ((844,390),start)
     suffix=engine+(" touch " if touch else " desktop ")+uuid.uuid4().hex[:8]
-    page.goto(sys.argv[1] + '/lifeos#journal')
+    # The global composer is still tested from the task shell. The dedicated
+    # notes shell owns its own scoped New document form.
+    page.goto(sys.argv[1] + '/lifeos#inbox')
     def open_journal():
         add=page.locator('.mobile-nav' if touch else '.header').get_by_role('button',name='Add record',exact=True)
         add.click()
