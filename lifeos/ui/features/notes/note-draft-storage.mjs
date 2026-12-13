@@ -1,7 +1,9 @@
+import { MAX_NOTE_BODY_CHARACTERS } from '../../../domain/note-limits.mjs';
+
 // Tab-local recovery for user-authored Markdown only. Never store credentials,
 // attachment bytes, Telegram messages or complete server records.
 const KEY = 'lifeos.note-drafts.v1';
-const MAX_BODY = 12000;
+const MAX_BODY = MAX_NOTE_BODY_CHARACTERS;
 const validId = (id) => typeof id === 'string' && /^los_[a-f0-9]{32}$/.test(id);
 const validBody = (body) => typeof body === 'string' && body.length <= MAX_BODY * 4;
 const phases = new Set(['dirty', 'saving', 'unknown', 'error', 'conflict']);

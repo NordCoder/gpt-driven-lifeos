@@ -5,8 +5,6 @@ import {withLifeOSUI} from '../lifeos/ui/http.mjs';
 const f=fixture();f.env.LIFEOS_UI_ENABLED='1';const worker=withLifeOSUI(f.worker);
 if(process.argv.includes("--attachments")){
  const {Miniflare}=await import("miniflare");
- const {readFile}=await import("node:fs/promises");
- f.sqlite.exec(await readFile("migrations/0007_lifeos_attachments.sql","utf8"));
  const storage=new Miniflare({modules:true,script:"export default {fetch(){return new Response(null,{status:404})}}",r2Buckets:["FILES"]});
  f.env.LIFEOS_ATTACHMENTS=await storage.getR2Bucket("FILES");
  process.once("SIGTERM",async()=>{await storage.dispose();process.exit(0)});

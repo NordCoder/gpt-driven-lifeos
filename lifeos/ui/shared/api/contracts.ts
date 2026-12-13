@@ -148,7 +148,7 @@ export interface SchemaInfo {
   version: string;
   system: Record<string, Record<string, FieldDefinition>>;
   custom_types: string[];
-  limits: { data_bytes: number; collection_fields: number; query_limit: number };
+  limits: { data_bytes: number; note_data_bytes?: number; collection_fields: number; query_limit: number };
 }
 
 export interface ApiOperations {

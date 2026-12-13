@@ -3,9 +3,13 @@ import {DatabaseSync} from 'node:sqlite'
 import {readFileSync} from 'node:fs'
 import {withLifeOS} from './http.mjs'
 const base='https://local.invalid',prefix='/api/lifeos/v1/'
-export function fixture({migration=true,legacyTitles=false}={}){
+export function fixture({migration=true,legacyTitles=false,legacyNoteLimits=false}={}){
  const sqlite=new DatabaseSync(':memory:');sqlite.exec('PRAGMA foreign_keys=ON');for(const file of ['0001_coordinator.sql','0002_access_policy.sql',...(migration?['0003_lifeos_core.sql','0004_lifeos_tree_changes.sql','0005_lifeos_subject_filter.sql']:[])])sqlite.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
  if(migration&&!legacyTitles)sqlite.exec('BEGIN;\n'+readFileSync(new URL('../migrations/0006_lifeos_task_titles.sql',import.meta.url),'utf8')+'\nCOMMIT;');
+ if(migration&&!legacyTitles){
+  sqlite.exec(readFileSync(new URL('../migrations/0007_lifeos_attachments.sql',import.meta.url),'utf8'));
+  if(!legacyNoteLimits)sqlite.exec('BEGIN;\n'+readFileSync(new URL('../migrations/0008_lifeos_note_capacity.sql',import.meta.url),'utf8')+'\nCOMMIT;');
+ }
  const fault={};function statement(sql,args=[]){return {sql,args,bind(...a){return statement(sql,a)},async first(){if(fault.read)throw Error('private db diagnostic');return sqlite.prepare(sql).get(...args)??null},async all(){return {success:true,results:sqlite.prepare(sql).all(...args)}},async run(){if(fault.audit&&sql.startsWith('INSERT INTO lifeos_requests'))throw Error('private db diagnostic');if(fault.finish&&sql.startsWith('UPDATE lifeos_requests'))throw Error('private db diagnostic');const r=sqlite.prepare(sql).run(...args);return {success:true,meta:{changes:Number(r.changes)}}}}}
  const db={prepare:sql=>statement(sql),async batch(statements){if(fault.beforeBatch)await fault.beforeBatch();sqlite.exec('BEGIN');try{const results=statements.map((s,i)=>{if(fault.batchIndex===i)throw Error('private batch failure');const r=sqlite.prepare(s.sql).run(...s.args);return {success:true,meta:{changes:Number(r.changes)}}});sqlite.exec('COMMIT');if(fault.afterCommit)throw Error('lost response');return results}catch(e){if(sqlite.isTransaction)sqlite.exec('ROLLBACK');throw e}}};
  const env={TELEGRAM_COORDINATOR:db,TELEGRAM_OWNER_ID:'synthetic-owner',TELEGRAM_SITES_INGRESS:'accepted-private-dispatch-risk',LIFEOS_ENABLED:'1',LIFEOS_MCP_ENABLED:'1'};const legacy={async fetch(req){return new Response('legacy:'+new URL(req.url).pathname,{status:202})}};const worker=withLifeOS(legacy);let seq=0;
