@@ -108,3 +108,22 @@ export function noteDefaults(type, ownerId = null) {
 export function noteFolderSource(type, ownerId = null) {
   return { ...noteScopeSource(type, ownerId), kind: 'NoteFolder' };
 }
+
+export const MAX_FOLDER_MOVE_RECORDS = 50;
+
+export function pathWithin(path, root) {
+  return typeof path === 'string' && (path === root || path.startsWith(root + '/'));
+}
+
+export function relocatedFolderPath(path, source, destination) {
+  if (
+    !validFolder(source) ||
+    !validFolder(destination) ||
+    pathWithin(destination, source) ||
+    pathWithin(source, destination) ||
+    !pathWithin(path, source)
+  )
+    return null;
+  const next = destination + path.slice(source.length);
+  return validFolder(next) ? next : null;
+}

@@ -23,7 +23,7 @@ export async function validateNoteFolder(db, record, previous) {
   }
 }
 
-function scopePredicate(scope) {
+export function scopePredicate(scope) {
   const clauses = [];
   const bind = [];
   for (const { type, field, data } of NOTE_SCOPE_FIELDS) {

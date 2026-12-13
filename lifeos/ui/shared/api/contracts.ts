@@ -175,6 +175,21 @@ export interface ApiOperations {
     };
     result: MutationReceipt & { records: Task[] };
   };
+  move_note_folder: {
+    args: MutationIdentity & {
+      note_scope: NonNullable<ListSource['note_scope']>;
+      note_owner_id?: RecordId;
+      source: string;
+      destination: string;
+      members: Array<{
+        id: RecordId;
+        expected_revision: number;
+        kind: 'JournalEntry' | 'NoteFolder';
+        folder: string;
+      }>;
+    };
+    result: MutationReceipt & { records: LifeOSRecord[] };
+  };
   history: {
     args: { id: RecordId; limit: number; cursor?: number };
     result: {

@@ -12,8 +12,8 @@ export async function executeLifeOS({request,env,channel,operation,loadArgs}){
   try{await beginRequest(db,request_id,channel,(OPERATIONS.includes(operation)||fileOperations.includes(operation))?operation:'unknown');started=true}catch{throw fail('AUDIT_UNAVAILABLE')}
   const fileOperation=fileOperations.includes(operation);
   if(fileOperation&&channel!=='web')throw fail('UNSUPPORTED_OPERATION');
-  if(channel==='mcp'&&['activity','complete_tree','restore_tree','move_tree','subject_notes_cleanup'].includes(operation))throw fail('UNSUPPORTED_OPERATION');
-  const args=await loadArgs();if(typeof args?.id==='string'&&/^los_[0-9a-f]{32}$/.test(args.id))targetHint=args.id;if(typeof args?.collection_id==='string'&&/^los_[0-9a-f]{32}$/.test(args.collection_id))targetHint=args.collection_id;attemptedMutation=['create','update','archive','restore','complete_tree','restore_tree','move_tree'].includes(operation)||(operation==='subject_notes_cleanup'&&(args.mode??'dry_run')==='apply');
+  if(channel==='mcp'&&['activity','complete_tree','restore_tree','move_tree','move_note_folder','subject_notes_cleanup'].includes(operation))throw fail('UNSUPPORTED_OPERATION');
+  const args=await loadArgs();if(typeof args?.id==='string'&&/^los_[0-9a-f]{32}$/.test(args.id))targetHint=args.id;if(typeof args?.collection_id==='string'&&/^los_[0-9a-f]{32}$/.test(args.collection_id))targetHint=args.collection_id;attemptedMutation=['create','update','archive','restore','complete_tree','restore_tree','move_tree','move_note_folder'].includes(operation)||(operation==='subject_notes_cleanup'&&(args.mode??'dry_run')==='apply');
   if(fileOperation)attemptedMutation=['attachment_upload','attachment_remove'].includes(operation);
   const result=fileOperation?await files(db,env.LIFEOS_ATTACHMENTS,operation,args,request.body,request_id):await perform(db,operation,args,request_id);
   if(channel==='web'&&operation==='schema'&&env.LIFEOS_ATTACHMENTS&&!args.preview)result.value.attachments=true;
