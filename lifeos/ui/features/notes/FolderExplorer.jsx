@@ -1,5 +1,14 @@
 import React, { useId, useState } from 'react';
-import { ChevronDown, ChevronRight, FileText, Folder, FolderPlus } from 'lucide-react';
+import {
+  ChevronsDownUp,
+  ChevronsUpDown,
+  ChevronDown,
+  ChevronRight,
+  Folder,
+  FolderPlus,
+  Search,
+  SquarePen,
+} from 'lucide-react';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import {
   emptyFolder,
@@ -25,6 +34,14 @@ export function FolderExplorer({
   isDirty,
   mutate,
   onNewNote,
+  title,
+  noteCount,
+  folderCount,
+  filtersOpen,
+  filtersActive,
+  onToggleFilters,
+  newNoteDisabled,
+  emptyMessage,
 }) {
   const [collapsed, setCollapsed] = useState(new Set());
   const [command, setCommand] = useState(null);
@@ -32,6 +49,10 @@ export function FolderExplorer({
   const [error, setError] = useState('');
   const fieldLabel = useId();
   const paths = [...tree.nodes.keys()].filter(Boolean).sort();
+  const allCollapsed = paths.length > 0 && paths.every((path) => collapsed.has(path));
+  function toggleAll() {
+    setCollapsed(new Set(allCollapsed ? [] : paths));
+  }
   function begin(type, target) {
     setCommand({ type, target });
     let initial = '';
@@ -124,11 +145,15 @@ export function FolderExplorer({
               })
             }
           >
-            {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+            {open ? (
+              <ChevronDown size={16} aria-hidden="true" />
+            ) : (
+              <ChevronRight size={16} aria-hidden="true" />
+            )}
           </button>
           <button
             type="button"
-            className={styles.treeFolder}
+            className={'browse-row ' + styles.treeFolder}
             aria-label={node.path}
             aria-pressed={folder === node.path}
             onClick={() => {
@@ -140,8 +165,7 @@ export function FolderExplorer({
               });
             }}
           >
-            <Folder size={16} aria-hidden="true" />
-            <span>{node.name}</span>
+            <span className="browse-row-label">{node.name}</span>
           </button>
           <ActionMenu
             label={'Folder options: ' + node.path}
@@ -200,11 +224,9 @@ export function FolderExplorer({
           aria-current={selectedId === note.id ? 'true' : undefined}
           onClick={() => onChoose(note)}
         >
-          <FileText size={16} aria-hidden="true" />
-          <span className="browse-row-label">
-            {note.title}
-            {diary && <small>{note.data.date}</small>}
-          </span>
+          <span className={styles.fileIndent} aria-hidden="true" />
+          <span className="browse-row-label">{note.title}</span>
+          {diary && <small className={styles.noteDate}>{note.data.date}</small>}
         </button>
         <ActionMenu
           label={'Note options: ' + note.title}
@@ -223,25 +245,6 @@ export function FolderExplorer({
   }
   return (
     <div className={styles.explorerTree}>
-      <div className={styles.treeRow}>
-        <button
-          type="button"
-          className={styles.treeFolder}
-          aria-pressed={!folder}
-          onClick={() => setFolder('')}
-        >
-          <Folder size={16} aria-hidden="true" /> All documents
-        </button>
-        <button
-          type="button"
-          className="ghost-button"
-          aria-label="New folder"
-          disabled={disabled}
-          onClick={() => begin('create', folder)}
-        >
-          <FolderPlus size={18} aria-hidden="true" />
-        </button>
-      </div>
       {command && (
         <form aria-label="Folder change" className={styles.createForm} onSubmit={submit}>
           {['move', 'move-folder'].includes(command.type) ? (
@@ -289,11 +292,81 @@ export function FolderExplorer({
           </div>
         </form>
       )}
-      {partial && <small>Partial index. Folder rename and removal are unavailable.</small>}
-      <ul className={styles.treeRoot}>
-        {tree.root.children.map(renderNode)}
-        {tree.root.notes.filter((note) => visibleIds.has(note.id)).map(renderNote)}
-      </ul>
+      <div className={styles.treeScroll} data-note-tree-scroll="">
+        {partial && <small>Partial index. Folder rename and removal are unavailable.</small>}
+        <ul className={styles.treeRoot}>
+          {tree.root.children.map(renderNode)}
+          {tree.root.notes.filter((note) => visibleIds.has(note.id)).map(renderNote)}
+        </ul>
+        {emptyMessage && <p className="browse-empty">{emptyMessage}</p>}
+      </div>
+      <footer className={styles.explorerFooter}>
+        <div className={styles.explorerCommands} role="group" aria-label="File explorer commands">
+          <button
+            type="button"
+            className="ghost-button"
+            aria-label={diary ? 'New journal entry' : 'New note'}
+            title={diary ? 'New journal entry' : 'New note'}
+            disabled={newNoteDisabled}
+            onClick={() => onNewNote(folder)}
+          >
+            <SquarePen size={21} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="ghost-button"
+            aria-label="New folder"
+            title="New folder"
+            disabled={disabled}
+            onClick={() => begin('create', folder)}
+          >
+            <FolderPlus size={21} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="ghost-button"
+            aria-label="Explorer filters"
+            title="Search, filter and sort"
+            aria-expanded={filtersOpen}
+            data-active={filtersActive}
+            onClick={onToggleFilters}
+          >
+            <Search size={21} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="ghost-button"
+            aria-label={allCollapsed ? 'Expand all folders' : 'Collapse all folders'}
+            title={allCollapsed ? 'Expand all folders' : 'Collapse all folders'}
+            disabled={!paths.length || revealMatches}
+            onClick={toggleAll}
+          >
+            {allCollapsed ? (
+              <ChevronsUpDown size={21} aria-hidden="true" />
+            ) : (
+              <ChevronsDownUp size={21} aria-hidden="true" />
+            )}
+          </button>
+        </div>
+        <button
+          type="button"
+          className={styles.vaultLocation}
+          aria-label="All documents"
+          aria-pressed={!folder}
+          onClick={() => setFolder('')}
+        >
+          <Folder size={20} aria-hidden="true" />
+          <span>{folder || 'File explorer'}</span>
+        </button>
+        <div className={styles.vaultSummary}>
+          <strong>{title}</strong>
+          <small>
+            {partial ? 'At least ' : ''}
+            {noteCount} {noteCount === 1 ? 'file' : 'files'}, {folderCount}{' '}
+            {folderCount === 1 ? 'folder' : 'folders'}
+          </small>
+        </div>
+      </footer>
     </div>
   );
 }

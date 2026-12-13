@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ArrowLeft, PanelLeft, Plus, Search } from 'lucide-react';
+import { ArrowLeft, PanelLeft, Search } from 'lucide-react';
 import { journalIndex } from '../../../domain/journal.mjs';
 import { NoteDocument } from './NoteDocument.jsx';
 import { NewNoteForm } from './NewNoteForm.jsx';
@@ -50,6 +50,7 @@ export function NotesWorkspace({
   const [tag, setTag] = useState('');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState(diary ? 'date' : 'name');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedId, setSelectedId] = useState(documentId);
   const [creating, setCreating] = useState(false);
   const [desktopOpen, setDesktopOpen] = useState(true);
@@ -191,59 +192,62 @@ export function NotesWorkspace({
       <div className={styles.workspaceBody}>
         <aside
           id="notes-file-explorer"
-          className={styles.list}
+          className={'browse-list ' + styles.list}
           aria-label="Documents"
           hidden={!explorerOpen}
         >
-          <div className={styles.heading}>
-            <strong>Documents</strong>
-            <button
-              type="button"
-              className="ghost-button"
-              aria-label={diary ? 'New journal entry' : 'New note'}
-              disabled={Boolean(owner?.archived_at) || creationBlocked}
-              onClick={() => newNote()}
-            >
-              <Plus size={19} aria-hidden="true" />
-            </button>
-          </div>
-          <label className={styles.search}>
-            <Search size={16} aria-hidden="true" />
-            <input
-              aria-label="Search notes"
-              placeholder="Search notes"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </label>
-          <label className={styles.tag}>
-            Tag
-            <select
-              aria-label="Filter tag"
-              value={tag}
-              onChange={(event) => setTag(event.target.value)}
-            >
-              <option value="">All tags</option>
-              {tag && !tags.includes(tag) && <option>{tag}</option>}
-              {tags.map((label) => (
-                <option key={label} value={label}>
-                  #{label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={styles.tag}>
-            Sort
-            <select
-              aria-label="Sort notes"
-              value={sort}
-              onChange={(event) => setSort(event.target.value)}
-            >
-              <option value="name">Name</option>
-              <option value="date">Date</option>
-              <option value="updated">Recently updated</option>
-            </select>
-          </label>
+          {filtersOpen && (
+            <div className={styles.explorerFilters}>
+              <label className={styles.search}>
+                <Search size={16} aria-hidden="true" />
+                <input
+                  aria-label="Search notes"
+                  placeholder="Search notes"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+              </label>
+              <label className={styles.tag}>
+                Tag
+                <select
+                  aria-label="Filter tag"
+                  value={tag}
+                  onChange={(event) => setTag(event.target.value)}
+                >
+                  <option value="">All tags</option>
+                  {tag && !tags.includes(tag) && <option>{tag}</option>}
+                  {tags.map((label) => (
+                    <option key={label} value={label}>
+                      #{label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className={styles.tag}>
+                Sort
+                <select
+                  aria-label="Sort notes"
+                  value={sort}
+                  onChange={(event) => setSort(event.target.value)}
+                >
+                  <option value="name">Name</option>
+                  <option value="date">Date</option>
+                  <option value="updated">Recently updated</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                className="ghost-button"
+                onClick={() => {
+                  setSearch('');
+                  setTag('');
+                  setFolder('');
+                }}
+              >
+                Clear filters
+              </button>
+            </div>
+          )}
           <FolderExplorer
             tree={tree}
             visibleIds={visibleIds}
@@ -258,12 +262,21 @@ export function NotesWorkspace({
             isDirty={registry.isDirty}
             mutate={(operation, args) => void folderMutations.start(scope, operation, args)}
             onNewNote={newNote}
+            title={title}
+            noteCount={records.length}
+            folderCount={tree.nodes.size - 1}
+            filtersOpen={filtersOpen}
+            filtersActive={Boolean(search || tag || folder)}
+            onToggleFilters={() => setFiltersOpen((value) => !value)}
+            newNoteDisabled={Boolean(owner?.archived_at) || creationBlocked}
+            emptyMessage={
+              notes.length
+                ? null
+                : folder || tag || search || query
+                  ? 'No matching notes'
+                  : 'No notes yet'
+            }
           />
-          {!notes.length && (
-            <p className="browse-empty">
-              {folder || tag || search || query ? 'No matching notes' : 'No notes yet'}
-            </p>
-          )}
         </aside>
         {drawerOpen && (
           <button
