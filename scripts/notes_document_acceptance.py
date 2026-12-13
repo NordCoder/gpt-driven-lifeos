@@ -105,4 +105,92 @@ def verify_document_editor(page, record, core):
     assert core("get", {"id": note_id})["record"]["revision"] == remote["revision"]
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
     print("PASS Atomic document modes, exact retry, detached draft, remote refresh", flush=True)
-    return remote
+    return verify_knowledge_features(page, remote, core)
+
+
+def verify_knowledge_features(page, record, core):
+    notes = page.locator("[data-notes-workspace]")
+    target_args = {
+        "kind": "JournalEntry", "title": "Wiki target " + uuid.uuid4().hex[:8],
+        "mutation_key": "wiki_target_" + uuid.uuid4().hex,
+        "data": {"date": record["data"]["date"], "body": "Target document"},
+    }
+    for key in ("area_id", "project_id"):
+        if record.get(key):
+            target_args[key] = record[key]
+    for key in ("subject_id", "task_id"):
+        if record["data"].get(key):
+            target_args["data"][key] = record["data"][key]
+    target = core("create", target_args)["record"]
+    target = core("update", {
+        "id": target["id"], "expected_revision": target["revision"],
+        "mutation_key": "wiki_rename_" + uuid.uuid4().hex,
+        "title": target["title"] + " renamed",
+    })["record"]
+    canary = "note-image-canary-" + uuid.uuid4().hex
+    source = (
+        "Formula $x^2 + y^2 = z^2$.\n\n"
+        "$$\n\\frac{1}{2}\n$$\n\n"
+        "| Key | Value |\n| --- | --- |\n| one | two |\n"
+        "| image | ![sample](/" + canary + ") |\n\n"
+        "[[" + target["id"] + "|Open linked note]]\n\n"
+        "`$x^2$` stays code.\n\n"
+        "![remote](https://example.invalid/" + canary + ")\n"
+        "End."
+    )
+    requests = []
+    def observe(request):
+        if canary in request.url:
+            requests.append(request.url)
+    page.on("request", observe)
+    try:
+        changed = core("update", {
+            "id": record["id"], "expected_revision": record["revision"],
+            "mutation_key": "knowledge_features_" + uuid.uuid4().hex,
+            "data": {"body": source},
+        })["record"]
+        page.evaluate("window.dispatchEvent(new Event('focus'))")
+        article = notes.locator("article")
+        expect(article.locator("math")).to_have_count(2)
+        expect(article.locator("mfrac")).to_be_visible()
+        expect(article.locator("table")).to_be_visible()
+        expect(article.locator("code")).to_have_text("$x^2$")
+        expect(article.locator("img, script, iframe")).to_have_count(0)
+        expect(article.locator("a", has_text="Open linked note")).to_be_visible()
+        notes.get_by_role("button", name="Live Preview", exact=True).click()
+        expect(notes.locator(".cm-atomic-table table")).to_be_visible()
+        expect(notes.locator(".lifeos-formula-widget math").last).to_be_visible()
+        expect(notes.locator(".cm-editor img[src], .cm-editor img[srcset]")).to_have_count(0)
+        cell = notes.locator(".cm-atomic-table tbody tr").first.locator(".cm-atomic-table-cell-source").last
+        cell.click()
+        cell.press("End")
+        page.keyboard.insert_text(" edited")
+        expect(notes.get_by_role("status", name="Document save status", exact=True)).to_have_attribute("data-save-phase", "clean")
+        saved = core("get", {"id": record["id"]})["record"]
+        assert "two edited" in saved["data"]["body"], saved["data"]["body"]
+        assert canary in saved["data"]["body"], "table source lost image markup"
+        assert not requests, requests
+        notes.get_by_role("button", name="Reading", exact=True).click()
+        expect(article.locator("table")).to_contain_text("two edited")
+        article.locator("a", has_text="Open linked note").click()
+        expect(notes.get_by_role("heading", name=target["title"], exact=True)).to_be_visible()
+        notes.get_by_role("button", name="Back to notes", exact=True).click()
+        notes.get_by_role("button", name=record["title"], exact=True).click()
+        notes.get_by_role("button", name="Reading", exact=True).click()
+        restored = core("update", {
+            "id": record["id"], "expected_revision": saved["revision"],
+            "mutation_key": "knowledge_restore_" + uuid.uuid4().hex,
+            "data": {"body": record["data"]["body"]},
+        })["record"]
+        page.evaluate("window.dispatchEvent(new Event('focus'))")
+        expect(article).not_to_contain_text("Open linked note")
+        expect(article.locator("strong")).to_be_visible()
+        assert not requests, requests
+        print("PASS KaTeX, editable Atomic tables, stable wiki links, no image requests", flush=True)
+        return restored
+    finally:
+        page.remove_listener("request", observe)
+        core("archive", {
+            "id": target["id"], "expected_revision": target["revision"],
+            "mutation_key": "wiki_cleanup_" + uuid.uuid4().hex,
+        })

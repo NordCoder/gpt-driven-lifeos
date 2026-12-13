@@ -77,8 +77,32 @@ const mathAttrs = [
   'linethickness',
 ];
 const tags = [
-  'p', 'br', 'strong', 'em', 'del', 'code', 'pre', 'blockquote', 'ul', 'ol', 'li', 'hr',
-  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'table', 'thead', 'tbody', 'th', 'tr', 'td', 'a', 'span',
+  'p',
+  'br',
+  'strong',
+  'em',
+  'del',
+  'code',
+  'pre',
+  'blockquote',
+  'ul',
+  'ol',
+  'li',
+  'hr',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'table',
+  'thead',
+  'tbody',
+  'th',
+  'tr',
+  'td',
+  'a',
+  'span',
 ];
 const escapeHtml = (value) =>
   value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
@@ -104,7 +128,9 @@ const wiki = {
   },
   renderer(token) {
     try {
-      return '<a href="#note:' + encodeURIComponent(token.target) + '">' + escapeHtml(token.label) + '</a>';
+      return (
+        '<a href="#note:' + encodeURIComponent(token.target) + '">' + escapeHtml(token.label) + '</a>'
+      );
     } catch {
       return escapeHtml(token.raw);
     }
@@ -120,7 +146,9 @@ export const markdown = new Marked(
 function sanitize(html, full = false) {
   return DOMPurify.sanitize(html, {
     ALLOWED_TAGS: full ? [...tags, ...mathTags] : ['span', ...mathTags],
-    ALLOWED_ATTR: full ? ['href', 'title', 'start', 'class', ...mathAttrs] : ['class', 'title', ...mathAttrs],
+    ALLOWED_ATTR: full
+      ? ['href', 'title', 'start', 'class', ...mathAttrs]
+      : ['class', 'title', ...mathAttrs],
     ALLOWED_URI_REGEXP: /^(?:https?:\/\/|#note:[^\s"'<>]+$)/i,
     ALLOW_DATA_ATTR: false,
     ALLOW_ARIA_ATTR: false,

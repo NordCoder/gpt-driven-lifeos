@@ -13,15 +13,24 @@ export function formulaRanges(source) {
     if (token.type === 'blockKatex') {
       const raw = token.raw.replace(/\n+$/, '');
       if (token.text.length <= 2048)
-        ranges.push({ from: offset, to: offset + raw.length, text: token.text, display: token.displayMode, block: true });
+        ranges.push({
+          from: offset,
+          to: offset + raw.length,
+          text: token.text,
+          display: token.displayMode,
+          block: true,
+        });
     } else if (token.type === 'paragraph' && token.raw.startsWith(token.text)) {
       let position = offset;
       for (const inline of token.tokens || []) {
         if (source.slice(position, position + inline.raw.length) !== inline.raw) break;
         if (inline.type === 'inlineKatex' && inline.text.length <= 2048) {
           ranges.push({
-            from: position, to: position + inline.raw.length, text: inline.text,
-            display: inline.displayMode, block: false,
+            from: position,
+            to: position + inline.raw.length,
+            text: inline.text,
+            display: inline.displayMode,
+            block: false,
           });
         }
         position += inline.raw.length;
@@ -63,8 +72,10 @@ function decorate(state, ranges) {
     ranges
       .filter(({ from, to }) => !selections.some((range) => range.from <= to && range.to >= from))
       .map((formula) =>
-        Decoration.replace({ widget: new FormulaWidget(formula), block: formula.block })
-          .range(formula.from, formula.to),
+        Decoration.replace({ widget: new FormulaWidget(formula), block: formula.block }).range(
+          formula.from,
+          formula.to,
+        ),
       ),
     true,
   );
@@ -77,7 +88,9 @@ export const liveMath = StateField.define({
   },
   update(value, transaction) {
     if (!transaction.docChanged && !transaction.selection) return value;
-    const ranges = transaction.docChanged ? formulaRanges(transaction.state.doc.toString()) : value.ranges;
+    const ranges = transaction.docChanged
+      ? formulaRanges(transaction.state.doc.toString())
+      : value.ranges;
     return { ranges, decorations: decorate(transaction.state, ranges) };
   },
   provide: (field) => EditorView.decorations.from(field, (value) => value.decorations),
