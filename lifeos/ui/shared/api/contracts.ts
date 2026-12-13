@@ -22,6 +22,8 @@ export type RecurrenceRule = {
   until?: string;
   weekdays?: number[];
   monthDays?: number[];
+  annualDates?: string[];
+  lastMonthDay?: true;
   weekdayOrdinal?: { weekday: number; ordinal: number };
   businessOrdinal?: number;
   anchorInstant?: string;

@@ -15,7 +15,7 @@ const units = ['minute', 'hour', 'day', 'week', 'month', 'year'];
 const allowed = new Set([
   'version', 'unit', 'interval', 'basis', 'anchor', 'zone', 'time',
   'start', 'until', 'weekdays', 'monthDays', 'weekdayOrdinal', 'businessOrdinal',
-  'anchorInstant',
+  'anchorInstant', 'annualDates', 'lastMonthDay',
 ]);
 const validDay = (value) => {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/u.test(value)) return false;
@@ -50,11 +50,18 @@ export function validateRecurrence(rule) {
   }
   if (rule.start !== undefined && (!validDay(rule.start) || rule.start !== rule.anchor)) return false;
   if (rule.until !== undefined && (!validDay(rule.until) || rule.until < rule.anchor)) return false;
-  const selectors = ['weekdays', 'monthDays', 'weekdayOrdinal', 'businessOrdinal']
+  const selectors = ['weekdays', 'monthDays', 'weekdayOrdinal', 'businessOrdinal', 'annualDates', 'lastMonthDay']
     .filter((key) => Object.hasOwn(rule, key));
   if (selectors.length > 1 || (selectors.length && rule.basis === 'completion')) return false;
   if (rule.weekdays !== undefined && (rule.unit !== 'week' || !ascending(rule.weekdays, 7))) return false;
   if (rule.monthDays !== undefined && (rule.unit !== 'month' || !ascending(rule.monthDays, 31))) return false;
+  if (rule.lastMonthDay !== undefined && (rule.unit !== 'month' || rule.lastMonthDay !== true)) return false;
+  if (rule.annualDates !== undefined && (
+    rule.unit !== 'year' || rule.interval !== 1 || !Array.isArray(rule.annualDates) ||
+    !rule.annualDates.length || rule.annualDates.length > 366 ||
+    !rule.annualDates.every((value, i) => typeof value === 'string' &&
+      validDay('2000-' + value) && (i === 0 || value > rule.annualDates[i - 1]))
+  )) return false;
   if (rule.weekdayOrdinal !== undefined) {
     const value = rule.weekdayOrdinal;
     if (rule.unit !== 'month' || !plainObject(value) ||
@@ -63,7 +70,8 @@ export function validateRecurrence(rule) {
         ![-1, 1, 2, 3, 4, 5].includes(value.ordinal)) return false;
   }
   if (rule.businessOrdinal !== undefined &&
-      (rule.unit !== 'month' || ![-1, 1].includes(rule.businessOrdinal))) return false;
+      (rule.unit !== 'month' || !Number.isInteger(rule.businessOrdinal) ||
+       (rule.businessOrdinal !== -1 && (rule.businessOrdinal < 1 || rule.businessOrdinal > 23)))) return false;
   if (elapsed(rule)) {
     if (!validInstant(rule.anchorInstant) || rule.time !== null || selectors.length) return false;
     const clock = makeClock({ now: rule.anchorInstant, zone: rule.zone });
@@ -89,11 +97,19 @@ function daysInMonth(rule, index) {
   const [year, month] = first.split('-').map(Number);
   const end = Number(last.slice(8));
   if (rule.monthDays) return rule.monthDays.map((day) => civilDay(year, month, day)).filter(Boolean);
+  if (rule.lastMonthDay) return [last];
   if (rule.businessOrdinal !== undefined) {
-    let day = rule.businessOrdinal === 1 ? first : last;
-    const direction = rule.businessOrdinal;
-    while (weekday(day) > 5) day = addDays(day, direction);
-    return [day];
+    if (rule.businessOrdinal === -1) {
+      let day = last;
+      while (weekday(day) > 5) day = addDays(day, -1);
+      return [day];
+    }
+    let count = 0;
+    for (let d = 1; d <= end; d++) {
+      const day = civilDay(year, month, d);
+      if (weekday(day) <= 5 && ++count === rule.businessOrdinal) return [day];
+    }
+    return [];
   }
   if (rule.weekdayOrdinal) {
     const { weekday: wanted, ordinal } = rule.weekdayOrdinal;
@@ -121,6 +137,17 @@ function calendarDay(rule, minimum) {
     for (let n = 0; n < 2; n++, aligned += rule.interval) {
       for (const day of rule.weekdays) {
         const candidate = addDays(firstWeek, aligned * 7 + day - 1);
+        if (candidate && candidate >= min) return candidate;
+      }
+    }
+    return null;
+  }
+  if (rule.annualDates) {
+    const startYear = Number(min.slice(0, 4));
+    for (let year = startYear; year <= Math.min(9999, startYear + 8); year++) {
+      for (const date of rule.annualDates) {
+        const [month, day] = date.split('-').map(Number);
+        const candidate = civilDay(year, month, day);
         if (candidate && candidate >= min) return candidate;
       }
     }

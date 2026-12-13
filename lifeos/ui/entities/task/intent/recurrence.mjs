@@ -1,8 +1,8 @@
 // Strict whole-clause grammar. No partially recognized recurrence is saved.
 // The composer and explicit Repeat field use the same domain grammar.
 import { firstOccurrence, validateRecurrence } from '../../../../domain/recurrence.mjs';
-import { makeClock } from './calendar.mjs';
-import { normalizeWord, units, weekdays } from './lexicon.mjs';
+import { addDays, civilDay, makeClock, wallInstants, weekday } from './calendar.mjs';
+import { dayParts, months, normalizeWord, units, weekdays } from './lexicon.mjs';
 import { parseTaskInput, removeIntentSpans } from './one-off.mjs';
 
 const aliases = new Map([
@@ -19,6 +19,8 @@ const aliases = new Map([
   ['every other day', { unit: 'day', interval: 2 }],
   ['по будням', { unit: 'week', weekdays: [1, 2, 3, 4, 5] }],
   ['weekdays', { unit: 'week', weekdays: [1, 2, 3, 4, 5] }],
+  ['quarterly', { unit: 'month', interval: 3 }],
+  ['ежеквартально', { unit: 'month', interval: 3 }],
 ]);
 const ordinals = new Map([
   ['первую', 1],
@@ -40,25 +42,45 @@ const ordinals = new Map([
   ['последний', -1],
   ['last', -1],
 ]);
-const splitList = (value) => value.split(/\s*(?:,|\s+и\s+|\s+and\s+)\s*/u);
+const splitList = (value) => value.split(/\s*(?:,\s*(?:and\s+|и\s+)?|\s+и\s+|\s+and\s+)\s*/u);
+const readNumber = (value) => {
+  const match = value.match(/^(\d{1,2})(?:-е|-го|-й|-я|-ю|st|nd|rd|th)?$/u);
+  return match ? Number(match[1]) : null;
+};
+const readOrdinal = (value) => ordinals.get(value) ?? readNumber(value);
+function readAnnualDate(value) {
+  const match = value.match(/^(\S+)\s+(\S+)$/u);
+  if (!match) return null;
+  const month = months.get(match[1]) ?? months.get(match[2]);
+  const day = months.has(match[1]) ? readNumber(match[2]) : readNumber(match[1]);
+  return month && day ? civilDay(2000, month, day)?.slice(5) || null : null;
+}
 const uniqueSorted = (items) => [...new Set(items)].sort((a, b) => a - b);
 const normalize = (value) => normalizeWord(value.trim()).replace(/\s+/gu, ' ');
 
 function readFrequency(clause) {
   if (aliases.has(clause)) return { ...aliases.get(clause), basis: 'scheduled' };
-  const head = clause.match(/^(?:every|кажд(?:ый|ую|ое|ые))(!?)\s+(.+)$/u);
+  const head = clause.match(/^(?:every|ev|кажд(?:ый|ую|ое|ые)?)(!?)\s+(.+)$/u);
   if (!head) return null;
   const basis = head[1] ? 'completion' : 'scheduled';
   const rest = head[2];
   const finish = (value) => ({ ...value, basis });
-  if (['будний день', 'рабочий день', 'weekdays', 'weekday'].includes(rest))
+  if (['будний день', 'рабочий день', 'weekdays', 'weekday', 'workday'].includes(rest))
     return finish({ unit: 'week', weekdays: [1, 2, 3, 4, 5] });
   if (['выходные', 'weekend', 'weekends'].includes(rest))
     return finish({ unit: 'week', weekdays: [6, 7] });
   if (['квартал', 'quarter'].includes(rest)) return finish({ unit: 'month', interval: 3 });
-  const alternate = rest.match(/^other\s+(\S+)$/u);
+  const alternate = rest.match(/^(?:other|второй|вторую|второе|два|две)\s+(\S+)$/u);
   if (alternate && units.has(alternate[1]))
     return finish({ unit: units.get(alternate[1]), interval: 2 });
+  if (alternate && weekdays.has(alternate[1]))
+    return finish({ unit: 'week', interval: 2, weekdays: [weekdays.get(alternate[1])], skipFirst: true });
+  const selectedWeeks = rest.match(/^(\d{1,5})\s+(?:weeks?|недел[ьи]|недель)\s+(?:on|по)\s+(.+)$/u);
+  if (selectedWeeks) {
+    const days = splitList(selectedWeeks[2]);
+    if (days.every((word) => weekdays.has(word)))
+      return finish({ unit: 'week', interval: Number(selectedWeeks[1]), weekdays: uniqueSorted(days.map((word) => weekdays.get(word))) });
+  }
   const interval = rest.match(/^(?:(\d{1,5})\s+)?(\S+)$/u);
   if (interval && units.has(interval[2]))
     return finish({ unit: units.get(interval[2]), interval: Number(interval[1] || 1) });
@@ -69,28 +91,27 @@ function readFrequency(clause) {
       unit: 'week',
       weekdays: uniqueSorted(dayList.map((word) => weekdays.get(word))),
     });
-  const monthDays = rest.match(/^(.+?)\s+(?:число|числа|of the month)$/u);
-  if (monthDays) {
-    const values = splitList(monthDays[1]).map((part) =>
-      part.match(/^(\d{1,2})(?:-е|-го|st|nd|rd|th)?$/u),
-    );
-    if (values.every(Boolean))
-      return finish({
-        unit: 'month',
-        monthDays: uniqueSorted(values.map((match) => Number(match[1]))),
-      });
-  }
+  const annualDates = dayList.map(readAnnualDate);
+  if (annualDates.every(Boolean))
+    return finish({ unit: 'year', annualDates: [...new Set(annualDates)].sort() });
+  if (/^(?:last day(?: of the month)?|последний день(?: месяца)?|последнее число(?: месяца)?)$/u.test(rest))
+    return finish({ unit: 'month', lastMonthDay: true });
+  const monthDays = rest.replace(/\s+(?:число|числа|of the month)$/u, '');
+  const values = splitList(monthDays).map(readNumber);
+  if (values.every((value) => value !== null))
+    return finish({ unit: 'month', monthDays: uniqueSorted(values) });
   const business = rest.match(
-    /^(первый|последний|first|last)\s+(?:рабочий день|business day|weekday)(?: месяца| of the month)?$/u,
+    /^(\S+)\s+(?:рабочий день|business day|workday|weekday)(?: месяца| of the month)?$/u,
   );
-  if (business) return finish({ unit: 'month', businessOrdinal: ordinals.get(business[1]) });
-  const ordinal = rest.match(/^(\S+)\s+(\S+)\s+(?:месяца|of the month)$/u);
-  if (ordinal && ordinals.has(ordinal[1]) && weekdays.has(ordinal[2]))
+  if (business && readOrdinal(business[1]) !== null)
+    return finish({ unit: 'month', businessOrdinal: readOrdinal(business[1]) });
+  const ordinal = rest.match(/^(\S+)\s+(\S+)(?:\s+(?:месяца|of the month))?$/u);
+  if (ordinal && readOrdinal(ordinal[1]) !== null && weekdays.has(ordinal[2]))
     return finish({
       unit: 'month',
       weekdayOrdinal: {
         weekday: weekdays.get(ordinal[2]),
-        ordinal: ordinals.get(ordinal[1]),
+        ordinal: readOrdinal(ordinal[1]),
       },
     });
   return null;
@@ -154,7 +175,9 @@ function readWholeTime(text, reference) {
 
 export function parseRecurrencePhrase(raw, reference) {
   if (typeof raw !== 'string' || raw.length > 300) return { status: 'unsupported' };
-  let clause = normalize(raw);
+  let clause = normalize(raw)
+    .replace(/,?\s+(?:начиная с|starting(?: on)?)\s+(?!at\s)/u, ' from ')
+    .replace(/,?\s+(?:заканчивая(?: в)?|ending(?: on)?)\s+/u, ' until ');
   let start,
     until,
     time = null;
@@ -177,27 +200,50 @@ export function parseRecurrencePhrase(raw, reference) {
       if (!until) return { status: 'unsupported' };
     }
   }
-  const timed = clause.match(/^(.+?)\s+((?:в|at)\s+.+)$/u);
+  const timed = clause.match(/^(.+?)\s+(?:starting\s+)?((?:в|at)\s+.+)$/u);
   if (timed) {
     clause = timed[1];
     time = readWholeTime(timed[2], reference);
     if (!time) return { status: 'unsupported' };
   }
-  const frequency = readFrequency(clause);
-  if (!frequency) return { status: 'unsupported' };
+  if (!timed) {
+    const suffix = clause.match(/^(.+?)\s+(\d{1,2}:\d{2}(?:\s*(?:am|pm))?|\d{1,2}\s*(?:am|pm)|\S+)$/u);
+    if (suffix && (/[\d:]/u.test(suffix[2][0]) || dayParts.has(suffix[2]))) {
+      const candidate = readFrequency(suffix[1]);
+      const wallTime = candidate && readWholeTime('at ' + suffix[2], reference);
+      if (wallTime) {
+        clause = suffix[1];
+        time = wallTime;
+      }
+    }
+  }
+  const parsedFrequency = readFrequency(clause);
+  if (!parsedFrequency) return { status: 'unsupported' };
+  const { skipFirst, ...frequency } = parsedFrequency;
   const clock = makeClock(reference);
   const isElapsed = ['minute', 'hour'].includes(frequency.unit);
-  if (isElapsed && (time !== null || start)) return { status: 'unsupported' };
+  if (isElapsed && start) return { status: 'unsupported' };
+  let anchor = start || clock.day;
+  if (skipFirst && !start) {
+    const offset = (frequency.weekdays[0] - weekday(anchor) + 7) % 7;
+    anchor = addDays(anchor, offset + 7);
+  }
+  let anchorInstant = clock.instant.toISOString();
+  if (isElapsed && time !== null) {
+    const instants = wallInstants(anchor, time, clock);
+    if (instants.length !== 1) return { status: 'invalid' };
+    anchorInstant = instants[0];
+  }
   const rule = {
     version: 1,
     interval: 1,
     ...frequency,
-    anchor: start || clock.day,
+    anchor,
     zone: clock.zone,
-    time,
+    time: isElapsed ? null : time,
     ...(start && { start }),
     ...(until && { until }),
-    ...(isElapsed && { anchorInstant: clock.instant.toISOString() }),
+    ...(isElapsed && { anchorInstant }),
   };
   if (!validateRecurrence(rule)) return { status: 'invalid' };
   const first = firstOccurrence(rule, clock.instant.toISOString());

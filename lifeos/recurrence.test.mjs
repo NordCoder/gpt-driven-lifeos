@@ -157,3 +157,68 @@ test('annual and weekday aliases are recognized in titles', () => {
   assert.equal(parseRecurringTaskInput('Call annually', reference).recurrence.unit, 'year');
   assert.deepEqual(parseRecurringTaskInput('Call weekdays', reference).recurrence.weekdays, [1,2,3,4,5]);
 });
+
+test('Todoist-style clauses share one strict grammar in RU and EN', () => {
+  for (const [phrase, expected, day] of [
+    ['ev 2, 15, 27', {monthDays:[2,15,27]}, '2026-12-15'],
+    ['кажд 14 янв, 14 апр', {annualDates:['01-14','04-14']}, '2027-01-14'],
+    ['every July 19', {annualDates:['07-19']}, '2027-07-19'],
+    ['every other fri', {interval:2,weekdays:[5]}, '2026-12-18'],
+    ['каждую вторую пт', {interval:2,weekdays:[5]}, '2026-12-18'],
+    ['every 3rd Tuesday', {weekdayOrdinal:{weekday:2,ordinal:3}}, '2026-12-15'],
+    ['каждую 3 пятницу', {weekdayOrdinal:{weekday:5,ordinal:3}}, '2026-12-18'],
+    ['every last day of the month', {lastMonthDay:true}, '2026-12-31'],
+    ['every 15th workday', {businessOrdinal:15}, '2026-12-21'],
+    ['every workday', {weekdays:[1,2,3,4,5]}, '2026-12-09'],
+    ['ежеквартально', {unit:'month',interval:3}, '2026-12-09'],
+    ['every day starting 15 December ending 20 December', {start:'2026-12-15',until:'2026-12-20'}, '2026-12-15'],
+    ['каждый день начиная с 15 декабря', {start:'2026-12-15'}, '2026-12-15'],
+    ['every fri 7pm', {weekdays:[5],time:'19:00'}, '2026-12-11'],
+  ]) {
+    const result = parseRecurringTaskInput('Call ' + phrase, reference);
+    assert.equal(result.title,'Call',phrase);
+    assert.equal(result.schedule.day,day,phrase);
+    for(const [key,value] of Object.entries(expected)) assert.deepEqual(result.recurrence[key],value,phrase);
+    assert.equal(validateRecurrence(result.recurrence),true,phrase);
+  }
+});
+
+test('new selectors advance across month and year boundaries without drifting', () => {
+  const annual=ruleFor('every Feb 29, Dec 31');
+  assert.equal(next(annual,instant('2026-12-31')).day,'2027-12-31');
+  assert.equal(next(annual,instant('2027-12-31')).day,'2028-02-29');
+  const end=ruleFor('every last day of the month');
+  assert.equal(next(end,instant('2027-01-31')).day,'2027-02-28');
+  assert.equal(next(end,instant('2027-02-28')).day,'2027-03-31');
+  const workday=ruleFor('every 23rd workday');
+  const first=firstOccurrence(workday,reference.now);
+  assert.equal(first.status,'next');
+  assert.equal(weekdayCount(first.day),23);
+  const alternating=ruleFor('every other fri');
+  assert.equal(next(alternating,instant('2026-12-18')).day,'2027-01-01');
+  function weekdayCount(day) {
+    const d=new Date(day+'T00:00:00Z');
+    let count=0;
+    for(let i=1;i<=d.getUTCDate();i++){
+      const n=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),i)).getUTCDay();
+      if(n>=1&&n<=5) count++;
+    }
+    return count;
+  }
+});
+
+test('elapsed recurrence can start from an explicit wall time', () => {
+  const result=parseRecurrencePhrase('every 12 hours starting at 9pm',reference);
+  assert.equal(result.status,'valid');
+  assert.equal(result.first.at,'2026-12-09T19:00:00.000Z');
+  assert.equal(next(result.rule,result.first.at).at,'2026-12-10T07:00:00.000Z');
+});
+
+test('new selectors reject malformed or contradictory combinations', () => {
+  for(const phrase of ['every Feb 30','every 24th workday','every 0','every 32','every! July 19','every mon at 8pm, tue at 9pm'])
+    assert.notEqual(parseRecurrencePhrase(phrase,reference).status,'valid',phrase);
+  const annual=ruleFor('every July 19');
+  assert.equal(validateRecurrence({...annual,annualDates:['07-19','07-19']}),false);
+  assert.equal(validateRecurrence({...annual,annualDates:['02-30']}),false);
+  assert.equal(validateRecurrence({...annual,weekdays:[1]}),false);
+});
