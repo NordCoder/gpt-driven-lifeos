@@ -6,7 +6,7 @@ const root = new URL('../lifeos/ui/', import.meta.url);
 
 /**
  * Emit JS and local CSS in the same build so CSS Modules class names always match.
- * No disk output or runtime style injection; existing CSP and asset routes are retained.
+ * No disk output. The document editor uses CSP-nonced CodeMirror styles at runtime.
  */
 export async function buildLifeOSUI() {
   const result = await build({

@@ -28,11 +28,12 @@ for (const name of [
 export function uiResponse(request, env) {
   const path = new URL(request.url).pathname;
   if (path !== '/lifeos' && !path.startsWith('/lifeos/')) return null;
-  const res = (body, status, type = 'text/plain') =>
+  const res = (body, status, type = 'text/plain', policy = CSP) =>
     new Response(request.method === 'HEAD' ? null : body, {
       status,
       headers: {
         ...headers,
+        'content-security-policy': policy,
         'content-type': type === 'font/woff2' ? type : type + '; charset=utf-8',
       },
     });
@@ -61,6 +62,13 @@ export function uiResponse(request, env) {
     f[1] === 'font/woff2' && request.method !== 'HEAD'
       ? Uint8Array.from(atob(asset), (c) => c.charCodeAt(0))
       : asset;
+  if (f[0] === 'index.html') {
+    // Per-document nonce, only after the existing owner and ingress checks.
+    // CodeMirror's trusted generated style elements receive this nonce.
+    const nonce = crypto.randomUUID().replaceAll('-', '');
+    const policy = CSP.replace("style-src 'self'", "style-src 'self' 'nonce-" + nonce + "'");
+    return res(body.replace('__LIFEOS_STYLE_NONCE__', nonce), 200, f[1], policy);
+  }
   return res(body, 200, f[1]);
 }
 export function withLifeOSUI(worker) {
