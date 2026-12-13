@@ -29,6 +29,7 @@ export function WorkspaceEditors({
         <EditorBoundary key={(editor.record?.id || 'new') + editor.kind} onClose={onClose}>
           {editor.kind === 'Task' ? (
             <TaskEditorBridge
+              attachments={schema?.attachments}
               editor={editor}
               records={records}
               sections={sections}

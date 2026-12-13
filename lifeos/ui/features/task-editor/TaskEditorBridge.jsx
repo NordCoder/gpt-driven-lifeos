@@ -14,6 +14,7 @@ import {
 import { isTaskDone } from '../../entities/task/status.mjs';
 
 export function TaskEditorBridge({
+  attachments,
   editor,
   records,
   sections,
@@ -185,6 +186,7 @@ export function TaskEditorBridge({
   if (detail && (!mobile || !field)) {
     return (
       <MobileTaskView
+        attachments={attachments}
         key={detailRecord.id}
         record={detailRecord}
         contextActionSource={editor.taskActions}

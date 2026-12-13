@@ -415,3 +415,27 @@
   padding: var(--space-2);
   background: var(--color-surface-control);
 }
+
+.file-links {
+  min-width: 0;
+  padding-inline: var(--space-2);
+  font-size: var(--font-size-13);
+}
+.file-links > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.file-links button {
+  min-height: var(--control-touch);
+}
+.file-links > div > button:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.file-links input[hidden] {
+  display: none;
+}

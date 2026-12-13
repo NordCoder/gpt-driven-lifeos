@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Attachments } from '../attachments/Attachments.jsx';
 import { HabitFields } from '../../pages/habits/HabitFields.jsx';
 import { JournalBody } from './JournalBody.jsx';
 import { BusyContent } from '../../shared/ui/Spinner.jsx';
@@ -476,6 +477,7 @@ export function RecordEditor({
               disabled={saving || retry || readOnly}
               onSave={save}
             />
+            {schema?.attachments && record && <Attachments key={record.id} record={record} />}
           </div>
         )}
         {!projectEditor && (!record?.archived_at || readOnly) && (
@@ -742,6 +744,12 @@ export function RecordEditor({
             {error}
           </p>
         )}
+        {schema?.attachments &&
+          record &&
+          !record.archived_at &&
+          ['JournalEntry', 'Area'].includes(kind) && (
+            <Attachments key={record.id} record={record} />
+          )}
         <div className="modal-footer">
           <div>
             {record && !readOnly && (

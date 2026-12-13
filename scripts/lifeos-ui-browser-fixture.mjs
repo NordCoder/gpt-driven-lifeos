@@ -3,6 +3,14 @@ import {createServer} from 'node:http';
 import {fixture} from '../lifeos/test-fixture.mjs';
 import {withLifeOSUI} from '../lifeos/ui/http.mjs';
 const f=fixture();f.env.LIFEOS_UI_ENABLED='1';const worker=withLifeOSUI(f.worker);
+if(process.argv.includes("--attachments")){
+ const {Miniflare}=await import("miniflare");
+ const {readFile}=await import("node:fs/promises");
+ f.sqlite.exec(await readFile("migrations/0007_lifeos_attachments.sql","utf8"));
+ const storage=new Miniflare({modules:true,script:"export default {fetch(){return new Response(null,{status:404})}}",r2Buckets:["FILES"]});
+ f.env.LIFEOS_ATTACHMENTS=await storage.getR2Bucket("FILES");
+ process.once("SIGTERM",async()=>{await storage.dispose();process.exit(0)});
+}
 const c=await f.create('Collection','Synthetic courses',{fields:[{key:'points',type:'number',label:'Баллы'},{key:'max',type:'number',label:'Максимум'},{key:'state',type:'status',label:'Статус',options:['active','done']}]});
 await f.create('CollectionRecord','Synthetic A',{points:75,max:100,state:'active'},{collection_id:c.id});
 await f.create('CollectionRecord','<img src=x onerror=alert(1)>',{points:90,max:100,state:'done'},{collection_id:c.id});

@@ -37,7 +37,10 @@ def run(script, url):
     subprocess.run([sys.executable, script, url], cwd=ROOT, check=True,
                    env={**os.environ, "BROWSER_ARTIFACTS": str(OUTPUT)})
 
-if "--habits-only" in sys.argv:
+if "--attachments-only" in sys.argv:
+    with fixture("scripts/lifeos-ui-browser-fixture.mjs", "--active-ui", "--attachments") as url:
+        run("scripts/lifeos-attachments-browser.py", url)
+elif "--habits-only" in sys.argv:
     with fixture("scripts/lifeos-ui-browser-fixture.mjs", "--active-ui") as url:
         run("scripts/lifeos-habits-browser.py", url)
 elif "--desktop-task-only" in sys.argv:

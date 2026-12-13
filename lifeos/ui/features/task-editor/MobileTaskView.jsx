@@ -1,3 +1,4 @@
+import { Attachments } from '../attachments/Attachments.jsx';
 import React, {
   useContext,
   useEffect,
@@ -139,6 +140,7 @@ function CompletionButton({ record, onComplete, disabled, busy = false }) {
 }
 
 export function MobileTaskView({
+  attachments,
   record,
   knownRows,
   contextActionSource,
@@ -565,6 +567,7 @@ export function MobileTaskView({
                 </div>
               </>
             )}
+            {attachments && !record.archived_at && <Attachments key={record.id} record={record} />}
             <div className="mobile-subtasks">
               <button
                 type="button"
