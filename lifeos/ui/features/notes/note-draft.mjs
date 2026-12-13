@@ -16,6 +16,7 @@ export function createNoteSaveController(
     delay = 800,
     schedule = setTimeout,
     cancel = clearTimeout,
+    recovered = null,
   } = {},
 ) {
   if (record?.kind !== 'JournalEntry' || record.archived_at)
@@ -34,6 +35,18 @@ export function createNoteSaveController(
     phase: 'clean',
     error: null,
   };
+
+  if (recovered) {
+    pending = recovered.pending
+      ? Object.freeze({ ...recovered.pending, data: Object.freeze({ ...recovered.pending.data }) })
+      : null;
+    state = {
+      ...state,
+      body: recovered.body,
+      phase: pending ? 'unknown' : recovered.phase,
+      error: pending ? 'NETWORK_UNKNOWN' : recovered.error,
+    };
+  }
 
   function publish(patch) {
     state = { ...state, ...patch };
@@ -174,6 +187,18 @@ export function createNoteSaveController(
 
   return {
     getSnapshot: () => state,
+    checkpoint: () => ({
+      confirmed: {
+        id,
+        kind: 'JournalEntry',
+        revision: confirmed.revision,
+        data: { body: bodyOf(confirmed) },
+      },
+      body: state.body,
+      phase: state.phase,
+      error: state.error,
+      pending,
+    }),
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

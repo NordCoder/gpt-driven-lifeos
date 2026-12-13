@@ -1,10 +1,12 @@
 import { createNoteSaveController } from './note-draft.mjs';
+import { noteDraftStorage, readNoteDrafts, writeNoteDrafts } from './note-draft-storage.mjs';
 
 /** Own document drafts for the authenticated page lifetime, not a route.
- * Keep unsent private content in memory only, never local/session storage. */
+ * Recover unsent user-authored Markdown on reload within the same tab. */
 export function createNoteDraftRegistry({
   onConfirmed = () => {},
   eventTarget = typeof window === 'undefined' ? null : window,
+  storage = noteDraftStorage(),
   ...controllerOptions
 } = {}) {
   const entries = new Map();
@@ -28,6 +30,12 @@ export function createNoteDraftRegistry({
     for (const entry of entries.values()) {
       if (!entry.active && entry.controller.getSnapshot().phase === 'clean') remove(entry);
     }
+    writeNoteDrafts(
+      storage,
+      [...entries.values()]
+        .filter(({ controller }) => controller.getSnapshot().phase !== 'clean')
+        .map(({ id, title, controller }) => ({ id, title, checkpoint: controller.checkpoint() })),
+    );
     const next = [...entries.values()]
       .filter((entry) => !entry.active && entry.controller.getSnapshot().phase !== 'clean')
       .map(({ id, title, controller }) => ({ id, title, controller }));
@@ -48,25 +56,35 @@ export function createNoteDraftRegistry({
     }
   }
 
+  function makeEntry(record, active, recovered = null) {
+    const controller = createNoteSaveController(record, {
+      ...controllerOptions,
+      recovered,
+      onConfirmed: (receipt) => {
+        if (!disposed) onConfirmed(receipt);
+      },
+    });
+    const entry = {
+      id: record.id,
+      title: record.title,
+      active,
+      controller,
+      unsubscribe: controller.subscribe(refresh),
+    };
+    entries.set(record.id, entry);
+    return entry;
+  }
+
+  for (const saved of readNoteDrafts(storage)) {
+    if (!entries.has(saved.id))
+      makeEntry({ ...saved.checkpoint.confirmed, title: saved.title }, false, saved.checkpoint);
+  }
+  refresh();
+
   return {
     open(record) {
       let entry = entries.get(record.id);
-      if (!entry) {
-        const controller = createNoteSaveController(record, {
-          ...controllerOptions,
-          onConfirmed: (receipt) => {
-            if (!disposed) onConfirmed(receipt);
-          },
-        });
-        entry = {
-          id: record.id,
-          title: record.title,
-          active: true,
-          controller,
-          unsubscribe: controller.subscribe(refresh),
-        };
-        entries.set(record.id, entry);
-      }
+      if (!entry) entry = makeEntry(record, true);
       entry.active = true;
       entry.title = record.title;
       entry.controller.observe(record);

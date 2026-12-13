@@ -34,7 +34,10 @@ export function NoteDraftRecovery({ registry }) {
   return (
     <details className="warning">
       <summary>Unsaved note drafts ({entries.length})</summary>
-      <p>Drafts are kept in this tab. Copy them before reloading or closing the app.</p>
+      <p>
+        Unconfirmed Markdown is retained in this tab, including reloads when browser storage is
+        available. Copy it before closing the tab.
+      </p>
       {entries.map((entry) => (
         <DraftRow key={entry.id} entry={entry} registry={registry} />
       ))}
