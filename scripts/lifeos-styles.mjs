@@ -28,6 +28,7 @@ export const styleSources = Object.freeze([
   "shared/styles/compatibility/accent-overview.css",
   "features/task-editor/TaskEditor.css",
   "pages/study/StudyAccordion.css",
+  "pages/habits/habits.css",
   "pages/week/WeekPage.css",
   "entities/task/task-experience.css",
   "pages/inbox/inbox.css",

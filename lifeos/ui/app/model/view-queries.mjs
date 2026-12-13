@@ -11,6 +11,7 @@ import { queryArchive } from '../../pages/archive/archive-model.mjs';
 
 const kindsByView = {
   browse: [],
+  habits: ['Routine'],
   home: ['Task', 'WorkspacePage'],
   today: ['Task', 'Event'],
   inbox: ['Task'],

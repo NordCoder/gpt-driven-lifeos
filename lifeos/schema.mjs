@@ -3,6 +3,7 @@ import {validateLayout, COMPONENTS, FORMULAS} from './ui/config.mjs'
 import {INTEGRATION_SCHEMAS,validateIntegration,integrationContract} from './integrations.mjs'
 import {workspaceContract} from './workspace-contract.mjs'
 import {AUTOMATION_SCHEMA,validateAutomation,automationContract} from './automation.mjs'
+import {validHabit} from './domain/habit.mjs'
 import {validateRecurrence} from './domain/recurrence.mjs'
 import {APPEARANCE_ICONS,APPEARANCE_COLORS} from './domain/appearance.mjs'
 export const CORE_VERSION='0.6.0'
@@ -39,7 +40,7 @@ export const SYSTEM_SCHEMAS=Object.freeze({
  Project:{...common,...appearance,status:lifecycle,favorite:{type:'checkbox'},goal_id:ref('Goal'),target_date:date(),progress:{type:'number',min:0,max:100}},
  Task:{...common,status:{type:'text',max:80},priority:select(['low','normal','high','urgent']),due_date:date(),scheduled_at:{type:'datetime'},scheduled_has_time:{type:'checkbox'},completed_at:{type:'datetime'},estimate_minutes:{type:'integer',min:0,max:10080},repeat:text(120),recurrence:{type:'recurrence'},section:text(100),section_id:ref('Section'),position:{type:'integer',min:0,max:1000000},routine_id:ref('Routine'),routine_date:date(),parent_id:ref('Task'),subject_id:ref('CollectionRecord'),labels:text(1000)},
  Section:{...common,scope_type:select(['global','project','area','subject'],true),scope_id:text(100),position:{type:'integer',min:0,max:1000000}},
- Routine:{...common,status:lifecycle,cadence:text(1000),next_date:date()},
+ Routine:{...common,status:lifecycle,habit:{type:'habit'},cadence:text(1000),next_date:date()},
  DailyPlan:{date:date(true),status:select(['draft','approved','closed']),task_ids:refs('Task'),notes:text(8000)},
  WeeklyPlan:{week_start:date(true),status:select(['draft','approved','closed']),task_ids:refs('Task'),goal_ids:refs('Goal'),notes:text(8000)},
  JournalEntry:{date:date(true),body:text(12000,true),subject_id:ref('CollectionRecord')},
@@ -77,6 +78,7 @@ function validateValue(v,s,k,references){if(v===null){if(s.required)throw fail('
  case 'url':{string(v,k,2000);try{const u=new URL(v);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw Error()}catch{throw fail('INVALID_ARGUMENT',k)}break}
  case 'relation':references.push({id:id(v,k),kind:s.target,field:k});break
  case 'relations':if(!Array.isArray(v)||v.length>50||new Set(v).size!==v.length)throw fail('INVALID_ARGUMENT',k);for(const r of v)references.push({id:id(r,k),kind:s.target,field:k});break
+ case 'habit':if(!validHabit(v,validDate))throw fail('INVALID_ARGUMENT',k);break
  case 'recurrence':if(!validateRecurrence(v))throw fail('INVALID_ARGUMENT',k);break
  case 'fields':validateFields(v);break
  case 'layout':references.push(...validateLayout(v,KINDS));break

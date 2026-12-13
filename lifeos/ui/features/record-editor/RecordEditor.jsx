@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { HabitFields } from '../../pages/habits/HabitFields.jsx';
 import { JournalBody } from './JournalBody.jsx';
 import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import { api, mutationKey, isUnknownOutcome } from '../../shared/api/client.mjs';
@@ -48,6 +49,7 @@ export function RecordEditor({
         )
       : schema?.system?.[kind] || {};
   const initial = record?.data ?? defaults.data ?? {};
+  const editorLabel = kind === 'Routine' && initial.habit ? 'Habit' : kindLabels[kind] || kind;
   const readOnly = readOnlyRecordKinds.has(kind);
   const hasArea = [
     'Project',
@@ -158,6 +160,8 @@ export function RecordEditor({
       !(
         (kind !== 'CollectionRecord' && ['layout', 'fields'].includes(key)) ||
         (kind === 'Task' && ['routine_id', 'routine_date'].includes(key)) ||
+        (kind === 'Routine' &&
+          (key === 'habit' ? !data.habit : data.habit && ['cadence', 'next_date'].includes(key))) ||
         (kind === 'Capture' && key === 'status') ||
         (kind === 'AutomationRun' && key === 'finished_at')
       ),
@@ -415,7 +419,7 @@ export function RecordEditor({
         tabIndex={-1}
         aria-label={
           (readOnly ? 'View ' : record?.archived_at ? 'Restore ' : record ? 'Edit ' : 'Create ') +
-          (kind === 'WorkspacePage' ? 'page' : (kindLabels[kind] || kind).toLowerCase())
+          (kind === 'WorkspacePage' ? 'page' : editorLabel.toLowerCase())
         }
         onClick={(event) => event.stopPropagation()}
       >
@@ -442,7 +446,7 @@ export function RecordEditor({
               : record
                 ? 'Edit project'
                 : 'Add project'
-            : kindLabels[kind] || kind}
+            : editorLabel}
         </h2>
         {record?.archived_at && (
           <p className="planning-caption">
@@ -638,7 +642,13 @@ export function RecordEditor({
             {detailsOpen && (
               <div className="editor-fields">
                 {detailFields.map(([key, definition]) =>
-                  key === 'amount_minor' && moneyKinds.has(kind) ? (
+                  kind === 'Routine' && key === 'habit' ? (
+                    <HabitFields
+                      key={key}
+                      habit={data.habit}
+                      onChange={(value) => setField(key, value)}
+                    />
+                  ) : key === 'amount_minor' && moneyKinds.has(kind) ? (
                     <label key={key} className="field-label">
                       Amount
                       <input

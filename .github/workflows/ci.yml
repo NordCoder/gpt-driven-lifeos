@@ -78,6 +78,9 @@ jobs:
       - name: WebKit mobile acceptance
         if: always() && steps.browsers.outcome == 'success'
         run: python scripts/run-browser-tests.py --webkit-only
+      - name: Habit history in Chromium and WebKit
+        if: always() && steps.browsers.outcome == 'success'
+        run: python scripts/run-browser-tests.py --habits-only
       - name: Browser diagnostics
         if: always()
         uses: actions/upload-artifact@v4

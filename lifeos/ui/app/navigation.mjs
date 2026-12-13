@@ -26,6 +26,7 @@ export const secondaryNavigation = [
   ['archive', 'Archive', 'archive'],
   ['activity', 'Activity', 'activity'],
   ['collections', 'Collections', 'collections'],
+  ['habits', 'Habits', 'today'],
   ['routines', 'Routines', 'today'],
   ['metrics', 'Metrics', 'pages'],
   ['daily-plans', 'Daily plans', 'calendar'],

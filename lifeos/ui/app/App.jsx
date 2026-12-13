@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useHabitLog } from '../pages/habits/useHabitLog.mjs';
 import {
   FilterPreferences,
   useFilterPreferences,
@@ -74,6 +75,7 @@ export function App() {
     invalidateViews,
     load,
   } = workspace;
+  const tracker = useHabitLog(mergeRecords, load, setNotice);
   const weekNavigation = useWeekNavigation(active === 'week');
   useEffect(() => {
     setQuery('');
@@ -467,6 +469,7 @@ export function App() {
     }
   };
   const actions = {
+    tracker,
     navigate: select,
     search: () => {
       if (!editor && !addMenu) setPalette(true);
