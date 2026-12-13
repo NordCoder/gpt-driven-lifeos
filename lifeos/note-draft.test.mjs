@@ -150,3 +150,57 @@ test('invalid success receipts remain uncertain; definite errors require explici
   writes[2].resolve({record:record(2,'draft')});
   await corrected;
 });
+
+test('title and Markdown share one revision queue and exact replay', async () => {
+  const {controller:c,writes} = fixture();
+  c.editTitle('New title');
+  c.edit('first body');
+  const sent=c.save();
+  assert.deepEqual(writes[0].args,{id,expected_revision:1,mutation_key:'note_1',title:'New title',data:{body:'first body'}});
+  c.editTitle('Later title');
+  writes[0].reject({code:'NETWORK_UNKNOWN'});
+  await sent;
+  const retry=c.save();
+  assert.equal(writes[1].args,writes[0].args);
+  writes[1].resolve({record:record(2,'first body',{title:'New title'})});
+  await retry;
+  assert.equal(c.getSnapshot().phase,'dirty');
+  const next=c.save();
+  assert.deepEqual(writes[2].args,{id,expected_revision:2,mutation_key:'note_2',title:'Later title'});
+  writes[2].resolve({record:record(3,'first body',{title:'Later title'})});
+  await next;
+  assert.equal(c.getSnapshot().phase,'clean');
+});
+
+test('disjoint remote fields merge; competing titles conflict without losing local title',async()=>{
+  const {controller:c,writes}=fixture();
+  c.editTitle('Local title');
+  c.observe(record(2,'remote body'));
+  assert.equal(c.getSnapshot().body,'remote body');
+  assert.equal(c.getSnapshot().title,'Local title');
+  assert.equal(c.getSnapshot().phase,'dirty');
+  c.observe(record(3,'remote body',{title:'Remote title'}));
+  assert.equal(c.getSnapshot().phase,'conflict');
+  await c.save();
+  assert.equal(writes.length,0);
+  assert.equal(c.getSnapshot().title,'Local title');
+  assert.equal(c.acceptRemote(record(3,'remote body',{title:'Remote title'})),true);
+  assert.equal(c.getSnapshot().title,'Remote title');
+});
+
+test('empty title is retained as a draft and never sent',async()=>{
+  const {controller:c,writes}=fixture();
+  c.observe(record(2,'original',{title:'Valid title'}));
+  c.editTitle('   ');
+  c.edit('retained body');
+  await c.save();
+  assert.equal(c.getSnapshot().error,'INVALID_TITLE');
+  assert.equal(writes.length,0);
+  c.editTitle('Corrected');
+  const save=c.save();
+  assert.equal(writes[0].args.title,'Corrected');
+  assert.equal(writes[0].args.data.body,'retained body');
+  writes[0].resolve({record:record(3,'retained body',{title:'Corrected'})});
+  await save;
+  assert.equal(c.getSnapshot().phase,'clean');
+});

@@ -8,6 +8,7 @@ function DraftRow({ entry, registry }) {
       <summary>
         {title} — {state.phase}
       </summary>
+      <input aria-label={'Unsaved title: ' + title} value={state.title} readOnly />
       <textarea aria-label={'Unsaved Markdown: ' + title} value={state.body} readOnly rows={5} />
       {['dirty', 'error', 'unknown'].includes(state.phase) && (
         <button type="button" onClick={() => void controller.save()}>
@@ -44,7 +45,7 @@ export function NoteDraftRecovery({ registry }) {
         <details className="warning">
           <summary>Unsaved note drafts ({entries.length})</summary>
           <p>
-            Unconfirmed Markdown is retained in this tab, including reloads when browser storage is
+            Unconfirmed note changes are retained in this tab, including reloads when browser storage is
             available. Copy it before closing the tab.
           </p>
           {entries.map((entry) => (

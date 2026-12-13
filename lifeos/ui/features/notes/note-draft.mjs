@@ -1,11 +1,14 @@
 import { api, isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
 
 const bodyOf = (record) => record.data?.body ?? '';
+const titleOf = (record) => record.title ?? '';
+const validTitle = (title) => title.trim().length > 0 && title.length <= 300;
 
 /**
  * One controller per open note, owned by the workspace rather than the
  * editor view. Editor adapters may mount/unmount without losing this queue.
- * Only the body is patched; metadata and ownership are not overwritten.
+ * Title and body share one revision queue. Only changed fields are patched;
+ * ownership and other metadata are never overwritten.
  */
 export function createNoteSaveController(
   record,
@@ -32,6 +35,7 @@ export function createNoteSaveController(
   let disposed = false;
   let state = {
     body: bodyOf(record),
+    title: titleOf(record),
     revision: record.revision,
     phase: 'clean',
     error: null,
@@ -39,11 +43,15 @@ export function createNoteSaveController(
 
   if (recovered) {
     pending = recovered.pending
-      ? Object.freeze({ ...recovered.pending, data: Object.freeze({ ...recovered.pending.data }) })
+      ? Object.freeze({
+          ...recovered.pending,
+          ...(recovered.pending.data && { data: Object.freeze({ ...recovered.pending.data }) }),
+        })
       : null;
     state = {
       ...state,
       body: recovered.body,
+      title: recovered.title ?? titleOf(record),
       phase: pending ? 'unknown' : recovered.phase,
       error: pending ? 'NETWORK_UNKNOWN' : recovered.error,
     };
@@ -68,30 +76,40 @@ export function createNoteSaveController(
     }, delay);
   }
 
+  const titleDirty = () => state.title.trim() !== titleOf(confirmed);
+  const bodyDirty = () => state.body !== bodyOf(confirmed);
+
   function reconcile() {
     const changed = latest.revision > confirmed.revision;
-    if (changed && (latest.archived_at || bodyOf(latest) !== bodyOf(confirmed))) {
-      if (state.body === bodyOf(confirmed) && !latest.archived_at) {
-        confirmed = latest;
-        publish({
-          body: bodyOf(confirmed),
-          revision: confirmed.revision,
-          phase: 'clean',
-          error: null,
-        });
-      } else {
+    if (changed) {
+      const remoteBodyChanged = bodyOf(latest) !== bodyOf(confirmed);
+      const remoteTitleChanged = titleOf(latest) !== titleOf(confirmed);
+      if (
+        latest.archived_at ||
+        (remoteBodyChanged && bodyDirty()) ||
+        (remoteTitleChanged && titleDirty())
+      ) {
         publish({ phase: 'conflict', error: 'REVISION_CONFLICT' });
+        return;
       }
-      return;
+      // Adopt disjoint remote edits without overwriting a local field.
+      const body = bodyDirty() ? state.body : bodyOf(latest);
+      const title = titleDirty() ? state.title : titleOf(latest);
+      confirmed = latest;
+      publish({
+        body,
+        title,
+        revision: confirmed.revision,
+        phase: body !== bodyOf(confirmed) || title.trim() !== titleOf(confirmed) ? 'dirty' : 'clean',
+        error: null,
+      });
+    } else {
+      publish({
+        revision: confirmed.revision,
+        phase: bodyDirty() || titleDirty() ? 'dirty' : 'clean',
+        error: null,
+      });
     }
-    // A metadata-only revision may be adopted, since our patch only contains
-    // body. Never adopt a revision whose body changed under a local draft.
-    if (changed) confirmed = latest;
-    publish({
-      revision: confirmed.revision,
-      phase: state.body === bodyOf(confirmed) ? 'clean' : 'dirty',
-      error: null,
-    });
     arm();
   }
 
@@ -103,29 +121,44 @@ export function createNoteSaveController(
     reconcile();
   }
 
-  function edit(body) {
-    if (typeof body !== 'string' || body === state.body) return;
+  function change(patch) {
     if (pending || state.phase === 'conflict') {
-      publish({ body });
+      publish(patch);
       return;
     }
+    const body = patch.body ?? state.body;
+    const title = patch.title ?? state.title;
     publish({
-      body,
-      phase: body === bodyOf(confirmed) ? 'clean' : 'dirty',
+      ...patch,
+      phase: body !== bodyOf(confirmed) || title.trim() !== titleOf(confirmed) ? 'dirty' : 'clean',
       error: null,
     });
     arm();
+  }
+
+  function edit(body) {
+    if (typeof body === 'string' && body !== state.body) change({ body });
+  }
+
+  function editTitle(title) {
+    if (typeof title === 'string' && title.length <= 300 && title !== state.title)
+      change({ title });
   }
 
   async function save() {
     if (disposed || inFlight || state.phase === 'clean' || state.phase === 'conflict') return;
     stopTimer();
     if (!pending) {
+      if (titleDirty() && !validTitle(state.title)) {
+        publish({ phase: 'error', error: 'INVALID_TITLE' });
+        return;
+      }
       pending = Object.freeze({
         id,
         expected_revision: confirmed.revision,
         mutation_key: key(),
-        data: Object.freeze({ body: state.body }),
+        ...(titleDirty() && { title: state.title.trim() }),
+        ...(bodyDirty() && { data: Object.freeze({ body: state.body }) }),
       });
     }
     const args = pending;
@@ -140,7 +173,8 @@ export function createNoteSaveController(
         receipt.kind !== 'JournalEntry' ||
         !Number.isInteger(receipt.revision) ||
         receipt.revision <= args.expected_revision ||
-        bodyOf(receipt) !== args.data.body
+        (args.data && bodyOf(receipt) !== args.data.body) ||
+        (Object.hasOwn(args, 'title') && titleOf(receipt) !== args.title)
       ) {
         throw Object.assign(new Error('Invalid note receipt'), { code: 'NETWORK_UNKNOWN' });
       }
@@ -178,6 +212,7 @@ export function createNoteSaveController(
     confirmed = latest = next;
     publish({
       body: bodyOf(next),
+      title: titleOf(next),
       revision: next.revision,
       phase: next.archived_at ? 'conflict' : 'clean',
       error: next.archived_at ? 'NOTE_ARCHIVED' : null,
@@ -193,9 +228,11 @@ export function createNoteSaveController(
         id,
         kind: 'JournalEntry',
         revision: confirmed.revision,
+        title: titleOf(confirmed),
         data: { body: bodyOf(confirmed) },
       },
       body: state.body,
+      title: state.title,
       phase: state.phase,
       error: state.error,
       pending,
@@ -205,6 +242,7 @@ export function createNoteSaveController(
       return () => listeners.delete(listener);
     },
     edit,
+    editTitle,
     observe,
     save,
     acceptRemote,

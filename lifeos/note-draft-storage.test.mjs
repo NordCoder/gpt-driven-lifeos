@@ -81,3 +81,36 @@ test('unavailable browser storage is surfaced without losing in-memory draft',()
   assert.equal(r.getStorageWarning(),false);
   r.dispose();
 });
+
+test('title-only unknown request survives reload exactly with later title and body drafts',async()=>{
+  const {storage,writes,open}=setup();
+  let r=open();
+  let c=r.open(record(1,'old'));
+  c.editTitle('First title');
+  const sent=c.save();
+  c.editTitle('Second title');
+  c.edit('new body');
+  const saved=readNoteDrafts(storage)[0].checkpoint;
+  assert.equal(saved.confirmed.title,'Note');
+  assert.equal(saved.title,'Second title');
+  assert.deepEqual(saved.pending,writes[0].args);
+  assert.equal(Object.hasOwn(saved.pending,'data'),false);
+  r.dispose();
+  r=open();
+  c=r.open({...record(2,'old'),title:'First title'});
+  assert.equal(c.getSnapshot().phase,'unknown');
+  assert.equal(c.getSnapshot().title,'Second title');
+  writes[0].reject({code:'NETWORK_UNKNOWN'});
+  await sent;
+  const replay=c.save();
+  assert.deepEqual(writes[1].args,writes[0].args);
+  writes[1].resolve({record:{...record(2,'old'),title:'First title'}});
+  await replay;
+  const next=c.save();
+  assert.equal(writes[2].args.title,'Second title');
+  assert.equal(writes[2].args.data.body,'new body');
+  writes[2].resolve({record:{...record(3,'new body'),title:'Second title'}});
+  await next;
+  assert.deepEqual(readNoteDrafts(storage),[]);
+  r.dispose();
+});

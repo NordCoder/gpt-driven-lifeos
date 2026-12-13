@@ -6,6 +6,7 @@ const KEY = 'lifeos.note-drafts.v1';
 const MAX_BODY = MAX_NOTE_BODY_CHARACTERS;
 const validId = (id) => typeof id === 'string' && /^los_[a-f0-9]{32}$/.test(id);
 const validBody = (body) => typeof body === 'string' && body.length <= MAX_BODY * 4;
+const validTitle = (title) => typeof title === 'string' && title.length <= 300;
 const phases = new Set(['dirty', 'saving', 'unknown', 'error', 'conflict']);
 
 export function noteDraftStorage() {
@@ -29,6 +30,8 @@ function checked(entry) {
     base.revision < 1 ||
     !validBody(base.data?.body) ||
     !validBody(saved.body) ||
+    (base.title !== undefined && !validTitle(base.title)) ||
+    (saved.title !== undefined && !validTitle(saved.title)) ||
     !phases.has(saved.phase)
   )
     return null;
@@ -39,11 +42,14 @@ function checked(entry) {
       args.expected_revision !== base.revision ||
       typeof args.mutation_key !== 'string' ||
       !/^[a-zA-Z0-9_-]{1,160}$/.test(args.mutation_key) ||
-      !validBody(args.data?.body))
+      (Object.hasOwn(args, 'title') && (!validTitle(args.title) || !args.title.trim())) ||
+      (Object.hasOwn(args, 'data') && !validBody(args.data?.body)) ||
+      (!Object.hasOwn(args, 'title') && !Object.hasOwn(args, 'data')))
   )
     return null;
   if (!args && ['saving', 'unknown'].includes(saved.phase)) return null;
-  // Whitelist the persisted fields, including the exact body-only request.
+  // Older body-only checkpoints remain readable. Preserve the exact pending
+  // patch shape; never add a title to a previously submitted request.
   return {
     id: entry.id,
     title: entry.title,
@@ -52,9 +58,11 @@ function checked(entry) {
         id: entry.id,
         kind: 'JournalEntry',
         revision: base.revision,
+        title: base.title ?? entry.title,
         data: { body: base.data.body },
       },
       body: saved.body,
+      title: saved.title ?? base.title ?? entry.title,
       phase: saved.phase,
       error: typeof saved.error === 'string' ? saved.error.slice(0, 100) : null,
       pending: args
@@ -62,7 +70,8 @@ function checked(entry) {
             id: args.id,
             expected_revision: args.expected_revision,
             mutation_key: args.mutation_key,
-            data: { body: args.data.body },
+            ...(Object.hasOwn(args, 'title') && { title: args.title }),
+            ...(args.data && { data: { body: args.data.body } }),
           }
         : null,
     },
