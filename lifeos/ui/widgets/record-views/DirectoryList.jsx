@@ -6,12 +6,55 @@ import {
   availableProject,
   projectTree,
 } from '../../features/workspace-navigation/project-tree.mjs';
+import { kindLabels } from '../../shared/config/record-labels.mjs';
 import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
+
+const icons = {
+  Area: 'areas',
+  Project: 'projects',
+  Goal: 'goals',
+  Collection: 'collections',
+  JournalEntry: 'journal',
+  Review: 'journal',
+  Decision: 'goals',
+  DailyPlan: 'calendar',
+  WeeklyPlan: 'calendar',
+  Routine: 'today',
+  Metric: 'pages',
+  Expense: 'finance',
+  Income: 'finance',
+  AutomationRun: 'automations',
+  Event: 'calendar',
+};
+
+function directoryDetail(record, type) {
+  const data = record.data || {};
+  switch (type) {
+    case 'Area':
+      return '';
+    case 'Project':
+      return data.progress != null || data.target_date ? summary(record, type) : '';
+    case 'Goal':
+      return data.target_date || data.description;
+    case 'Collection':
+      return (data.fields?.length || 0) + ' fields';
+    case 'Metric':
+      return [data.value, data.unit, data.date].filter((value) => value != null).join(' ');
+    case 'Routine':
+      return data.habit?.cue || data.next_date || data.cadence;
+    case 'JournalEntry':
+      return data.date;
+    default:
+      return summary(record, type);
+  }
+}
 
 export function DirectoryList({
   kind,
   items,
-  statuses,
+  title,
+  children,
+  statuses = [],
   filter,
   setFilter,
   onOpen,
@@ -20,19 +63,27 @@ export function DirectoryList({
 }) {
   const [disclosures, setDisclosures] = useState({});
   const projects = kind === 'Project';
-  const label = kind.toLowerCase();
+  const plural = kindLabels[kind] || 'Records';
+  const label = plural.replace(/s$/, '').toLowerCase();
+  const indexed = kind === 'Area' || kind === 'Collection';
   const byId = new Map(items.map((item) => [item.id, item]));
   // Navigation hides closed projects. The directory must keep them accessible.
   const nodes = projects
     ? [...projectTree(items), ...items.filter((item) => !availableProject(item))]
     : [];
-  const expanded = Object.fromEntries(items.map(({ id }) => [id, disclosures[id] ?? true]));
+  const expanded = projects
+    ? Object.fromEntries(items.map(({ id }) => [id, disclosures[id] ?? true]))
+    : {};
   const entry = ({ id }) => {
     const record = byId.get(id);
-    const { status, progress, target_date } = record.data || {};
+    const type = kind || record.kind;
+    const status = record.data?.status;
+    const fallback = icons[type] || 'integrations';
+    const info = directoryDetail(record, type);
     const details = [
+      !kind && kindLabels[type],
       status && status !== 'active' && statusText(status),
-      projects && (progress != null || target_date) && summary(record, kind),
+      info && info !== 'No details' && info !== 'No text' && info !== status && info,
     ]
       .filter(Boolean)
       .join(' · ');
@@ -42,10 +93,10 @@ export function DirectoryList({
         type="button"
         className="browse-row"
         aria-label={record.title}
-        onClick={() => onOpen(kind, record)}
+        onClick={() => onOpen(type, record)}
       >
         <span className="browse-icon">
-          <RecordAppearance record={record} fallback={label + 's'} />
+          <RecordAppearance record={record} fallback={fallback} />
         </span>
         <span className="browse-row-label">{record.title}</span>
         {details && <small>{details}</small>}
@@ -53,12 +104,16 @@ export function DirectoryList({
     );
   };
   return (
-    <section className="data-view browse-list directory-list" aria-label={kind + 's'}>
+    <section
+      className={
+        'data-view browse-list directory-list' + (kind === 'Collection' ? ' collection-view' : '')
+      }
+      aria-label={title || plural}
+    >
       <header className="browse-group-heading">
         <h3>
-          {items.length}
-          {partial ? '+' : ''} {label}
-          {items.length !== 1 || partial ? 's' : ''}
+          {title || plural} · {items.length}
+          {partial ? '+' : ''}
         </h3>
         {statuses.length > 0 && (
           <select
@@ -74,6 +129,7 @@ export function DirectoryList({
             ))}
           </select>
         )}
+        {children}
         {onAdd && (
           <button
             type="button"
@@ -86,10 +142,10 @@ export function DirectoryList({
         )}
       </header>
       {partial && <p className="warning">Only the first 250 records are loaded.</p>}
-      <div className={'browse-card' + (projects ? '' : ' collection-grid')}>
+      <div className={'browse-card' + (indexed ? ' collection-grid' : '')}>
         {!items.length ? (
           <p className="browse-empty">
-            {partial ? 'No matching loaded records' : 'No ' + label + 's found'}
+            {partial ? 'No matching loaded records' : 'No matching records'}
           </p>
         ) : projects ? (
           <ProjectTree

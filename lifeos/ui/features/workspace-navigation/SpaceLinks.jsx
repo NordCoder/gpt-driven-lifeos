@@ -4,25 +4,29 @@ import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
 
 export function SpaceLinks({ title, records, onOpen, onAdd }) {
   return (
-    <section className="space-links">
-      <div className="space-links-heading">
+    <section className="space-links browse-list">
+      <div className="browse-group-heading">
         <h3>{title}</h3>
-        <button className="ghost-button" onClick={onAdd}>
-          <Icon name="plus" /> Add
+        <button className="browse-group-add" aria-label={'Add to ' + title} onClick={onAdd}>
+          <Icon name="plus" />
         </button>
       </div>
-      {records.map((record) => (
-        <button
-          key={record.id}
-          className="workspace-search-result space-link"
-          onClick={() => onOpen(record.kind, record)}
-        >
-          <RecordAppearance record={record} fallback={record.kind.toLowerCase() + 's'} />
-          <span>{record.title}</span>
-          <Icon name="chevron-right" />
-        </button>
-      ))}
-      {!records.length && <p className="workspace-search-count">None yet</p>}
+      <div className="browse-card">
+        {records.map((record) => (
+          <button
+            key={record.id}
+            className="browse-row"
+            onClick={() => onOpen(record.kind, record)}
+          >
+            <span className="browse-icon">
+              <RecordAppearance record={record} fallback={record.kind.toLowerCase() + 's'} />
+            </span>
+            <span className="browse-row-label">{record.title}</span>
+            <Icon name="chevron-right" />
+          </button>
+        ))}
+        {!records.length && <p className="browse-empty">None yet</p>}
+      </div>
     </section>
   );
 }

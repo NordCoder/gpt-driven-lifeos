@@ -581,3 +581,37 @@ button.day.selected {
   white-space: nowrap;
   text-align: left;
 }
+
+.history-list .view-toolbar.browse-group-heading {
+  margin: 0 0 var(--space-1);
+  padding-block: 0;
+}
+.history-list .view-toolbar h2 {
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-650);
+  margin: 0;
+}
+.history-list .activity-row {
+  align-items: center;
+  gap: var(--browse-row-gap);
+  min-height: var(--browse-row-height);
+  padding: var(--space-2) var(--browse-row-padding);
+  border-color: var(--color-border-subtle);
+}
+.history-list .activity-row button {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.history-list .activity-row time {
+  max-width: 32%;
+  white-space: normal;
+  text-align: right;
+  color: var(--color-text-secondary);
+}
+.history-list .activity-row:last-child {
+  border-bottom: 0;
+}
+.history-list .browse-card > .task-row {
+  padding-inline: var(--browse-row-padding);
+}

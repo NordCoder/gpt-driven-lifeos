@@ -14,10 +14,9 @@ export function CompletedPage({ tasks, onOpen, onComplete, partial, query }) {
   }
   const days = [...groups.keys()].sort((a, b) => b.localeCompare(a));
   return (
-    <section>
-      <div className="view-toolbar">
+    <section className="browse-list history-list">
+      <div className="view-toolbar browse-group-heading">
         <div>
-          <span className="kicker">COMPLETED</span>
           <h2>Completed tasks</h2>
         </div>
       </div>
@@ -35,9 +34,11 @@ export function CompletedPage({ tasks, onOpen, onComplete, partial, query }) {
                   })
                 : 'Date unknown'}
             </h3>
-            {groups.get(day).map((task) => (
-              <TaskRow key={task.id} record={task} onOpen={onOpen} onComplete={onComplete} />
-            ))}
+            <div className="browse-card">
+              {groups.get(day).map((task) => (
+                <TaskRow key={task.id} record={task} onOpen={onOpen} onComplete={onComplete} />
+              ))}
+            </div>
           </section>
         ))
       ) : (

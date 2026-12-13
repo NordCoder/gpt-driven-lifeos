@@ -72,4 +72,20 @@ test('Browse directories preserve records, hierarchy, filters and create actions
   });
   window.mount({ ...props, query: 'Nested' });
   assert.equal(find('.browse-row').getAttribute('aria-label'), 'Nested');
+
+  const metric = {
+    id: 'm',
+    title: 'Reading',
+    data: { value: 0, unit: 'pages', date: '2026-03-01' },
+  };
+  window.mount({ ...handlers, kind: 'Metric', records: { Metric: [metric] } });
+  assert.equal(find('.browse-row small').textContent, '0 pages 2026-03-01');
+  click('Reading');
+  assert.equal(calls.at(-1)[1], metric);
+  window.mount({
+    ...handlers,
+    kind: 'Collection',
+    records: { Collection: [{ id: 'collection', title: 'Courses', data: { fields: [{}, {}] } }] },
+  });
+  assert.equal(find('.collection-view .browse-row small').textContent, '2 fields');
 });

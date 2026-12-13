@@ -110,7 +110,7 @@ export function ArchivePage({
     )
     .sort((a, b) => b.archived_at.localeCompare(a.archived_at));
   return (
-    <section className="archive-page" aria-label="Archived records">
+    <section className="archive-page browse-list history-list" aria-label="Archived records">
       <label className="field-label">
         Record type
         <select
@@ -135,33 +135,35 @@ export function ArchivePage({
           </button>
         </div>
       )}
-      {archivedSections.map((section) => (
-        <ArchivedSection key={section.id} section={section} />
-      ))}
-      {archived.map((task) => (
-        <ArchivedTask key={task.id} task={task} onRestore={onRestore} />
-      ))}
-      {other.map((record) => (
-        <div className="task task-row archive-record" key={record.id} data-record-id={record.id}>
-          <div className="task-row-inner">
-            <div className="task-row-content">
-              <span className="task-row-title">{record.title}</span>
-              <div className="task-row-meta">
-                {kindLabels[record.kind] || record.kind} ·{' '}
-                {new Date(record.archived_at).toLocaleDateString()}
+      <div className="browse-card">
+        {archivedSections.map((section) => (
+          <ArchivedSection key={section.id} section={section} />
+        ))}
+        {archived.map((task) => (
+          <ArchivedTask key={task.id} task={task} onRestore={onRestore} />
+        ))}
+        {other.map((record) => (
+          <div className="task task-row archive-record" key={record.id} data-record-id={record.id}>
+            <div className="task-row-inner">
+              <div className="task-row-content">
+                <span className="task-row-title">{record.title}</span>
+                <div className="task-row-meta">
+                  {kindLabels[record.kind] || record.kind} ·{' '}
+                  {new Date(record.archived_at).toLocaleDateString()}
+                </div>
               </div>
+              <button
+                type="button"
+                className="ghost-button"
+                aria-label={'Restore ' + record.title}
+                onClick={() => onRestoreRecord(record)}
+              >
+                <ArchiveRestore size={16} aria-hidden="true" /> Restore
+              </button>
             </div>
-            <button
-              type="button"
-              className="ghost-button"
-              aria-label={'Restore ' + record.title}
-              onClick={() => onRestoreRecord(record)}
-            >
-              <ArchiveRestore size={16} aria-hidden="true" /> Restore
-            </button>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
       {!archived.length && !archivedSections.length && !other.length && (
         <EmptyState
           title={
