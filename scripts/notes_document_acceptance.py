@@ -364,3 +364,48 @@ def verify_journal_document(page, core):
         core("archive", {"id": note_id, "expected_revision": latest["revision"],
                          "mutation_key": "diary_cleanup_" + uuid.uuid4().hex})
     print("PASS diary creation, date, standalone Markdown editing and reload", flush=True)
+    verify_context_exit(page, core)
+
+
+def verify_context_exit(page, core):
+    base=page.url.split("#")[0]+"#"
+    notes=page.locator("[data-notes-workspace]")
+    project=next(row for row in core("list",{"kind":"Project","full":True,"limit":50})["items"]
+                 if row["title"]=="Synthetic project")
+    area=core("get",{"id":project["area_id"]})["record"]
+    subject_note=next(row for row in core("list",{"kind":"JournalEntry","query":"Synthetic study note","full":True,"limit":50})["items"]
+                      if row["title"]=="Synthetic study note")
+    subject=core("get",{"id":subject_note["data"]["subject_id"]})["record"]
+    for owner,kind,selector in ((project,"project",".project-view"),
+                                (area,"area",".area-detail"),
+                                (subject,"subject",".subject-view")):
+        scope="notes:"+kind+":"+owner["id"]
+        page.goto(base+scope)
+        expect(notes).to_have_attribute("data-note-space",scope)
+        notes.get_by_role("button",name="Exit notes",exact=True).click()
+        expect(page.locator(selector)).to_be_visible()
+        assert page.url.endswith("#"+kind+":"+owner["id"])
+        expect(page.locator(".app-shell")).not_to_have_class("app-shell is-notes-workspace")
+    page.goto(base+"inbox")
+    task=next(row for row in core("list",{"kind":"Task","full":True,"limit":50})["items"]
+              if row["title"]=="Synthetic root task")
+    page.locator('.task-row[data-task-id="'+task["id"]+'"]').get_by_role(
+        "button",name=task["title"],exact=True).click()
+    inspector=page.get_by_role("dialog",name="Edit task",exact=True)
+    expect(inspector.get_by_role("button",name="Edit task name",exact=True)).to_have_text(task["title"])
+    native=inspector.get_by_role("combobox",name="Task actions",exact=True)
+    if native.count():
+        native.select_option(label="Notes")
+    else:
+        inspector.get_by_role("button",name="Task actions",exact=True).click()
+        inspector.get_by_role("group",name="Task actions",exact=True).get_by_role(
+            "button",name="Notes",exact=True).click()
+    expect(notes).to_have_attribute("data-note-space","notes:task:"+task["id"])
+    expect(inspector).to_have_count(0)
+    notes.get_by_role("button",name="Exit notes",exact=True).click()
+    expect(inspector.get_by_role("button",name="Edit task name",exact=True)).to_have_text(task["title"])
+    assert page.url.endswith("#inbox")
+    inspector.get_by_role("button",name="Close task",exact=True).click()
+    expect(inspector).to_have_count(0)
+    assert page.evaluate("!document.querySelector('.app-shell > main').inert")
+    print("PASS notes exit returns to area, project, subject and original task inspector",flush=True)

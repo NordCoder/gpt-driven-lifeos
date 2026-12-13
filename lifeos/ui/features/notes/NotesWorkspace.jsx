@@ -130,6 +130,7 @@ export function NotesWorkspace({
           className="ghost-button"
           aria-label="Toggle file explorer"
           aria-expanded={explorerOpen}
+          aria-controls="notes-file-explorer"
           disabled={!hasDocument}
           onClick={() => {
             if (narrow) setMobileOpen((value) => !value);
@@ -152,7 +153,12 @@ export function NotesWorkspace({
         </button>
       </header>
       <div className={styles.workspaceBody}>
-        <aside className={styles.list} aria-label="Documents" hidden={!explorerOpen}>
+        <aside
+          id="notes-file-explorer"
+          className={styles.list}
+          aria-label="Documents"
+          hidden={!explorerOpen}
+        >
           <div className={styles.heading}>
             <strong>Documents</strong>
             <button

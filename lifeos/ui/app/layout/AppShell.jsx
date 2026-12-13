@@ -40,6 +40,8 @@ export function AppShell({
   const [collapsed, setCollapsed] = useState(readSidebarPreference);
   useEffect(() => writeSidebarPreference(collapsed), [collapsed]);
   const notesMode = isNotesRoute(active);
+  const sidebarClass = collapsed && !notesMode ? ' is-sidebar-collapsed' : '';
+  const notesClass = notesMode ? ' is-notes-workspace' : '';
   const layoutClass =
     (notesMode && ' main-scroll-notes') ||
     {
@@ -51,11 +53,7 @@ export function AppShell({
     }[active] || (active.startsWith('page:') ? ' main-scroll-overview' : '');
 
   return (
-    <div
-      className={
-        'app-shell' + (notesMode ? ' is-notes-workspace' : collapsed ? ' is-sidebar-collapsed' : '')
-      }
-    >
+    <div className={'app-shell' + sidebarClass + notesClass}>
       {!notesMode && (
         <Sidebar
           active={active}
