@@ -4,7 +4,8 @@ export function FolderMutationNotice({ mutations }) {
   const state = useSyncExternalStore(mutations.subscribe, mutations.getSnapshot);
   if (state.phase === 'idle') return null;
   let message = 'Saving folder change…';
-  if (state.phase === 'unknown') message = 'Folder change not confirmed. Retry the original request.';
+  if (state.phase === 'unknown')
+    message = 'Folder change not confirmed. Retry the original request.';
   if (state.phase === 'error')
     message = 'Folder change rejected: ' + state.error + '. Refresh before trying again.';
   return (

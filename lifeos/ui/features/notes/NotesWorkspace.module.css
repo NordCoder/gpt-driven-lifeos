@@ -544,8 +544,7 @@
     display: block;
     flex: none;
     min-width: 0;
-    padding: var(--space-1) var(--space-2)
-      max(var(--space-1), env(safe-area-inset-bottom, 0px));
+    padding: var(--space-1) var(--space-2) max(var(--space-1), env(safe-area-inset-bottom, 0px));
     background: var(--color-canvas);
   }
   .accessory {

@@ -53,8 +53,7 @@ export function markdownCommand(text, range, command) {
   }
   if (command === 'wiki') {
     // Opening brackets trigger the existing wiki completion engine.
-    if (!selected)
-      return { changes: { from, to, insert: '[[' }, selection: { anchor: from + 2 } };
+    if (!selected) return { changes: { from, to, insert: '[[' }, selection: { anchor: from + 2 } };
     if (/[\[\]\n|]/.test(selected)) return null;
     return wrap('[[', ']]');
   }
@@ -67,7 +66,9 @@ export function markdownCommand(text, range, command) {
   const end = newline < 0 ? text.length : newline;
   const lines = text.slice(start, end).split('\n');
   const remove = lines.every((line) => line.startsWith(prefix));
-  const insert = lines.map((line) => (remove ? line.slice(prefix.length) : prefix + line)).join('\n');
+  const insert = lines
+    .map((line) => (remove ? line.slice(prefix.length) : prefix + line))
+    .join('\n');
   const mapPosition = (position) => {
     let oldOffset = start;
     let newOffset = start;
