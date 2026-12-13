@@ -62,7 +62,10 @@ def verify_task_keyboard_geometry(page,form,field):
         expect(form).to_have_attribute("data-viewport-occluded","")
     expect(form).not_to_have_attribute("data-viewport-occluded","")
     expect(field).to_have_value(before)
-    assert form.evaluate("node=>!node.parentElement.style.getPropertyValue('--editing-viewport-top') || !node.hasAttribute('data-viewport-occluded')")
+    assert form.evaluate("""node=>{
+      const top=parseFloat(node.parentElement.style.getPropertyValue('--editing-viewport-top'));
+      return Math.abs(top-Math.max(0,visualViewport.offsetTop))<=1;
+    }""")
     print("PASS task keyboard occlusion geometry, zoom and draft caret",flush=True)
 
 
