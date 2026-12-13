@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture, expectError, count } from './test-fixture.mjs';
 import { noteFolderSource, noteDefaults } from './domain/journal.mjs';
-import { buildFolderTree, emptyFolder, folderPath } from './ui/features/notes/folder-tree.mjs';
+import { buildFolderTree, emptyFolder, folderPath, planFolderMove } from './ui/features/notes/folder-tree.mjs';
 import { createFolderMutations } from './ui/features/notes/folder-mutations.mjs';
 
 const id = char => 'los_' + char.repeat(32);
@@ -107,5 +107,141 @@ test('folder retry survives route disposal and reload without changing the origi
   assert.deepEqual(calls[0],calls[1]);
   assert.equal(controller.getSnapshot().phase,'idle');
   assert.equal(confirmed.length,1);
+  assert.equal(values.size,0);
+});
+
+const member = record => ({
+  id:record.id, expected_revision:record.revision, kind:record.kind, folder:record.data.folder,
+});
+const intent = (f, records, source='Work', destination='Moved', scope={note_scope:'journal'}) => ({
+  ...scope,source,destination,members:records.map(member),mutation_key:f.mutation(),
+});
+
+test('recursive rename preserves IDs, Markdown, folder markers, other vaults and grouped history',async()=>{
+  const f=fixture();
+  const project=await f.create('Project','Project');
+  const scope={note_scope:'project',note_owner_id:project.id};
+  const link={project_id:project.id};
+  const root=await f.create('NoteFolder','Work',{folder:'Work'},link);
+  const empty=await f.create('NoteFolder','Empty',{folder:'Work/Empty'},link);
+  const note=await f.create('JournalEntry','Document',{...data,folder:'Work/Nested/Deep',tags:'x'},link);
+  const nearby=await f.create('JournalEntry','Nearby',{...data,folder:'Work2'},link);
+  const foreign=await f.create('JournalEntry','Foreign',{...data,folder:'Work/Nested'});
+  const archived=await f.create('JournalEntry','Archived',{...data,folder:'Work/Nested'},link);
+  await f.call('archive',{id:archived.id,expected_revision:archived.revision,mutation_key:f.mutation()});
+  const args=intent(f,[root,empty,note],'Work','Elsewhere/Moved',scope);
+  const result=await f.call('move_note_folder',args);
+  assert.equal(result.status,'ok',JSON.stringify(result));
+  assert.equal(result.records.length,3);
+  const byId=new Map(result.records.map(r=>[r.id,r]));
+  assert.equal(byId.get(root.id).title,'Moved');
+  assert.equal(byId.get(empty.id).data.folder,'Elsewhere/Moved/Empty');
+  assert.deepEqual(byId.get(note.id).data,{...note.data,folder:'Elsewhere/Moved/Nested/Deep'});
+  assert.equal(byId.get(note.id).title,note.title);
+  assert.equal(byId.get(note.id).revision,note.revision+1);
+  for(const record of [nearby,foreign,archived]){
+    const saved=(await f.call('get',{id:record.id})).record;
+    assert.equal(saved.data.folder,record.data.folder);
+  }
+  const history=await f.call('history',{id:note.id});
+  assert.equal(history.items[0].before.data.folder,note.data.folder);
+  assert.equal(history.items[0].after.data.body,note.data.body);
+  const replay=await f.call('move_note_folder',args);
+  assert.equal(replay.replayed,true);
+  assert.deepEqual(replay.records,result.records);
+  expectError(await f.call('move_note_folder',{...args,destination:'Other'}),'IDEMPOTENCY_CONFLICT');
+  assert.equal(count(f,'lifeos_change_groups'),1);
+});
+
+test('implicit paths move without marker; stale, incomplete and colliding plans fail closed',async()=>{
+  const f=fixture();
+  const one=await f.create('JournalEntry','One',{...data,folder:'Work/Ideas'});
+  const two=await f.create('JournalEntry','Two',{...data,folder:'Work/Other'});
+  const occupied=await f.create('NoteFolder','Empty',{folder:'Occupied/Empty'});
+  expectError(await f.call('move_note_folder',intent(f,[one])),'REVISION_CONFLICT');
+  expectError(await f.call('move_note_folder',intent(f,[one,two],'Work','Occupied')),'REVISION_CONFLICT');
+  expectError(await f.call('move_note_folder',intent(f,[one,two],'Work','Work/Sub')),'INVALID_ARGUMENT');
+  const newer=await f.update(one,{title:'One updated'});
+  expectError(await f.call('move_note_folder',intent(f,[one,two])),'REVISION_CONFLICT');
+  const result=await f.call('move_note_folder',intent(f,[newer,two]));
+  assert.equal(result.status,'ok',JSON.stringify(result));
+  assert.equal(result.records.find(r=>r.id===one.id).data.folder,'Moved/Ideas');
+  assert.equal((await f.call('get',{id:occupied.id})).record.data.folder,'Occupied/Empty');
+  assert.equal((await f.call('list',{kind:'NoteFolder'})).items.length,1);
+});
+
+test('source and destination races roll back every member and never create a partial receipt',async()=>{
+  for(const folder of ['Work/Concurrent','Moved/Concurrent']){
+    const f=fixture();
+    const root=await f.create('NoteFolder','Work',{folder:'Work'});
+    const child=await f.create('JournalEntry','Child',{...data,folder:'Work/Nested'});
+    const args=intent(f,[root,child]);
+    f.fault.beforeBatch=async()=>{
+      delete f.fault.beforeBatch;
+      await f.create('JournalEntry','Concurrent',{...data,folder});
+    };
+    expectError(await f.call('move_note_folder',args),'OUTCOME_UNKNOWN');
+    assert.equal(count(f,'lifeos_change_groups'),0);
+    for(const record of [root,child])assert.deepEqual((await f.call('get',{id:record.id})).record,record);
+    expectError(await f.call('move_note_folder',args),'REVISION_CONFLICT');
+  }
+});
+
+test('batch failure rolls back; lost post-commit receipt is recovered without moving twice',async()=>{
+  const f=fixture();
+  const root=await f.create('NoteFolder','Work',{folder:'Work'});
+  const child=await f.create('JournalEntry','Child',{...data,folder:'Work'});
+  const args=intent(f,[root,child]);
+  f.fault.batchIndex=1;
+  expectError(await f.call('move_note_folder',args),'OUTCOME_UNKNOWN');
+  assert.deepEqual((await f.call('get',{id:root.id})).record,root);
+  assert.equal(count(f,'lifeos_change_groups'),0);
+  delete f.fault.batchIndex;
+  f.fault.afterCommit=true;
+  const result=await f.call('move_note_folder',args);
+  delete f.fault.afterCommit;
+  assert.equal(result.status,'ok',JSON.stringify(result));
+  assert.equal(result.records.length,2);
+  assert.equal(count(f,'lifeos_change_groups'),1);
+  const replay=await f.call('move_note_folder',args);
+  assert.deepEqual(replay.records,result.records);
+  assert.equal(replay.replayed,true);
+});
+
+test('subtree planning includes hidden children and refuses unsaved documents',()=>{
+  const root={id:id('a'),revision:1,kind:'NoteFolder',title:'Work',data:{folder:'Work'}};
+  const note={id:id('b'),revision:3,kind:'JournalEntry',title:'Child',data:{folder:'Work/Deep'}};
+  const tree=buildFolderTree([note],[root]);
+  assert.deepEqual(planFolderMove(tree,'Work','New'),[member(root),member(note)]);
+  assert.equal(planFolderMove(tree,'Work','Work/Deep/New'),null);
+  assert.equal(planFolderMove(tree,'Work','New',i=>i===note.id),null);
+});
+
+test('group controller never merges incomplete receipts and retries exact arguments after reload',async()=>{
+  const values=new Map();
+  const storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
+  const root={id:id('a'),kind:'NoteFolder',title:'Work',revision:1,data:{folder:'Work'}};
+  const note={id:id('b'),kind:'JournalEntry',title:'Child',revision:2,data:{folder:'Work/Deep',body:'Text'}};
+  const records=[{...root,title:'New',revision:2,data:{folder:'New'}},{...note,revision:3,data:{...note.data,folder:'New/Deep'}}];
+  const calls=[],confirmed=[];
+  const options={storage,key:()=> 'ui_'+'1'.repeat(32),request:async(op,args)=>{
+    calls.push({op,args});
+    if(calls.length===1)return {records:[records[0]]};
+    if(calls.length===2)return {records:[records[0],records[0]]};
+    return {records};
+  },onGroupConfirmed:rows=>confirmed.push(rows)};
+  let c=createFolderMutations(options);
+  await c.start('journal','move_note_folder',{source:'Work',destination:'New',members:[member(root),member(note)]});
+  assert.equal(c.getSnapshot().phase,'unknown');
+  assert.equal(confirmed.length,0);
+  c=createFolderMutations(options);
+  await c.retry();
+  assert.equal(c.getSnapshot().phase,'unknown');
+  assert.equal(confirmed.length,0);
+  await c.retry();
+  assert.deepEqual(calls[0],calls[1]);
+  assert.deepEqual(calls[1],calls[2]);
+  assert.deepEqual(confirmed,[records]);
+  assert.equal(c.getSnapshot().phase,'idle');
   assert.equal(values.size,0);
 });

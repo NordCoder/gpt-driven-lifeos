@@ -144,8 +144,9 @@ export function createFolderMutations({
         const records = result?.records;
         const expected = parseNotesRoute(intent.scope);
         const members = new Map(args.members.map((member) => [member.id, member]));
-        if (!Array.isArray(records) || records.length !== members.size)
-          throw Object.assign(new Error('Invalid folder group receipt'), { code: 'NETWORK_UNKNOWN' });
+        const invalidReceipt = () =>
+          Object.assign(new Error('Invalid folder group receipt'), { code: 'NETWORK_UNKNOWN' });
+        if (!Array.isArray(records) || records.length !== members.size) throw invalidReceipt();
         for (const record of records) {
           const member = members.get(record?.id);
           const scope = vaultScopeOf(record);
@@ -156,10 +157,11 @@ export function createFolderMutations({
             record.revision !== member.expected_revision + 1 ||
             scope?.type !== expected.type ||
             scope.ownerId !== expected.ownerId ||
-            record.data?.folder !== relocatedFolderPath(member.folder, args.source, args.destination) ||
+            record.data?.folder !==
+              relocatedFolderPath(member.folder, args.source, args.destination) ||
             (record.kind === 'NoteFolder' && record.title !== record.data.folder.split('/').at(-1))
           )
-            throw Object.assign(new Error('Invalid folder group receipt'), { code: 'NETWORK_UNKNOWN' });
+            throw invalidReceipt();
           members.delete(record.id);
         }
         onGroupConfirmed(records);
@@ -192,8 +194,14 @@ export function createFolderMutations({
       const unresolved =
         isUnknownOutcome(error) ||
         (replaying &&
-          ['AUTH_REQUIRED', 'ACCESS_DENIED', 'NOT_CONFIGURED', 'AUDIT_UNAVAILABLE',
-            'DATABASE_UNAVAILABLE', 'IDEMPOTENCY_CONFLICT'].includes(error?.code));
+          [
+            'AUTH_REQUIRED',
+            'ACCESS_DENIED',
+            'NOT_CONFIGURED',
+            'AUDIT_UNAVAILABLE',
+            'DATABASE_UNAVAILABLE',
+            'IDEMPOTENCY_CONFLICT',
+          ].includes(error?.code));
       publish({
         ...intent,
         phase: unresolved ? 'unknown' : 'error',

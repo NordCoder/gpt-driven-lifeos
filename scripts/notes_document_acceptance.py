@@ -506,6 +506,18 @@ def verify_folder_explorer(page,core,note_id,title):
     expect(notes.get_by_role("button",name=title,exact=True)).to_have_count(0)
     notes.get_by_role("button",name="Expand "+renamed,exact=True).click()
     expect(notes.get_by_role("button",name=title,exact=True)).to_be_visible()
+    # Rename an occupied folder; the child and marker must move together.
+    occupied=renamed+"-occupied"
+    explorer_option(page,"Folder options: "+renamed,"Rename folder")
+    form.get_by_label("Folder name",exact=True).fill(occupied)
+    form.get_by_role("button",name="Apply",exact=True).click()
+    branch=notes.locator('[data-folder-path="'+occupied+'"]')
+    expect(branch.get_by_role("button",name=title,exact=True)).to_be_visible()
+    assert core("get",{"id":note_id})["record"]["data"]["folder"]==occupied
+    expect(notes.get_by_role("button",name=renamed,exact=True)).to_have_count(0)
+    renamed=occupied
+    page.reload()
+    expect(branch.get_by_role("button",name=title,exact=True)).to_be_visible()
     explorer_option(page,"Note options: "+title,"Move note")
     form.get_by_label("Destination",exact=True).select_option(label="All documents")
     form.get_by_role("button",name="Apply",exact=True).click()
