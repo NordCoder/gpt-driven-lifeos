@@ -50,7 +50,8 @@ export function AppShell({
       week: ' main-scroll-week',
       calendar: ' main-scroll-calendar',
       journal: ' main-scroll-journal',
-    }[active] || (active.startsWith('page:') ? ' main-scroll-overview' : '');
+    }[active] ||
+    (active.startsWith('page:') ? ' main-scroll-overview' : '');
 
   return (
     <div className={'app-shell' + sidebarClass + notesClass}>
