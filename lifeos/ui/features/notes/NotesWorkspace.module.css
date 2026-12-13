@@ -351,24 +351,31 @@
 .editorSurface {
   min-width: 0;
 }
+/* The document shell is the sole owner of reading width and horizontal
+   insets. Atomic's standalone theme must not add another centered column. */
+.editorHost :global(.cm-editor),
+.editorHost :global(.cm-scroller),
+.editorHost :global(.cm-content) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none !important;
+  margin-inline: 0 !important;
+  padding-inline: 0 !important;
+}
 .editorHost :global(.cm-editor) {
   min-height: 300px;
-  max-width: 100%;
   outline: none;
 }
 .editorHost :global(.cm-scroller) {
   overflow: auto;
 }
 .editorHost :global(.cm-content) {
-  padding: 0;
-  margin: 0;
+  padding-block: 0;
   line-height: 1.65;
   overflow-wrap: anywhere;
 }
-/* CodeMirror's default line padding otherwise indents body text relative
-   to the filename, even with zero padding on cm-content itself. */
 .editorHost :global(.cm-line) {
-  padding-inline: 0;
+  padding-inline: 0 !important;
 }
 .documentContent .markdown,
 .documentContent .markdown article {

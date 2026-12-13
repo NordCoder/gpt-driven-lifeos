@@ -203,6 +203,7 @@ export function AtomicMarkdownEditor({ controller, body, mode, wiki, editorApi }
     const view = instance.current?.view;
     if (!view) return;
     view.dispatch({ effects: preview.reconfigure(mode === 'source' ? [] : liveExtensions(links)) });
+    view.dom.dataset.editorMode = mode;
     if (mode !== 'reading') view.requestMeasure();
   }, [mode, preview]);
 

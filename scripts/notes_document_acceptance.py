@@ -628,10 +628,16 @@ def verify_clean_document(page,core,note_id):
     editor=content.element_handle()
     title=notes.get_by_role("button",name="Rename note",exact=True)
     def aligned(body):
-        title_left=title.evaluate("""node=>{const r=document.createRange();r.selectNodeContents(node);return r.getBoundingClientRect().left}""")
-        text_left=body.evaluate("""node=>{const r=document.createRange();r.selectNodeContents(node);return r.getBoundingClientRect().left}""")
-        assert abs(title_left-text_left)<=2,(title_left,text_left)
+        expect(body).to_be_visible()
+        # Wait for the applied editor mode and browser layout; measure actual
+        # text ranges rather than assuming the outer boxes align.
+        page.wait_for_function("""({title,body})=>{
+          const left=node=>{const r=document.createRange();r.selectNodeContents(node);return r.getBoundingClientRect().left};
+          return Math.abs(left(title)-left(body))<=2;
+        }""",arg={"title":title.element_handle(),"body":body.element_handle()})
     notes.get_by_role("button",name="Source",exact=True).click()
+    expect(notes.locator(".cm-editor")).to_have_attribute("data-editor-mode","source")
+    expect(content).to_have_text("**Diary**")
     aligned(content.locator(".cm-line").first)
     expect(tools).to_have_count(0)
     expect(notes.locator("[data-note-backlinks], .file-links")).to_have_count(0)
