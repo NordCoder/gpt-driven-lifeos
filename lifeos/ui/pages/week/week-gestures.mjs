@@ -9,8 +9,25 @@ export function weekSwipeProgress(dx, width) {
   return Math.max(-100, Math.min(100, (dx / Math.max(1, width)) * 100));
 }
 
-// Only a deliberate horizontal touch gesture changes the week. The strip
-// keeps native vertical scrolling and never interprets taps as swipes.
+// Keep a short velocity history. A pause before release must expire a flick.
+export function sampleWeekDrag(samples, x, time) {
+  while (samples.length && time - samples[0].time > 90) samples.shift();
+  samples.push({ x, time });
+  const elapsed = time - samples[0].time;
+  return elapsed >= 12 ? (x - samples[0].x) / elapsed : 0;
+}
+
+// Once locked, vertical drift cannot cancel a deliberate horizontal drag.
+// Project a short distance ahead so a reversal can brake the current slide.
+export function releaseWeekDrag(dx, width, velocity) {
+  const threshold = Math.min(88, Math.max(48, width * 0.18));
+  const projection = Math.max(-72, Math.min(72, velocity * 100));
+  if (Math.abs(dx) < 28) return 0;
+  if (Math.sign(dx) * (dx + projection) < threshold) return 0;
+  return dx < 0 ? 1 : -1;
+}
+
+// A quick pointerup with no intervening move still needs an axis check.
 export function weekSwipeDirection(dx, dy) {
   if (Math.abs(dx) < 56 || Math.abs(dx) <= Math.abs(dy) * 1.5) return 0;
   return dx < 0 ? 1 : -1;

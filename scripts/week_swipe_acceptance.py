@@ -70,6 +70,47 @@ def assert_week_swipe(page):
     expect(root.locator(".week-slide-preview")).to_have_count(0)
     assert page.locator(".week-view-day time").evaluate_all("nodes=>nodes.map(n=>n.dateTime)")==initial_days
 
+    # Lock horizontally, drag slowly and drift vertically after the lock.
+    # Re-checking the axis at release used to snap this back incorrectly.
+    gesture(strip,-20,0,None)
+    expect(root).to_have_attribute("data-week-slide","dragging")
+    strip.evaluate("""async el=>{
+        const r=el.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+Math.min(20,r.height/2);
+        for(let step=1;step<=5;step++){
+            await new Promise(resolve=>setTimeout(resolve,60));
+            el.dispatchEvent(new PointerEvent('pointermove',{
+                bubbles:true,pointerType:'touch',pointerId:17,isPrimary:true,
+                clientX:x-20-step*20,clientY:y+step*20
+            }));
+            const left=el.querySelector('.week-slide-current').getBoundingClientRect().left;
+            if(Math.abs(left-r.left+20+step*20)>2)throw Error('Week slipped while dragging');
+        }
+        el.dispatchEvent(new PointerEvent('pointerup',{
+            bubbles:true,pointerType:'touch',pointerId:17,isPrimary:true,
+            clientX:x-120,clientY:y+100
+        }));
+    }""")
+    expect(label).not_to_have_text(initial)
+    gesture(agenda,100,0)
+    expect(label).to_have_text(initial)
+
+    # A new horizontal drag during settlement owns the gesture. Losing
+    # capture cancels both the drag and the original pending navigation.
+    strip.evaluate("""el=>{
+        const fire=(type,x)=>el.dispatchEvent(new PointerEvent(type,{
+            bubbles:true,pointerType:'touch',pointerId:17,isPrimary:true,clientX:x,clientY:20
+        }));
+        fire('pointerdown',180);
+        fire('pointermove',80);
+        fire('pointerup',80);
+        fire('pointerdown',80);
+        fire('pointermove',120);
+        if(el.closest('.week-view').dataset.weekSlide!=='dragging')throw Error('Week failed to re-grab');
+        fire('lostpointercapture',120);
+    }""")
+    expect(root.locator(".week-slide-preview")).to_have_count(0)
+    expect(label).to_have_text(initial)
+
     page.emulate_media(reduced_motion="reduce")
     page.wait_for_function("matchMedia('(prefers-reduced-motion: reduce)').matches")
     gesture(strip,-90,0,None)

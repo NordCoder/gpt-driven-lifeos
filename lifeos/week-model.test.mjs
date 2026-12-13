@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {projectWeekTasks,groupWeekTasks,filterUnscheduled} from './ui/pages/week/week-model.mjs';
 import {scheduleAtDay} from './ui/shared/lib/planning-dates.mjs';
 import {weekDates} from './ui/pages/week/week-dates.mjs';
-import {weekSwipeAxis,weekSwipeDirection,weekSwipeProgress,scrollWeekDay} from './ui/pages/week/week-gestures.mjs';
+import {releaseWeekDrag,sampleWeekDrag,weekSwipeAxis,weekSwipeDirection,weekSwipeProgress,scrollWeekDay} from './ui/pages/week/week-gestures.mjs';
 import {calendarBounds} from './ui/config.mjs';
 
 const day='2026-12-07',next='2026-12-08';
@@ -67,4 +67,18 @@ test('week drag locks only horizontal movement and follows the pointer within on
  assert.equal(weekSwipeProgress(90,360),25);
  assert.equal(weekSwipeProgress(900,360),100);
  assert.equal(weekSwipeProgress(-900,360),-100);
+});
+
+test('week release combines width, recent flicks, braking and pauses',()=>{
+  const samples=[];
+  assert.equal(sampleWeekDrag(samples,100,0),0);
+  const velocity=sampleWeekDrag(samples,64,40);
+  assert.equal(releaseWeekDrag(-36,390,velocity),1);
+  assert.equal(releaseWeekDrag(-22,390,velocity),0);
+  assert.equal(releaseWeekDrag(-36,390,sampleWeekDrag(samples,64,300)),0);
+  assert.equal(releaseWeekDrag(62,320,0),-1);
+  assert.equal(releaseWeekDrag(62,740,0),0);
+  assert.equal(releaseWeekDrag(-150,740,0),1);
+  assert.equal(releaseWeekDrag(-80,390,0.65),0);
+  assert.equal(releaseWeekDrag(80,390,0.65),-1);
 });
