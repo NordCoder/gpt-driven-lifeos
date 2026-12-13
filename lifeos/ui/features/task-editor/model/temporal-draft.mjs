@@ -111,12 +111,18 @@ export function resolveTemporalDraft({
   // structured rule, even when replacing a simple legacy repeat string.
   const structuredField = manualRepeat !== null && typeof manualRepeat === 'object';
   const repeatInput = structuredField ? manualRepeat.phrase : manualRepeat;
-  const explicitRepeat = structuredField || (repeatInput !== null && repeatInput !== originalRepeatText);
+  const explicitRepeat =
+    structuredField || (repeatInput !== null && repeatInput !== originalRepeatText);
   if (explicitRepeat) {
     const value = repeatInput.trim();
     if (!value) {
       manual.recurrence = '';
-    } else if (!structuredField && initial.repeat && !initial.recurrence && isSupportedRepeat(value)) {
+    } else if (
+      !structuredField &&
+      initial.repeat &&
+      !initial.recurrence &&
+      isSupportedRepeat(value)
+    ) {
       // Preserve old semantics when deliberately choosing another legacy rule.
       manual.recurrence = value;
     } else {

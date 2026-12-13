@@ -4,9 +4,7 @@ const ordinals = { '-1': 'last', 1: 'first', 2: 'second', 3: 'third', 4: 'fourth
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const ordinal = (day) =>
   day +
-  (day % 100 >= 11 && day % 100 <= 13
-    ? 'th'
-    : { 1: 'st', 2: 'nd', 3: 'rd' }[day % 10] || 'th');
+  (day % 100 >= 11 && day % 100 <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[day % 10] || 'th');
 
 export function recurrenceLabel(rule) {
   if (!rule) return '';
@@ -17,7 +15,10 @@ export function recurrenceLabel(rule) {
     if (rule.interval > 1) cadence = rule.interval + ' weeks on ' + cadence;
   } else if (rule.annualWeekdayOrdinals) {
     cadence = rule.annualWeekdayOrdinals
-      .map((item) => ordinals[item.ordinal] + ' ' + days[item.weekday - 1] + ' ' + months[item.month - 1])
+      .map(
+        (item) =>
+          ordinals[item.ordinal] + ' ' + days[item.weekday - 1] + ' ' + months[item.month - 1],
+      )
       .join(', ');
   } else if (rule.annualDates) {
     cadence = rule.annualDates
@@ -28,9 +29,10 @@ export function recurrenceLabel(rule) {
   } else if (rule.monthDays) {
     cadence = rule.monthDays.map(ordinal).join(', ') + ' of the month';
   } else if (rule.weekdayOrdinal || rule.weekdayOrdinals) {
-    cadence = (rule.weekdayOrdinals || [rule.weekdayOrdinal])
-      .map((item) => ordinals[item.ordinal] + ' ' + days[item.weekday - 1])
-      .join(', ') + ' of the month';
+    cadence =
+      (rule.weekdayOrdinals || [rule.weekdayOrdinal])
+        .map((item) => ordinals[item.ordinal] + ' ' + days[item.weekday - 1])
+        .join(', ') + ' of the month';
   } else if (rule.businessOrdinal || rule.businessOrdinals) {
     cadence = (rule.businessOrdinals || [rule.businessOrdinal])
       .map((item) => (ordinals[item] || ordinal(item)) + ' business day')
@@ -43,7 +45,12 @@ export function recurrenceLabel(rule) {
   if (
     rule.unit === 'month' &&
     rule.interval > 1 &&
-    (rule.monthDays || rule.lastMonthDay || rule.weekdayOrdinal || rule.weekdayOrdinals || rule.businessOrdinal || rule.businessOrdinals)
+    (rule.monthDays ||
+      rule.lastMonthDay ||
+      rule.weekdayOrdinal ||
+      rule.weekdayOrdinals ||
+      rule.businessOrdinal ||
+      rule.businessOrdinals)
   )
     cadence = rule.interval + ' months · ' + cadence;
   return (

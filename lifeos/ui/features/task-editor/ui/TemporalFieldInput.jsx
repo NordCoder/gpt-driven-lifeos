@@ -8,9 +8,7 @@ export function TemporalFieldInput({ kind, value, onChange, onApply }) {
         <input
           type="text"
           value={value}
-          placeholder={
-            kind === 'deadline' ? 'Friday, 15 Jan…' : 'Tomorrow, every Fri, каждое вс…'
-          }
+          placeholder={kind === 'deadline' ? 'Friday, 15 Jan…' : 'Tomorrow, every Fri, каждое вс…'}
           maxLength={300}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {

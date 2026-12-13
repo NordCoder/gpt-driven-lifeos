@@ -110,12 +110,21 @@ function readFrequency(clause) {
   if (alternate && units.has(alternate[1]))
     return finish({ unit: units.get(alternate[1]), interval: 2 });
   if (alternate && weekdays.has(alternate[1]))
-    return finish({ unit: 'week', interval: 2, weekdays: [weekdays.get(alternate[1])], skipFirst: true });
+    return finish({
+      unit: 'week',
+      interval: 2,
+      weekdays: [weekdays.get(alternate[1])],
+      skipFirst: true,
+    });
   const selectedWeeks = rest.match(/^(\d{1,5})\s+(?:weeks?|недел[ьи]|недель)\s+(?:on|по)\s+(.+)$/u);
   if (selectedWeeks) {
     const days = splitList(selectedWeeks[2]);
     if (days.every((word) => weekdays.has(word)))
-      return finish({ unit: 'week', interval: Number(selectedWeeks[1]), weekdays: uniqueSorted(days.map((word) => weekdays.get(word))) });
+      return finish({
+        unit: 'week',
+        interval: Number(selectedWeeks[1]),
+        weekdays: uniqueSorted(days.map((word) => weekdays.get(word))),
+      });
   }
   const businessInterval = rest.match(
     /^(\d{1,5})\s+(?:workdays?|business days?|рабоч(?:ий день|их (?:дня|дней)|ие дни))$/u,
@@ -138,7 +147,11 @@ function readFrequency(clause) {
   const annualDates = dayList.map((value) => annualHolidays.get(value) ?? readAnnualDate(value));
   if (annualDates.every(Boolean))
     return finish({ unit: 'year', annualDates: [...new Set(annualDates)].sort() });
-  if (/^(?:last day(?: of the month)?|последний день(?: месяца)?|последнее число(?: месяца)?)$/u.test(rest))
+  if (
+    /^(?:last day(?: of the month)?|последний день(?: месяца)?|последнее число(?: месяца)?)$/u.test(
+      rest,
+    )
+  )
     return finish({ unit: 'month', lastMonthDay: true });
   const monthDays = rest.replace(/\s+(?:число|числа|of the month)$/u, '');
   const values = splitList(monthDays).map(readNumber);
@@ -148,22 +161,28 @@ function readFrequency(clause) {
   const businessOrdinals = splitList(monthClause).map(readBusinessOrdinal);
   if (businessOrdinals.every((value) => value !== null)) {
     const values = uniqueSorted(businessOrdinals);
-    return finish(values.length === 1
-      ? { unit: 'month', businessOrdinal: values[0] }
-      : { unit: 'month', businessOrdinals: values });
+    return finish(
+      values.length === 1
+        ? { unit: 'month', businessOrdinal: values[0] }
+        : { unit: 'month', businessOrdinals: values },
+    );
   }
   let monthlyOrdinals = splitList(monthClause).map((value) => readWeekdayOrdinal(value));
   // Also accept a shared weekday, e.g. every 2nd and 4th Friday.
   if (!monthlyOrdinals.every(Boolean)) {
     const shared = monthClause.match(/^(.+)\s+(\S+)$/u);
     if (shared && weekdays.has(shared[2]))
-      monthlyOrdinals = splitList(shared[1]).map((value) => readWeekdayOrdinal(value + ' ' + shared[2]));
+      monthlyOrdinals = splitList(shared[1]).map((value) =>
+        readWeekdayOrdinal(value + ' ' + shared[2]),
+      );
   }
   if (monthlyOrdinals.every(Boolean)) {
     const values = uniqueOrdinals(monthlyOrdinals);
-    return finish(values.length === 1
-      ? { unit: 'month', weekdayOrdinal: values[0] }
-      : { unit: 'month', weekdayOrdinals: values });
+    return finish(
+      values.length === 1
+        ? { unit: 'month', weekdayOrdinal: values[0] }
+        : { unit: 'month', weekdayOrdinals: values },
+    );
   }
   return null;
 }
@@ -274,7 +293,9 @@ export function parseRecurrencePhrase(raw, reference) {
     if (!time) return { status: 'unsupported' };
   }
   if (!timed && time === null) {
-    const suffix = clause.match(/^(.+?)\s+(\d{1,2}:\d{2}(?:\s*(?:am|pm))?|\d{1,2}\s*(?:am|pm)|\S+)$/u);
+    const suffix = clause.match(
+      /^(.+?)\s+(\d{1,2}:\d{2}(?:\s*(?:am|pm))?|\d{1,2}\s*(?:am|pm)|\S+)$/u,
+    );
     if (suffix && (/[\d:]/u.test(suffix[2][0]) || dayParts.has(suffix[2]))) {
       const candidate = readFrequency(suffix[1]);
       const wallTime = candidate && readWholeTime('at ' + suffix[2], reference);
@@ -295,9 +316,10 @@ export function parseRecurrencePhrase(raw, reference) {
     if (until || amount < 1 || amount > 10000 || !['day', 'week', 'month', 'year'].includes(unit))
       return { status: 'unsupported' };
     const from = start || clock.day;
-    const exclusive = unit === 'month' || unit === 'year'
-      ? addMonths(from, amount * (unit === 'year' ? 12 : 1))
-      : addDays(from, amount * (unit === 'week' ? 7 : 1));
+    const exclusive =
+      unit === 'month' || unit === 'year'
+        ? addMonths(from, amount * (unit === 'year' ? 12 : 1))
+        : addDays(from, amount * (unit === 'week' ? 7 : 1));
     until = exclusive && addDays(exclusive, -1);
     if (!until) return { status: 'invalid' };
   }
