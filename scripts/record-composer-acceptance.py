@@ -117,6 +117,7 @@ def exercise(page, engine, touch):
         ('Goal','Create goals'),('Event','Create events'),
         ('Expense','Create expenses'),('Income','Create income'),
         ('Collection','Create collections'),('Page','Create page'),
+        ('Journal entry','Create journal'),
     ):
         add.click()
         expect(menu).to_be_visible()

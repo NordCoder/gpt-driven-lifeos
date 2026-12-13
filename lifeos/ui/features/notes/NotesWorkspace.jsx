@@ -15,6 +15,7 @@ export function NotesWorkspace({
   records,
   query = '',
   onOpen,
+  onEdit,
   onNavigate,
   attachments,
 }) {
@@ -180,7 +181,7 @@ export function NotesWorkspace({
             record={selected}
             registry={registry}
             onBack={() => setSelectedId(null)}
-            onMetadata={() => onOpen('JournalEntry', selected)}
+            onMetadata={() => onEdit(selected)}
             onTag={setTag}
             wiki={wiki}
             attachments={attachments}

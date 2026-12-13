@@ -7,7 +7,7 @@ import {
 import { CommandPalette } from '../features/workspace-search/CommandPalette.jsx';
 import { AppShell } from './layout/AppShell.jsx';
 import { normalizeRoute, viewSupportsFilter } from './navigation.mjs';
-import { notesRouteFor } from '../features/notes/notes-routes.mjs';
+import { documentRouteFor, notesRouteFor } from '../features/notes/notes-routes.mjs';
 import { createNoteDraftRegistry } from '../features/notes/note-draft-registry.mjs';
 import { NoteDraftRecovery } from '../features/notes/NoteDraftRecovery.jsx';
 import { createNoteCreation } from '../features/notes/note-create.mjs';
@@ -258,9 +258,9 @@ export function App() {
     taskActions = null,
   ) => {
     if (editor) return;
-    if (kind === 'JournalEntry' && noteDrafts.isDirty(record?.id)) {
-      setNotice('Resolve the unsaved note draft before editing its properties.');
-      return;
+    if (kind === 'JournalEntry') {
+      const route = documentRouteFor(record);
+      if (route) return select(route);
     }
     if (['calendar', 'tasks', 'pages', 'today', 'archive'].includes(kind)) return select(kind);
     if (kind === 'Task' && (record?.archived_at || pendingTasks.has(record?.id))) return;
@@ -465,6 +465,8 @@ export function App() {
     if (editor?.origin === currentRoute) {
       if (record?.archived_at && currentRoute.endsWith(':' + record.id)) {
         select('archive');
+      } else if (!editor?.record && documentRouteFor(record)) {
+        select(documentRouteFor(record));
       } else if (record?.kind === 'WorkspacePage') {
         if (record.archived_at && currentRoute !== 'archive') select('pages');
         else if (!editor?.record && !record.archived_at) select('page:' + record.id);

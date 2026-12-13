@@ -297,6 +297,12 @@ def verify_journal_document(page, core):
         expect(notes.locator("article strong")).to_have_text("Diary")
         saved = core("get", {"id": note_id})["record"]
         assert saved["data"]["body"] == "**Diary**"
+        notes.get_by_role("button", name="Edit note", exact=True).click()
+        metadata = page.get_by_role("dialog", name="Edit journal", exact=True)
+        expect(metadata.get_by_label("Body", exact=True)).to_have_count(0)
+        expect(metadata.get_by_label("Title", exact=True)).to_have_value(title)
+        metadata.get_by_role("button", name="Cancel", exact=True).click()
+        expect(notes.locator("article strong")).to_have_text("Diary")
         notes.get_by_role("button", name="Back to notes", exact=True).click()
         expect(journal).to_be_visible()
         # Search result and recent result must both open the actual document,

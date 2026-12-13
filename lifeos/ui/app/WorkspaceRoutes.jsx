@@ -127,7 +127,7 @@ function WorkspaceContent({
         record={record}
         registry={actions.noteDrafts}
         onNavigate={actions.navigate}
-        onOpen={open}
+        onEdit={actions.edit}
         attachments={Boolean(workspace.schema?.attachments)}
       />
     ) : (
@@ -147,6 +147,7 @@ function WorkspaceContent({
         records={records.JournalEntry || []}
         query={query}
         onOpen={open}
+        onEdit={actions.edit}
         onNavigate={actions.navigate}
         attachments={Boolean(workspace.schema?.attachments)}
       />

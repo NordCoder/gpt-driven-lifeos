@@ -309,7 +309,7 @@ export function CommandPalette({
                   ? Circle
                   : entry.kind
                     ? Plus
-                    : entry.route
+                    : entry.route && !entry.record
                       ? ArrowRight
                       : FileText;
               const section = position === recentResults.length && recentResults.length > 0;

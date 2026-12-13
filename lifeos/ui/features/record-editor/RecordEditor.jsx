@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Attachments } from '../attachments/Attachments.jsx';
 import { HabitFields } from '../../pages/habits/HabitFields.jsx';
-import { JournalBody } from './JournalBody.jsx';
 import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import { api, mutationKey, isUnknownOutcome } from '../../shared/api/client.mjs';
 import { kindLabels, moneyKinds } from '../../shared/config/record-labels.mjs';
@@ -168,7 +167,9 @@ export function RecordEditor({
       ),
   );
   const detailFields = fields.filter(
-    ([key]) => !supportsAppearance(kind) || !['icon', 'color'].includes(key),
+    ([key]) =>
+      (!supportsAppearance(kind) || !['icon', 'color'].includes(key)) &&
+      !(kind === 'JournalEntry' && key === 'body'),
   );
   const setField = (key, value) => setData((current) => ({ ...current, [key]: value }));
   const save = () => {
@@ -215,6 +216,9 @@ export function RecordEditor({
         (!record || JSON.stringify(initial[key]) !== JSON.stringify(data[key]))
       )
         payload[key] = data[key];
+    // New notes open the actual document after confirmation. Preserve an
+    // explicitly provided initial body; metadata edits never rewrite it.
+    if (kind === 'JournalEntry' && !record && !Object.hasOwn(payload, 'body')) payload.body = '';
     const intent = kind === 'Task' ? parseTaskIntent(title.trim()) : { title: title.trim() };
     if (kind === 'Task') {
       if (intent.due_date && !payload.due_date) payload.due_date = intent.due_date;
@@ -709,14 +713,6 @@ export function RecordEditor({
                             ))}
                         </select>
                       </label>
-                    ) : kind === 'JournalEntry' && key === 'body' ? (
-                      <JournalBody
-                        key={key}
-                        name={key}
-                        definition={definition}
-                        value={data[key]}
-                        onChange={(value) => setField(key, value)}
-                      />
                     ) : (
                       <Field
                         key={key}

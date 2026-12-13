@@ -4,7 +4,7 @@ import { noteSpaceRoute } from './notes-routes.mjs';
 import { useWikiNavigation } from './useWikiNavigation.mjs';
 import styles from './NotesWorkspace.module.css';
 
-export function StandaloneNote({ record, registry, onNavigate, onOpen, attachments }) {
+export function StandaloneNote({ record, registry, onNavigate, onEdit, attachments }) {
   const { wiki, linkError } = useWikiNavigation({ records: [record], onNavigate });
   return (
     <section className={styles.markdown} data-notes-workspace="">
@@ -13,7 +13,7 @@ export function StandaloneNote({ record, registry, onNavigate, onOpen, attachmen
         record={record}
         registry={registry}
         onBack={() => onNavigate(noteSpaceRoute(record))}
-        onMetadata={() => onOpen('JournalEntry', record)}
+        onMetadata={() => onEdit(record)}
         onTag={() => onNavigate(noteSpaceRoute(record))}
         wiki={wiki}
         attachments={attachments}

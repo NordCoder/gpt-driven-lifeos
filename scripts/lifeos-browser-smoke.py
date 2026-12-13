@@ -1236,7 +1236,7 @@ with sync_playwright() as playwright:
                 expect(create_menu).to_have_count(0)
                 required = {
                     "Event": ("Start",),
-                    "Journal entry": ("Body", "Date"),
+                    "Journal entry": ("Date",),
                     "Expense": ("Amount", "Currency", "Date"),
                     "Income": ("Amount", "Currency", "Date"),
                     "Collection": ("Field definitions",),
@@ -2102,12 +2102,25 @@ with sync_playwright() as playwright:
             form = page.get_by_role("dialog", name="Create journal", exact=True)
             note_title = prefix + " note"
             form.get_by_label("Title", exact=True).fill(note_title)
-            form.get_by_label("Body", exact=True).fill("Synthetic subject note body")
+            expect(form.get_by_label("Body", exact=True)).to_have_count(0)
             activate(form.get_by_role("button", name="Create", exact=True))
             expect(form).to_have_count(0)
+            document = page.locator("[data-notes-workspace]")
+            expect(document.get_by_role("heading", name=note_title, exact=True)).to_be_visible()
+            expect(document.get_by_role("button", name="Live Preview", exact=True)).to_have_attribute("aria-pressed", "true")
             note = next(row for row in core_call("list", {"kind":"JournalEntry","subject_id":subject["id"],"full":True,"limit":50})["items"] if row["title"] == note_title)
             linked_records.append(note)
+            assert page.url.endswith("#note:" + note["id"])
             assert note["area_id"] == subject_table["area_id"] and note["data"]["subject_id"] == subject["id"]
+            assert note["data"]["body"] == ""
+            activate(document.get_by_role("button", name="Source", exact=True))
+            content = document.locator(".cm-content")
+            activate(content)
+            page.keyboard.insert_text("Synthetic subject note body")
+            expect(content).to_have_text("Synthetic subject note body")
+            expect(document.get_by_role("status", name="Document save status", exact=True)).to_have_attribute("data-save-phase", "clean")
+            assert core_call("get", {"id":note["id"]})["record"]["data"]["body"] == "Synthetic subject note body"
+            visit("subject:" + subject["id"], ".subject-view")
             page.reload()
             expect(page.locator(".subject-view").get_by_text(subject_task_title, exact=True)).to_be_visible()
             expect(page.locator(".subject-view").get_by_text(note_title, exact=True)).to_have_count(0)
