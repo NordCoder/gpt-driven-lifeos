@@ -28,7 +28,7 @@ export function LinkedNotes({ owner, onOpen, onAdd }) {
   const notes =
     current?.items?.filter((note) => note[field] === owner.id && !note.archived_at) ?? [];
   return (
-    <section className="browse-page linked-notes">
+    <section className="browse-list linked-notes">
       <div className="browse-group-heading">
         <button
           className="browse-group-toggle"

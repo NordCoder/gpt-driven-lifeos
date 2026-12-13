@@ -58,7 +58,7 @@ export default function StudyAccordion({
     onToggle?.(subject, open);
   };
   return (
-    <div className="study-accordion browse-page">
+    <div className="study-accordion browse-list">
       <div className="study-disclosure-tools">
         <button
           type="button"

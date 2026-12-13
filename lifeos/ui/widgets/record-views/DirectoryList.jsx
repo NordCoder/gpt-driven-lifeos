@@ -53,7 +53,7 @@ export function DirectoryList({
     );
   };
   return (
-    <section className="data-view browse-page directory-list" aria-label={kind + 's'}>
+    <section className="data-view browse-list directory-list" aria-label={kind + 's'}>
       <header className="browse-group-heading">
         <h3>
           {items.length}
