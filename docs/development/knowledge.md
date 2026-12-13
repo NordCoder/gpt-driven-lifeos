@@ -63,3 +63,5 @@ Unconfirmed user-authored Markdown and the exact body-only mutation request are 
 ## Inline note creation
 
 Contextual workspaces now create a named empty Markdown document directly, then open the full editor. The JournalEntry body must still be present and non-null, but may be empty; required text on other record kinds remains unchanged. One app-owned creation queue preserves the exact request on unknown outcomes, including same-tab reloads, and never starts another create while the result is uncertain. Creation in Journal and property editing still use their existing composer. No D1 migration or new resource is needed.
+
+Browser acceptance now reloads the actual page after a lost response and second edit, then verifies that no mutation was automatically replayed and the restored request is identical. A storage quota or availability failure is displayed while unsaved content remains in memory. Confirmed recovery checkpoints must be removed.

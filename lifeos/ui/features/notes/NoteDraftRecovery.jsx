@@ -30,17 +30,28 @@ function DraftRow({ entry, registry }) {
 
 export function NoteDraftRecovery({ registry }) {
   const entries = useSyncExternalStore(registry.subscribe, registry.getSnapshot);
-  if (!entries.length) return null;
+  const storageWarning = useSyncExternalStore(registry.subscribe, registry.getStorageWarning);
+  if (!entries.length && !storageWarning) return null;
   return (
-    <details className="warning">
-      <summary>Unsaved note drafts ({entries.length})</summary>
-      <p>
-        Unconfirmed Markdown is retained in this tab, including reloads when browser storage is
-        available. Copy it before closing the tab.
-      </p>
-      {entries.map((entry) => (
-        <DraftRow key={entry.id} entry={entry} registry={registry} />
-      ))}
-    </details>
+    <>
+      {storageWarning && (
+        <p className="warning" role="alert">
+          Browser draft storage is unavailable or full. Do not reload before saving or copying your
+          unsaved Markdown.
+        </p>
+      )}
+      {entries.length > 0 && (
+        <details className="warning">
+          <summary>Unsaved note drafts ({entries.length})</summary>
+          <p>
+            Unconfirmed Markdown is retained in this tab, including reloads when browser storage is
+            available. Copy it before closing the tab.
+          </p>
+          {entries.map((entry) => (
+            <DraftRow key={entry.id} entry={entry} registry={registry} />
+          ))}
+        </details>
+      )}
+    </>
   );
 }

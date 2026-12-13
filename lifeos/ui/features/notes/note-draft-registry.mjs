@@ -13,6 +13,7 @@ export function createNoteDraftRegistry({
   const listeners = new Set();
   let detached = [];
   let warning = false;
+  let storageWarning = false;
   let disposed = false;
 
   function beforeUnload(event) {
@@ -30,7 +31,7 @@ export function createNoteDraftRegistry({
     for (const entry of entries.values()) {
       if (!entry.active && entry.controller.getSnapshot().phase === 'clean') remove(entry);
     }
-    writeNoteDrafts(
+    const persisted = writeNoteDrafts(
       storage,
       [...entries.values()]
         .filter(({ controller }) => controller.getSnapshot().phase !== 'clean')
@@ -47,13 +48,14 @@ export function createNoteDraftRegistry({
       if (warn) eventTarget?.addEventListener('beforeunload', beforeUnload);
       else eventTarget?.removeEventListener('beforeunload', beforeUnload);
     }
-    if (
+    const nextStorageWarning = warn && !persisted;
+    const changed =
       detached.length !== next.length ||
-      next.some((entry, i) => entry.id !== detached[i].id || entry.title !== detached[i].title)
-    ) {
-      detached = next;
-      for (const listener of listeners) listener();
-    }
+      next.some((entry, i) => entry.id !== detached[i].id || entry.title !== detached[i].title);
+    const warningChanged = nextStorageWarning !== storageWarning;
+    if (changed) detached = next;
+    storageWarning = nextStorageWarning;
+    if (changed || warningChanged) for (const listener of listeners) listener();
   }
 
   function makeEntry(record, active, recovered = null) {
@@ -106,6 +108,7 @@ export function createNoteDraftRegistry({
       return Boolean(entry && entry.controller.getSnapshot().phase !== 'clean');
     },
     getSnapshot: () => detached,
+    getStorageWarning: () => storageWarning,
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

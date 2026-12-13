@@ -68,3 +68,16 @@ test('reload of dirty draft detects a newer remote body and does not overwrite',
   assert.deepEqual(readNoteDrafts(storage),[]);
   r.dispose();
 });
+
+test('unavailable browser storage is surfaced without losing in-memory draft',()=>{
+  const storage={getItem:()=>null,setItem:()=>{throw Error('quota')},removeItem:()=>{}};
+  const r=createNoteDraftRegistry({storage,eventTarget:null,schedule:()=>1,cancel:()=>{}});
+  const c=r.open(record(1,'old'));
+  assert.equal(r.getStorageWarning(),false);
+  c.edit('local draft');
+  assert.equal(r.getStorageWarning(),true);
+  assert.equal(c.getSnapshot().body,'local draft');
+  c.edit('old');
+  assert.equal(r.getStorageWarning(),false);
+  r.dispose();
+});

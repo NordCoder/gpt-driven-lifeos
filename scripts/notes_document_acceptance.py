@@ -56,6 +56,20 @@ def verify_document_editor(page, record, core):
         expect(entry).to_be_visible()
         recovery = page.locator("details").filter(has=page.get_by_text("Unsaved note drafts (1)", exact=True))
         expect(recovery).to_be_visible()
+        assert page.evaluate("sessionStorage.getItem('lifeos.note-drafts.v1') !== null")
+        # Reload destroys the React registry and CodeMirror instance.
+        # The new page must restore the exact unknown request from its own
+        # tab checkpoint, not silently generate a new mutation.
+        def accept_unload(dialog):
+            assert dialog.type == "beforeunload"
+            dialog.accept()
+        page.on("dialog", accept_unload)
+        try:
+            page.reload()
+        finally:
+            page.remove_listener("dialog", accept_unload)
+        expect(recovery).to_be_visible()
+        assert len(requests) == 1
         entry.click()
         expect(phase).to_have_attribute("data-save-phase", "unknown")
         source.click()
@@ -70,6 +84,7 @@ def verify_document_editor(page, record, core):
         saved = core("get", {"id": note_id})["record"]
         assert saved["data"]["body"] == expected
         assert saved["revision"] == record["revision"] + 2
+        assert page.evaluate("sessionStorage.getItem('lifeos.note-drafts.v1') === null")
     finally:
         page.unroute("**/api/lifeos/v1/update", lost_receipt)
 

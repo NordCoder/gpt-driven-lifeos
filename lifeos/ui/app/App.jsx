@@ -687,7 +687,10 @@ export function App() {
                     }
                   >
                     <NoteDraftRecovery registry={noteDrafts} />
-                    <PendingNoteCreation creation={noteCreation} active={active} />
+                    <PendingNoteCreation
+                      creation={noteCreation}
+                      active={workspace.loadedView === active && !workspace.error ? active : null}
+                    />
                     <WorkspaceRoutes
                       workspace={visibleWorkspace(
                         previewWorkspace(workspace, inline.previews),
