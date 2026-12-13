@@ -24,7 +24,17 @@ export function NotesWorkspace({ owner, records, query = '', onAdd, onOpen }) {
       <aside className={styles.list} aria-label="Documents">
         <div className={styles.heading}>
           <div className={styles.owner}>
-            <strong>{owner.title}</strong>
+            {owner.kind === 'Task' && !owner.archived_at ? (
+              <button
+                type="button"
+                className="ghost-button"
+                onClick={() => onOpen('Task', owner)}
+              >
+                {owner.title}
+              </button>
+            ) : (
+              <strong>{owner.title}</strong>
+            )}
             <small>{owner.archived_at ? 'Archived workspace' : 'Documents'}</small>
           </div>
           <button
@@ -66,7 +76,9 @@ export function NotesWorkspace({ owner, records, query = '', onAdd, onOpen }) {
               aria-label={path}
               onClick={() => chooseFolder(path)}
             >
-              <span className={styles.indent}>{'· '.repeat(path.split('/').length - 1)}</span>
+              <span className={styles.indent} aria-hidden="true">
+                {'· '.repeat(path.split('/').length - 1)}
+              </span>
               <Folder size={16} aria-hidden="true" />
               <span>{path.split('/').at(-1)}</span>
             </button>

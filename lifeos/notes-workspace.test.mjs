@@ -1,0 +1,78 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { normalizeRoute, getRouteTitle, viewSupportsFilter } from './ui/app/navigation.mjs';
+import { parseNotesRoute, notesRouteFor } from './ui/features/notes/notes-routes.mjs';
+import { queryView } from './ui/app/model/view-queries.mjs';
+import { mergeConfirmedRecords } from './ui/app/model/record-cache.mjs';
+import { resolveEditorContext } from './ui/features/record-editor/record-context.mjs';
+
+const id = char => 'los_' + char.repeat(32);
+const project = { kind: 'Project', id: id('a'), title: 'Project', area_id: id('b') };
+const note = { id: id('c'), kind: 'JournalEntry', revision: 1, project_id: project.id, area_id: project.area_id, data: {} };
+const route = notesRouteFor(project);
+
+test('contextual note routes use stable owner IDs and reject malformed input', () => {
+  assert.equal(route, 'notes:project:' + project.id);
+  assert.equal(normalizeRoute('#' + route), route);
+  assert.equal(getRouteTitle(route), 'Notes');
+  assert.equal(viewSupportsFilter(route), true);
+  assert.deepEqual(parseNotesRoute(route), { type: 'project', ownerId: project.id });
+  for (const invalid of ['notes:goal:' + project.id, 'notes:project:../secret', route + ':extra'])
+    assert.equal(normalizeRoute(invalid), 'home');
+  assert.equal(notesRouteFor({kind:'Goal',id:project.id}), null);
+});
+
+test('scoped reads filter before loading records and refuse wrong-kind owners', async () => {
+  const sources = [];
+  const list = async source => {
+    sources.push(source);
+    return { items: [note], partial: true };
+  };
+  const request = async (op, args) => {
+    assert.equal(op, 'get');
+    assert.equal(args.id, project.id);
+    return { record: project };
+  };
+  const snapshot = await queryView(route, { request, list });
+  assert.equal(snapshot.noteOwner, project);
+  assert.equal(snapshot.noteAreaId, project.area_id);
+  assert.deepEqual(snapshot.records.JournalEntry, [note]);
+  assert.equal(snapshot.partial.JournalEntry, true);
+  assert.deepEqual(sources, [{ kind:'JournalEntry', note_scope:'project', note_owner_id:project.id }]);
+  await queryView('journal', { list, request: () => assert.fail('Journal has no owner') });
+  assert.deepEqual(sources.at(-1), {kind:'JournalEntry',note_scope:'journal'});
+  await assert.rejects(queryView(route, {list,request:async()=>({record:{...project,kind:'Task'}})}),
+    {code:'NOTE_SPACE_UNAVAILABLE'});
+});
+
+test('confirmed note changes never leak between journal, project and task spaces', () => {
+  const diary = {...note, id:id('d'), project_id:null, area_id:null};
+  const moved = {...note, revision:2, data:{task_id:id('e')}};
+  const rows = {JournalEntry:[note]};
+  assert.deepEqual(mergeConfirmedRecords(rows,[diary],route).JournalEntry,[note]);
+  assert.deepEqual(mergeConfirmedRecords(rows,[moved],route).JournalEntry,[]);
+  assert.deepEqual(mergeConfirmedRecords({JournalEntry:[]},[moved], 'notes:task:'+id('e')).JournalEntry,[moved]);
+  assert.deepEqual(mergeConfirmedRecords({JournalEntry:[diary]},[note],'journal').JournalEntry,[diary]);
+  assert.deepEqual(mergeConfirmedRecords({JournalEntry:[diary]},[{...diary, revision:2, project_id:project.id}],'journal').JournalEntry,[]);
+  assert.deepEqual(mergeConfirmedRecords({JournalEntry:[moved]},[note], 'notes:task:'+id('e')).JournalEntry,[moved]);
+});
+
+test('contextual creation inherits exact owner, area and folder without rewriting explicit defaults', () => {
+  const result = resolveEditorContext({
+    kind:'JournalEntry', active:route, selectedNoteOwner:project, noteAreaId:project.area_id,
+    defaults:{data:{folder:'Work/Ideas',tags:'project'}},now:new Date('2026-12-13T12:00:00Z'),
+  });
+  assert.equal(result.defaults.project_id, project.id);
+  assert.equal(result.defaults.area_id,project.area_id);
+  assert.equal(result.defaults.data.folder,'Work/Ideas');
+  assert.equal(result.defaults.data.tags,'project');
+  assert.equal(result.defaults.data.date,'2026-12-13');
+  const task = {kind:'Task',id:id('f'),area_id:project.area_id};
+  const taskNote = resolveEditorContext({
+    active:notesRouteFor(task),selectedNoteOwner:task,noteAreaId:task.area_id,
+    defaults:{data:{folder:'Reading'}},
+  });
+  assert.equal(taskNote.kind,'JournalEntry');
+  assert.equal(taskNote.defaults.data.task_id,task.id);
+  assert.equal(taskNote.defaults.area_id,task.area_id);
+});

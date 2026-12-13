@@ -348,6 +348,35 @@ with sync_playwright() as playwright:
         assert not any(item["title"] == "WebKit unsaved draft" for item in core("list", {"kind":"Task","full":True,"limit":50})["items"])
         assert page.evaluate("!document.querySelector('.app-shell > main').inert")
         print("PASS WEBKIT SHEET-002/004/005/009/010 emulated resize and draft")
+        # Contextual notes use their own scope and the existing safe Markdown
+        # reader under the unchanged production CSP.
+        project = find("Project", "Synthetic project")
+        sample = core("create", {
+            "kind":"JournalEntry","title":"WebKit contextual note",
+            "project_id":project["id"],"mutation_key":"webkit_scoped_note_acceptance",
+            "data":{"date":"2026-12-13","body":"**Private Markdown**","folder":"Work/Ideas","tags":"test"}
+        })["record"]
+        page.goto(url + "/lifeos#project:" + project["id"])
+        expect(page.locator(".project-view")).to_be_visible()
+        page.get_by_role("combobox",name="Project options",exact=True).select_option(label="Notes")
+        notes = page.locator("[data-notes-workspace]")
+        entry = notes.get_by_role("button",name=sample["title"],exact=True)
+        expect(entry).to_be_visible()
+        entry.tap()
+        expect(notes.locator("article strong")).to_have_text("Private Markdown")
+        expect(notes.get_by_role("complementary",name="Documents")).not_to_be_visible()
+        for width,height in ((320,440),(390,844),(844,390),(390,844)):
+            page.set_viewport_size({"width":width,"height":height})
+            expect(notes.locator("article strong")).to_be_visible()
+            check_width()
+        notes.get_by_role("button",name="Back to notes",exact=True).tap()
+        expect(entry).to_be_visible()
+        page.goto(url + "/lifeos#journal")
+        expect(page.locator(".journal-list")).to_be_visible()
+        expect(page.get_by_text(sample["title"],exact=True)).to_have_count(0)
+        core("archive", {"id":sample["id"],"expected_revision":sample["revision"],
+                         "mutation_key":"webkit_scoped_note_cleanup"})
+        print("PASS WEBKIT scoped notes navigation, safe reader and viewport rotation",flush=True)
         # No screenshots before this gate: WebKit's Playwright screenshotter
         # can inject temporary inline styles. Keep the application console
         # and CSP gate entirely unfiltered.

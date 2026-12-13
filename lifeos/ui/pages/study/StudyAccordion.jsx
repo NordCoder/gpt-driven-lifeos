@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
-import { BookOpen, ChevronRight, Pencil, Plus } from 'lucide-react';
+import { BookOpen, ChevronRight, Pencil } from 'lucide-react';
 import { childTaskDefaults } from '../../entities/task/tree.mjs';
 import { statusTone } from './subject-status.mjs';
 import { groupSubjectRecords } from './subject-groups.mjs';
@@ -8,12 +8,11 @@ import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
 import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { TaskItem } from './StudyTaskItem.jsx';
 import { SubjectSummary } from './SubjectSummary.jsx';
-import { NoteItem } from './StudyNoteItem.jsx';
 
 export default function StudyAccordion({
   subjects = [],
   tasks = [],
-  notes = [],
+  onOpenNotes,
   onOpen,
   onEditSubject,
   onAdd,
@@ -25,9 +24,8 @@ export default function StudyAccordion({
   errors = {},
 }) {
   const [expanded, setExpanded] = useState(() => new Set());
-  const groups = useMemo(() => groupSubjectRecords(tasks, notes), [tasks, notes]);
+  const groups = useMemo(() => groupSubjectRecords(tasks, []), [tasks]);
   const taskPartial = partial === true || Boolean(partial?.Task);
-  const notePartial = partial === true || Boolean(partial?.JournalEntry);
 
   if (!subjects.length)
     return (
@@ -75,7 +73,6 @@ export default function StudyAccordion({
         {subjects.map((subject) => {
           const open = expanded.has(subject.id);
           const subjectTasks = groups.taskMap.get(subject.id) || [];
-          const subjectNotes = groups.noteMap.get(subject.id) || [];
           const failed = errors[subject.id];
           const state = subject.data?.state || subject.data?.status || 'active';
           return (
@@ -157,30 +154,18 @@ export default function StudyAccordion({
                     />
                   )}
                   {taskPartial && <p className="study-partial">Some tasks may not be shown.</p>}
-                  <div className="study-content-heading study-notes-heading">
-                    <h3>
+                  <button
+                    className="browse-row study-notes-link"
+                    type="button"
+                    aria-label={'Notes for ' + subject.title}
+                    onClick={() => onOpenNotes(subject)}
+                  >
+                    <span className="browse-icon">
                       <BookOpen size={16} aria-hidden="true" />
-                      Notes
-                    </h3>
-                    <button
-                      type="button"
-                      aria-label={`Add note to ${subject.title}`}
-                      title="Add note"
-                      onClick={() => onAdd?.('JournalEntry', { data: { subject_id: subject.id } })}
-                    >
-                      <Plus size={16} aria-hidden="true" />
-                    </button>
-                  </div>
-                  {subjectNotes.length ? (
-                    subjectNotes.map((note) => (
-                      <NoteItem key={note.id} note={note} onOpen={onOpen} />
-                    ))
-                  ) : !loading.has(subject.id) && !failed ? (
-                    <p className="study-empty-line">
-                      {notePartial ? 'No notes in loaded records' : 'No notes'}
-                    </p>
-                  ) : null}
-                  {notePartial && <p className="study-partial">Some notes may not be shown.</p>}
+                    </span>
+                    <span className="browse-row-label">Notes</span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
                 </div>
               </AnimatedDisclosure>
             </section>

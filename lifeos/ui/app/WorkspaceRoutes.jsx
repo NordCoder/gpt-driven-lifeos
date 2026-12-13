@@ -160,6 +160,7 @@ function WorkspaceContent({
         partial={partial}
         pending={pendingTasks}
         onSubjectToggle={toggleSubject}
+        onNavigate={actions.navigate}
         subjectLoading={subjectLoading}
         subjectErrors={workspace.subjectErrors}
         onRefresh={() => void refresh()}

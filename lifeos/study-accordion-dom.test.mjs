@@ -63,12 +63,12 @@ test('StudyAccordion expands in place, shows state color and wires task and note
     const task={id:'task-1',title:'Review integrals',data:{subject_id:subject.id,status:'doing'}};
     const doneTask={id:'task-2',title:'Finished integral',data:{subject_id:subject.id,status:'done'}};
     const cancelledTask={id:'task-3',title:'Dropped integral',data:{subject_id:subject.id,status:'cancelled'}};
-    const note={id:'note-1',title:'Lecture notes',data:{subject_id:subject.id,date:'2026-12-07'}};
     const second={id:'subject-2',title:'Physics',data:{state:'active'}};
     const actions=[];
     const toggles=[];
     window.mountStudyAccordion({
-      subjects:[subject,second],tasks:[task,doneTask,cancelledTask],notes:[note],
+      subjects:[subject,second],tasks:[task,doneTask,cancelledTask],
+      onOpenNotes:(s)=>actions.push(['notes',s]),
       onOpen:(...args)=>actions.push(['open',...args]),
       onAdd:(...args)=>actions.push(['add',...args]),
       onEditSubject:()=>{},onComplete:()=>{},onToggle:(s,open)=>toggles.push([s.id,open])
@@ -97,13 +97,12 @@ test('StudyAccordion expands in place, shows state color and wires task and note
 
     window.document.querySelector('.study-task .task-row-title').click();
     window.document.querySelector('[aria-label="Add task to Mathematics"]').click();
-    window.document.querySelector('.study-note').click();
-    window.document.querySelector('[aria-label="Add note to Mathematics"]').click();
+    assert.equal(window.document.querySelector('.study-note'),null);
+    window.document.querySelector('[aria-label="Notes for Mathematics"]').click();
     assert.equal(JSON.stringify(actions),JSON.stringify([
       ['open','Task',task],
       ['add','Task',{data:{subject_id:subject.id}}],
-      ['open','JournalEntry',note],
-      ['add','JournalEntry',{data:{subject_id:subject.id}}]
+      ['notes',subject]
     ]));
     const secondToggle=window.document.querySelectorAll('.study-subject-toggle')[1];
     secondToggle.click();

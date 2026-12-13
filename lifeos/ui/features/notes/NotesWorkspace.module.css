@@ -10,7 +10,10 @@
   display: grid;
   gap: var(--space-3);
 }
-.heading, .toolbar, .search, .tag {
+.heading,
+.toolbar,
+.search,
+.tag {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -22,7 +25,10 @@
   gap: var(--space-1);
   overflow-wrap: anywhere;
 }
-.owner small, .toolbar small, .tag, .empty {
+.owner small,
+.toolbar small,
+.tag,
+.empty {
   color: var(--color-text-muted);
   font-size: var(--type-caption);
 }
@@ -45,7 +51,8 @@
   display: grid;
   gap: var(--space-0-5);
 }
-.folders button, .tags button {
+.folders button,
+.tags button {
   display: flex;
   gap: var(--space-2);
   align-items: center;
@@ -59,7 +66,8 @@
   text-align: left;
   cursor: pointer;
 }
-.folders button[aria-pressed='true'], .note[aria-current='true'] {
+.folders button[aria-pressed='true'],
+.note[aria-current='true'] {
   background: var(--color-surface-hover);
 }
 .folders button span:last-child {
@@ -101,7 +109,8 @@
   line-height: 1.65;
   min-width: 0;
 }
-.markdown pre, .markdown table {
+.markdown pre,
+.markdown table {
   max-width: 100%;
   overflow: auto;
 }
@@ -114,7 +123,8 @@
   display: block;
   border-collapse: collapse;
 }
-.markdown td, .markdown th {
+.markdown td,
+.markdown th {
   border: 1px solid var(--color-border-subtle);
   padding: var(--space-2);
 }
@@ -125,7 +135,8 @@
   .workspace {
     display: block;
   }
-  .workspace:not(.selected) .reader, .selected .list {
+  .workspace:not(.selected) .reader,
+  .selected .list {
     display: none;
   }
   .reader {
@@ -133,10 +144,12 @@
     border: 0;
     min-height: 0;
   }
-  .folders button, .tags button {
+  .folders button,
+  .tags button {
     min-height: var(--control-touch);
   }
-  .search input, .tag select {
+  .search input,
+  .tag select {
     font-size: var(--font-size-16);
   }
 }

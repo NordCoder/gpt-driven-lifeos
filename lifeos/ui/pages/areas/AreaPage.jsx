@@ -8,6 +8,7 @@ import { AreaGoals } from './AreaGoals.jsx';
 import { SpaceLinks } from '../../features/workspace-navigation/SpaceLinks.jsx';
 import { DashboardPage } from '../../features/dynamic-workspace/DashboardPage.jsx';
 import StudyAccordion from '../study/StudyAccordion.jsx';
+import { notesRouteFor } from '../../features/notes/notes-routes.mjs';
 
 export function AreaPage({
   area,
@@ -28,6 +29,7 @@ export function AreaPage({
   partial,
   pending,
   onSubjectToggle,
+  onNavigate,
   subjectLoading,
   subjectErrors,
   onRefresh,
@@ -117,7 +119,7 @@ export function AreaPage({
               subjects={subjects}
               showEmptyAdd={false}
               tasks={records.Task || []}
-              notes={records.JournalEntry || []}
+              onOpenNotes={(subject) => onNavigate(notesRouteFor(subject))}
               onOpen={onOpen}
               onEditSubject={onEditSubject}
               onAdd={onAdd}
