@@ -411,7 +411,7 @@ export function RecordEditor({
       <div
         ref={modal}
         className={
-          'editor-modal' +
+          'editor-modal record-composer' +
           (kind === 'WorkspacePage' ? ' page-editor-modal' : '') +
           (projectEditor ? ' project-editor-modal' : '')
         }
@@ -424,9 +424,7 @@ export function RecordEditor({
         }
         onClick={(event) => event.stopPropagation()}
       >
-        {projectEditor && (
-          <SheetGrabber panel={modal} disabled={saving || retry} onDismiss={dismiss} />
-        )}
+        <SheetGrabber panel={modal} disabled={saving || retry} onDismiss={dismiss} />
         <button
           className="modal-close"
           aria-label="Close"
@@ -435,11 +433,6 @@ export function RecordEditor({
         >
           ×
         </button>
-        {!projectEditor && (
-          <span className="kicker">
-            {readOnly ? 'READ ONLY' : record ? 'EDIT RECORD' : 'NEW RECORD'}
-          </span>
-        )}
         <h2>
           {projectEditor
             ? record?.archived_at
@@ -481,275 +474,279 @@ export function RecordEditor({
           </div>
         )}
         {!projectEditor && (!record?.archived_at || readOnly) && (
-          <fieldset className="record-editor-fields" disabled={saving || retry || readOnly}>
-            <label className="field-label">
-              Title
-              {kind === 'Task' ? (
-                <textarea
-                  rows="1"
-                  value={title}
-                  onChange={(event) => updateTitle(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (
-                      kind !== 'WorkspacePage' &&
-                      !event.nativeEvent?.isComposing &&
-                      event.key === 'Enter' &&
-                      !event.shiftKey
-                    ) {
-                      event.preventDefault();
-                      save();
-                    }
-                  }}
-                  placeholder="Give this task a clear name"
-                />
-              ) : (
-                <input
-                  value={title}
-                  onChange={(event) => updateTitle(event.target.value)}
-                  placeholder="Give this record a clear name"
-                  onKeyDown={(event) => {
-                    if (
-                      kind !== 'WorkspacePage' &&
-                      !event.nativeEvent?.isComposing &&
-                      event.key === 'Enter' &&
-                      !event.shiftKey
-                    ) {
-                      event.preventDefault();
-                      save();
-                    }
-                  }}
+          <div className="record-composer-scroll">
+            <fieldset className="record-editor-fields" disabled={saving || retry || readOnly}>
+              <label className="field-label">
+                Title
+                {kind === 'Task' ? (
+                  <textarea
+                    rows="1"
+                    value={title}
+                    onChange={(event) => updateTitle(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (
+                        kind !== 'WorkspacePage' &&
+                        !event.nativeEvent?.isComposing &&
+                        event.key === 'Enter' &&
+                        !event.shiftKey
+                      ) {
+                        event.preventDefault();
+                        save();
+                      }
+                    }}
+                    placeholder="Give this task a clear name"
+                  />
+                ) : (
+                  <input
+                    value={title}
+                    onChange={(event) => updateTitle(event.target.value)}
+                    placeholder="Give this record a clear name"
+                    onKeyDown={(event) => {
+                      if (
+                        kind !== 'WorkspacePage' &&
+                        !event.nativeEvent?.isComposing &&
+                        event.key === 'Enter' &&
+                        !event.shiftKey
+                      ) {
+                        event.preventDefault();
+                        save();
+                      }
+                    }}
+                  />
+                )}
+              </label>
+              {supportsAppearance(kind) && definition.icon && definition.color && (
+                <AppearancePicker
+                  kind={kind}
+                  data={data}
+                  onChange={(appearance) => setData((current) => ({ ...current, ...appearance }))}
                 />
               )}
-            </label>
-            {supportsAppearance(kind) && definition.icon && definition.color && (
-              <AppearancePicker
-                kind={kind}
-                data={data}
-                onChange={(appearance) => setData((current) => ({ ...current, ...appearance }))}
-              />
-            )}
-            {kind === 'Task' && intentOpen && (
-              <div className="intent-suggestions" role="listbox">
-                <span>Statuses</span>
-                {[
-                  ...new Set([
-                    'todo',
-                    'doing',
-                    'done',
-                    'blocked',
-                    'waiting',
-                    ...taskRecords.map((item) => item.data?.status).filter(Boolean),
-                  ]),
-                ].map((token) => (
-                  <button
-                    type="button"
-                    key={'status-' + token}
-                    onClick={() => addIntentToken(token, true)}
-                  >
-                    {token}
-                  </button>
-                ))}
-                <span>Labels</span>
-                {[
-                  ...new Set([
-                    'work',
-                    'study',
-                    'personal',
-                    ...taskRecords.flatMap((item) =>
-                      String(item.data?.labels || '')
-                        .split(',')
-                        .map((label) => label.trim())
-                        .filter(Boolean),
-                    ),
-                  ]),
-                ].map((token) => (
-                  <button
-                    type="button"
-                    key={'label-' + token}
-                    onClick={() => addIntentToken(token, false)}
-                  >
-                    #{token}
-                  </button>
-                ))}
-              </div>
-            )}
-            {hasArea && (
-              <label className="field-label">
-                Area
-                <select
-                  aria-label="Area"
-                  value={areaId}
-                  onChange={(event) => setAreaId(event.target.value)}
-                >
-                  <option value="">No area</option>
-                  {areaId && !(catalog?.Area || []).some((area) => area.id === areaId) && (
-                    <option value={areaId}>Current area</option>
-                  )}
-                  {(catalog?.Area || []).map((area) => (
-                    <option key={area.id} value={area.id}>
-                      {area.title}
-                    </option>
+              {kind === 'Task' && intentOpen && (
+                <div className="intent-suggestions" role="listbox">
+                  <span>Statuses</span>
+                  {[
+                    ...new Set([
+                      'todo',
+                      'doing',
+                      'done',
+                      'blocked',
+                      'waiting',
+                      ...taskRecords.map((item) => item.data?.status).filter(Boolean),
+                    ]),
+                  ].map((token) => (
+                    <button
+                      type="button"
+                      key={'status-' + token}
+                      onClick={() => addIntentToken(token, true)}
+                    >
+                      {token}
+                    </button>
                   ))}
-                </select>
-              </label>
-            )}
-            {hasProject && (
-              <label className="field-label">
-                Project
-                <select
-                  aria-label="Project"
-                  value={projectId}
-                  onChange={(event) => setProjectId(event.target.value)}
-                >
-                  <option value="">No project</option>
-                  {projectId && !projectOptions.some((item) => item.id === projectId) && (
-                    <option value={projectId}>Current project (unavailable)</option>
-                  )}
-                  {projectOptions.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.title}
-                    </option>
+                  <span>Labels</span>
+                  {[
+                    ...new Set([
+                      'work',
+                      'study',
+                      'personal',
+                      ...taskRecords.flatMap((item) =>
+                        String(item.data?.labels || '')
+                          .split(',')
+                          .map((label) => label.trim())
+                          .filter(Boolean),
+                      ),
+                    ]),
+                  ].map((token) => (
+                    <button
+                      type="button"
+                      key={'label-' + token}
+                      onClick={() => addIntentToken(token, false)}
+                    >
+                      #{token}
+                    </button>
                   ))}
-                </select>
-              </label>
-            )}
-            {kind === 'Collection' && (
-              <CollectionFieldsEditor
-                value={fieldsText}
-                onChange={setFieldsText}
-                original={record?.data?.fields || []}
-                types={schema?.custom_types || []}
-                kinds={layoutKinds}
-              />
-            )}
-            {kind === 'WorkspacePage' && (
-              <LayoutEditor
-                value={layoutText}
-                onChange={setLayoutText}
-                kinds={layoutKinds}
-                schema={schema}
-                recordId={record?.id}
-                catalog={catalog}
-                disabled={saving || retry}
-              />
-            )}
-            <button
-              type="button"
-              className="editor-details-toggle"
-              aria-expanded={detailsOpen}
-              onClick={() => setDetailsOpen(!detailsOpen)}
-            >
-              {detailsOpen ? '− Hide details' : '+ Add details'}
-            </button>
-            {detailsOpen && (
-              <div className="editor-fields">
-                {detailFields.map(([key, definition]) =>
-                  kind === 'Routine' && key === 'habit' ? (
-                    <HabitFields
-                      key={key}
-                      habit={data.habit}
-                      onChange={(value) => setField(key, value)}
-                    />
-                  ) : key === 'amount_minor' && moneyKinds.has(kind) ? (
-                    <label key={key} className="field-label">
-                      Amount
-                      <input
-                        inputMode="decimal"
-                        value={
-                          typeof data.amount_minor === 'string'
-                            ? data.amount_minor
-                            : minorToMajorInput(data.amount_minor, data.currency)
-                        }
-                        onChange={(event) => setField(key, event.target.value)}
+                </div>
+              )}
+              {hasArea && (
+                <label className="field-label">
+                  Area
+                  <select
+                    aria-label="Area"
+                    value={areaId}
+                    onChange={(event) => setAreaId(event.target.value)}
+                  >
+                    <option value="">No area</option>
+                    {areaId && !(catalog?.Area || []).some((area) => area.id === areaId) && (
+                      <option value={areaId}>Current area</option>
+                    )}
+                    {(catalog?.Area || []).map((area) => (
+                      <option key={area.id} value={area.id}>
+                        {area.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {hasProject && (
+                <label className="field-label">
+                  Project
+                  <select
+                    aria-label="Project"
+                    value={projectId}
+                    onChange={(event) => setProjectId(event.target.value)}
+                  >
+                    <option value="">No project</option>
+                    {projectId && !projectOptions.some((item) => item.id === projectId) && (
+                      <option value={projectId}>Current project (unavailable)</option>
+                    )}
+                    {projectOptions.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {kind === 'Collection' && (
+                <CollectionFieldsEditor
+                  value={fieldsText}
+                  onChange={setFieldsText}
+                  original={record?.data?.fields || []}
+                  types={schema?.custom_types || []}
+                  kinds={layoutKinds}
+                />
+              )}
+              {kind === 'WorkspacePage' && (
+                <LayoutEditor
+                  value={layoutText}
+                  onChange={setLayoutText}
+                  kinds={layoutKinds}
+                  schema={schema}
+                  recordId={record?.id}
+                  catalog={catalog}
+                  disabled={saving || retry}
+                />
+              )}
+              <button
+                type="button"
+                className="editor-details-toggle"
+                aria-expanded={detailsOpen}
+                onClick={() => setDetailsOpen(!detailsOpen)}
+              >
+                {detailsOpen ? '− Hide details' : '+ Add details'}
+              </button>
+              {detailsOpen && (
+                <div className="editor-fields">
+                  {detailFields.map(([key, definition]) =>
+                    kind === 'Routine' && key === 'habit' ? (
+                      <HabitFields
+                        key={key}
+                        habit={data.habit}
+                        onChange={(value) => setField(key, value)}
                       />
-                    </label>
-                  ) : kind === 'Area' && key === 'area_view' ? (
-                    <label key={key} className="field-label">
-                      Area view
-                      <select
-                        aria-label="Area view"
-                        value={data.area_view || ''}
-                        onChange={(event) => setField(key, event.target.value || null)}
-                      >
-                        <option value="">Automatic (based on linked records)</option>
-                        <option value="tasks">Tasks</option>
-                        <option value="study">Study</option>
-                        <option value="finance">Finance</option>
-                      </select>
-                    </label>
-                  ) : kind === 'Area' &&
-                    ['subject_collection_id', 'workspace_page_id'].includes(key) ? (
-                    <label key={key} className="field-label">
-                      {key === 'subject_collection_id' ? 'Subject collection' : 'Workspace page'}
-                      <select
-                        aria-label={
-                          key === 'subject_collection_id' ? 'Subject collection' : 'Workspace page'
+                    ) : key === 'amount_minor' && moneyKinds.has(kind) ? (
+                      <label key={key} className="field-label">
+                        Amount
+                        <input
+                          inputMode="decimal"
+                          value={
+                            typeof data.amount_minor === 'string'
+                              ? data.amount_minor
+                              : minorToMajorInput(data.amount_minor, data.currency)
+                          }
+                          onChange={(event) => setField(key, event.target.value)}
+                        />
+                      </label>
+                    ) : kind === 'Area' && key === 'area_view' ? (
+                      <label key={key} className="field-label">
+                        Area view
+                        <select
+                          aria-label="Area view"
+                          value={data.area_view || ''}
+                          onChange={(event) => setField(key, event.target.value || null)}
+                        >
+                          <option value="">Automatic (based on linked records)</option>
+                          <option value="tasks">Tasks</option>
+                          <option value="study">Study</option>
+                          <option value="finance">Finance</option>
+                        </select>
+                      </label>
+                    ) : kind === 'Area' &&
+                      ['subject_collection_id', 'workspace_page_id'].includes(key) ? (
+                      <label key={key} className="field-label">
+                        {key === 'subject_collection_id' ? 'Subject collection' : 'Workspace page'}
+                        <select
+                          aria-label={
+                            key === 'subject_collection_id'
+                              ? 'Subject collection'
+                              : 'Workspace page'
+                          }
+                          value={data[key] || ''}
+                          onChange={(event) => setField(key, event.target.value || null)}
+                        >
+                          <option value="">
+                            {key === 'subject_collection_id'
+                              ? 'Discover existing subject table'
+                              : 'No linked page'}
+                          </option>
+                          {data[key] &&
+                            !(catalog?.[definition.target] || []).some(
+                              (item) =>
+                                item.id === data[key] &&
+                                !item.archived_at &&
+                                (key !== 'subject_collection_id' || item.area_id === record?.id),
+                            ) && <option value={data[key]}>Current reference (unavailable)</option>}
+                          {(catalog?.[definition.target] || [])
+                            .filter(
+                              (item) =>
+                                !item.archived_at &&
+                                (key !== 'subject_collection_id' || item.area_id === record?.id),
+                            )
+                            .map((item) => (
+                              <option key={item.id} value={item.id}>
+                                {item.title}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                    ) : kind === 'JournalEntry' && key === 'body' ? (
+                      <JournalBody
+                        key={key}
+                        name={key}
+                        definition={definition}
+                        value={data[key]}
+                        onChange={(value) => setField(key, value)}
+                      />
+                    ) : (
+                      <Field
+                        key={key}
+                        name={key}
+                        definition={definition}
+                        custom={
+                          kind === 'CollectionRecord' ||
+                          (kind === 'JournalEntry' && key === 'task_id')
                         }
-                        value={data[key] || ''}
-                        onChange={(event) => setField(key, event.target.value || null)}
-                      >
-                        <option value="">
-                          {key === 'subject_collection_id'
-                            ? 'Discover existing subject table'
-                            : 'No linked page'}
-                        </option>
-                        {data[key] &&
-                          !(catalog?.[definition.target] || []).some(
-                            (item) =>
-                              item.id === data[key] &&
-                              !item.archived_at &&
-                              (key !== 'subject_collection_id' || item.area_id === record?.id),
-                          ) && <option value={data[key]}>Current reference (unavailable)</option>}
-                        {(catalog?.[definition.target] || [])
-                          .filter(
-                            (item) =>
-                              !item.archived_at &&
-                              (key !== 'subject_collection_id' || item.area_id === record?.id),
-                          )
-                          .map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.title}
-                            </option>
-                          ))}
-                      </select>
-                    </label>
-                  ) : kind === 'JournalEntry' && key === 'body' ? (
-                    <JournalBody
-                      key={key}
-                      name={key}
-                      definition={definition}
-                      value={data[key]}
-                      onChange={(value) => setField(key, value)}
-                    />
-                  ) : (
-                    <Field
-                      key={key}
-                      name={key}
-                      definition={definition}
-                      custom={
-                        kind === 'CollectionRecord' ||
-                        (kind === 'JournalEntry' && key === 'task_id')
-                      }
-                      value={data[key]}
-                      onChange={(value) => setField(key, value)}
-                    />
-                  ),
-                )}
-              </div>
-            )}
-          </fieldset>
+                        value={data[key]}
+                        onChange={(value) => setField(key, value)}
+                      />
+                    ),
+                  )}
+                </div>
+              )}
+            </fieldset>
+            {schema?.attachments &&
+              record &&
+              !record.archived_at &&
+              ['JournalEntry', 'Area'].includes(kind) && (
+                <Attachments key={record.id} record={record} />
+              )}
+          </div>
         )}
         {error && (
           <p className="form-error" role="alert">
             {error}
           </p>
         )}
-        {schema?.attachments &&
-          record &&
-          !record.archived_at &&
-          ['JournalEntry', 'Area'].includes(kind) && (
-            <Attachments key={record.id} record={record} />
-          )}
         <div className="modal-footer">
           <div>
             {record && !readOnly && (

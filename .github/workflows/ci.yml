@@ -78,6 +78,9 @@ jobs:
       - name: WebKit mobile acceptance
         if: always() && steps.browsers.outcome == 'success'
         run: python scripts/run-browser-tests.py --webkit-only
+      - name: Record composer in Chromium and WebKit
+        if: always() && steps.browsers.outcome == 'success'
+        run: python scripts/run-browser-tests.py --record-composer-only
       - name: Habit history in Chromium and WebKit
         if: always() && steps.browsers.outcome == 'success'
         run: python scripts/run-browser-tests.py --habits-only

@@ -49,7 +49,7 @@ export function useMobileSheet(
     const viewport = window.visualViewport;
     // Project geometry belongs to its mobile CSS breakpoint. A viewport event
     // or React media-query update can arrive after the browser has rotated.
-    const project = node.classList.contains('project-editor-modal');
+    const project = node.classList.contains('record-composer');
     const backdropProperties = project
       ? ['--project-viewport-top', '--project-viewport-height']
       : ['top', 'bottom', 'height'];

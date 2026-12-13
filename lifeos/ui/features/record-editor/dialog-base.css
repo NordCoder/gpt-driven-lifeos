@@ -439,3 +439,102 @@
 .file-links input[hidden] {
   display: none;
 }
+
+/* Shared record composer follows the task editor's compact sheet geometry. */
+.modal-backdrop:has(> .record-composer) {
+  place-items: start center;
+  padding: clamp(var(--space-5), 12vh, 110px) var(--space-5) var(--space-5);
+  background: transparent;
+  backdrop-filter: none;
+}
+.modal-backdrop .editor-modal.record-composer {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(100%, 600px);
+  max-height: min(88dvh, 620px);
+  overflow: clip;
+  padding: var(--space-4-5) var(--space-4-5) var(--space-3);
+  border: 1px solid var(--color-editor-border);
+  border-radius: var(--radius-9);
+  background: var(--color-editor-surface);
+  box-shadow: var(--shadow-editor);
+}
+.record-composer > .mobile-task-grabber-area {
+  display: none;
+}
+.record-composer > h2 {
+  flex: none;
+  margin: 0 44px var(--space-3) 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-650);
+  letter-spacing: normal;
+}
+.record-composer > .modal-close {
+  top: 10px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+}
+.record-composer > .record-composer-scroll,
+.record-composer > .project-editor-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.record-composer > .form-error {
+  flex: none;
+  max-height: 72px;
+  overflow: auto;
+}
+.editor-modal.record-composer > .modal-footer {
+  position: static;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--color-editor-border);
+  background: var(--color-editor-surface);
+}
+.record-composer .record-editor-fields > .field-label:first-child input {
+  min-height: 48px;
+  padding-inline: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-editor-text);
+  font-size: var(--font-size-16);
+}
+@media (max-width: 760px) {
+  .modal-backdrop:has(> .record-composer) {
+    top: var(--project-viewport-top, 0px);
+    bottom: auto;
+    height: min(100dvh, var(--project-viewport-height, 100dvh));
+    place-items: end center;
+    padding: env(safe-area-inset-top, 0px) 0 0;
+    background: var(--palette-alpha-000000bb);
+  }
+  .modal-backdrop .editor-modal.record-composer {
+    width: 100%;
+    max-height: min(82dvh, var(--project-viewport-max-height, 82dvh));
+    padding: 8px var(--space-4) calc(10px + env(safe-area-inset-bottom, 0px));
+    border-radius: var(--radius-20) var(--radius-20) 0 0;
+    border-bottom: 0;
+  }
+  .record-composer > .mobile-task-grabber-area {
+    display: grid;
+  }
+  .record-composer > .modal-close {
+    top: 30px;
+  }
+}
+
+@media (min-width: 761px) {
+  .modal-backdrop .editor-modal.record-composer.project-editor-modal {
+    width: min(460px, 100%);
+  }
+}
