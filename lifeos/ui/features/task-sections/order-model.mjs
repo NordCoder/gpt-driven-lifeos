@@ -46,6 +46,11 @@ export function planTaskOrder(groups, id, destination, before = null) {
   if (index < 0) return null;
   ordered.splice(index, 0, task);
   if (source.key === destination && ordered.every((row, i) => row.id === roots[i]?.id)) return [];
+  return rankChanges(ordered, index, task, target);
+}
+
+function rankChanges(ordered, index, task, target) {
+  const id = task.id;
   const previous = ordered[index - 1];
   const next = ordered[index + 1];
   const valid = (row) => Number.isInteger(row.data?.position) && row.data.position >= 0;
@@ -71,6 +76,57 @@ export function planTaskOrder(groups, id, destination, before = null) {
     .filter(({ record, data }) =>
       Object.entries(data).some(([key, value]) => (record.data?.[key] ?? null) !== value),
     );
+}
+
+// A horizontal drop on the end of a row appends a child. A drop on
+// its leading edge inserts a sibling, including promotion to the root.
+export function planTreeDrop(groups, id, { section, before = null, inside = null }) {
+  const target = groups.get(section);
+  if (!target || !canOrderSection(target)) return null;
+  const rows = new Map(
+    [...groups.values()].flatMap((group) => group.rows.map((row) => [row.id, row])),
+  );
+  const task = rows.get(id);
+  const anchor = rows.get(inside || before);
+  if (
+    !task ||
+    task.data?.section ||
+    anchor === task ||
+    ((inside || before) && !target.rows.includes(anchor))
+  )
+    return null;
+  const parent_id = inside || anchor?.data?.parent_id || null;
+  if (!parent_id && !task.data?.parent_id) return planTaskOrder(groups, id, section, before);
+  const sameScope = (row) =>
+    row &&
+    !row.data?.section &&
+    ['project_id', 'area_id'].every((key) => (row[key] ?? null) === (task[key] ?? null)) &&
+    (row.data?.subject_id ?? null) === (task.data?.subject_id ?? null);
+  if (anchor && !sameScope(anchor)) return null;
+  const seen = new Set([id]);
+  for (let key = parent_id; key; ) {
+    const row = rows.get(key);
+    if (seen.has(key) || !sameScope(row)) return null;
+    seen.add(key);
+    key = row.data?.parent_id;
+  }
+  const siblings = (buildTaskTree(target.rows).byParent.get(parent_id) || []).filter(sameScope);
+  const ordered = siblings.filter((row) => row.id !== id);
+  const index = before ? ordered.findIndex((row) => row.id === before) : ordered.length;
+  if (index < 0) return null;
+  ordered.splice(index, 0, task);
+  if (ordered.every((row, i) => row === siblings[i])) return [];
+  const changes = rankChanges(ordered, index, task, target);
+  const position =
+    changes.find((change) => change.record === task)?.data.position ?? task.data.position;
+  const siblingsChanged = changes.filter((change) => change.record !== task);
+  return [
+    {
+      record: task,
+      data: { section_id: target.record?.id || null, section: null, parent_id, position },
+      siblingsChanged,
+    },
+  ];
 }
 
 export function projectTaskOrder(records, projection) {

@@ -546,6 +546,25 @@ with sync_playwright() as playwright:
         saved_child = core_call("get", {"id": order_child["id"]})["record"]
         assert saved_a["data"].get("section_id") is None
         assert saved_child["data"]["parent_id"] == order_a["id"] and saved_child["revision"] == order_child["revision"]
+        def move_child(fraction, expected_parent):
+            handle = page.get_by_role("button", name="Drag Browser reorder child", exact=True)
+            destination = lane.locator(".task-order-root").filter(has_text="Browser reorder B")
+            destination.scroll_into_view_if_needed()
+            box = destination.bounding_box()
+            with page.expect_response("**/api/lifeos/v1/move_tree") as pending:
+                start = handle.bounding_box()
+                page.mouse.move(start["x"] + start["width"]/2, start["y"] + start["height"]/2)
+                page.mouse.down()
+                page.mouse.move(box["x"] + box["width"] * fraction, box["y"] + box["height"]/2, steps=20)
+                expect(lane.locator(".task-nest-target.active" if expected_parent else ".is-order-before")).to_be_visible()
+                page.mouse.up()
+            assert pending.value.ok, pending.value.status
+            expect(handle).to_be_enabled()
+            child = core_call("get", {"id": order_child["id"]})["record"]
+            assert child["data"].get("parent_id") == expected_parent
+            assert child["data"]["section_id"] == section["id"]
+        move_child(0.82, order_b["id"])
+        move_child(0.35, None)
         for fixture in (order_a, order_b, order_child, section):
             current = core_call("get", {"id": fixture["id"]})["record"]
             assert core_call("archive", {"id": current["id"], "expected_revision": current["revision"],

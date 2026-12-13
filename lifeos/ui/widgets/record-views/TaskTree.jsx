@@ -11,7 +11,7 @@ export function TaskTree({
   onOpen,
   onComplete,
   onAddSubtask,
-  wrapRoot,
+  wrapRow,
   rootActions,
   sort = 'manual',
 }) {
@@ -25,30 +25,33 @@ export function TaskTree({
       .map((row) => {
         const children = byParent.get(row.id) || [];
         const isFolded = Boolean(folded[row.id]);
-        const node = (
-          <div className="task-tree" key={row.id}>
-            <div className="task-tree-line">
-              <button
-                className={'task-tree-toggle' + (!children.length ? ' empty' : '')}
-                aria-label={`${isFolded ? 'Expand' : 'Collapse'} subtasks of ${row.title}`}
-                aria-expanded={children.length ? !isFolded : undefined}
-                aria-hidden={!children.length || undefined}
-                disabled={!children.length}
-                tabIndex={children.length ? 0 : -1}
-                onClick={() => onToggle(row.id)}
-              >
-                <ChevronRight
-                  size={14}
-                  className={isFolded ? '' : 'is-expanded'}
-                  aria-hidden="true"
-                />
-              </button>
-              <TaskRow
-                record={row}
-                {...rowProps}
-                extraActions={ancestors.size ? undefined : rootActions?.(row)}
+        const line = (
+          <div className="task-tree-line">
+            <button
+              className={'task-tree-toggle' + (!children.length ? ' empty' : '')}
+              aria-label={`${isFolded ? 'Expand' : 'Collapse'} subtasks of ${row.title}`}
+              aria-expanded={children.length ? !isFolded : undefined}
+              aria-hidden={!children.length || undefined}
+              disabled={!children.length}
+              tabIndex={children.length ? 0 : -1}
+              onClick={() => onToggle(row.id)}
+            >
+              <ChevronRight
+                size={14}
+                className={isFolded ? '' : 'is-expanded'}
+                aria-hidden="true"
               />
-            </div>
+            </button>
+            <TaskRow
+              record={row}
+              {...rowProps}
+              extraActions={ancestors.size ? undefined : rootActions?.(row)}
+            />
+          </div>
+        );
+        return (
+          <div className="task-tree" key={row.id}>
+            {wrapRow ? wrapRow(row, line) : line}
             {!ancestors.size && row.data?.parent_id && !visibleIds.has(row.data.parent_id) && (
               <p className="planning-caption">Parent task is not in this view.</p>
             )}
@@ -59,7 +62,6 @@ export function TaskTree({
             )}
           </div>
         );
-        return ancestors.size || !wrapRoot ? node : wrapRoot(row, node);
       });
   }
 

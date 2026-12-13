@@ -138,7 +138,20 @@
   min-width: 0;
 }
 
-.task-order-body > .task-tree {
+.task-nest-target {
+  position: absolute;
+  inset: 0 0 0 67%;
+  pointer-events: none;
+}
+.task-nest-target.active {
+  display: grid;
+  place-items: center;
+  z-index: var(--z-local-raised);
+  background: var(--color-surface-hover);
+  color: var(--color-text-high);
+  font-size: var(--font-size-13);
+}
+.task-order-body > .task-tree-line {
   flex: 1;
   min-width: 0;
 }
@@ -234,7 +247,7 @@
 
 /* Let scrolling win before the long-press sensor activates. Only suppress
    native text selection and the iOS callout on draggable task surfaces. */
-.is-touch-order > .task-tree > .task-tree-line .task-row-title {
+.is-touch-order > .task-tree-line .task-row-title {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;

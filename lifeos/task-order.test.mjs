@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { groupTasksBySection, buildTaskTree } from './ui/entities/task/tree.mjs';
-import { planTaskOrder, projectTaskOrder, canOrderSection } from './ui/features/task-sections/order-model.mjs';
+import { planTreeDrop, planTaskOrder, projectTaskOrder, canOrderSection } from './ui/features/task-sections/order-model.mjs';
 
 const section={id:'s',title:'Section',data:{}};
 const row=(id,data={})=>({id,revision:1,kind:'Task',data});
@@ -35,4 +35,20 @@ test('cyclic groups cannot be ranked as empty destinations',()=>{
  const groups=groupTasksBySection([a,b,x],[section]);
  assert.equal(canOrderSection(groups.get('s')),false);
  assert.equal(planTaskOrder(groups,'x','s'),null);
+});
+
+test('tree drops nest, reorder, promote and reject cycles and unrelated scopes',()=>{
+ const rows=[row('a'),row('b'),row('c',{parent_id:'a'}),row('d',{parent_id:'a'}),{...row('foreign'),area_id:'other'}];
+ const groups=groupTasksBySection(rows,[]);
+ const drop=(id,target)=>planTreeDrop(groups,id,{section:'unsectioned',...target});
+ assert.equal(drop('a',{inside:'c'}),null);
+ assert.equal(drop('b',{inside:'foreign'}),null);
+ assert.equal(drop('b',{before:'c'})[0].data.parent_id,'a');
+ assert.equal(drop('c',{inside:'b'})[0].data.parent_id,'b');
+ assert.equal(drop('c',{before:'a'})[0].data.parent_id,null);
+ const [move]=drop('d',{before:'c'});
+ assert.equal(move.data.parent_id,'a');
+ assert.equal(move.siblingsChanged.length,1);
+ assert.ok(move.data.position<move.siblingsChanged[0].data.position);
+ assert.deepEqual(drop('c',{before:'d'}),[]);
 });

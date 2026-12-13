@@ -421,6 +421,10 @@ export function useTaskMutations({
       new Map(
         operation.steps
           .slice(operation.index)
+          .flatMap((step) => [
+            step,
+            ...(step.siblingsChanged || []).map(({ record, data }) => ({ record, args: { data } })),
+          ])
           .map(({ record, args }) => [record.id, { revision: record.revision, data: args.data }]),
       ),
     );
@@ -464,11 +468,13 @@ export function useTaskMutations({
   }
 
   function reorderTasks(plan) {
-    const steps = plan.map(({ record, data }) => ({
+    const steps = plan.map(({ record, data, siblingsChanged }) => ({
+      siblingsChanged,
       record,
       op:
-        Object.hasOwn(data, 'section_id') &&
-        (data.section_id || null) !== (record.data?.section_id || null)
+        siblingsChanged ||
+        (Object.hasOwn(data, 'section_id') &&
+          (data.section_id || null) !== (record.data?.section_id || null))
           ? 'move_tree'
           : 'update',
       args: {
@@ -476,13 +482,25 @@ export function useTaskMutations({
         expected_revision: record.revision,
         mutation_key: mutationKey(),
         data,
+        ...(siblingsChanged
+          ? {
+              sibling_positions: siblingsChanged.map(({ record, data }) => ({
+                id: record.id,
+                expected_revision: record.revision,
+                position: data.position,
+              })),
+            }
+          : {}),
       },
     }));
     const ids = [
       ...new Set(
-        steps.flatMap(({ record, op }) =>
+        steps.flatMap(({ record, op, siblingsChanged }) =>
           op === 'move_tree'
-            ? completionTargets(record, taskRecords).map((target) => target.id)
+            ? [
+                ...completionTargets(record, taskRecords).map((target) => target.id),
+                ...(siblingsChanged || []).map(({ record }) => record.id),
+              ]
             : [record.id],
         ),
       ),

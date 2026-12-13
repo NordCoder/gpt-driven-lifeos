@@ -12,6 +12,7 @@ import {
   canOrderRoot,
   canOrderSection,
   planTaskOrder,
+  planTreeDrop,
   projectTaskOrder,
   sectionRoots,
 } from '../../features/task-sections/order-model.mjs';
@@ -328,8 +329,9 @@ export function TaskListView({
         onDragCancel={() => setDragging(null)}
         onDragEnd={({ active, over }) => {
           setDragging(null);
-          if (over?.data.current)
-            move(active.id, over.data.current.section, over.data.current.before);
+          if (!orderEnabled || !over?.data.current) return;
+          const plan = planTreeDrop(grouped, active.id, over.data.current);
+          if (plan?.length) reorder(plan);
         }}
       >
         <div className={'task-sections' + (inbox ? ' inbox-list' : '')}>
@@ -441,8 +443,8 @@ export function TaskListView({
                       onComplete={onComplete}
                       onAddSubtask={addChild}
                       rootActions={(row) => actionsFor(row, section)}
-                      wrapRoot={(row, node) =>
-                        orderAvailable && canOrderRoot(row, section) ? (
+                      wrapRow={(row, node) =>
+                        orderAvailable && destinationKeys.has(section.key) ? (
                           <OrderRoot
                             key={row.id}
                             record={row}
