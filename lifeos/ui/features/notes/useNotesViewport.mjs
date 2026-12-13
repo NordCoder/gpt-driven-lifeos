@@ -1,5 +1,8 @@
 import { useEffect } from 'react';
-import { visibleNotesHeight } from './markdown-commands.mjs';
+import {
+  editingViewportSnapshot,
+  visibleEditingHeight,
+} from '../../shared/ui/editing-viewport.mjs';
 
 export function useNotesViewport(root) {
   useEffect(() => {
@@ -9,15 +12,18 @@ export function useNotesViewport(root) {
     let frame = 0;
     function measure() {
       frame = 0;
-      const height = visibleNotesHeight({
-        layoutHeight: Math.max(document.documentElement.clientHeight, window.innerHeight),
-        height: viewport.height,
-        offsetTop: viewport.offsetTop,
-        scale: viewport.scale,
-        top: node.getBoundingClientRect().top,
-      });
-      if (height === null) node.style.removeProperty('--notes-visible-height');
-      else node.style.setProperty('--notes-visible-height', height + 'px');
+      const geometry = editingViewportSnapshot(
+        viewport,
+        Math.max(document.documentElement.clientHeight, window.innerHeight),
+      );
+      const height = visibleEditingHeight(geometry, node.getBoundingClientRect().top);
+      if (height === null) {
+        node.style.removeProperty('--notes-visible-height');
+        node.removeAttribute('data-viewport-occluded');
+      } else {
+        node.style.setProperty('--notes-visible-height', height + 'px');
+        node.setAttribute('data-viewport-occluded', 'true');
+      }
     }
     function schedule() {
       if (!frame) frame = requestAnimationFrame(measure);
@@ -32,6 +38,7 @@ export function useNotesViewport(root) {
       viewport.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
       node.style.removeProperty('--notes-visible-height');
+      node.removeAttribute('data-viewport-occluded');
     };
   }, [root]);
 }

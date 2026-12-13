@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { editingViewportSnapshot } from './editing-viewport.mjs';
 
 const media = '(max-width: 760px)';
 const focusable =
@@ -52,9 +53,11 @@ export function useMobileSheet(
     // Project geometry belongs to its mobile CSS breakpoint. A viewport event
     // or React media-query update can arrive after the browser has rotated.
     const project = node.classList.contains('record-composer');
+    const taskComposer = mobile && node.classList.contains('mobile-task-composer');
     const backdropProperties = project
       ? ['--project-viewport-top', '--project-viewport-height']
       : ['top', 'bottom', 'height'];
+    if (taskComposer) backdropProperties.push('--editing-viewport-top');
     const panelProperty = project ? '--project-viewport-max-height' : 'max-height';
     const fitsViewport =
       backdrop?.matches('.modal-backdrop, .task-editor-backdrop, .mobile-browse-backdrop') &&
@@ -63,41 +66,65 @@ export function useMobileSheet(
     const restorePanel = fitsViewport ? preserveProperties(node, [panelProperty]) : null;
     const fit = () => {
       if (!fitsViewport) return;
+      const geometry = taskComposer
+        ? editingViewportSnapshot(
+            viewport,
+            Math.max(document.documentElement.clientHeight, window.innerHeight),
+          )
+        : null;
+      if (taskComposer && !geometry) {
+        restoreBackdrop?.();
+        restorePanel?.();
+        node.removeAttribute('data-viewport-occluded');
+        return;
+      }
+      const top = geometry?.top ?? viewport.offsetTop;
+      const height = geometry?.height ?? viewport.height;
+      if (taskComposer) {
+        node.toggleAttribute('data-viewport-occluded', geometry.occluded);
+        backdrop.style.setProperty('--editing-viewport-top', top + 'px');
+      }
       if (project) {
         backdrop.style.setProperty('--project-viewport-top', viewport.offsetTop + 'px');
         backdrop.style.setProperty('--project-viewport-height', viewport.height + 'px');
       } else {
         Object.assign(backdrop.style, {
-          top: viewport.offsetTop + 'px',
+          top: top + 'px',
           bottom: 'auto',
-          height: viewport.height + 'px',
+          height: height + 'px',
         });
       }
-      const ratio = compact
-        ? viewport.height < 500
-          ? 0.96
-          : 0.82
-        : node.classList.contains('mobile-browse')
-          ? 0.86
-          : 0.94;
+      const ratio = geometry?.occluded
+        ? 1
+        : compact
+          ? height < 500
+            ? 0.96
+            : 0.82
+          : node.classList.contains('mobile-browse')
+            ? 0.86
+            : 0.94;
       const style = getComputedStyle(backdrop);
       const verticalPadding =
         parseFloat(style.paddingTop || '0') + parseFloat(style.paddingBottom || '0');
       node.style.setProperty(
         panelProperty,
-        Math.max(1, Math.min(viewport.height * ratio, viewport.height - verticalPadding - 2)) +
-          'px',
+        Math.max(1, Math.min(height * ratio, height - verticalPadding - 2)) + 'px',
       );
     };
     if (fitsViewport) {
       fit();
       viewport.addEventListener('resize', fit);
       viewport.addEventListener('scroll', fit);
+      if (taskComposer) window.addEventListener('resize', fit);
     }
     return () => {
       if (fitsViewport) {
         viewport.removeEventListener('resize', fit);
         viewport.removeEventListener('scroll', fit);
+        if (taskComposer) {
+          window.removeEventListener('resize', fit);
+          node.removeAttribute('data-viewport-occluded');
+        }
         restoreBackdrop?.();
         restorePanel?.();
       }

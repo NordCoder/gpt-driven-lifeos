@@ -71,6 +71,9 @@ export function NotesWorkspace({
     if (ownPending) return;
     setCreating(false);
     setMobileOpen(false);
+    // Keep filters applied but remove their editable fields from the reading
+    // surface when navigating into a document.
+    setFiltersOpen(false);
     if ((diary || documentId) && note.id !== documentId) onNavigate(documentRouteFor(note));
     else setSelectedId(note.id);
   }

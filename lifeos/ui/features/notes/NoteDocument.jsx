@@ -277,6 +277,7 @@ function DocumentBody({
           {editingTitle ? (
             <input
               ref={titleInput}
+              enterKeyHint="done"
               aria-label="Note title"
               aria-invalid={!state.title.trim()}
               value={state.title}

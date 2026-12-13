@@ -707,3 +707,13 @@
 .workspace {
   max-height: var(--notes-visible-height, none);
 }
+
+.workspace[data-viewport-occluded='true'] .reader {
+  padding-bottom: var(--space-3);
+}
+.workspace[data-viewport-occluded='true'] .documentContent {
+  padding-bottom: 0;
+}
+.workspace[data-viewport-occluded='true'] .list {
+  padding-bottom: var(--space-2);
+}

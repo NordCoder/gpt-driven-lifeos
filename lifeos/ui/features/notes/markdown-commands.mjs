@@ -1,3 +1,5 @@
+import { editingViewport, visibleEditingHeight } from '../../shared/ui/editing-viewport.mjs';
+
 // CodeMirror offsets refer to LF-normalized text. The editor itself retains
 // its configured line separator when serializing the document.
 export function markdownCommand(text, range, command) {
@@ -88,14 +90,6 @@ export function markdownCommand(text, range, command) {
   };
 }
 
-export function visibleNotesHeight({ layoutHeight, height, offsetTop, scale, top }) {
-  if (
-    ![layoutHeight, height, offsetTop, scale, top].every(Number.isFinite) ||
-    Math.abs(scale - 1) > 0.02 ||
-    height <= 0 ||
-    layoutHeight - height < 80
-  )
-    return null;
-  const bottom = Math.min(layoutHeight, height + offsetTop);
-  return Math.max(0, Math.floor(bottom - Math.max(0, top)));
+export function visibleNotesHeight({ top, ...viewport }) {
+  return visibleEditingHeight(editingViewport(viewport), top);
 }

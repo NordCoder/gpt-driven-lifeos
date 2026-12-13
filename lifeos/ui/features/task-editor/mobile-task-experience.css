@@ -1000,3 +1000,13 @@
     transition: none;
   }
 }
+
+/* The visible viewport already excludes the keyboard and native accessory.
+   Do not reserve the covered home-indicator area a second time. */
+.task-editor-backdrop:has(.mobile-task-composer[data-viewport-occluded]) {
+  padding-top: max(0px, calc(env(safe-area-inset-top, 0px) - var(--editing-viewport-top, 0px)));
+}
+
+.task-editor.quick-add.mobile-task-composer[data-viewport-occluded] {
+  padding-bottom: 10px;
+}
