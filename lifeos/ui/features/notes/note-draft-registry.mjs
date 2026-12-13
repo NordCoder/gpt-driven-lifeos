@@ -106,7 +106,7 @@ export function createNoteDraftRegistry({
     dispose() {
       disposed = true;
       for (const entry of entries.values()) remove(entry);
-      eventTarget?.removeEventListener('beforeunload', beforeUnload);
+      if (warning) eventTarget?.removeEventListener('beforeunload', beforeUnload);
       warning = false;
       detached = [];
       listeners.clear();
