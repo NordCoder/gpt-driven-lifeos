@@ -50,7 +50,9 @@ export function FolderExplorer({
       });
     } else {
       const moving = type === 'move-folder';
-      const parent = type === 'rename' ? folderParent(target.path) : moving ? value : target;
+      let parent = target;
+      if (type === 'rename') parent = folderParent(target.path);
+      if (moving) parent = value;
       const path = folderPath(parent, moving ? target.name : value);
       if (!path || tree.nodes.has(path)) {
         setError('Enter an unused folder name.');
@@ -76,7 +78,7 @@ export function FolderExplorer({
     const open = revealMatches || !collapsed.has(node.path);
     const leaf = emptyFolder(node);
     return (
-      <li key={node.path}>
+      <li key={node.path} data-folder-path={node.path}>
         <div className={styles.treeRow}>
           <button
             type="button"

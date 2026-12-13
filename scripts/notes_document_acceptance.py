@@ -497,7 +497,7 @@ def verify_folder_explorer(page,core,note_id,title):
     explorer_option(page,"Note options: "+title,"Move note")
     form.get_by_label("Destination",exact=True).select_option(label=renamed)
     form.get_by_role("button",name="Apply",exact=True).click()
-    branch=notes.locator("li").filter(has=notes.get_by_role("button",name=renamed,exact=True))
+    branch=notes.locator('[data-folder-path="'+renamed+'"]')
     expect(branch.get_by_role("button",name=title,exact=True)).to_be_visible()
     saved=core("get",{"id":note_id})["record"]
     assert saved["data"]["folder"]==renamed and saved["data"]["body"]==before["data"]["body"]

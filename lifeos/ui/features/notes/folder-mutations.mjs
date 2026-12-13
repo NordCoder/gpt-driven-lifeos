@@ -26,7 +26,11 @@ function checked(value) {
       },
     };
   }
-  if (!validId(args.id) || !Number.isSafeInteger(args.expected_revision) || args.expected_revision < 1)
+  if (
+    !validId(args.id) ||
+    !Number.isSafeInteger(args.expected_revision) ||
+    args.expected_revision < 1
+  )
     return null;
   const base = {
     id: args.id,
