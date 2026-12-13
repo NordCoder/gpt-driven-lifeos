@@ -78,6 +78,8 @@ test('StudyAccordion expands in place, shows state color and wires task and note
     const subjectNode=window.document.querySelector('.study-subject');
     const toggle=window.document.querySelector('.study-subject-toggle');
     const state=window.document.querySelector('.study-subject-state');
+    assert.ok(toggle.matches(".browse-card .browse-row"));
+    assert.equal(window.document.querySelectorAll(".study-subject-state").length,1);
     assert.equal(toggle.getAttribute('aria-expanded'),'false');
     assert.equal(state.textContent,'В процессе');
     assert.ok(state.classList.contains('study-state-progress'));
