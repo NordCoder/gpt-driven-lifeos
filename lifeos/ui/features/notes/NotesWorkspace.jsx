@@ -8,6 +8,7 @@ import { documentRouteFor } from './notes-routes.mjs';
 import { buildFolderTree } from './folder-tree.mjs';
 import { FolderExplorer } from './FolderExplorer.jsx';
 import { useNotesViewport } from './useNotesViewport.mjs';
+import { noteMutationPending } from './note-mutation-outcome.mjs';
 import styles from './NotesWorkspace.module.css';
 
 function useNarrowWorkspace() {
@@ -105,9 +106,9 @@ export function NotesWorkspace({
   }, [folder, tree]);
   const visibleIds = new Set(notes.map((note) => note.id));
   const folderState = useSyncExternalStore(folderMutations.subscribe, folderMutations.getSnapshot);
-  const mutationsBlocked =
-    Boolean(owner?.archived_at) || ['saving', 'unknown'].includes(folderState.phase);
-  const creationBlocked = ['saving', 'unknown'].includes(creationState.phase);
+  const folderPending = noteMutationPending(folderState);
+  const creationBlocked = folderPending || noteMutationPending(creationState);
+  const mutationsBlocked = Boolean(owner?.archived_at) || creationBlocked;
   function newNote(path = folder) {
     if (creationBlocked || owner?.archived_at) return;
     creation.reset();
@@ -192,9 +193,7 @@ export function NotesWorkspace({
               type="button"
               className="ghost-button"
               aria-label={diary ? 'New journal entry' : 'New note'}
-              disabled={
-                Boolean(owner?.archived_at) || ['saving', 'unknown'].includes(creationState.phase)
-              }
+              disabled={Boolean(owner?.archived_at) || creationBlocked}
               onClick={() => newNote()}
             >
               <Plus size={19} aria-hidden="true" />
@@ -279,6 +278,7 @@ export function NotesWorkspace({
           {newDocument ? (
             <NewNoteForm
               creation={creation}
+              blocked={folderPending || Boolean(owner?.archived_at)}
               scope={scope}
               owner={owner}
               areaId={areaId}

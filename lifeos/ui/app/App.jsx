@@ -18,6 +18,7 @@ import { createNoteDraftRegistry } from '../features/notes/note-draft-registry.m
 import { NoteDraftRecovery } from '../features/notes/NoteDraftRecovery.jsx';
 import { createNoteCreation } from '../features/notes/note-create.mjs';
 import { createFolderMutations } from '../features/notes/folder-mutations.mjs';
+import { noteMutationPending } from '../features/notes/note-mutation-outcome.mjs';
 import { FolderMutationNotice } from '../features/notes/FolderMutationNotice.jsx';
 import { PendingNoteCreation } from '../features/notes/NewNoteForm.jsx';
 import { rememberSearchResult } from '../features/workspace-search/command-model.mjs';
@@ -94,15 +95,18 @@ export function App() {
     createNoteDraftRegistry({ onConfirmed: (record) => mergeRecords([record]) }),
   );
   useEffect(() => () => noteDrafts.dispose(), [noteDrafts]);
-  const [noteCreation] = useState(() =>
-    createNoteCreation({ onConfirmed: (record) => mergeRecords([record]) }),
-  );
-  const [folderMutations] = useState(() =>
-    createFolderMutations({
+  const [{ noteCreation, folderMutations }] = useState(() => {
+    const notes = createNoteCreation({
+      onConfirmed: (record) => mergeRecords([record]),
+      canStart: () => !noteMutationPending(folders.getSnapshot()),
+    });
+    const folders = createFolderMutations({
       onConfirmed: (record) => mergeRecords([record]),
       onGroupConfirmed: mergeRecords,
-    }),
-  );
+      canStart: () => !noteMutationPending(notes.getSnapshot()),
+    });
+    return { noteCreation: notes, folderMutations: folders };
+  });
   const weekNavigation = useWeekNavigation(active === 'week');
   useEffect(() => {
     setQuery('');

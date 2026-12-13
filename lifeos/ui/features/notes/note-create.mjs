@@ -1,4 +1,5 @@
-import { api, isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
+import { api, mutationKey } from '../../shared/api/client.mjs';
+import { unresolvedNoteMutation } from './note-mutation-outcome.mjs';
 import { noteDraftStorage } from './note-draft-storage.mjs';
 import { noteScopeOf } from '../../../domain/journal.mjs';
 import { parseNotesRoute } from './notes-routes.mjs';
@@ -40,6 +41,7 @@ export function createNoteCreation({
   key = mutationKey,
   storage = noteDraftStorage(),
   onConfirmed = () => {},
+  canStart = () => true,
 } = {}) {
   let state = restore(storage);
   let inFlight = false;
@@ -59,16 +61,28 @@ export function createNoteCreation({
 
   async function send(scope, args) {
     if (inFlight) return;
+    const replaying = state.phase === 'unknown';
+    Object.freeze(args.data);
+    Object.freeze(args);
     inFlight = true;
     publish({ ...empty(), scope, args, phase: 'saving' });
     try {
-      const { record } = await request('create', args);
-      if (!record?.id || !scopeMatches(scope, record))
+      const result = await request('create', args);
+      const record = result?.record;
+      if (
+        !/^los_[a-f0-9]{32}$/.test(record?.id || '') ||
+        record.revision !== 1 ||
+        record.archived_at ||
+        record.title !== args.title.trim() ||
+        record.data?.body !== '' ||
+        !scopeMatches(scope, record) ||
+        Object.entries(args.data).some(([field, value]) => (record.data[field] ?? null) !== value)
+      )
         throw Object.assign(new Error('Invalid note receipt'), { code: 'NETWORK_UNKNOWN' });
       publish({ ...empty(), scope, record, phase: 'created' });
       onConfirmed(record);
     } catch (error) {
-      const unknown = isUnknownOutcome(error);
+      const unknown = unresolvedNoteMutation(error, replaying);
       publish({
         ...empty(),
         scope,
@@ -88,7 +102,7 @@ export function createNoteCreation({
       return () => listeners.delete(listener);
     },
     start(scope, fields) {
-      if (inFlight || state.phase === 'unknown') return;
+      if (inFlight || state.phase === 'unknown' || !canStart()) return;
       const args = {
         ...fields,
         kind: 'JournalEntry',

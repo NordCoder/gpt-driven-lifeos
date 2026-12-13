@@ -115,12 +115,11 @@ function DocumentBody({
     );
   }
   function insertAttachment(item) {
-    if (insertAtCursor && mode !== 'reading') {
-      if (!editorApi.current?.insertHeld(attachmentMarkdown(item))) {
+    if (insertAtCursor) {
+      if (mode === 'reading' || !editorApi.current?.insertHeld(attachmentMarkdown(item))) {
         setFileError(
           'The document changed. Return to the editor and select the insertion point again.',
         );
-        setInsertAtCursor(false);
         return;
       }
       setInsertAtCursor(false);
@@ -277,13 +276,25 @@ function DocumentBody({
         )}
         {mode !== 'source' && <MermaidDiagrams source={state.body} />}
         {fileError && <p role="alert">{fileError}</p>}
+        {attachments && insertAtCursor && (
+          <button
+            type="button"
+            className="ghost-button"
+            onClick={() => {
+              setInsertAtCursor(false);
+              setFileError('');
+            }}
+          >
+            Cancel cursor insertion
+          </button>
+        )}
         {attachments && (
           <Attachments
             key={record.id}
             record={record}
             onInsert={insertAttachment}
             reveal={revealFiles}
-            insertAtCursor={insertAtCursor && mode !== 'reading'}
+            insertAtCursor={insertAtCursor}
             writesDisabled={state.phase !== 'clean'}
           />
         )}

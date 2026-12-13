@@ -1,4 +1,5 @@
-import { api, isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
+import { api, mutationKey } from '../../shared/api/client.mjs';
+import { unresolvedNoteMutation } from './note-mutation-outcome.mjs';
 
 const bodyOf = (record) => record.data?.body ?? '';
 const titleOf = (record) => record.title ?? '';
@@ -149,6 +150,7 @@ export function createNoteSaveController(
   async function save() {
     if (disposed || inFlight || state.phase === 'clean' || state.phase === 'conflict') return;
     stopTimer();
+    const replaying = Boolean(pending);
     if (!pending) {
       if (!titleDirty() && !bodyDirty()) {
         publish({ phase: 'clean', error: null });
@@ -172,19 +174,19 @@ export function createNoteSaveController(
     let receipt;
     try {
       const result = await request('update', args);
-      receipt = result.record;
+      receipt = result?.record;
       if (
         receipt?.id !== id ||
         receipt.kind !== 'JournalEntry' ||
-        !Number.isInteger(receipt.revision) ||
-        receipt.revision <= args.expected_revision ||
+        receipt.archived_at ||
+        receipt.revision !== args.expected_revision + 1 ||
         (args.data && bodyOf(receipt) !== args.data.body) ||
         (Object.hasOwn(args, 'title') && titleOf(receipt) !== args.title)
       ) {
         throw Object.assign(new Error('Invalid note receipt'), { code: 'NETWORK_UNKNOWN' });
       }
     } catch (error) {
-      const unknown = isUnknownOutcome(error);
+      const unknown = unresolvedNoteMutation(error, replaying);
       if (!unknown) pending = null;
       publish({
         phase: unknown ? 'unknown' : error?.code === 'REVISION_CONFLICT' ? 'conflict' : 'error',

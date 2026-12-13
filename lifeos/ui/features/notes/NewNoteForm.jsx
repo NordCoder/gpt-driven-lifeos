@@ -20,7 +20,7 @@ export function PendingNoteCreation({ creation, active }) {
   );
 }
 
-export function NewNoteForm({ creation, scope, owner, areaId, folder, tag, onCancel }) {
+export function NewNoteForm({ creation, blocked, scope, owner, areaId, folder, tag, onCancel }) {
   const state = useSyncExternalStore(creation.subscribe, creation.getSnapshot);
   const own = state.scope === scope;
   const locked = own && ['saving', 'unknown'].includes(state.phase);
@@ -38,6 +38,7 @@ export function NewNoteForm({ creation, scope, owner, areaId, folder, tag, onCan
       if (state.phase === 'unknown') void creation.retry();
       return;
     }
+    if (blocked) return;
     if (!title.trim() || (diary && !date) || (path && !validFolder(path)) || !validTags(tags)) {
       setValidation('Enter a title and valid folder path and tags.');
       return;
@@ -101,6 +102,7 @@ export function NewNoteForm({ creation, scope, owner, areaId, folder, tag, onCan
           disabled={locked}
         />
       </label>
+      {blocked && !locked && <p role="status">Resolve the folder change before creating a note.</p>}
       {(validation || (own && state.error)) && (
         <p role="alert">
           {validation ||
@@ -116,7 +118,9 @@ export function NewNoteForm({ creation, scope, owner, areaId, folder, tag, onCan
         <button
           type="submit"
           className="ghost-button"
-          disabled={state.phase === 'saving' || (!own && state.phase === 'unknown')}
+          disabled={
+            state.phase === 'saving' || (!own && state.phase === 'unknown') || (blocked && !locked)
+          }
         >
           {state.phase === 'saving' ? (
             <Spinner label="Creating note" />

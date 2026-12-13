@@ -1,4 +1,5 @@
-import { api, isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
+import { api, mutationKey } from '../../shared/api/client.mjs';
+import { unresolvedNoteMutation } from './note-mutation-outcome.mjs';
 import { noteDraftStorage } from './note-draft-storage.mjs';
 import {
   MAX_FOLDER_MOVE_RECORDS,
@@ -107,6 +108,7 @@ export function createFolderMutations({
   storage = noteDraftStorage(),
   onConfirmed = () => {},
   onGroupConfirmed = (records) => records.forEach(onConfirmed),
+  canStart = () => true,
 } = {}) {
   let state = empty();
   try {
@@ -182,7 +184,7 @@ export function createFolderMutations({
         scope?.type !== expected.type ||
         scope.ownerId !== expected.ownerId ||
         (args.id && record.id !== args.id) ||
-        (args.expected_revision && record.revision <= args.expected_revision) ||
+        record.revision !== (args.expected_revision ? args.expected_revision + 1 : 1) ||
         (operation === 'archive' ? !record.archived_at : Boolean(record.archived_at)) ||
         (args.data && (record.data.folder ?? null) !== args.data.folder) ||
         (args.title !== undefined && record.title !== args.title)
@@ -191,17 +193,7 @@ export function createFolderMutations({
       onConfirmed(record);
       publish(empty());
     } catch (error) {
-      const unresolved =
-        isUnknownOutcome(error) ||
-        (replaying &&
-          [
-            'AUTH_REQUIRED',
-            'ACCESS_DENIED',
-            'NOT_CONFIGURED',
-            'AUDIT_UNAVAILABLE',
-            'DATABASE_UNAVAILABLE',
-            'IDEMPOTENCY_CONFLICT',
-          ].includes(error?.code));
+      const unresolved = unresolvedNoteMutation(error, replaying);
       publish({
         ...intent,
         phase: unresolved ? 'unknown' : 'error',
@@ -217,7 +209,7 @@ export function createFolderMutations({
       return () => listeners.delete(listener);
     },
     start(scope, operation, args) {
-      if (['saving', 'unknown'].includes(state.phase)) return;
+      if (['saving', 'unknown'].includes(state.phase) || !canStart()) return;
       const intent = checked({ scope, operation, args: { ...args, mutation_key: key() } });
       if (!intent) throw new TypeError('Invalid folder operation');
       return send(intent);
