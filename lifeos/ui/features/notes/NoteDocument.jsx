@@ -29,7 +29,17 @@ const phaseLabels = {
   conflict: 'Version conflict',
 };
 
-export function NoteDocument({ record, registry, onBack, onMetadata, onTag, wiki, attachments }) {
+export function NoteDocument({
+  record,
+  registry,
+  onBack,
+  onMetadata,
+  onTag,
+  wiki,
+  attachments,
+  accessoryHost,
+  accessoryBlocked,
+}) {
   const [controller, setController] = useState(null);
   useEffect(() => {
     setController(registry.open(record));
@@ -48,17 +58,40 @@ export function NoteDocument({ record, registry, onBack, onMetadata, onTag, wiki
       onTag={onTag}
       wiki={wiki}
       attachments={attachments}
+      accessoryHost={accessoryHost}
+      accessoryBlocked={accessoryBlocked}
     />
   );
 }
 
-function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki, attachments }) {
+function DocumentBody({
+  record,
+  controller,
+  onBack,
+  onMetadata,
+  onTag,
+  wiki,
+  attachments,
+  accessoryHost,
+  accessoryBlocked,
+}) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [mode, setMode] = useState('live');
   const [reloadError, setReloadError] = useState('');
   const [fileError, setFileError] = useState('');
   const [editingTitle, setEditingTitle] = useState(false);
   const titleInput = useRef(null);
+  const editorApi = useRef(null);
+  const filePanel = useRef(null);
+  const [revealFiles, setRevealFiles] = useState(0);
+  const [insertAtCursor, setInsertAtCursor] = useState(false);
+
+  function revealAttachments() {
+    setFileError('');
+    setInsertAtCursor(true);
+    setRevealFiles((value) => value + 1);
+    filePanel.current?.scrollIntoView({ block: 'nearest' });
+  }
   function beginTitle() {
     // iOS needs the focus call inside the initiating user gesture.
     flushSync(() => {
@@ -84,6 +117,15 @@ function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki, att
     );
   }
   function insertAttachment(item) {
+    if (insertAtCursor && mode !== 'reading') {
+      if (!editorApi.current?.insertHeld(attachmentMarkdown(item))) {
+        setFileError('The document changed. Return to the editor and select the insertion point again.');
+        setInsertAtCursor(false);
+        return;
+      }
+      setInsertAtCursor(false);
+      return;
+    }
     const body = controller.getSnapshot().body;
     const separator = body ? '\n\n' : '';
     controller.edit(body + separator + attachmentMarkdown(item));
@@ -219,6 +261,10 @@ function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki, att
           body={state.body}
           mode={mode}
           wiki={{ ...wiki, openAttachment }}
+          accessoryHost={accessoryHost}
+          accessoryBlocked={accessoryBlocked || editingTitle}
+          onAttachments={attachments ? revealAttachments : undefined}
+          editorApi={editorApi}
         />
         {mode === 'reading' && (
           <div className={styles.markdown}>
@@ -232,12 +278,16 @@ function DocumentBody({ record, controller, onBack, onMetadata, onTag, wiki, att
         {mode !== 'source' && <MermaidDiagrams source={state.body} />}
         {fileError && <p role="alert">{fileError}</p>}
         {attachments && (
-          <Attachments
-            key={record.id}
-            record={record}
-            onInsert={insertAttachment}
-            writesDisabled={state.phase !== 'clean'}
-          />
+          <div ref={filePanel}>
+            <Attachments
+              key={record.id}
+              record={record}
+              onInsert={insertAttachment}
+              reveal={revealFiles}
+              insertAtCursor={insertAtCursor && mode !== 'reading'}
+              writesDisabled={state.phase !== 'clean'}
+            />
+          </div>
         )}
         <Backlinks record={record} wiki={wiki} />
       </div>

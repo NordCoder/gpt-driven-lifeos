@@ -1,7 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Compartment, EditorState, Transaction } from '@codemirror/state';
 import { EditorView, drawSelection, keymap } from '@codemirror/view';
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+import {
+  defaultKeymap,
+  history,
+  historyKeymap,
+  redo,
+  redoDepth,
+  undo,
+  undoDepth,
+} from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { search, searchKeymap } from '@codemirror/search';
 import {
@@ -16,6 +24,8 @@ import '@atomic-editor/editor/styles.css';
 import styles from './NotesWorkspace.module.css';
 import { liveMath } from './live-math.mjs';
 import { attachmentId } from './attachment-links.mjs';
+import { markdownCommand } from './markdown-commands.mjs';
+import { MarkdownAccessory } from './MarkdownAccessory.jsx';
 
 function openLink(raw) {
   try {
@@ -45,7 +55,16 @@ function liveExtensions(links) {
   ];
 }
 
-export function AtomicMarkdownEditor({ controller, body, mode, wiki }) {
+export function AtomicMarkdownEditor({
+  controller,
+  body,
+  mode,
+  wiki,
+  accessoryHost,
+  accessoryBlocked,
+  onAttachments,
+  editorApi,
+}) {
   const links = useRef(wiki);
   useEffect(() => {
     links.current = wiki;
@@ -54,6 +73,32 @@ export function AtomicMarkdownEditor({ controller, body, mode, wiki }) {
   const instance = useRef(null);
   const [preview] = useState(() => new Compartment());
   const [unavailable, setUnavailable] = useState(false);
+  const [status, setStatus] = useState({ focused: false, composing: false, undo: false, redo: false });
+  const heldSelection = useRef(null);
+
+  function run(command) {
+    const view = instance.current?.view;
+    if (!view || mode === 'reading' || accessoryBlocked) return;
+    if (command === 'keyboard') {
+      view.contentDOM.blur();
+      setStatus((previous) => ({ ...previous, focused: false }));
+      return;
+    }
+    if (view.composing) return;
+    if (command === 'attachment') {
+      heldSelection.current = { doc: view.state.doc, selection: view.state.selection.main };
+      view.contentDOM.blur();
+      onAttachments?.();
+      return;
+    }
+    if (command === 'undo') undo(view);
+    else if (command === 'redo') redo(view);
+    else {
+      const change = markdownCommand(view.state.doc.toString(), view.state.selection.main, command);
+      if (change) view.dispatch({ ...change, userEvent: 'input.format', scrollIntoView: true });
+    }
+    view.focus();
+  }
 
   useEffect(() => {
     const nonce = document.querySelector('meta[name="lifeos-style-nonce"]')?.content;
@@ -83,6 +128,15 @@ export function AtomicMarkdownEditor({ controller, body, mode, wiki }) {
           preview.of(liveExtensions(links)),
           EditorView.updateListener.of((update) => {
             if (update.docChanged && !applying) controller.edit(update.state.sliceDoc());
+            const next = {
+              focused: update.view.hasFocus,
+              composing: update.view.composing,
+              undo: undoDepth(update.state) > 0,
+              redo: redoDepth(update.state) > 0,
+            };
+            setStatus((previous) =>
+              Object.keys(next).every((key) => previous[key] === next[key]) ? previous : next,
+            );
           }),
         ],
       }),
@@ -104,11 +158,36 @@ export function AtomicMarkdownEditor({ controller, body, mode, wiki }) {
         }
       },
     };
+    const bridge = {
+      insertHeld(text) {
+        const held = heldSelection.current;
+        if (
+          !held ||
+          held.doc !== view.state.doc ||
+          view.composing ||
+          view.state.sliceDoc() !== controller.getSnapshot().body
+        )
+          return false;
+        const { from, to } = held.selection;
+        view.dispatch({
+          changes: { from, to, insert: text },
+          selection: { anchor: from + text.length },
+          userEvent: 'input.format',
+          scrollIntoView: true,
+        });
+        heldSelection.current = null;
+        view.focus();
+        return true;
+      },
+    };
+    editorApi.current = bridge;
     return () => {
+      if (editorApi.current === bridge) editorApi.current = null;
       instance.current = null;
+      heldSelection.current = null;
       view.destroy();
     };
-  }, [controller, preview]);
+  }, [controller, preview, editorApi]);
 
   useEffect(() => {
     // The controller may already have received another keystroke between
@@ -127,6 +206,13 @@ export function AtomicMarkdownEditor({ controller, body, mode, wiki }) {
     <div className={styles.editorHost + ' atomic-cm-editor'} hidden={mode === 'reading'}>
       {unavailable && <p role="alert">Editor unavailable. Switch to Reading or Edit note.</p>}
       <div className={styles.editorSurface} ref={host} />
+      <MarkdownAccessory
+        host={accessoryHost}
+        status={status}
+        run={run}
+        attachments={Boolean(onAttachments)}
+        active={status.focused && mode !== 'reading' && !accessoryBlocked && !unavailable}
+      />
     </div>
   );
 }

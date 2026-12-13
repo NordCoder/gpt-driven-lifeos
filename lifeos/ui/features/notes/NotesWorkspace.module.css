@@ -530,3 +530,57 @@
     min-height: var(--control-touch);
   }
 }
+
+/* The accessory is a flex sibling of the scrollable reader, not a fixed
+   element over the document. VisualViewport only constrains keyboard occlusion. */
+.workspace {
+  max-height: var(--notes-visible-height, none);
+}
+.accessoryHost {
+  display: none;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .accessoryHost:not(:empty) {
+    display: block;
+    flex: none;
+    min-width: 0;
+    padding: var(--space-1) var(--space-2)
+      max(var(--space-1), env(safe-area-inset-bottom, 0px));
+    background: var(--color-canvas);
+  }
+  .accessory {
+    max-width: 100%;
+    margin-inline: auto;
+    border-radius: 999px;
+    background: var(--color-surface-control);
+  }
+  .accessoryScroll {
+    display: flex;
+    gap: var(--space-0-5);
+    overflow-x: auto;
+    padding: var(--space-1);
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    touch-action: pan-x;
+  }
+  .accessoryScroll::-webkit-scrollbar {
+    display: none;
+  }
+  .accessory button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--control-touch);
+    height: var(--control-touch);
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text-primary);
+    cursor: pointer;
+  }
+  .accessory button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}

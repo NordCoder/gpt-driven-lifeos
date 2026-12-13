@@ -47,7 +47,13 @@ export async function downloadAttachment(id, fileId) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }
-export function Attachments({ record, onInsert, writesDisabled = false }) {
+export function Attachments({
+  record,
+  onInsert,
+  writesDisabled = false,
+  reveal = 0,
+  insertAtCursor = false,
+}) {
   const { id } = record;
   const state = useSyncExternalStore(mutations.subscribe, () => mutations.snapshot(id));
   const [open, setOpen] = useState(['sending', 'unknown', 'rejected'].includes(state.phase));
@@ -57,6 +63,13 @@ export function Attachments({ record, onInsert, writesDisabled = false }) {
   const [confirm, setConfirm] = useState(null);
   const [error, setError] = useState('');
   const input = useRef(null);
+  const heading = useRef(null);
+  useEffect(() => {
+    if (!reveal) return;
+    setOpen(true);
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: 'nearest' });
+  }, [reveal]);
   const busy = state.phase === 'sending';
   const unknown = state.phase === 'unknown';
   // A result from a previous operation or cursor is never a current list.
@@ -116,6 +129,7 @@ export function Attachments({ record, onInsert, writesDisabled = false }) {
         type="button"
         className="ghost-button"
         aria-expanded={open}
+        ref={heading}
         onClick={() => {
           setCursor(null);
           setOpen(!open);
@@ -181,7 +195,7 @@ export function Attachments({ record, onInsert, writesDisabled = false }) {
                 <button
                   type="button"
                   className="ghost-button"
-                  aria-label={'Append link to ' + item.name}
+                  aria-label={(insertAtCursor ? 'Insert link to ' : 'Append link to ') + item.name}
                   disabled={busy || unknown}
                   onClick={() => onInsert(item)}
                 >

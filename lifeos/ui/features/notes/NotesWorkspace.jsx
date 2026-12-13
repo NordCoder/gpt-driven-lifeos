@@ -7,6 +7,7 @@ import { useWikiNavigation } from './useWikiNavigation.mjs';
 import { documentRouteFor } from './notes-routes.mjs';
 import { buildFolderTree } from './folder-tree.mjs';
 import { FolderExplorer } from './FolderExplorer.jsx';
+import { useNotesViewport } from './useNotesViewport.mjs';
 import styles from './NotesWorkspace.module.css';
 
 function useNarrowWorkspace() {
@@ -53,6 +54,9 @@ export function NotesWorkspace({
   const [desktopOpen, setDesktopOpen] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
   const toggle = useRef(null);
+  const root = useRef(null);
+  const [accessoryHost, setAccessoryHost] = useState(null);
+  useNotesViewport(root);
   const creationState = useSyncExternalStore(creation.subscribe, creation.getSnapshot);
   const ownPending =
     creationState.scope === scope && ['saving', 'unknown'].includes(creationState.phase);
@@ -129,6 +133,7 @@ export function NotesWorkspace({
     );
   return (
     <section
+      ref={root}
       className={styles.workspace + (diary ? ' journal-list' : '')}
       data-notes-workspace=""
       data-note-space={scope}
@@ -298,12 +303,15 @@ export function NotesWorkspace({
               }}
               wiki={wiki}
               attachments={attachments}
+              accessoryHost={accessoryHost}
+              accessoryBlocked={drawerOpen}
             />
           ) : (
             <p className={styles.empty}>Select a document to read it.</p>
           )}
         </div>
       </div>
+      <div className={styles.accessoryHost} ref={setAccessoryHost} />
     </section>
   );
 }
