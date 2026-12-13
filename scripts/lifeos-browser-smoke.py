@@ -193,9 +193,13 @@ with sync_playwright() as playwright:
         layout[0]["text"] = "Updated through Core"
         updated = core_call("update", {"id": page_id, "expected_revision": record["revision"], "mutation_key": "browser_dashboard_update", "data": {"layout": layout}})
         assert updated["status"] == "ok", updated
+        page_options = page.get_by_role("button", name="Page options", exact=True)
+        page_options.click()
         page.get_by_role("button", name="Refresh workspace", exact=True).click()
         expect(dashboard.locator(".dashboard-text")).to_have_text("Updated through Core")
+        page_options.click()
         expect(page.get_by_role("button", name="Refresh workspace", exact=True)).to_be_enabled()
+        page.keyboard.press("Escape")
         dashboard.get_by_role("button", name="Edit page", exact=True).click()
         editor = page.get_by_role("dialog", name="Edit page")
         expect(editor).to_be_visible()
@@ -1401,6 +1405,7 @@ with sync_playwright() as playwright:
             assert core_call("archive", {"id": goal_record["id"], "expected_revision": goal_record["revision"],
                 "mutation_key": "ux24_cleanup_" + goal_record["id"]})["status"] == "ok"
             # A confirmed archived record must invalidate the visible cached detail.
+            activate(page.get_by_role("button", name="Page options", exact=True))
             activate(page.get_by_role("button", name="Refresh workspace", exact=True))
             expect(page.get_by_role("heading", name="Workspace unavailable", exact=True)).to_be_visible()
             expect(page.locator(".goal-page")).to_have_count(0)
