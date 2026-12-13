@@ -1,8 +1,18 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { flushSync } from 'react-dom';
-import { ArrowLeft, BookOpen, Check, Code2, Download, Pencil, Settings2 } from 'lucide-react';
+import { createPortal, flushSync } from 'react-dom';
+import {
+  ArrowLeft,
+  BookOpen,
+  Check,
+  Code2,
+  Download,
+  Link,
+  Paperclip,
+  Pencil,
+  Search,
+  Settings2,
+} from 'lucide-react';
 import { api } from '../../shared/api/client.mjs';
-import { tagsOf } from '../../../domain/journal.mjs';
 import { MarkdownPreview } from '../record-editor/JournalBody.jsx';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
@@ -11,7 +21,8 @@ import styles from './NotesWorkspace.module.css';
 import { exportMarkdown } from './note-export.mjs';
 import { Backlinks } from './Backlinks.jsx';
 import { MermaidDiagrams } from './MermaidDiagrams.jsx';
-import { Attachments, downloadAttachment } from '../attachments/Attachments.jsx';
+import { Attachments, downloadAttachment, useAttachmentPhase } from '../attachments/Attachments.jsx';
+import { NoteDetailsPanel } from './NoteDetailsPanel.jsx';
 import { attachmentId, attachmentMarkdown } from './attachment-links.mjs';
 
 const modeLabels = [
@@ -34,11 +45,12 @@ export function NoteDocument({
   registry,
   onBack,
   onMetadata,
-  onTag,
   wiki,
   attachments,
-  accessoryHost,
-  accessoryBlocked,
+  controlsHost,
+  controlsBlocked,
+  onExit,
+  onSearch,
 }) {
   const [controller, setController] = useState(null);
   useEffect(() => {
@@ -55,11 +67,12 @@ export function NoteDocument({
       controller={controller}
       onBack={onBack}
       onMetadata={onMetadata}
-      onTag={onTag}
       wiki={wiki}
       attachments={attachments}
-      accessoryHost={accessoryHost}
-      accessoryBlocked={accessoryBlocked}
+      controlsHost={controlsHost}
+      controlsBlocked={controlsBlocked}
+      onExit={onExit}
+      onSearch={onSearch}
     />
   );
 }
@@ -69,11 +82,12 @@ function DocumentBody({
   controller,
   onBack,
   onMetadata,
-  onTag,
   wiki,
   attachments,
-  accessoryHost,
-  accessoryBlocked,
+  controlsHost,
+  controlsBlocked,
+  onExit,
+  onSearch,
 }) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [mode, setMode] = useState('live');
@@ -82,14 +96,26 @@ function DocumentBody({
   const [editingTitle, setEditingTitle] = useState(false);
   const titleInput = useRef(null);
   const editorApi = useRef(null);
-  const [revealFiles, setRevealFiles] = useState(0);
-  const [insertAtCursor, setInsertAtCursor] = useState(false);
+  const [panel, setPanel] = useState(null);
+  const panelRef = useRef(null);
+  const attachmentPhase = useAttachmentPhase(record.id);
+  const insertAtCursor = panel === 'insert';
 
-  function revealAttachments() {
-    setFileError('');
-    setInsertAtCursor(true);
-    setRevealFiles((value) => value + 1);
+  function closePanel() {
+    panelRef.current?.close();
+    setPanel(null);
+    editorApi.current?.clearSelection();
   }
+
+  function showPanel(next) {
+    setFileError('');
+    if (next === 'insert' && !editorApi.current?.holdSelection()) {
+      setFileError('Select an insertion point in the editor first.');
+      return;
+    }
+    setPanel(next);
+  }
+
   function beginTitle() {
     // iOS needs the focus call inside the initiating user gesture.
     flushSync(() => {
@@ -118,16 +144,18 @@ function DocumentBody({
     if (insertAtCursor) {
       if (mode === 'reading' || !editorApi.current?.insertHeld(attachmentMarkdown(item))) {
         setFileError(
-          'The document changed. Return to the editor and select the insertion point again.',
+          'The document changed. Close this panel and select the insertion point again.',
         );
         return;
       }
-      setInsertAtCursor(false);
+      closePanel();
+      editorApi.current?.focus();
       return;
     }
     const body = controller.getSnapshot().body;
     const separator = body ? '\n\n' : '';
     controller.edit(body + separator + attachmentMarkdown(item));
+    closePanel();
   }
   async function loadRemote() {
     if (!window.confirm('Discard local title and Markdown changes and load the server version?'))
@@ -142,56 +170,96 @@ function DocumentBody({
   }
   return (
     <div className={styles.document} data-document-mode={mode}>
-      <div className={styles.documentToolbar}>
-        <button type="button" className="ghost-button" onClick={onBack} aria-label="Back to notes">
-          <ArrowLeft size={18} aria-hidden="true" />
-        </button>
-        <span
-          className={styles.saveState}
-          role="status"
-          aria-label="Document save status"
-          data-save-phase={state.phase}
-          title={phaseLabels[state.phase]}
-        >
-          {state.phase === 'saving' ? (
-            <Spinner />
-          ) : state.phase === 'clean' ? (
-            <Check size={15} aria-hidden="true" />
-          ) : null}
-          <span>{phaseLabels[state.phase]}</span>
-        </span>
-        <div className={styles.modes} role="group" aria-label="Document mode">
-          {modeLabels.map(([value, label, Icon]) => (
-            <button
-              key={value}
-              type="button"
-              aria-label={label}
-              title={label}
-              aria-pressed={mode === value}
-              onClick={() => setMode(value)}
-            >
-              <Icon size={18} aria-hidden="true" />
+      {controlsHost &&
+        createPortal(
+          <div className={styles.documentToolbar} inert={controlsBlocked}>
+            <button type="button" className="ghost-button" onClick={onBack} aria-label="Back to notes">
+              <ArrowLeft size={18} aria-hidden="true" />
             </button>
-          ))}
-        </div>
-        <ActionMenu
-          label="Document options"
-          variant="system"
-          actions={[
-            {
-              label: 'Edit note',
-              icon: Settings2,
-              disabled: state.phase !== 'clean',
-              onSelect: onMetadata,
-            },
-            {
-              label: 'Export Markdown',
-              icon: Download,
-              onSelect: () => exportMarkdown(state.title.trim() || record.title, state.body),
-            },
-          ]}
-        />
-      </div>
+            <span
+              className={styles.saveState}
+              role="status"
+              aria-label="Document save status"
+              data-save-phase={state.phase}
+              title={phaseLabels[state.phase]}
+            >
+              {state.phase === 'saving' ? (
+                <Spinner />
+              ) : state.phase === 'clean' ? (
+                <Check size={15} aria-hidden="true" />
+              ) : null}
+              <span className={state.phase === 'clean' ? styles.visuallyHidden : undefined}>
+                {phaseLabels[state.phase]}
+              </span>
+            </span>
+            <div className={styles.modes} role="group" aria-label="Document mode">
+              {modeLabels.map(([value, label, Icon]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-label={label}
+                  title={label}
+                  aria-pressed={mode === value}
+                  onClick={() => setMode(value)}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+            <ActionMenu
+              label="Document options"
+              variant="system"
+              busy={attachments && attachmentPhase === 'sending'}
+              actions={[
+                {
+                  label: 'Backlinks',
+                  icon: Link,
+                  onSelect: () => showPanel('backlinks'),
+                },
+                ...(attachments
+                  ? [
+                      {
+                        label: 'Attachments',
+                        icon: Paperclip,
+                        detail: attachmentPhase === 'unknown' ? 'Unconfirmed file change' : undefined,
+                        onSelect: () => showPanel('attachments'),
+                      },
+                      {
+                        label: 'Insert attachment at cursor',
+                        icon: Paperclip,
+                        disabled: mode === 'reading',
+                        onSelect: () => showPanel('insert'),
+                      },
+                    ]
+                  : []),
+                {
+                  label: 'Edit note',
+                  icon: Settings2,
+                  disabled: state.phase !== 'clean',
+                  onSelect: onMetadata,
+                },
+                {
+                  label: 'Search workspace',
+                  icon: Search,
+                  separatorBefore: true,
+                  onSelect: onSearch,
+                },
+                {
+                  label: 'Export Markdown',
+                  icon: Download,
+                  onSelect: () => exportMarkdown(state.title.trim() || record.title, state.body),
+                },
+                {
+                  label: 'Exit notes',
+                  icon: ArrowLeft,
+                  separatorBefore: true,
+                  onSelect: onExit,
+                },
+              ]}
+            />
+          </div>,
+          controlsHost,
+        )}
       <div className={styles.documentContent}>
         <h2 className={styles.documentTitle} aria-label={state.title.trim() || 'Untitled'}>
           {editingTitle ? (
@@ -222,16 +290,6 @@ function DocumentBody({
             </button>
           )}
         </h2>
-        {(record.data.folder || tagsOf(record.data.tags).length > 0) && (
-          <div className={styles.tags}>
-            {record.data.folder && <small>{record.data.folder}</small>}
-            {tagsOf(record.data.tags).map((tag) => (
-              <button key={tag} type="button" onClick={() => onTag(tag)}>
-                #{tag}
-              </button>
-            ))}
-          </div>
-        )}
         {['unknown', 'error', 'conflict'].includes(state.phase) && (
           <div className={styles.saveError} role="alert">
             <span>
@@ -260,9 +318,6 @@ function DocumentBody({
           body={state.body}
           mode={mode}
           wiki={{ ...wiki, openAttachment }}
-          accessoryHost={accessoryHost}
-          accessoryBlocked={accessoryBlocked || editingTitle}
-          onAttachments={attachments ? revealAttachments : undefined}
           editorApi={editorApi}
         />
         {mode === 'reading' && (
@@ -275,30 +330,39 @@ function DocumentBody({
           </div>
         )}
         {mode !== 'source' && <MermaidDiagrams source={state.body} />}
-        {fileError && <p role="alert">{fileError}</p>}
-        {attachments && insertAtCursor && (
+        {!panel && fileError && <p role="alert">{fileError}</p>}
+        {attachments && attachmentPhase === 'unknown' && !panel && (
           <button
             type="button"
             className="ghost-button"
-            onClick={() => {
-              setInsertAtCursor(false);
-              setFileError('');
-            }}
+            onClick={() => showPanel('attachments')}
           >
-            Cancel cursor insertion
+            File change not confirmed
           </button>
         )}
-        {attachments && (
-          <Attachments
-            key={record.id}
-            record={record}
-            onInsert={insertAttachment}
-            reveal={revealFiles}
-            insertAtCursor={insertAtCursor}
-            writesDisabled={state.phase !== 'clean'}
-          />
+        {panel && (
+          <NoteDetailsPanel
+            dialogRef={panelRef}
+            title={panel === 'backlinks' ? 'Backlinks' : 'Attachments'}
+            onClose={closePanel}
+          >
+            {panel === 'backlinks' ? (
+              <Backlinks record={record} wiki={wiki} onOpen={closePanel} />
+            ) : (
+              <>
+                {fileError && <p role="alert">{fileError}</p>}
+                <Attachments
+                  key={record.id}
+                  record={record}
+                  onInsert={insertAttachment}
+                  expanded
+                  insertAtCursor={insertAtCursor}
+                  writesDisabled={state.phase !== 'clean'}
+                />
+              </>
+            )}
+          </NoteDetailsPanel>
         )}
-        <Backlinks record={record} wiki={wiki} />
       </div>
     </div>
   );

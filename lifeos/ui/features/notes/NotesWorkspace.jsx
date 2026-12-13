@@ -56,7 +56,7 @@ export function NotesWorkspace({
   const [mobileOpen, setMobileOpen] = useState(false);
   const toggle = useRef(null);
   const root = useRef(null);
-  const [accessoryHost, setAccessoryHost] = useState(null);
+  const [documentControls, setDocumentControls] = useState(null);
   useNotesViewport(root);
   const creationState = useSyncExternalStore(creation.subscribe, creation.getSnapshot);
   const ownPending =
@@ -142,16 +142,18 @@ export function NotesWorkspace({
       data-document-open={hasDocument}
       data-drawer-open={drawerOpen}
     >
-      <header className={styles.workspaceHeader}>
-        <button
-          type="button"
-          className="ghost-button"
-          aria-label="Exit notes"
-          title="Return to LifeOS"
-          onClick={onExit}
-        >
-          <ArrowLeft size={19} aria-hidden="true" />
-        </button>
+      <header className={styles.workspaceHeader} data-has-document={Boolean(selected && !newDocument)}>
+        {(!selected || newDocument) && (
+          <button
+            type="button"
+            className="ghost-button"
+            aria-label="Exit notes"
+            title="Return to LifeOS"
+            onClick={onExit}
+          >
+            <ArrowLeft size={19} aria-hidden="true" />
+          </button>
+        )}
         <button
           ref={toggle}
           type="button"
@@ -169,16 +171,19 @@ export function NotesWorkspace({
         </button>
         <div className={styles.owner}>
           <strong>{title}</strong>
-          <small>{owner?.archived_at ? 'Archived workspace' : 'Notes'}</small>
+          {owner?.archived_at && <small>Archived workspace</small>}
         </div>
-        <button
-          type="button"
-          className="ghost-button"
-          aria-label="Search workspace"
-          onClick={onSearch}
-        >
-          <Search size={19} aria-hidden="true" />
-        </button>
+        {(!selected || newDocument) && (
+          <button
+            type="button"
+            className="ghost-button"
+            aria-label="Search workspace"
+            onClick={onSearch}
+          >
+            <Search size={19} aria-hidden="true" />
+          </button>
+        )}
+        <div className={styles.documentControls} ref={setDocumentControls} />
       </header>
       <div className={styles.workspaceBody}>
         <aside
@@ -296,22 +301,18 @@ export function NotesWorkspace({
               registry={registry}
               onBack={backToList}
               onMetadata={() => onEdit(selected)}
-              onTag={(label) => {
-                setTag(label);
-                setMobileOpen(true);
-                setDesktopOpen(true);
-              }}
               wiki={wiki}
               attachments={attachments}
-              accessoryHost={accessoryHost}
-              accessoryBlocked={drawerOpen}
+              controlsHost={documentControls}
+              controlsBlocked={drawerOpen}
+              onExit={onExit}
+              onSearch={onSearch}
             />
           ) : (
             <p className={styles.empty}>Select a document to read it.</p>
           )}
         </div>
       </div>
-      <div className={styles.accessoryHost} ref={setAccessoryHost} />
     </section>
   );
 }

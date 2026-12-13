@@ -47,29 +47,27 @@ export async function downloadAttachment(id, fileId) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }
+export function useAttachmentPhase(id) {
+  return useSyncExternalStore(mutations.subscribe, () => mutations.snapshot(id).phase);
+}
+
 export function Attachments({
   record,
   onInsert,
   writesDisabled = false,
-  reveal = 0,
+  expanded = false,
   insertAtCursor = false,
 }) {
   const { id } = record;
   const state = useSyncExternalStore(mutations.subscribe, () => mutations.snapshot(id));
-  const [open, setOpen] = useState(['sending', 'unknown', 'rejected'].includes(state.phase));
+  const [disclosed, setOpen] = useState(['sending', 'unknown', 'rejected'].includes(state.phase));
+  const open = expanded || disclosed;
   const [list, setList] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [cursor, setCursor] = useState(null);
   const [confirm, setConfirm] = useState(null);
   const [error, setError] = useState('');
   const input = useRef(null);
-  const heading = useRef(null);
-  useEffect(() => {
-    if (!reveal) return;
-    setOpen(true);
-    heading.current?.focus({ preventScroll: true });
-    heading.current?.scrollIntoView({ block: 'nearest' });
-  }, [reveal]);
   const busy = state.phase === 'sending';
   const unknown = state.phase === 'unknown';
   // A result from a previous operation or cursor is never a current list.
@@ -125,19 +123,20 @@ export function Attachments({
       data-attachment-phase={state.phase}
       data-attachment-list-phase={listPhase}
     >
-      <button
-        type="button"
-        className="ghost-button"
-        aria-expanded={open}
-        ref={heading}
-        onClick={() => {
-          setCursor(null);
-          setOpen(!open);
-          setList(null);
-        }}
-      >
-        <Paperclip size={15} /> Attachments {busy && <Spinner />}
-      </button>
+      {!expanded && (
+        <button
+          type="button"
+          className="ghost-button"
+          aria-expanded={open}
+          onClick={() => {
+            setCursor(null);
+            setOpen(!open);
+            setList(null);
+          }}
+        >
+          <Paperclip size={15} /> Attachments {busy && <Spinner />}
+        </button>
+      )}
       {open && (
         <>
           <input

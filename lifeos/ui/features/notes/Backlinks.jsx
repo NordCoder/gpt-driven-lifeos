@@ -1,30 +1,30 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 
-export function Backlinks({ record, wiki }) {
+export function Backlinks({ record, wiki, onOpen }) {
+  const [load] = useState(() => wiki.backlinks);
+  const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState(null);
-  const [busy, setBusy] = useState(false);
-  async function load() {
-    setBusy(true);
-    try {
-      setResult(await wiki.backlinks(record));
-    } catch {
-      setResult({ error: true });
-    } finally {
-      setBusy(false);
-    }
-  }
+  useEffect(() => {
+    let active = true;
+    setResult(null);
+    load(record).then(
+      (value) => {
+        if (active) setResult(value);
+      },
+      () => {
+        if (active) setResult({ error: true });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [load, record, attempt]);
   return (
-    <details
-      data-note-backlinks=""
-      onToggle={(event) => {
-        if (event.currentTarget.open && !busy) void load();
-      }}
-    >
-      <summary>Backlinks</summary>
-      {busy && <Spinner label="Loading backlinks" />}
+    <div data-note-backlinks="">
+      {!result && <Spinner label="Loading backlinks" />}
       {result?.error && (
-        <button onClick={load} type="button">
+        <button onClick={() => setAttempt((value) => value + 1)} type="button">
           Retry backlinks
         </button>
       )}
@@ -35,11 +35,14 @@ export function Backlinks({ record, wiki }) {
           key={note.id}
           className="browse-row"
           type="button"
-          onClick={() => wiki.open(note.id)}
+          onClick={() => {
+            onOpen();
+            void wiki.open(note.id);
+          }}
         >
           {note.title}
         </button>
       ))}
-    </details>
+    </div>
   );
 }

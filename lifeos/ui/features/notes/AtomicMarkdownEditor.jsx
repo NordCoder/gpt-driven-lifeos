@@ -1,16 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Compartment, EditorState, Text, Transaction } from '@codemirror/state';
+import { Compartment, EditorState, Transaction } from '@codemirror/state';
 import { EditorView, drawSelection, keymap } from '@codemirror/view';
-import {
-  defaultKeymap,
-  history,
-  historyKeymap,
-  isolateHistory,
-  redo,
-  redoDepth,
-  undo,
-  undoDepth,
-} from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap, isolateHistory } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { search, searchKeymap } from '@codemirror/search';
 import {
@@ -25,8 +16,6 @@ import '@atomic-editor/editor/styles.css';
 import styles from './NotesWorkspace.module.css';
 import { liveMath } from './live-math.mjs';
 import { attachmentId } from './attachment-links.mjs';
-import { markdownCommand } from './markdown-commands.mjs';
-import { MarkdownAccessory } from './MarkdownAccessory.jsx';
 
 function openLink(raw) {
   try {
@@ -56,16 +45,7 @@ function liveExtensions(links) {
   ];
 }
 
-export function AtomicMarkdownEditor({
-  controller,
-  body,
-  mode,
-  wiki,
-  accessoryHost,
-  accessoryBlocked,
-  onAttachments,
-  editorApi,
-}) {
+export function AtomicMarkdownEditor({ controller, body, mode, wiki, editorApi }) {
   const links = useRef(wiki);
   useEffect(() => {
     links.current = wiki;
@@ -74,53 +54,8 @@ export function AtomicMarkdownEditor({
   const instance = useRef(null);
   const [preview] = useState(() => new Compartment());
   const [unavailable, setUnavailable] = useState(false);
-  const [status, setStatus] = useState({
-    focused: false,
-    composing: false,
-    undo: false,
-    redo: false,
-  });
-  const [accessoryFocused, setAccessoryFocused] = useState(false);
   const heldSelection = useRef(null);
   const composition = useRef(false);
-
-  function run(command) {
-    const view = instance.current?.view;
-    if (!view || mode === 'reading' || accessoryBlocked) return;
-    if (command === 'keyboard') {
-      view.contentDOM.blur();
-      setAccessoryFocused(false);
-      setStatus((previous) => ({ ...previous, focused: false }));
-      return;
-    }
-    if (
-      view.composing ||
-      composition.current ||
-      view.state.sliceDoc() !== controller.getSnapshot().body
-    )
-      return;
-    if (command === 'attachment') {
-      heldSelection.current = { doc: view.state.doc, selection: view.state.selection.main };
-      view.contentDOM.blur();
-      setAccessoryFocused(false);
-      onAttachments?.();
-      return;
-    }
-    if (command === 'undo') undo(view);
-    else if (command === 'redo') redo(view);
-    else {
-      const change = markdownCommand(view.state.doc.toString(), view.state.selection.main, command);
-      if (change)
-        view.dispatch({
-          ...change,
-          changes: { ...change.changes, insert: Text.of(change.changes.insert.split('\n')) },
-          annotations: isolateHistory.of('full'),
-          userEvent: 'input.format',
-          scrollIntoView: true,
-        });
-    }
-    view.focus();
-  }
 
   useEffect(() => {
     const nonce = document.querySelector('meta[name="lifeos-style-nonce"]')?.content;
@@ -151,11 +86,9 @@ export function AtomicMarkdownEditor({
           EditorView.domEventHandlers({
             compositionstart() {
               composition.current = true;
-              setStatus((previous) => ({ ...previous, composing: true }));
             },
             compositionend() {
               composition.current = false;
-              setStatus((previous) => ({ ...previous, composing: false }));
             },
           }),
           EditorView.updateListener.of((update) => {
@@ -163,15 +96,6 @@ export function AtomicMarkdownEditor({
             // Returning to the document and selecting a different position
             // invalidates a previously held file insertion point.
             if (update.selectionSet && update.view.hasFocus) heldSelection.current = null;
-            const next = {
-              focused: update.view.hasFocus,
-              composing: composition.current || update.view.composing,
-              undo: undoDepth(update.state) > 0,
-              redo: redoDepth(update.state) > 0,
-            };
-            setStatus((previous) =>
-              Object.keys(next).every((key) => previous[key] === next[key]) ? previous : next,
-            );
           }),
         ],
       }),
@@ -194,6 +118,24 @@ export function AtomicMarkdownEditor({
       },
     };
     const bridge = {
+      holdSelection() {
+        heldSelection.current = null;
+        if (
+          view.composing ||
+          composition.current ||
+          view.state.sliceDoc() !== controller.getSnapshot().body
+        )
+          return false;
+        heldSelection.current = { doc: view.state.doc, selection: view.state.selection.main };
+        view.contentDOM.blur();
+        return true;
+      },
+      clearSelection() {
+        heldSelection.current = null;
+      },
+      focus() {
+        view.focus();
+      },
       insertHeld(text) {
         const held = heldSelection.current;
         if (
@@ -213,7 +155,6 @@ export function AtomicMarkdownEditor({
           scrollIntoView: true,
         });
         heldSelection.current = null;
-        view.focus();
         return true;
       },
     };
@@ -269,19 +210,6 @@ export function AtomicMarkdownEditor({
     <div className={styles.editorHost + ' atomic-cm-editor'} hidden={mode === 'reading'}>
       {unavailable && <p role="alert">Editor unavailable. Switch to Reading or Edit note.</p>}
       <div className={styles.editorSurface} ref={host} />
-      <MarkdownAccessory
-        host={accessoryHost}
-        status={status}
-        run={run}
-        attachments={Boolean(onAttachments)}
-        active={
-          (status.focused || accessoryFocused) &&
-          mode !== 'reading' &&
-          !accessoryBlocked &&
-          !unavailable
-        }
-        onFocusChange={setAccessoryFocused}
-      />
     </div>
   );
 }
