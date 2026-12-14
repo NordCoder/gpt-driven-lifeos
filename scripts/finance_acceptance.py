@@ -49,6 +49,20 @@ def verify_finance(page, visit, activate, create, created, prefix):
     editor.get_by_label("Settled", exact=True).check()
     activate(editor.get_by_role("button", name="Save changes", exact=True))
     expect(group("I owe").get_by_text("Settled", exact=True)).to_be_visible()
+    # Changing only the currency must preserve the amount in major units.
+    income = group("Income").get_by_text(prefix+" Income", exact=True)
+    activate(income)
+    editor.get_by_label("Amount", exact=True).fill("42.00")
+    activate(editor.get_by_role("button", name="Save changes", exact=True))
+    expect(editor).to_have_count(0)
+    activate(income)
+    expect(editor.get_by_label("Amount", exact=True)).to_have_value("42.00")
+    editor.get_by_label("Currency", exact=True).fill("JPY")
+    with page.expect_response("**/api/lifeos/v1/update") as updated:
+        activate(editor.get_by_role("button", name="Save changes", exact=True))
+    data = updated.value.json()["record"]["data"]
+    assert data["amount_minor"] == 42 and data["currency"] == "JPY"
+    expect(editor).to_have_count(0)
     area = create("Area", "personal budget", {"area_view": "finance"})
     visit("area:"+area["id"], ".area-detail")
     expect(group("I owe")).to_be_visible()

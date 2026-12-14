@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { financeKinds, planTypes, nextMonthlyDate } from './domain/finance.mjs';
 import { validateData } from './schema.mjs';
 import { financeGroups } from './ui/pages/finance/finance-model.mjs';
-import { moneyFormat } from './ui/config.mjs';
+import { moneyFormat, majorToMinor, minorToMajorInput } from './ui/config.mjs';
 import { resolveEditorContext } from './ui/features/record-editor/record-context.mjs';
 import { queryView } from './ui/app/model/view-queries.mjs';
 import { searchKinds } from './ui/features/workspace-search/search-model.mjs';
@@ -11,6 +11,17 @@ import { archiveKinds } from './ui/pages/archive/archive-model.mjs';
 
 const amount = { amount_minor: 1250, currency: 'EUR' };
 const today = '2026-02-28';
+
+test('currency edits keep the exact face value and never round away fractional units', () => {
+  assert.equal(majorToMinor(minorToMajorInput(4200, 'USD'), 'JPY'), 42);
+  assert.equal(majorToMinor(minorToMajorInput(12340, 'KWD'), 'EUR'), 1234);
+  assert.throws(() => majorToMinor('42.01', 'JPY'));
+  assert.throws(() => majorToMinor('12.3410', 'EUR'));
+  for (const sign of [-1, 1]) {
+    const formatted = moneyFormat(sign * Number.MAX_SAFE_INTEGER, 'RUB');
+    assert.equal(formatted.replace(/[^0-9-]/g, ''), String(sign * Number.MAX_SAFE_INTEGER));
+  }
+});
 
 test('monthly dates retain the original anchor through leap days, short months and New Year', () => {
   const start = '2024-01-31';

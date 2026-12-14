@@ -364,7 +364,11 @@ export function moneyFormat(amount, currency) {
     return '—';
   try {
     const f = new Intl.NumberFormat('ru-RU', { style: 'currency', currency });
-    return f.format(amount / 10 ** f.resolvedOptions().maximumFractionDigits);
+    const digits = f.resolvedOptions().maximumFractionDigits;
+    // Intl can format a decimal string exactly, even near MAX_SAFE_INTEGER.
+    return f.format(
+      Number.isSafeInteger(amount) ? decimalAmount(amount, digits) : amount / 10 ** digits,
+    );
   } catch {
     return `${amount} мин. ед. ${currency}`;
   }
@@ -379,19 +383,23 @@ export function currencyDigits(currency) {
 export function minorToMajorInput(amount, currency) {
   if (amount == null) return '';
   if (!Number.isSafeInteger(amount) || amount < 0) throw Error('Некорректная сумма.');
-  const digits = currencyDigits(currency),
-    s = String(amount).padStart(digits + 1, '0');
-  return digits ? s.slice(0, -digits) + '.' + s.slice(-digits) : s;
+  return decimalAmount(amount, currencyDigits(currency));
+}
+
+function decimalAmount(amount, digits) {
+  const s = String(Math.abs(amount)).padStart(digits + 1, '0');
+  return (amount < 0 ? '-' : '') + (digits ? s.slice(0, -digits) + '.' + s.slice(-digits) : s);
 }
 export function majorToMinor(value, currency) {
   const digits = currencyDigits(currency),
     v = String(value).trim();
   if (!/^\d{1,20}(?:[.,]\d+)?$/.test(v))
     throw Error('Введите положительную сумму без разделителей тысяч.');
-  const [whole, fraction = ''] = v.split(/[.,]/);
-  if (fraction.length > digits)
+  const [whole, decimals = ''] = v.split(/[.,]/);
+  // A currency change can leave trailing zeroes from the previous currency.
+  if (/[1-9]/.test(decimals.slice(digits)))
     throw Error('Слишком много знаков после запятой для ' + currency + '.');
-  const result = BigInt(whole + fraction.padEnd(digits, '0'));
+  const result = BigInt(whole + decimals.slice(0, digits).padEnd(digits, '0'));
   if (result < 1n || result > BigInt(Number.MAX_SAFE_INTEGER))
     throw Error('Сумма вне допустимого диапазона.');
   return Number(result);
