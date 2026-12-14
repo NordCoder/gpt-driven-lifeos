@@ -339,8 +339,8 @@ export function FolderExplorer({
           <button
             type="button"
             className="ghost-button"
-            aria-label={diary ? 'New journal entry' : 'New note'}
-            title={diary ? 'New journal entry' : 'New note'}
+            aria-label="New note"
+            title="New note"
             disabled={newNoteDisabled}
             onClick={() => onNewNote(folder)}
           >

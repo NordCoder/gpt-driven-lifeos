@@ -124,7 +124,7 @@ export function NotesWorkspace({
     setCreating(true);
     setMobileOpen(false);
   }
-  const title = diary ? 'Journal' : owner?.title || 'Notes';
+  const title = diary ? 'Notes' : owner?.title || 'Notes';
   const backToList = () => {
     setMobileOpen(false);
     setDesktopOpen(true);

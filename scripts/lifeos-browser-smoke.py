@@ -1166,7 +1166,7 @@ with sync_playwright() as playwright:
                 ("calendar", "Calendar", ".calendar-view", False),
                 ("home", "Overview", ".overview-greeting", False),
                 ("tasks", "Filters & Labels", ".task-list-view", False),
-                ("journal", "Journal", ".journal-list", False),
+                ("journal", "Notes", ".journal-list", False),
                 ("pages", "Pages", ".pages-index", False),
                 ("archive", "Archive", ".archive-page", True),
                 ("completed", "Completed", ".view-toolbar", True),
@@ -1233,7 +1233,7 @@ with sync_playwright() as playwright:
             page.on("request", record_create_request)
             for option, dialog_name in (
                 ("Task", "Create task"), ("Event", "Create events"),
-                ("Journal entry", "Create journal"), ("Project", "Create projects"),
+                ("Note", "Create note"), ("Project", "Create projects"),
                 ("Goal", "Create goals"), ("Expense", "Create expenses"),
                 ("Income", "Create income"), ("Area", "Create areas"),
                 ("Collection", "Create collections"), ("Page", "Create page"),
@@ -1247,7 +1247,7 @@ with sync_playwright() as playwright:
                 expect(create_menu).to_have_count(0)
                 required = {
                     "Event": ("Start",),
-                    "Journal entry": ("Date",),
+                    "Note": ("Date",),
                     "Expense": ("Amount", "Currency", "Date"),
                     "Income": ("Amount", "Currency", "Date"),
                     "Collection": ("Field definitions",),
@@ -2109,8 +2109,8 @@ with sync_playwright() as playwright:
             linked_records.append(subject_task)
             assert subject_task["area_id"] == subject_table["area_id"] and subject_task["data"]["subject_id"] == subject["id"]
             activate(global_add)
-            activate(create_menu.get_by_text("Journal entry", exact=True))
-            form = page.get_by_role("dialog", name="Create journal", exact=True)
+            activate(create_menu.get_by_text("Note", exact=True))
+            form = page.get_by_role("dialog", name="Create note", exact=True)
             note_title = prefix + " note"
             form.get_by_label("Title", exact=True).fill(note_title)
             expect(form.get_by_label("Body", exact=True)).to_have_count(0)
@@ -2568,7 +2568,7 @@ with sync_playwright() as playwright:
                             ("calendar","Calendar",".calendar-view"),("tasks","Filters & Labels",".task-list-view"),
                             ("home","Overview",".overview-greeting"),("pages","Pages",".pages-index"),
                             ("finance","Finance",".data-view"),("habits","Habits",".habits"),
-                            ("journal","Journal",".journal-list")):
+                            ("journal","Notes",".journal-list")):
                         activate(rail.get_by_role("button",name=label,exact=True))
                         expect(page.locator(selector).first).to_be_visible()
                         assert page.url.endswith("#"+route)

@@ -38,8 +38,8 @@ def exercise(page, engine, touch):
     def open_journal():
         add=page.locator('.mobile-nav' if touch else '.header').get_by_role('button',name='Add record',exact=True)
         add.click()
-        page.get_by_role('dialog',name='Add record',exact=True).get_by_text('Journal entry',exact=True).click()
-        dialog=page.get_by_role('dialog',name='Create journal',exact=True)
+        page.get_by_role('dialog',name='Add record',exact=True).get_by_text('Note',exact=True).click()
+        dialog=page.get_by_role('dialog',name='Create note',exact=True)
         expect(dialog).to_be_visible()
         return dialog
 
@@ -118,7 +118,7 @@ def exercise(page, engine, touch):
     expect(content).to_have_text('Body retained after scrolling')
     expect(notes.get_by_role('status',name='Document save status',exact=True)).to_have_attribute('data-save-phase','clean')
     document_option(page,'Edit note')
-    edit=page.get_by_role('dialog',name='Edit journal',exact=True)
+    edit=page.get_by_role('dialog',name='Edit note',exact=True)
     expect(edit.get_by_label('Folder',exact=True)).to_have_value('Composer/Regression')
     expect(edit.get_by_label('Body',exact=True)).to_have_count(0)
     renamed='Composer edited '+suffix
@@ -150,7 +150,7 @@ def exercise(page, engine, touch):
         ('Goal','Create goals'),('Event','Create events'),
         ('Expense','Create expenses'),('Income','Create income'),
         ('Collection','Create collections'),('Page','Create page'),
-        ('Journal entry','Create journal'),
+        ('Note','Create note'),
     ):
         add.click()
         expect(menu).to_be_visible()

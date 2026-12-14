@@ -360,7 +360,7 @@ def verify_journal_document(page, core):
     """The diary uses the same full document editor, with its own date and scope."""
     title = "Diary editor " + uuid.uuid4().hex[:8]
     journal = page.locator(".journal-list")
-    journal.get_by_role("button", name="New journal entry", exact=True).click()
+    journal.get_by_role("button", name="New note", exact=True).click()
     form = journal.get_by_role("form", name="New document", exact=True)
     form.get_by_label("Title", exact=True).fill(title)
     form.get_by_label("Date", exact=True).fill("2026-12-10")
@@ -393,7 +393,7 @@ def verify_journal_document(page, core):
         saved = core("get", {"id": note_id})["record"]
         assert saved["data"]["body"] == "**Diary**"
         document_option(page,"Edit note")
-        metadata = page.get_by_role("dialog", name="Edit journal", exact=True)
+        metadata = page.get_by_role("dialog", name="Edit note", exact=True)
         expect(metadata.get_by_label("Body", exact=True)).to_have_count(0)
         expect(metadata.get_by_label("Title", exact=True)).to_have_value(title)
         metadata.get_by_role("button", name="Cancel", exact=True).click()

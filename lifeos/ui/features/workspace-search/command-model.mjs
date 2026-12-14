@@ -8,7 +8,7 @@ import { documentRouteFor } from '../notes/notes-routes.mjs';
 
 export const commandActions = [
   { id: 'new-task', title: 'New task', detail: 'Create', kind: 'Task' },
-  { id: 'new-note', title: 'New journal entry', detail: 'Create', kind: 'JournalEntry' },
+  { id: 'new-note', title: 'New note', detail: 'Create', kind: 'JournalEntry' },
   { id: 'new-event', title: 'New event', detail: 'Create', kind: 'Event' },
   { id: 'new-project', title: 'New project', detail: 'Create', kind: 'Project' },
 ];

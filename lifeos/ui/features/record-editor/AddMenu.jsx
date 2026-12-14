@@ -5,7 +5,7 @@ import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 export const createRecordOptions = [
   ['Task', 'Task', 'A focused item with a date, status, labels and subtasks.'],
   ['Event', 'Event', 'A time-bound item for your calendar.'],
-  ['JournalEntry', 'Journal entry', 'A note or reflection.'],
+  ['JournalEntry', 'Note', 'A note or reflection.'],
   ['Project', 'Project', 'A container for related tasks.'],
   ['Goal', 'Goal', 'A desired result that projects can help achieve.'],
   ['Expense', 'Expense', 'A manual expense.'],

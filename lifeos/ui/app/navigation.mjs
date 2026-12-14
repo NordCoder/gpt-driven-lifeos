@@ -16,7 +16,7 @@ export const primaryNavigation = [
   ['projects', 'Projects', 'projects'],
   ['pages', 'Pages', 'pages'],
   ...taskLists.map((list) => [listRoute(list), list.title, list.key]),
-  ['journal', 'Journal', 'journal'],
+  ['journal', 'Notes', 'journal'],
 ];
 
 // Legacy index routes remain valid, but workspace structure is browsed in the rail.
