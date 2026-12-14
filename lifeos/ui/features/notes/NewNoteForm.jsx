@@ -65,6 +65,8 @@ export function NewNoteForm({ creation, blocked, scope, owner, areaId, folder, t
       <label>
         Title
         <input
+          autoFocus
+          placeholder="Note title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           maxLength={300}
@@ -112,12 +114,12 @@ export function NewNoteForm({ creation, blocked, scope, owner, areaId, folder, t
         </p>
       )}
       <div className={styles.toolbar}>
-        <button type="button" className="ghost-button" disabled={locked} onClick={onCancel}>
+        <button type="button" className="cancel" disabled={locked} onClick={onCancel}>
           Cancel
         </button>
         <button
           type="submit"
-          className="ghost-button"
+          className="add"
           disabled={
             state.phase === 'saving' || (!own && state.phase === 'unknown') || (blocked && !locked)
           }

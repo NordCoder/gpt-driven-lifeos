@@ -43,7 +43,10 @@ test('filters compose exact label and owner with real deadline, not scheduled da
     record('Task', 'scheduled', { data: { labels: 'study', scheduled_at: '2020-01-01T10:00:00Z' } }),
     record('Task', 'done', { data: { status: 'done', labels: 'study', due_date: '2020-01-01' } }),
   ];
-  assert.deepEqual(filterTasks(tasks, { mode: 'overdue', label: 'study', project: 'inbox', today: '2026-12-07' }).map((item) => item.id), ['legacy']);
+  const criteria = { mode: 'overdue', label: 'study', today: '2026-12-07' };
+  assert.deepEqual(filterTasks(tasks, { ...criteria, project: 'no-project' }).map((item) => item.id), ['legacy']);
+  const unassigned = record('Task', 'unassigned', { data: { labels: 'study', due_date: '2020-01-01' } });
+  assert.deepEqual(filterTasks([...tasks, unassigned], { ...criteria, project: 'inbox' }), [unassigned]);
   assert.deepEqual(filterTasks(tasks, { label: 'stud', today: '2026-12-07' }), []);
 });
 

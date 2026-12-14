@@ -273,35 +273,39 @@ export function TaskListView({
         <div className="view-toolbar task-list-filter">
           <div className="toolbar-actions">
             {showStatus && (
-              <select
-                value={filter}
-                onChange={(event) => setFilter(event.target.value)}
-                aria-label="Filter by status"
-              >
-                <option value="all">All statuses</option>
-                {filter !== 'all' && !statuses.includes(filter) && (
-                  <option value={filter}>{statusText(filter)} (no loaded tasks)</option>
-                )}
-                {statuses.map((status) => (
-                  <option key={status} value={status}>
-                    {statusText(status)}
-                  </option>
-                ))}
-              </select>
+              <label>
+                <select
+                  value={filter}
+                  onChange={(event) => setFilter(event.target.value)}
+                  aria-label="Filter by status"
+                >
+                  <option value="all">All statuses</option>
+                  {filter !== 'all' && !statuses.includes(filter) && (
+                    <option value={filter}>{statusText(filter)} (no loaded tasks)</option>
+                  )}
+                  {statuses.map((status) => (
+                    <option key={status} value={status}>
+                      {statusText(status)}
+                    </option>
+                  ))}
+                </select>
+              </label>
             )}
             {showSort && (
-              <select
-                value={sort}
-                onChange={(event) => setSort(event.target.value)}
-                aria-label="Sort tasks"
-                disabled={ordering || batchPending}
-              >
-                {TASK_SORT_OPTIONS.map(({ value, label }) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+              <label>
+                <select
+                  value={sort}
+                  onChange={(event) => setSort(event.target.value)}
+                  aria-label="Sort tasks"
+                  disabled={ordering || batchPending}
+                >
+                  {TASK_SORT_OPTIONS.map(({ value, label }) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
             )}
           </div>
         </div>
@@ -311,15 +315,13 @@ export function TaskListView({
           A new task may not match the current view. Clear filters to find it.
         </p>
       )}
-      {reorder && !orderAvailable && (
+      {reorder && !disableOrder && !orderAvailable && (
         <p className="planning-caption" role="status">
           {partial || inbox?.incomplete
             ? 'Ordering is unavailable with partial data.'
-            : disableOrder
-              ? 'Change order in the original task list, not this combined view.'
-              : sort !== 'manual'
-                ? 'Return to manual order to reorder tasks and sections.'
-                : 'Clear filters to change task or section order.'}
+            : sort !== 'manual'
+              ? 'Return to manual order to reorder tasks and sections.'
+              : 'Clear filters to change task or section order.'}
         </p>
       )}
       <DndContext

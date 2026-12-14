@@ -3,6 +3,7 @@ import { mergeConfirmedRecords } from './record-cache.mjs';
 const KINDS = ['Task', 'Event', 'Area', 'Project'];
 const ROUTES = {
   inbox: ['Task'],
+  week: ['Task'],
   today: ['Task', 'Event'],
   areas: ['Area'],
   projects: ['Project'],

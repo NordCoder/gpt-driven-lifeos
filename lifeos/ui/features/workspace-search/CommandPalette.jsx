@@ -1,6 +1,7 @@
-import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { Circle, FileText, ArrowRight, Plus, Search, X } from 'lucide-react';
+import { SearchMatch, SearchExcerpt } from './SearchMatch.jsx';
 import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
 import { supportsAppearance } from '../../../domain/appearance.mjs';
 import { api } from '../../shared/api/client.mjs';
@@ -56,13 +57,23 @@ export function CommandPalette({
       detail: 'Saved filter',
       filter,
     }));
-  const sources = mergeSearchSources(catalog, loadedRecords, index);
-  const recentResults = query.trim()
-    ? []
-    : recentSearchResults(recent, sources).filter(
-        (entry) => category === 'all' || searchCategory(entry) === category,
-      );
-  const commands = commandResults(query, catalog, index, { loaded: loadedRecords, category });
+  const sources = useMemo(
+    () => mergeSearchSources(catalog, loadedRecords, index),
+    [catalog, loadedRecords, index],
+  );
+  const recentResults = useMemo(
+    () =>
+      query.trim() || !recent.length
+        ? []
+        : recentSearchResults(recent, sources).filter(
+            (entry) => category === 'all' || searchCategory(entry) === category,
+          ),
+    [query, recent, sources, category],
+  );
+  const commands = useMemo(
+    () => commandResults(query, catalog, index, { sources, category }),
+    [query, catalog, index, sources, category],
+  );
   const results = [
     ...(category === 'all' || category === 'other' ? saved : []),
     ...recentResults,
@@ -111,9 +122,17 @@ export function CommandPalette({
   useEffect(() => {
     if (!started) return;
     let active = true;
-    void loadCommandIndex().then((result) => {
-      if (active) setIndex(result);
-    });
+    void loadCommandIndex(undefined, () => active).then(
+      (result) => {
+        if (active) setIndex(result);
+      },
+      () => {
+        if (active) {
+          setError('Search unavailable. Check your access and reopen search.');
+          setStarted(false);
+        }
+      },
+    );
     return () => {
       active = false;
     };
@@ -197,6 +216,10 @@ export function CommandPalette({
           <Search size={20} aria-hidden="true" />
           <input
             ref={input}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            enterKeyHint="search"
             aria-label={showResults ? 'Search all records' : 'Filter this view'}
             placeholder={
               showResults ? 'Search your workspace…' : 'Filter ' + (viewTitle || 'this view') + '…'
@@ -335,8 +358,13 @@ export function CommandPalette({
                       <Glyph size={18} aria-hidden="true" />
                     )}
                     <span className="command-result-copy">
-                      <span>{entry.title}</span>
+                      <span>
+                        <SearchMatch text={entry.title} query={query} />
+                      </span>
                       <small>{entry.detail}</small>
+                      {entry.record?.kind === 'JournalEntry' && (
+                        <SearchExcerpt body={entry.record.data?.body} query={query} />
+                      )}
                     </span>
                   </button>
                 </React.Fragment>

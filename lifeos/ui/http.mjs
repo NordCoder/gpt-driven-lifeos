@@ -1,7 +1,7 @@
 import { authorize } from '../../service/authorize.mjs';
 import { assets } from './assets.generated.mjs';
 const CSP =
-  "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'";
+  "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'";
 const headers = {
   'cache-control': 'no-store',
   'content-security-policy': CSP,
@@ -14,6 +14,9 @@ const headers = {
 const files = new Map([
   ['/lifeos', ['index.html', 'text/html']],
   ['/lifeos/', ['index.html', 'text/html']],
+  ['/lifeos/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json']],
+  ['/lifeos/reminder-worker.js', ['reminder-worker.js', 'text/javascript']],
+  ['/lifeos/icon.svg', ['icon.svg', 'image/svg+xml']],
   ['/lifeos/assets/config.mjs', ['config.mjs', 'text/javascript']],
   ['/lifeos/assets/presets.mjs', ['presets.mjs', 'text/javascript']],
 ]);

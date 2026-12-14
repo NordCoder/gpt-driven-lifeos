@@ -1,13 +1,12 @@
 .overview {
   display: grid;
-  gap: var(--space-8);
+  gap: var(--space-6);
 }
 
 .overview-greeting {
   display: grid;
   gap: var(--space-1);
-  padding: var(--space-2) 0 var(--space-6);
-  border-bottom: 1px solid var(--color-border-subtle);
+  padding-top: var(--space-2);
 }
 
 .overview-greeting h2 {
@@ -24,25 +23,14 @@
   max-width: 1000px;
 }
 
-.overview-heading {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.overview-heading h2 {
-  margin: var(--space-1) 0 0;
-  font-size: var(--font-size-20);
-  font-weight: var(--font-weight-650);
-  letter-spacing: -0.02em;
-}
-
 .overview-tasks h3 {
-  margin: var(--space-5) 0 var(--space-2);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-14);
+  margin: 0 0 var(--space-1);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-650);
+}
+.overview-tasks h3 ~ h3 {
+  margin-top: var(--space-5);
 }
 
 .overview-tasks .overview-overdue {
@@ -50,7 +38,7 @@
 }
 
 .overview-empty {
-  padding: var(--space-4) 0;
+  margin: var(--space-2) 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-14);
 }

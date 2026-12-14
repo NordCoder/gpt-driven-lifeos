@@ -526,6 +526,7 @@ def explorer_option(page, row, menu, action):
 def choose_destination(form, path):
     destination=form.get_by_role("combobox",name="Destination",exact=True)
     expect(destination).to_be_visible()
+    expect(destination).to_be_in_viewport()
     # Both role and explicit label must identify the same field regardless
     # of the number, order or names of available destinations.
     expect(destination.and_(form.get_by_label("Destination",exact=True))).to_have_count(1)
@@ -713,6 +714,9 @@ def verify_explorer_controls(page,notes,note_id,title,path):
     explorer=notes.get_by_role("complementary",name="Documents")
     commands=explorer.get_by_role("group",name="File explorer commands")
     expect(commands).to_be_visible()
+    expect(explorer.locator("footer")).to_have_text("")
+    expect(explorer.locator("footer button")).to_have_count(4)
+    expect(explorer.locator("ul.browse-card").first).to_be_visible()
     expect(explorer.get_by_label("Search notes",exact=True)).to_have_count(0)
     expect(explorer.get_by_label("Sort notes",exact=True)).to_have_count(0)
     commands.get_by_role("button",name="Collapse all folders",exact=True).click()

@@ -28,6 +28,7 @@ try{
  const note=(await call('create',noteArgs)).record;
  const noteBefore=await snapshot();
  await migrate('0008_lifeos_note_capacity.sql');
+ await migrate('0009_lifeos_reminders.sql');
  assert.deepEqual((await snapshot()).map(x=>x.results),noteBefore.map(x=>x.results));
  assert.deepEqual((await db.prepare('PRAGMA foreign_key_check').all()).results,[]);
  assert.deepEqual(await telegram(),before);

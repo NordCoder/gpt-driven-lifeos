@@ -4,7 +4,11 @@ export const availableProject = (project) =>
 // Stop at a missing/hidden parent, so children of archived or unavailable
 // projects remain accessible. Never recurse into an imported cycle.
 export function projectAncestors(project, projects) {
-  const byId = new Map(projects.filter(availableProject).map((item) => [item.id, item]));
+  return ancestorsById(project, new Map(projects.map((item) => [item.id, item])));
+}
+
+// Share one lookup across every path in a tree or a parent picker.
+function ancestorsById(project, byId) {
   const seen = new Set([project.id]);
   const parents = [];
   let id = project.project_id;
@@ -12,10 +16,11 @@ export function projectAncestors(project, projects) {
     if (seen.has(id)) return [];
     seen.add(id);
     const parent = byId.get(id);
-    parents.unshift(parent);
+    if (!availableProject(parent)) break;
+    parents.push(parent);
     id = parent.project_id;
   }
-  return parents;
+  return parents.reverse();
 }
 
 export function projectTree(projects) {
@@ -23,7 +28,7 @@ export function projectTree(projects) {
   const nodes = new Map(visible.map((item) => [item.id, { ...item, children: [] }]));
   const roots = [];
   for (const project of visible) {
-    const ancestors = projectAncestors(project, visible);
+    const ancestors = ancestorsById(project, nodes);
     const parent = nodes.get(ancestors.at(-1)?.id);
     const node = nodes.get(project.id);
     if (parent) parent.children.push(node);
@@ -68,9 +73,7 @@ export function projectParentOptions(projects, currentId) {
     })
     .map((project) => ({
       id: project.id,
-      title: [...projectAncestors(project, projects), project]
-        .map((item) => item.title)
-        .join(' / '),
+      title: [...ancestorsById(project, byId), project].map((item) => item.title).join(' / '),
     }))
     .sort((a, b) => a.title.localeCompare(b.title));
 }

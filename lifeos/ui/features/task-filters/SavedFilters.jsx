@@ -1,4 +1,5 @@
 import React, { useContext, useState } from 'react';
+import { Pencil, Save, Star, Trash2 } from 'lucide-react';
 import { Button } from '../../shared/ui/Button.jsx';
 import { FilterPreferences } from './useFilterPreferences.mjs';
 import { filterSettingsEqual } from './saved-filters.mjs';
@@ -46,6 +47,7 @@ export function SavedFilters() {
               {rename?.id === filter.id ? (
                 <form
                   className="saved-filter-form"
+                  title="Rename filter"
                   aria-label={'Rename filter ' + filter.name}
                   onSubmit={(event) => {
                     event.preventDefault();
@@ -74,49 +76,58 @@ export function SavedFilters() {
                 </form>
               ) : (
                 <>
-                  <Button variant="ghost" onClick={() => onApply(filter)}>
-                    {filter.name}
+                  <Button variant="ghost" title={filter.name} onClick={() => onApply(filter)}>
+                    <span>{filter.name}</span>
                   </Button>
                   <Button
                     variant="ghost"
                     aria-label={'Rename filter ' + filter.name}
                     onClick={() => setRename({ id: filter.id, name: filter.name })}
                   >
-                    Rename
+                    <Pencil size={16} aria-hidden="true" />
                   </Button>
                 </>
               )}
               {activeFilterId === filter.id && !filterSettingsEqual(filter.settings, settings) && (
                 <Button
                   variant="ghost"
+                  title="Update criteria"
                   aria-label={'Update criteria for ' + filter.name}
                   onClick={() => onUpdate(filter.id)}
                 >
-                  Update criteria
+                  <Save size={16} aria-hidden="true" />
                 </Button>
               )}
               <Button
                 variant="ghost"
+                title={filter.favorite ? 'Unpin' : 'Pin'}
                 aria-pressed={filter.favorite}
                 aria-label={(filter.favorite ? 'Unpin ' : 'Pin ') + filter.name}
                 onClick={() => onToggle(filter.id)}
               >
-                {filter.favorite ? 'Unpin' : 'Pin'}
+                <Star
+                  size={16}
+                  fill={filter.favorite ? 'currentColor' : 'none'}
+                  aria-hidden="true"
+                />
               </Button>
               <Button
                 variant="ghost"
+                title="Remove filter"
                 aria-label={'Remove filter ' + filter.name}
                 onClick={() => {
                   if (onRemove(filter.id) && rename?.id === filter.id) setRename(null);
                 }}
               >
-                Remove
+                <Trash2 size={16} aria-hidden="true" />
               </Button>
             </div>
           ))}
         </div>
       )}
-      <p className="planning-caption">Saved on this browser only. Record data is not copied.</p>
+      {(filters.length > 0 || name) && (
+        <p className="planning-caption">Saved on this browser only. Record data is not copied.</p>
+      )}
     </section>
   );
 }

@@ -186,6 +186,7 @@ function WeekPage({
     <Unscheduled
       tasks={unscheduled}
       projects={projects}
+      areas={sources.Area}
       project={project}
       setProject={setProject}
       dates={dates}

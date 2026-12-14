@@ -54,7 +54,10 @@ test('categories filter before truncation and task context comes from confirmed 
   });
   assert.equal(result.length, 1);
   assert.equal(result[0].detail, 'Task · Interface project');
-  assert.equal(commandResults('interface', records, null, { category: 'projects' })[0].record.id, 'p');
+  assert.equal(
+    commandResults('interface', records, null, { category: 'projects' })[0].record.id,
+    'p',
+  );
   assert.equal(commandResults('interface', records, null, { category: 'other' }).length, 0);
 });
 
@@ -66,7 +69,10 @@ test('recents store identifiers and resolve current titles, excluding archived r
   assert.deepEqual(recent, ['record:a']);
   assert.deepEqual(rememberSearchResult(recent, entry), recent);
   assert.equal(recentSearchResults(recent, { Project: [current] })[0].title, 'New name');
-  assert.deepEqual(recentSearchResults(recent, { Project: [{ ...current, archived_at: 'now' }] }), []);
+  assert.deepEqual(
+    recentSearchResults(recent, { Project: [{ ...current, archived_at: 'now' }] }),
+    [],
+  );
   assert.deepEqual(recentSearchResults(recent, {}), []);
 });
 
@@ -74,17 +80,25 @@ test('partial index retains immediate records outside its cap without duplicates
   const old = { id: 'a', kind: 'Task', title: 'Old', data: {} };
   const fresh = { ...old, title: 'Fresh' };
   const other = { ...old, id: 'b' };
-  const merged = mergeSearchSources({}, { Task: [old, other] }, {
-    records: { Task: [fresh] },
-    partial: ['Task'],
-  });
+  const merged = mergeSearchSources(
+    {},
+    { Task: [old, other] },
+    {
+      records: { Task: [fresh] },
+      partial: ['Task'],
+    },
+  );
   assert.deepEqual(merged.Task, [fresh, other]);
 });
 
-
 test('active Markdown search results and recents navigate to stable documents', () => {
   const id = 'los_' + 'a'.repeat(32);
-  const note = { id, kind: 'JournalEntry', title: 'Private diary', data: { body: 'Unique source' } };
+  const note = {
+    id,
+    kind: 'JournalEntry',
+    title: 'Private diary',
+    data: { body: 'Unique source' },
+  };
   const entry = commandResults('unique source', { JournalEntry: [note] })[0];
   assert.equal(entry.route, 'note:' + id);
   assert.equal(entry.record, note);
@@ -93,6 +107,51 @@ test('active Markdown search results and recents navigate to stable documents', 
   const restored = recentSearchResults(recent, { JournalEntry: [renamed] })[0];
   assert.equal(restored.route, entry.route);
   assert.equal(restored.title, renamed.title);
-  assert.deepEqual(commandResults('private diary', { JournalEntry: [{ ...note, archived_at: 'now' }] }), []);
-  assert.deepEqual(recentSearchResults(recent, { JournalEntry: [{ ...note, archived_at: 'now' }] }), []);
+  assert.deepEqual(
+    commandResults('private diary', { JournalEntry: [{ ...note, archived_at: 'now' }] }),
+    [],
+  );
+  assert.deepEqual(
+    recentSearchResults(recent, { JournalEntry: [{ ...note, archived_at: 'now' }] }),
+    [],
+  );
+});
+
+test('closing search leaves queued sources untouched', async () => {
+  let active = true;
+  const reads = [];
+  await loadCommandIndex(
+    async ({ kind }) => {
+      reads.push(kind);
+      await Promise.resolve();
+      active = false;
+      return { items: [] };
+    },
+    () => active,
+  );
+  assert.ok(reads.length > 0 && reads.length <= 6);
+  assert.equal(new Set(reads).size, reads.length);
+});
+
+test('workspace search retains available results and marks missing sources, but rejects access errors', async () => {
+  const { queryView } = await import('./ui/app/model/view-queries.mjs');
+  const list = async ({ kind }) => {
+    if (kind === 'Project') throw new Error('offline');
+    return { items: [{ id: kind }], partial: kind === 'Area' };
+  };
+  const { records, partial } = await queryView('search', { list });
+  assert.deepEqual(records.Task, [{ id: 'Task' }]);
+  assert.equal(partial.Task, false);
+  assert.equal(partial.Project, true);
+  assert.equal(partial.Area, true);
+  for (const code of ['AUTH_REQUIRED', 'ACCESS_DENIED', 'NETWORK_UNKNOWN']) {
+    await assert.rejects(
+      queryView('search', {
+        list: async () => {
+          throw Object.assign(new Error(), { code });
+        },
+      }),
+      { code: code === 'NETWORK_UNKNOWN' ? 'SEARCH_UNAVAILABLE' : code },
+    );
+  }
 });

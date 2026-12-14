@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ArrowLeft, PanelLeft, Search } from 'lucide-react';
-import { journalIndex } from '../../../domain/journal.mjs';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { ArrowLeft, PanelLeft, Search, X } from 'lucide-react';
+import { prepareJournal } from '../../../domain/journal.mjs';
 import { NoteDocument } from './NoteDocument.jsx';
 import { NewNoteForm } from './NewNoteForm.jsx';
 import { useWikiNavigation } from './useWikiNavigation.mjs';
@@ -103,12 +103,16 @@ export function NotesWorkspace({
     window.addEventListener('keydown', escape);
     return () => window.removeEventListener('keydown', escape);
   }, [drawerOpen]);
-  const { notes, tags } = journalIndex(records, folder, tag, search || query);
-  const tree = buildFolderTree(records, folders, sort);
+  const { tags, filter } = useMemo(() => prepareJournal(records), [records]);
+  const notes = useMemo(
+    () => filter(folder, tag, search || query),
+    [filter, folder, tag, search, query],
+  );
+  const tree = useMemo(() => buildFolderTree(records, folders, sort), [records, folders, sort]);
   useEffect(() => {
     if (folder && !tree.nodes.has(folder)) setFolder('');
   }, [folder, tree]);
-  const visibleIds = new Set(notes.map((note) => note.id));
+  const visibleIds = useMemo(() => new Set(notes.map((note) => note.id)), [notes]);
   const folderState = useSyncExternalStore(folderMutations.subscribe, folderMutations.getSnapshot);
   const folderPending = noteMutationPending(folderState);
   const creationBlocked = folderPending || noteMutationPending(creationState);
@@ -169,6 +173,7 @@ export function NotesWorkspace({
           aria-label="Toggle file explorer"
           aria-expanded={explorerOpen}
           aria-controls="notes-file-explorer"
+          hidden={!hasDocument}
           disabled={!hasDocument}
           onClick={() => {
             if (narrow) {
@@ -181,7 +186,7 @@ export function NotesWorkspace({
           <PanelLeft size={23} aria-hidden="true" />
         </button>
         <div className={styles.owner}>
-          <strong>{title}</strong>
+          <strong className="sr-only">{title}</strong>
           {owner?.archived_at && <small>Archived workspace</small>}
         </div>
         {(!selected || newDocument) && (
@@ -204,16 +209,44 @@ export function NotesWorkspace({
           hidden={!explorerOpen}
         >
           {filtersOpen && (
-            <div className={styles.explorerFilters}>
-              <label className={styles.search}>
+            <div
+              className={styles.explorerFilters}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+                  event.stopPropagation();
+                  setFiltersOpen(false);
+                  root.current?.querySelector('[aria-label="Explorer filters"]')?.focus();
+                }
+              }}
+            >
+              <div className={styles.search}>
                 <Search size={16} aria-hidden="true" />
                 <input
+                  autoFocus
                   aria-label="Search notes"
-                  placeholder="Search notes"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  enterKeyHint="search"
+                  placeholder="Find in notes…"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                 />
-              </label>
+                <button
+                  type="button"
+                  className="ghost-button"
+                  aria-label="Clear filters"
+                  title="Clear filters"
+                  onClick={(event) => {
+                    setSearch('');
+                    setTag('');
+                    setFolder('');
+                    event.currentTarget.parentElement.querySelector('input').focus();
+                  }}
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
               <label className={styles.tag}>
                 Tag
                 <select
@@ -242,17 +275,6 @@ export function NotesWorkspace({
                   <option value="updated">Recently updated</option>
                 </select>
               </label>
-              <button
-                type="button"
-                className="ghost-button"
-                onClick={() => {
-                  setSearch('');
-                  setTag('');
-                  setFolder('');
-                }}
-              >
-                Clear filters
-              </button>
             </div>
           )}
           <FolderExplorer
@@ -269,9 +291,7 @@ export function NotesWorkspace({
             isDirty={registry.isDirty}
             mutate={(operation, args) => void folderMutations.start(scope, operation, args)}
             onNewNote={newNote}
-            title={title}
-            noteCount={records.length}
-            folderCount={tree.nodes.size - 1}
+            search={search || query}
             filtersOpen={filtersOpen}
             filtersActive={Boolean(search || tag || folder)}
             onToggleFilters={() => setFiltersOpen((value) => !value)}

@@ -1,9 +1,9 @@
 import { isOpenTask } from '../../entities/task/status.mjs';
-import { matchesRecord, normalizeQuery } from '../../entities/task/query.mjs';
+import { matchesRecord, normalizeQuery, taskScopeKind } from '../../entities/task/query.mjs';
 
 export function selectInbox(records = {}, query = '', partial = {}) {
   const tasks = (records.Task || []).filter(
-    (task) => !task.project_id && !task.area_id && !task.data?.subject_id && isOpenTask(task),
+    (task) => taskScopeKind(task) === 'inbox' && isOpenTask(task),
   );
   const visibleTasks = tasks.filter((record) => matchesRecord(record, query));
   const incomplete = Boolean(partial?.Task);

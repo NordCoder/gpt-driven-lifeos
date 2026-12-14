@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
+import { SearchField } from '../../shared/ui/SearchField.jsx';
 import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import { dayLabel } from '../../shared/lib/planning-dates.mjs';
 import { WeekTask } from './WeekTask.jsx';
@@ -13,6 +14,7 @@ import {
 export function Unscheduled({
   tasks,
   projects,
+  areas,
   project,
   setProject,
   taskProps,
@@ -33,7 +35,7 @@ export function Unscheduled({
   const [destination, setDestination] = useState('');
   const visible = filterUnscheduled(tasks, project, query);
   const groups = grouped
-    ? groupUnscheduled(visible, projects)
+    ? groupUnscheduled(visible, projects, areas)
     : [{ key: 'all', title: '', tasks: visible }];
   const eligible = visible.filter((task) => !moves?.has(task.id) && !pending?.has?.(task.id));
   const checked = selectedUnscheduled(visible, selected, moves, pending);
@@ -65,17 +67,17 @@ export function Unscheduled({
           Group by project
         </button>
       </div>
-      <input
-        className="week-pool-search"
-        type="search"
-        aria-label="Search unscheduled tasks"
-        placeholder="Search tasks…"
-        value={query}
-        onChange={(event) => {
-          setQuery(event.target.value);
-          setSelected(new Set());
-        }}
-      />
+      <div className="week-pool-search">
+        <SearchField
+          aria-label="Search unscheduled tasks"
+          placeholder="Search tasks…"
+          value={query}
+          onChange={(value) => {
+            setQuery(value);
+            setSelected(new Set());
+          }}
+        />
+      </div>
       <select
         aria-label="Unscheduled project"
         value={project}
@@ -86,6 +88,7 @@ export function Unscheduled({
       >
         <option value="">All projects</option>
         <option value="inbox">Inbox</option>
+        <option value="no-project">No project</option>
         {projects.map((record) => (
           <option key={record.id} value={record.id}>
             {record.title}

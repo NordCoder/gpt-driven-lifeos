@@ -1,3 +1,4 @@
+import { taskLists } from '../../../domain/task-lists.mjs';
 import { Attachments } from '../attachments/Attachments.jsx';
 import React, {
   useContext,
@@ -228,7 +229,9 @@ export function MobileTaskView({
   const childDone = children.filter(isTaskDone).length;
   const project = projects.find((item) => item.id === record.project_id);
   const section = sections.find((item) => item.id === data.section_id);
-  const area = (catalog.Area || []).find((item) => item.id === record.area_id);
+  const area =
+    (catalog.Area || []).find((item) => item.id === record.area_id) ||
+    taskLists.find((list) => list.id === record.area_id);
   const destination =
     project?.title ||
     (record.project_id

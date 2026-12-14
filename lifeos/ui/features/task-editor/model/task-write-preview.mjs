@@ -1,3 +1,5 @@
+import { taskScopeKind } from '../../../entities/task/query.mjs';
+
 // Display projections never enter the record cache, search index, editor choices
 // or mutation arguments. The receipt is the only source of a canonical ID.
 export function taskWritePreview({ op, args, view }, tasks) {
@@ -18,7 +20,7 @@ function belongsToView(view, args) {
   if (view.startsWith('project:')) return args.project_id === view.slice(8);
   if (view.startsWith('area:')) return args.area_id === view.slice(5);
   if (view.startsWith('subject:')) return args.data?.subject_id === view.slice(8);
-  if (view === 'inbox') return !args.project_id && !args.area_id && !args.data?.subject_id;
+  if (view === 'inbox') return taskScopeKind(args) === 'inbox';
   return ['tasks', 'today', 'week'].includes(view);
 }
 

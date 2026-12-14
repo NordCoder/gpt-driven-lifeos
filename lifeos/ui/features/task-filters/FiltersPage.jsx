@@ -1,4 +1,6 @@
 import React, { useContext, useState } from 'react';
+import { RotateCcw } from 'lucide-react';
+import { SearchField } from '../../shared/ui/SearchField.jsx';
 import { FilterPreferences } from './useFilterPreferences.mjs';
 import { SavedFilters } from './SavedFilters.jsx';
 import { defaultFilter, filterIsActive } from './saved-filters.mjs';
@@ -38,20 +40,20 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
   ].sort();
   const filtered = filterTasks(tasks, { ...settings, today: todayKey() });
   const missingProject =
-    project && project !== 'inbox' && !projects.some((item) => item.id === project);
+    project &&
+    !['inbox', 'no-project'].includes(project) &&
+    !projects.some((item) => item.id === project);
   const missingLabel = label && !labels.includes(label);
   return (
     <section className="filters-page">
+      <SearchField
+        aria-label="Filter task text"
+        placeholder="Search tasks…"
+        maxLength={300}
+        value={textQuery}
+        onChange={(value) => update('query', value)}
+      />
       <div className="workspace-filters">
-        <label>
-          Text
-          <input
-            aria-label="Filter task text"
-            maxLength={300}
-            value={textQuery}
-            onChange={(event) => update('query', event.target.value)}
-          />
-        </label>
         <label>
           Filter
           <select
@@ -94,6 +96,7 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
           >
             <option value="">All projects</option>
             <option value="inbox">Inbox</option>
+            <option value="no-project">No project</option>
             {missingProject && <option value={project}>Unavailable project</option>}
             {projects.map((item) => (
               <option key={item.id} value={item.id}>
@@ -136,10 +139,13 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
             ))}
           </select>
         </label>
-      </div>
-      <div className="toolbar-actions">
-        <button className="ghost-button" type="button" onClick={() => setSettings(defaultFilter)}>
-          Clear saved-filter criteria
+        <button
+          className="ghost-button"
+          aria-label="Clear saved-filter criteria"
+          type="button"
+          onClick={() => setSettings(defaultFilter)}
+        >
+          <RotateCcw size={15} aria-hidden="true" /> Reset
         </button>
       </div>
       {(missingLabel || missingProject) && (

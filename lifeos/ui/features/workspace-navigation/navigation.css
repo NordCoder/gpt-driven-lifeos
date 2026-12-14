@@ -1,5 +1,6 @@
 .sidebar-group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
   margin-top: var(--space-3);
 }
@@ -58,11 +59,6 @@
   color: var(--color-label-purple);
 }
 
-.workspace-search h2 {
-  margin: 0 0 var(--space-4);
-  font-size: var(--type-title);
-}
-
 .workspace-search-field {
   min-height: var(--control-touch);
   max-width: 100%;
@@ -113,27 +109,51 @@
 }
 
 .workspace-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-bottom: var(--space-6);
-}
-
-.workspace-filters label {
   display: grid;
-  flex: 1 1 160px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  align-items: end;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+}
+.workspace-filters button {
+  min-height: var(--control-height);
+  gap: var(--space-2);
+}
+.task-list-filter .toolbar-actions label,
+.workspace-filters label {
+  --filter-height: var(--control-height);
+  position: relative;
+  display: grid;
   min-width: 0;
   gap: var(--space-1);
   color: var(--color-text-muted);
   font-size: var(--type-caption);
 }
 
+.task-list-filter .toolbar-actions label::after,
+.workspace-filters label::after {
+  content: '';
+  position: absolute;
+  right: var(--space-3);
+  bottom: calc(var(--filter-height) / 2);
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.task-list-filter .toolbar-actions select,
 .workspace-filters select {
+  appearance: none;
   width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
   min-height: var(--control-height);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-7);
   padding: var(--space-2);
+  padding-right: var(--space-8);
   background: var(--color-surface-control);
   color: var(--color-text-primary);
   font-size: var(--font-size-14);
@@ -227,7 +247,14 @@
 }
 
 @media (max-width: 760px) {
+  .task-list-filter .toolbar-actions label,
+  .workspace-filters label {
+    --filter-height: var(--control-touch);
+  }
+  .task-list-filter .toolbar-actions select,
+  .workspace-filters button,
   .workspace-filters select {
+    font-size: var(--font-size-16);
     min-height: var(--control-touch);
   }
 

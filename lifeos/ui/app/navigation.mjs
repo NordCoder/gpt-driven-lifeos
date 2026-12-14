@@ -1,3 +1,4 @@
+import { listRoute, taskLists, listForRoute } from '../../domain/task-lists.mjs';
 import { parseNotesRoute, parseDocumentRoute } from '../features/notes/notes-routes.mjs';
 
 export const primaryNavigation = [
@@ -12,6 +13,7 @@ export const primaryNavigation = [
   ['goals', 'Goals', 'goals'],
   ['projects', 'Projects', 'projects'],
   ['pages', 'Pages', 'pages'],
+  ...taskLists.map((list) => [listRoute(list), list.title, list.key]),
   ['journal', 'Journal', 'journal'],
 ];
 
@@ -19,8 +21,8 @@ export const primaryNavigation = [
 export const quickNavigation = primaryNavigation.filter(([route]) =>
   ['search', 'inbox', 'today', 'week', 'calendar', 'tasks', 'home'].includes(route),
 );
-export const workspaceNavigation = primaryNavigation.filter(([route]) =>
-  ['pages', 'journal'].includes(route),
+export const workspaceNavigation = primaryNavigation.filter(
+  ([route]) => ['pages', 'journal'].includes(route) || listForRoute(route),
 );
 
 export const secondaryNavigation = [
@@ -60,6 +62,8 @@ const detailTitles = {
 
 export function normalizeRoute(hash = '') {
   const route = String(hash).replace(/^#/, '');
+  const list = taskLists.find((item) => item.key === route);
+  if (list) return listRoute(list);
   if (routeTitles.has(route) || parseNotesRoute(route) || parseDocumentRoute(route)) return route;
   if (/^(collection|area|subject|project|goal|page):los_[a-f0-9]{32}$/.test(route)) return route;
   return 'home';
@@ -98,6 +102,7 @@ const filterableViews = new Set([
 export function viewSupportsFilter(route) {
   return (
     Boolean(parseNotesRoute(route)) ||
+    Boolean(listForRoute(route)) ||
     filterableViews.has(route) ||
     /^(project|subject|collection):/.test(route)
   );

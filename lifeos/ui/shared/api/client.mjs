@@ -1,6 +1,33 @@
 /** @typedef {import('./contracts.ts').ApiOperation} ApiOperation */
 
+import { taskLists, listAreaArgs } from '../../../domain/task-lists.mjs';
 import { beginMutation, settleMutation } from './mutation-markers.mjs';
+
+/** @type {Map<string, Promise<void>>} */
+const listSetup = new Map();
+
+// Opening a built-in list is read-only. Concurrent first writes share one
+// idempotent Area creation. Failed setup is retried only on a user action.
+/** @param {import('./contracts.ts').CreateArgs} args */
+function ensureListArea(args) {
+  const id =
+    args.kind === 'Section' && args.data?.scope_type === 'area' ? args.data.scope_id : args.area_id;
+  const list = taskLists.find((item) => item.id === id);
+  if (!list) return;
+  if (!listSetup.has(list.id)) {
+    const setup = api('create', listAreaArgs(list))
+      .then(({ record }) => {
+        if (record?.id !== list.id || record.kind !== 'Area')
+          throw new LifeOSApiError('INVALID_RESPONSE');
+      })
+      .catch((error) => {
+        listSetup.delete(list.id);
+        throw error;
+      });
+    listSetup.set(list.id, setup);
+  }
+  return listSetup.get(list.id);
+}
 
 const API_PREFIX = '/api/lifeos/v1/';
 
@@ -27,6 +54,13 @@ export class LifeOSApiError extends Error {
  * @returns {Promise<import('./contracts.ts').ApiResult<Op>>}
  */
 export async function api(operation, args) {
+  if (operation === 'create') {
+    const input = /** @type {import('./contracts.ts').CreateArgs} */ (args);
+    if (input?.kind === 'Section' || input?.kind === 'Task') {
+      const setup = ensureListArea(input);
+      if (setup) await setup;
+    }
+  }
   const marker = beginMutation(operation, args);
   let payload;
   let response;
@@ -62,6 +96,19 @@ export async function api(operation, args) {
     ) {
       if (!Array.isArray(payload.records) || !payload.records.length)
         throw new LifeOSApiError('NETWORK_UNKNOWN');
+    }
+    // A partial catalog can confirm an Area's presence, never absence.
+    if (operation === 'list' && Array.isArray(payload.items) && payload.items[0]?.kind === 'Area') {
+      for (const list of taskLists) {
+        if (
+          !listSetup.has(list.id) &&
+          payload.items.some(
+            (/** @type {import('./contracts.ts').LifeOSRecord} */ item) =>
+              item.kind === 'Area' && item.id === list.id && !item.archived_at,
+          )
+        )
+          listSetup.set(list.id, Promise.resolve());
+      }
     }
     if (marker) settleMutation(marker.key);
     return payload;

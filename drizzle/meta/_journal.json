@@ -57,6 +57,13 @@
       "when": 1796922000000,
       "tag": "0008_lifeos_note_capacity",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797249600000,
+      "tag": "0009_lifeos_reminders",
+      "breakpoints": true
     }
   ]
 }

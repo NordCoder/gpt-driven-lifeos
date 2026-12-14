@@ -10,6 +10,7 @@ import { kindLabels } from '../../shared/config/record-labels.mjs';
 import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
 
 const icons = {
+  WorkspacePage: 'pages',
   Area: 'areas',
   Project: 'projects',
   Goal: 'goals',
@@ -30,6 +31,10 @@ const icons = {
 function directoryDetail(record, type) {
   const data = record.data || {};
   switch (type) {
+    case 'WorkspacePage': {
+      const blocks = data.layout?.length || 0;
+      return `${blocks} ${blocks === 1 ? 'block' : 'blocks'}${data.show_on_home ? ' · Overview' : ''}`;
+    }
     case 'Area':
       return '';
     case 'Project':
@@ -60,6 +65,7 @@ export function DirectoryList({
   onOpen,
   onAdd,
   partial,
+  emptyMessage,
 }) {
   const [disclosures, setDisclosures] = useState({});
   const projects = kind === 'Project';
@@ -145,7 +151,7 @@ export function DirectoryList({
       <div className={'browse-card' + (indexed ? ' collection-grid' : '')}>
         {!items.length ? (
           <p className="browse-empty">
-            {partial ? 'No matching loaded records' : 'No matching records'}
+            {partial ? 'No matching loaded records' : emptyMessage || 'No matching records'}
           </p>
         ) : projects ? (
           <ProjectTree

@@ -5,7 +5,7 @@ import {
   queryDashboard,
 } from '../../features/dynamic-workspace/query-dashboard.mjs';
 import { resolveAreaView } from '../../pages/areas/area-model.mjs';
-import { searchKinds } from '../../features/workspace-search/search-model.mjs';
+import { loadSearchIndex } from '../../features/workspace-search/search-model.mjs';
 import { recordKindByView } from '../../shared/config/record-kinds.mjs';
 import { queryArchive } from '../../pages/archive/archive-model.mjs';
 import {
@@ -21,13 +21,14 @@ import {
   noteSpaceRoute,
 } from '../../features/notes/notes-routes.mjs';
 
+import { listForRoute } from '../../../domain/task-lists.mjs';
+
 const kindsByView = {
   browse: [],
   habits: ['Routine'],
   home: ['Task', 'WorkspacePage'],
   today: ['Task', 'Event'],
   inbox: ['Task'],
-  search: searchKinds,
   calendar: ['Task', 'Event'],
   collections: ['Collection'],
   areas: ['Area'],
@@ -163,7 +164,7 @@ async function queryArea(areaId, expandedSubjects, request, list) {
  */
 export async function queryView(
   view,
-  { expandedSubjects = () => [], request = api, list = readAll } = {},
+  { expandedSubjects = () => [], request = api, list = readAll, isCurrent } = {},
 ) {
   const documentId = parseDocumentRoute(view);
   let document = null;
@@ -229,6 +230,17 @@ export async function queryView(
       partial: { JournalEntry: notes.partial, NoteFolder: folders.partial },
     };
   }
+  if (view === 'search') {
+    const { records, failed, partial } = await loadSearchIndex(list, isCurrent);
+    if (!Object.keys(records).length) throw new LifeOSApiError('SEARCH_UNAVAILABLE');
+    const incomplete = new Set([...partial, ...failed]);
+    return {
+      records,
+      partial: Object.fromEntries(
+        [...Object.keys(records), ...failed].map((kind) => [kind, incomplete.has(kind)]),
+      ),
+    };
+  }
   if (view === 'archive') return queryArchive(list);
   if (view === 'activity') {
     const result = await request('activity', { limit: 30 });
@@ -287,6 +299,8 @@ export async function queryView(
     };
   }
   if (view.startsWith('area:')) {
+    const listArea = listForRoute(view);
+    if (listArea) return queryKinds(['Task'], { area_id: listArea.id }, list);
     return queryArea(view.slice(5), expandedSubjects, request, list);
   }
   if (view.startsWith('collection:')) {

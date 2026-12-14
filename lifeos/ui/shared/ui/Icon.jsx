@@ -1,6 +1,8 @@
 import React from 'react';
 import {
   Archive,
+  Bell,
+  ShoppingCart,
   BookOpen,
   Cable,
   CalendarDays,
@@ -27,6 +29,8 @@ import {
 } from 'lucide-react';
 
 const icons = {
+  reminders: Bell,
+  shopping: ShoppingCart,
   home: House,
   today: Sun,
   tasks: CircleCheck,

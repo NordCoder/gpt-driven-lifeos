@@ -55,8 +55,7 @@
   overflow-wrap: anywhere;
 }
 
-.dashboard-metric small,
-.dashboard-index-row small {
+.dashboard-metric small {
   color: var(--color-text-muted);
   font-size: var(--type-caption);
 }
@@ -199,8 +198,7 @@
   cursor: pointer;
 }
 
-.dashboard-record-link:hover,
-.dashboard-index-row:hover {
+.dashboard-record-link:hover {
   background: var(--color-surface-hover);
 }
 
@@ -246,34 +244,6 @@
 .dashboard-month button small {
   color: var(--color-label-purple);
   font-size: var(--font-size-10);
-}
-
-.dashboard-index-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 56px;
-  padding: var(--space-3);
-  width: 100%;
-  background: transparent;
-  border: 0;
-  border-bottom: 1px solid var(--color-border-subtle);
-  color: var(--color-text-primary);
-  text-align: left;
-  cursor: pointer;
-}
-
-.dashboard-index-row > svg {
-  color: var(--color-label-purple);
-  flex: none;
-}
-
-.dashboard-index-row > span:nth-child(2) {
-  display: grid;
-  gap: var(--space-1);
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .layout-editor {

@@ -426,6 +426,21 @@ export function RecordEditor({
           (readOnly ? 'View ' : record?.archived_at ? 'Restore ' : record ? 'Edit ' : 'Create ') +
           (kind === 'WorkspacePage' ? 'page' : editorLabel.toLowerCase())
         }
+        onKeyDown={(event) => {
+          if (
+            event.key === 'Enter' &&
+            (event.metaKey || event.ctrlKey) &&
+            !event.defaultPrevented &&
+            !event.nativeEvent.isComposing &&
+            !readOnly &&
+            !record?.archived_at &&
+            !saving &&
+            !pending.current
+          ) {
+            event.preventDefault();
+            save();
+          }
+        }}
         onClick={(event) => event.stopPropagation()}
       >
         <SheetGrabber panel={modal} disabled={saving || retry} onDismiss={dismiss} />
@@ -506,7 +521,7 @@ export function RecordEditor({
                   <input
                     value={title}
                     onChange={(event) => updateTitle(event.target.value)}
-                    placeholder="Give this record a clear name"
+                    placeholder={kind === 'JournalEntry' ? 'Note title' : 'Title'}
                     onKeyDown={(event) => {
                       if (
                         kind !== 'WorkspacePage' &&

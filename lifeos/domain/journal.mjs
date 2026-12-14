@@ -33,34 +33,46 @@ export function validTags(raw) {
     tagsOf(raw).every((tag) => tag.length <= 60)
   );
 }
-export function journalIndex(records, folder, tag, query) {
+// Build folder and tag metadata once per confirmed snapshot. The explorer
+// already orders its tree, so filtering there does not need a second sort.
+export function prepareJournal(records) {
   const folders = new Set(),
     tags = new Set();
-  const phrase = query.trim().normalize('NFC').toLowerCase();
-  const notes = records
-    .filter((note) => {
+  const labels = new Map();
+  for (const note of records) {
+    const { folder: path, tags: raw } = note.data;
+    if (path && !folders.has(path)) {
+      const parts = path.split('/');
+      parts.forEach((_, i) => folders.add(parts.slice(0, i + 1).join('/')));
+    }
+    const names = tagsOf(raw);
+    labels.set(note, names);
+    names.forEach((label) => tags.add(label));
+  }
+
+  function filter(folder, tag, query) {
+    const phrase = query.trim().normalize('NFC').toLowerCase();
+    return records.filter((note) => {
       const { folder: path, tags: raw, body, date } = note.data;
-      if (path) {
-        const parts = path.split('/');
-        parts.forEach((_, i) => folders.add(parts.slice(0, i + 1).join('/')));
-      }
-      const labels = tagsOf(raw);
-      labels.forEach((label) => tags.add(label));
-      return (
-        (!folder || path === folder || path?.startsWith(folder + '/')) &&
-        (!tag || labels.includes(tag)) &&
-        [note.title, body, path, date, raw].some((text) =>
-          text?.normalize('NFC').toLowerCase().includes(phrase),
-        )
+      if (folder && path !== folder && !path?.startsWith(folder + '/')) return false;
+      if (tag && !labels.get(note).includes(tag)) return false;
+      return !phrase || [note.title, body, path, date, raw].some((text) =>
+        text?.normalize('NFC').toLowerCase().includes(phrase),
       );
-    })
-    .sort(
-      (a, b) =>
-        b.data.date.localeCompare(a.data.date) ||
-        b.updated_at.localeCompare(a.updated_at) ||
-        a.id.localeCompare(b.id),
-    );
-  return { folders: [...folders].sort(), tags: [...tags].sort(), notes };
+    });
+  }
+  return { folders: [...folders].sort(), tags: [...tags].sort(), filter };
+}
+
+export function journalIndex(records, folder, tag, query) {
+  const { folders, tags, filter } = prepareJournal(records);
+  const notes = filter(folder, tag, query).sort(
+    (a, b) =>
+      b.data.date.localeCompare(a.data.date) ||
+      b.updated_at.localeCompare(a.updated_at) ||
+      a.id.localeCompare(b.id),
+  );
+  return { folders, tags, notes };
 }
 
 // Existing links remain the source of truth. A document has exactly one

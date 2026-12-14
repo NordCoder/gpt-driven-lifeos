@@ -33,6 +33,12 @@
   padding: calc(var(--notes-header-inset) + env(safe-area-inset-top, 0px)) var(--notes-header-inset)
     var(--notes-header-inset);
 }
+.workspaceHeader[data-has-document='false'] {
+  background: var(--palette-neutral-0d0d0f);
+}
+.workspaceHeader .explorerToggle[hidden] {
+  display: none;
+}
 .workspaceHeader[data-has-document='true'] .explorerToggle {
   display: grid;
   place-items: center;
@@ -54,9 +60,7 @@
   overflow: hidden;
 }
 .list:global(.browse-list) {
-  --browse-row-height: 36px;
-  --browse-row-padding: 6px;
-  --browse-row-gap: 8px;
+  --color-canvas: var(--palette-neutral-0d0d0f);
   flex: 0 0 288px;
   min-width: 0;
   min-height: 0;
@@ -66,9 +70,9 @@
   padding: var(--space-3) var(--space-2);
   padding-bottom: max(var(--space-3), env(safe-area-inset-bottom, 0px));
   border-right: 1px solid var(--color-border-subtle);
-  background: var(--color-surface-panel);
-  color: var(--notes-body-ink);
-  font-family: var(--notes-font);
+  background: var(--color-canvas);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-ui);
   overflow: hidden;
 }
 .list[hidden],
@@ -171,7 +175,6 @@
     min-height: var(--control-touch);
   }
   .list:global(.browse-list) {
-    --browse-row-height: 38px;
     flex: 1;
     border: 0;
     padding-inline: var(--space-3);
@@ -552,11 +555,20 @@
   gap: var(--space-3);
 }
 .createForm label {
+  min-width: 0;
   display: grid;
   gap: var(--space-1);
   color: var(--color-text-secondary);
   font-size: var(--type-caption);
 }
+.commandTitle {
+  font-size: var(--type-body);
+  overflow-wrap: anywhere;
+}
+.treeScroll .createForm {
+  margin-bottom: var(--space-3);
+}
+.createForm select,
 .createForm input {
   width: 100%;
   min-width: 0;
@@ -645,7 +657,35 @@
   gap: var(--space-2);
   padding: var(--space-2);
   border-radius: var(--radius-12);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: var(--color-surface-card);
+  max-height: 48%;
+  overflow: auto;
+}
+.explorerFilters .search {
+  grid-column: 1 / -1;
   background: var(--color-surface-control);
+  padding: 0 var(--space-2);
+  min-height: var(--control-touch);
+}
+.explorerFilters .search:focus-within {
+  border-color: var(--color-focus);
+}
+.explorerFilters .search input {
+  outline: 0;
+}
+.explorerFilters .tag {
+  display: grid;
+  min-width: 0;
+  gap: 0;
+  padding-inline: var(--space-1);
+}
+.tag select {
+  min-height: var(--control-touch);
+  max-width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--color-text-primary);
 }
 .treeScroll {
   flex: 1;
@@ -677,19 +717,9 @@
   flex: 1;
   width: auto;
   min-width: 0;
-  min-height: var(--browse-row-height);
-  padding-block: 4px;
-  padding-inline: var(--browse-row-padding);
-  border-radius: var(--radius-7);
-  color: var(--notes-body-ink);
-  font-size: var(--font-size-16);
 }
-.list .treeRow > :global(.browse-row)::after {
+.treeRow:last-child > :global(.browse-row)::after {
   display: none;
-}
-.list .treeRow > :global(.browse-row)[aria-current='true'],
-.list .treeRow > :global(.browse-row)[aria-pressed='true'] {
-  color: var(--color-text-primary);
 }
 .list .treeRow > .treeFolder {
   padding-inline-start: 0;
@@ -697,21 +727,14 @@
 .treeToggle {
   display: grid;
   place-items: center;
-  flex: 0 0 24px;
-  width: 24px;
+  flex: 0 0 var(--control-touch);
+  width: var(--control-touch);
   min-height: var(--browse-row-height);
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--color-text-muted);
   cursor: pointer;
-}
-.fileIndent {
-  flex: 0 0 10px;
-}
-.list .treeRow > .note {
-  gap: 8px;
-  padding-inline-start: 6px;
 }
 .noteDate {
   flex: none;
@@ -722,7 +745,7 @@
   flex: none;
 }
 .treeRow :global(.action-menu-trigger) {
-  min-width: 30px;
+  min-width: var(--control-touch);
   padding-inline: var(--space-1);
   color: var(--color-text-muted);
 }
@@ -743,53 +766,14 @@
   justify-content: space-around;
 }
 .explorerCommands button {
-  min-width: 40px;
-  min-height: 40px;
+  min-width: var(--control-touch);
+  min-height: var(--control-touch);
   color: var(--color-text-secondary);
 }
 .explorerCommands button[data-active='true'],
 .explorerCommands button[aria-expanded='true'] {
   background: var(--color-surface-hover);
   color: var(--color-text-primary);
-}
-.vaultLocation {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-width: 0;
-  min-height: 52px;
-  padding: var(--space-2) var(--space-4);
-  border: 0;
-  border-radius: 999px;
-  background: var(--notes-chrome);
-  color: var(--color-text-primary);
-  font: inherit;
-  font-weight: var(--font-weight-600);
-  text-align: left;
-}
-.vaultLocation svg {
-  flex: none;
-}
-.vaultLocation span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.vaultSummary {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.vaultSummary strong {
-  font-size: var(--font-size-18);
-}
-.vaultSummary small {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-13);
 }
 @media (max-width: 760px) {
   .explorerCommands button {

@@ -1,7 +1,9 @@
+import { taskLists } from '../../../domain/task-lists.mjs';
 import { recordAppearance } from '../../../domain/appearance.mjs';
 import { localDate } from '../../config.mjs';
 import { clockLabel } from '../../shared/lib/planning-dates.mjs';
 import { dueLabel, dueTone } from './dates.mjs';
+import { taskScopeKind } from './query.mjs';
 import { isOpenTask } from './status.mjs';
 
 const labelColors = ['orange', 'purple', 'blue', 'green', 'pink', 'yellow', 'cyan'];
@@ -80,15 +82,11 @@ export function taskRecordDates(record, now) {
 export function taskDestination(record, catalog = {}, sections = []) {
   const data = record.data || {};
   const project = catalog.Project?.find((row) => row.id === record.project_id);
-  const area = catalog.Area?.find((row) => row.id === record.area_id);
+  const area =
+    catalog.Area?.find((row) => row.id === record.area_id) ||
+    taskLists.find((list) => list.id === record.area_id);
   const section = sections.find((row) => row.id === data.section_id);
-  const kind = record.project_id
-    ? 'project'
-    : record.area_id
-      ? 'area'
-      : data.subject_id
-        ? 'subject'
-        : 'inbox';
+  const kind = taskScopeKind(record);
   const name =
     kind === 'project'
       ? project?.title || 'Project'

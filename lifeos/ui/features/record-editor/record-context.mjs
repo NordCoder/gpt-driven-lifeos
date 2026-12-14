@@ -1,3 +1,4 @@
+import { listForRoute } from '../../../domain/task-lists.mjs';
 import { localNoon } from '../../shared/lib/planning-dates.mjs';
 import { calendarBounds } from '../../config.mjs';
 import { recordKindByView } from '../../shared/config/record-kinds.mjs';
@@ -60,6 +61,7 @@ export function resolveEditorContext({
       context.data = { ...owned.data, ...context.data };
       inheritArea(noteAreaId);
     }
+    if (inferred === 'Task') inheritArea(listForRoute(active)?.id);
     if (selectedArea && active === 'area:' + selectedArea.id) inheritArea(selectedArea.id);
     if (selectedSubject && active === 'subject:' + selectedSubject.id) {
       if (supportsSubject && !Object.hasOwn(context.data || {}, 'subject_id'))

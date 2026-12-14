@@ -1,0 +1,11 @@
+{
+  "name": "LifeOS",
+  "short_name": "LifeOS",
+  "id": "/lifeos",
+  "start_url": "/lifeos/",
+  "scope": "/lifeos",
+  "display": "standalone",
+  "background_color": "#0d0d0f",
+  "theme_color": "#0d0d0f",
+  "icons": [{ "src": "/lifeos/icon.svg", "type": "image/svg+xml", "sizes": "any" }]
+}

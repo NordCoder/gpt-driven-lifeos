@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronRight, FileText, Plus, RefreshCw, Star, X } from 'lucide-react';
+import { PanelsTopLeft, ChevronRight, FileText, Plus, RefreshCw, Star, X } from 'lucide-react';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import { IconButton } from '../../shared/ui/Button.jsx';
 import { getRouteTitle } from '../navigation.mjs';
@@ -38,6 +38,17 @@ export function Header({
         },
       ]
     : [];
+  const overviewActions =
+    active === 'home'
+      ? [
+          {
+            label: 'Customize Overview',
+            icon: PanelsTopLeft,
+            onSelect: () => onNavigate('pages'),
+          },
+        ]
+      : [];
+  const pageMenu = sectionMenu || favorite?.record || onOpenNotes;
   const savingFavorite = favorite?.phase === 'saving';
   return (
     <header
@@ -89,6 +100,9 @@ export function Header({
           aria-haspopup="dialog"
           onClick={onSearch}
         />
+        {active === 'home' && !pageMenu && (
+          <ActionMenu label="Overview options" variant="system" actions={overviewActions} />
+        )}
         {active === 'inbox' ? (
           <InboxMenu
             sort={inboxSort}
@@ -111,13 +125,14 @@ export function Header({
             refreshing={refreshing}
             onRefresh={onRefresh}
           />
-        ) : sectionMenu || favorite?.record || onOpenNotes ? (
+        ) : pageMenu ? (
           <ActionMenu
             label={sectionMenu?.label || 'Page options'}
             variant="system"
             busy={refreshing || savingFavorite}
             disabled={savingFavorite}
             actions={[
+              ...overviewActions,
               ...favoriteActions,
               ...(onOpenNotes ? [{ label: 'Notes', icon: FileText, onSelect: onOpenNotes }] : []),
               ...(sectionMenu

@@ -33,8 +33,8 @@ def fixture(script, *args):
                 process.kill()
                 process.wait()
 
-def run(script, url):
-    subprocess.run([sys.executable, script, url], cwd=ROOT, check=True,
+def run(script, url, *args):
+    subprocess.run([sys.executable, script, url, *args], cwd=ROOT, check=True,
                    env={**os.environ, "BROWSER_ARTIFACTS": str(OUTPUT)})
 
 if "--record-composer-only" in sys.argv:
@@ -66,8 +66,12 @@ elif "--stage3-only" in sys.argv:
         run("scripts/lifeos-stage3-browser.py", url)
 elif "--webkit-only" in sys.argv:
     with fixture("scripts/lifeos-ui-browser-fixture.mjs", "--active-ui") as url:
+        run("scripts/lifeos-lists-browser.py", url, "--webkit")
+    with fixture("scripts/lifeos-ui-browser-fixture.mjs", "--active-ui") as url:
         run("scripts/lifeos-webkit-smoke.py", url)
 else:
+    with fixture("scripts/lifeos-ui-browser-fixture.mjs", "--active-ui") as url:
+        run("scripts/lifeos-lists-browser.py", url)
     with fixture("scripts/browser-fixture.mjs") as url:
         run("scripts/browser-smoke.py", url)
     with fixture("scripts/lifeos-ui-browser-fixture.mjs", "--active-ui") as url:

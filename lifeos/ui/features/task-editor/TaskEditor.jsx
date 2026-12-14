@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { taskLists } from '../../../domain/task-lists.mjs';
 import { Spinner, BusyContent } from '../../shared/ui/Spinner.jsx';
 import {
   AlignLeft,
@@ -599,7 +600,9 @@ export default function TaskEditor({
   const scheduledDay = scheduledAt ? dateKey(new Date(scheduledAt)) : '';
   const sectionName = sections.find((section) => section.id === selectedSection)?.title;
   const projectName = projects.find((project) => project.id === selectedProject)?.title;
-  const areaName = (catalog.Area || []).find((area) => area.id === selectedArea)?.title;
+  const areaName =
+    (catalog.Area || []).find((area) => area.id === selectedArea)?.title ||
+    taskLists.find((list) => list.id === selectedArea)?.title;
   const destinationName =
     projectName ||
     (selectedProject
@@ -1058,7 +1061,7 @@ export default function TaskEditor({
                   <option value="">No area</option>
                   {selectedArea &&
                     !(catalog.Area || []).some((area) => area.id === selectedArea) && (
-                      <option value={selectedArea}>Current area</option>
+                      <option value={selectedArea}>{areaName || 'Current area'}</option>
                     )}
                   {(catalog.Area || [])
                     .filter((area) => !area.archived_at)

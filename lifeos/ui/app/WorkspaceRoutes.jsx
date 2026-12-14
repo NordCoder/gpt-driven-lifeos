@@ -27,6 +27,9 @@ import { MultiKindView } from '../widgets/record-views/MultiKindView.jsx';
 import { readOnlyRecordKinds, recordKindByView } from '../shared/config/record-kinds.mjs';
 import { isOpenTask } from '../entities/task/status.mjs';
 import { matchesRecord } from '../entities/task/query.mjs';
+import { ReminderSettings } from '../features/reminders/ReminderSettings.jsx';
+import { listForRoute, reminders } from '../../domain/task-lists.mjs';
+import { TaskListView } from '../widgets/record-views/TaskListView.jsx';
 import { ErrorState, LoadingState } from '../shared/ui/FeedbackState.jsx';
 
 export function WorkspaceRoutes(props) {
@@ -177,6 +180,15 @@ function WorkspaceContent({
       />
     );
   }
+  const taskList = listForRoute(active);
+  if (taskList) {
+    return (
+      <>
+        {taskList === reminders && <ReminderSettings settings={actions.reminderSettings} />}
+        <TaskListView key={active} {...common} />
+      </>
+    );
+  }
   if (active.startsWith('area:')) {
     return (
       <AreaPage
@@ -245,9 +257,6 @@ function WorkspaceContent({
             <p className="warning">Page list is partial. Showing the default Overview.</p>
           )}
           <OverviewPage {...common} partial={partial} />
-          <button className="ghost-button" onClick={() => open('pages')}>
-            Customize Overview
-          </button>
         </>
       );
     case 'archive':

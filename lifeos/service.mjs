@@ -1,3 +1,4 @@
+import {reminderOperations,reminderOperation} from './application/reminders.mjs'
 import {authorize} from '../service/authorize.mjs'
 import {fileOperations,files} from './application/attachments.mjs'
 import {fail} from './schema.mjs'
@@ -9,16 +10,18 @@ export async function executeLifeOS({request,env,channel,operation,loadArgs}){
  const request_id=requestId();let db,started=false,committed=false,attemptedMutation=false,targetHint=null;
  try{
   authorize(request,env);if(env.LIFEOS_ENABLED!=='1')throw fail('NOT_CONFIGURED');if(!['web','mcp'].includes(channel))throw fail('ACCESS_DENIED');if(channel==='mcp'&&env.LIFEOS_MCP_ENABLED!=='1')throw fail('NOT_CONFIGURED');db=binding(env);
-  try{await beginRequest(db,request_id,channel,(OPERATIONS.includes(operation)||fileOperations.includes(operation))?operation:'unknown');started=true}catch{throw fail('AUDIT_UNAVAILABLE')}
+  try{await beginRequest(db,request_id,channel,(OPERATIONS.includes(operation)||fileOperations.includes(operation)||reminderOperations.includes(operation))?operation:'unknown');started=true}catch{throw fail('AUDIT_UNAVAILABLE')}
   const fileOperation=fileOperations.includes(operation);
-  if(fileOperation&&channel!=='web')throw fail('UNSUPPORTED_OPERATION');
+  const reminder=reminderOperations.includes(operation);
+  if((fileOperation||reminder)&&channel!=='web')throw fail('UNSUPPORTED_OPERATION');
   if(channel==='mcp'&&['activity','complete_tree','restore_tree','move_tree','move_note_folder','subject_notes_cleanup'].includes(operation))throw fail('UNSUPPORTED_OPERATION');
   const args=await loadArgs();if(typeof args?.id==='string'&&/^los_[0-9a-f]{32}$/.test(args.id))targetHint=args.id;if(typeof args?.collection_id==='string'&&/^los_[0-9a-f]{32}$/.test(args.collection_id))targetHint=args.collection_id;attemptedMutation=['create','update','archive','restore','complete_tree','restore_tree','move_tree','move_note_folder'].includes(operation)||(operation==='subject_notes_cleanup'&&(args.mode??'dry_run')==='apply');
   if(fileOperation)attemptedMutation=['attachment_upload','attachment_remove'].includes(operation);
-  const result=fileOperation?await files(db,env.LIFEOS_ATTACHMENTS,operation,args,request.body,request_id):await perform(db,operation,args,request_id);
+  if(reminder)attemptedMutation=operation!=='reminder_status';
+  const result=reminder?await reminderOperation(db,env,operation,args):fileOperation?await files(db,env.LIFEOS_ATTACHMENTS,operation,args,request.body,request_id):await perform(db,operation,args,request_id);
   if(channel==='web'&&operation==='schema'&&env.LIFEOS_ATTACHMENTS&&!args.preview)result.value.attachments=true;
   committed=!!result.committed;
-  if(!committed){try{await finishRequest(db,request_id,result.replayed?'replayed':'ok',result.target??null,null,result.replayed?1:result.resultCount??null,result.replayed?[result.target]:result.targets??null)}catch{throw fail(fileOperation&&attemptedMutation?'OUTCOME_UNKNOWN':'AUDIT_UNAVAILABLE')}}
+  if(!committed){try{await finishRequest(db,request_id,result.replayed?'replayed':'ok',result.target??null,null,result.replayed?1:result.resultCount??null,result.replayed?[result.target]:result.targets??null)}catch{throw fail((fileOperation||reminder)&&attemptedMutation?'OUTCOME_UNKNOWN':'AUDIT_UNAVAILABLE')}}
   return {status:'ok',request_id,...result.value};
  }catch(e){
   let error=errorInfo(e);

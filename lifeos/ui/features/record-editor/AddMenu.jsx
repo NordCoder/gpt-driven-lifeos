@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { Icon } from '../../shared/ui/Icon.jsx';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 
 export const createRecordOptions = [
@@ -13,6 +14,19 @@ export const createRecordOptions = [
   ['Collection', 'Collection', 'A custom table for structured information.'],
   ['WorkspacePage', 'Page', 'A configurable dashboard built from your records.'],
 ];
+
+const icons = {
+  Task: 'tasks',
+  Event: 'calendar',
+  JournalEntry: 'journal',
+  Project: 'projects',
+  Goal: 'goals',
+  Expense: 'finance',
+  Income: 'finance',
+  Area: 'areas',
+  Collection: 'collections',
+  WorkspacePage: 'pages',
+};
 
 export function AddMenu({ onSelect, onClose, openingPointer }) {
   const panel = useRef(null);
@@ -47,17 +61,15 @@ export function AddMenu({ onSelect, onClose, openingPointer }) {
         <button className="modal-close" aria-label="Close" onClick={onClose}>
           ×
         </button>
-        <span className="kicker">CREATE</span>
-        <h2>What would you like to add?</h2>
+        <h2>Add record</h2>
         <div className="add-options">
           {createRecordOptions.map(([kind, title, detail]) => (
             <button key={kind} onClick={() => onSelect(kind)}>
-              <span className="add-option-icon">+</span>
+              <Icon name={icons[kind]} />
               <span>
                 <b>{title}</b>
                 <small>{detail}</small>
               </span>
-              <strong>↗</strong>
             </button>
           ))}
         </div>

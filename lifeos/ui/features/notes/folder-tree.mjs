@@ -55,6 +55,25 @@ export function emptyFolder(node) {
   return Boolean(node?.marker && !node.notes.length && !node.children.length);
 }
 
+// Inspect hidden descendants too. A dirty document or an oversized branch
+// blocks moving each ancestor, while sibling folders remain independent.
+export function blockedFolderMoves(tree, isDirty) {
+  const blocked = new Set();
+  function visit(node) {
+    let count = node.notes.length + Number(Boolean(node.marker));
+    let dirty =
+      (node.marker && isDirty(node.marker.id)) || node.notes.some((note) => isDirty(note.id));
+    for (const child of node.children) {
+      count += visit(child);
+      dirty ||= blocked.has(child.path);
+    }
+    if (dirty || count > MAX_FOLDER_MOVE_RECORDS) blocked.add(node.path);
+    return count;
+  }
+  for (const child of tree.root.children) visit(child);
+  return blocked;
+}
+
 export function subtreeMembers(node) {
   if (!node) return [];
   const records = [...(node.marker ? [node.marker] : []), ...node.notes];

@@ -1,7 +1,7 @@
 import { localDate } from '../../config.mjs';
 import { taskLabels, taskPriority } from '../../entities/task/presentation.mjs';
 import { isOpenTask, isTaskCancelled } from '../../entities/task/status.mjs';
-import { matchesRecord } from '../../entities/task/query.mjs';
+import { matchesRecord, matchesTaskProject } from '../../entities/task/query.mjs';
 
 export const openTask = isOpenTask;
 
@@ -15,8 +15,7 @@ export function filterTasks(
     if (!matchesRecord(task, query)) return false;
     const data = task.data || {};
     if (label && !taskLabels(data.labels).includes(label)) return false;
-    if (project === 'inbox' ? task.project_id : project && task.project_id !== project)
-      return false;
+    if (!matchesTaskProject(task, project)) return false;
     if (status && String(data.status || 'todo').toLowerCase() !== status) return false;
     if (priority && taskPriority(data.priority) !== priority) return false;
     if (mode === 'today') return data.due_date === today || localDate(data.scheduled_at) === today;

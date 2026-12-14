@@ -163,6 +163,18 @@ export interface SchemaInfo {
 }
 
 export interface ApiOperations {
+  reminder_status: {
+    args: { endpoint?: string };
+    result: {
+      publicKey: string | null;
+      registered?: boolean;
+      now: number;
+      due?: number | null;
+      upcoming?: number | null;
+    };
+  };
+  reminder_subscribe: { args: { endpoint: string }; result: { registered: boolean } };
+  reminder_unsubscribe: { args: { endpoint: string }; result: { registered: boolean } };
   schema: { args: Record<string, never>; result: SchemaInfo };
   get: { args: { id: RecordId }; result: { record: LifeOSRecord } };
   list: {

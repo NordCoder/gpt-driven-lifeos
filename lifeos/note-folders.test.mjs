@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixture, expectError, count } from './test-fixture.mjs';
-import { noteFolderSource, noteDefaults } from './domain/journal.mjs';
-import { buildFolderTree, emptyFolder, folderPath, planFolderMove } from './ui/features/notes/folder-tree.mjs';
+import { MAX_FOLDER_MOVE_RECORDS, noteFolderSource, noteDefaults } from './domain/journal.mjs';
+import { blockedFolderMoves, buildFolderTree, emptyFolder, folderPath, planFolderMove } from './ui/features/notes/folder-tree.mjs';
 import { createFolderMutations } from './ui/features/notes/folder-mutations.mjs';
 
 const id = char => 'los_' + char.repeat(32);
@@ -244,4 +244,21 @@ test('group controller never merges incomplete receipts and retries exact argume
   assert.deepEqual(confirmed,[records]);
   assert.equal(c.getSnapshot().phase,'idle');
   assert.equal(values.size,0);
+});
+
+test('folder move availability checks each record once, including hidden descendants', () => {
+  const notes = Array.from({ length: MAX_FOLDER_MOVE_RECORDS }, (_, i) => ({
+    id: 'note' + i, title: 'Note', data: { folder: 'Root/Full' },
+  }));
+  notes.push({ id: 'draft', title: 'Draft', data: { folder: 'Root/Second/Deep' } });
+  const tree = buildFolderTree(notes, []);
+  const checked = [];
+  const blocked = blockedFolderMoves(tree, (id) => {
+    checked.push(id);
+    return id === 'draft';
+  });
+  assert.equal(checked.length, notes.length);
+  assert.equal(new Set(checked).size, notes.length);
+  assert.deepEqual(blocked, new Set(['Root/Second/Deep', 'Root/Second', 'Root']));
+  assert.deepEqual(blockedFolderMoves(tree, () => false), new Set(['Root']));
 });

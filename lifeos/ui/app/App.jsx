@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useReminders } from '../features/reminders/useReminders.mjs';
 import { useHabitLog } from '../pages/habits/useHabitLog.mjs';
 import {
   FilterPreferences,
@@ -90,6 +91,7 @@ export function App() {
     invalidateViews,
     load,
   } = workspace;
+  const reminderSettings = useReminders(active, workspace.syncedAt, workspace.taskRevision);
   const tracker = useHabitLog(mergeRecords, load, setNotice);
   const [noteDrafts] = useState(() =>
     createNoteDraftRegistry({ onConfirmed: (record) => mergeRecords([record]) }),
@@ -533,6 +535,7 @@ export function App() {
     }
   };
   const actions = {
+    reminderSettings,
     tracker,
     noteDrafts,
     noteCreation,

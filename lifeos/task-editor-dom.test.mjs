@@ -7,9 +7,13 @@ const bundle = buildDomBundle({
   stdin: {
     contents: `
       import React from 'react';
+      import {flushSync} from 'react-dom';
       import {createRoot} from 'react-dom/client';
       import TaskEditor from './lifeos/ui/features/task-editor/TaskEditor.jsx';
-      window.__mount = (props, el) => createRoot(el).render(React.createElement(TaskEditor, props));
+      // Commit the concurrent root before measuring listener registrations.
+      window.__mount = (props, el) => flushSync(() =>
+        createRoot(el).render(React.createElement(TaskEditor, props))
+      );
     `,
     resolveDir: process.cwd(),
     loader: 'jsx',

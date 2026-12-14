@@ -3,7 +3,7 @@ import {buildLifeOSUI} from './lifeos-ui-build.mjs';
 import {build} from 'esbuild';
 import {fileURLToPath} from 'node:url';
 const root=new URL('../lifeos/ui/',import.meta.url), assets={};
-for (const name of ['index.html', 'config.mjs', 'presets.mjs']) {
+for (const name of ['index.html', 'config.mjs', 'presets.mjs', 'manifest.webmanifest', 'reminder-worker.js', 'icon.svg']) {
   assets[name] = await readFile(new URL(name, root), 'utf8');
 }
 for (const name of ['nunito-sans-latin-wght-normal.woff2','nunito-sans-cyrillic-wght-normal.woff2']) {

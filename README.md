@@ -5,6 +5,7 @@ A private personal workspace operated through ChatGPT MCP and React, hosted on t
 ## Entry points
 
 - `/lifeos` — React workspace.
+- [Reminders and Shopping list](docs/development/reminders.md) use the existing task and section model.
 - `/admin` — Telegram access management.
 - `/mcp` — existing Telegram and LifeOS tools.
 - `/api/lifeos/v1/` — LifeOS HTTP API.

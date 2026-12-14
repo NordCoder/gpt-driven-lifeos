@@ -28,7 +28,8 @@ export function normalizeFilter(value = {}) {
     mode: modes.has(value.mode) ? value.mode : 'all',
     label: text(value.label, 1000),
     project:
-      value.project === 'inbox' || /^los_[a-f0-9]{32}$/.test(value.project || '')
+      ['inbox', 'no-project'].includes(value.project) ||
+      /^los_[a-f0-9]{32}$/.test(value.project || '')
         ? value.project
         : '',
     status: text(value.status, 80).toLowerCase(),

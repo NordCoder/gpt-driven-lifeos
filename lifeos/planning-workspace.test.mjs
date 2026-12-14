@@ -1,5 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { taskLists } from './domain/task-lists.mjs';
+import { normalizeFilter } from './ui/features/task-filters/saved-filters.mjs';
+import { filterTasks } from './ui/features/task-filters/filter-model.mjs';
+import { selectInbox } from './ui/pages/inbox/inbox-model.mjs';
 import { filterUnscheduled, groupUnscheduled, selectedUnscheduled } from './ui/pages/week/week-model.mjs';
 
 const tasks = [
@@ -24,4 +28,26 @@ test('pool groups by stable project identity and excludes pending moves from sel
     selectedUnscheduled(tasks, new Set(['a', 'b', 'c']), new Map([['a', {}]]), new Set(['c'])),
     [tasks[1]],
   );
+});
+
+test('Inbox excludes independent lists, areas and subjects in Week and saved filters', () => {
+  const inbox = tasks[1];
+  const scoped = [
+    ...taskLists.map(({ id }) => ({ ...inbox, id, area_id: id })),
+    { ...inbox, id: 'a', area_id: 'school' },
+    { ...inbox, id: 'b2', data: { subject_id: 'math' } },
+  ];
+  const records = [...scoped, inbox, ...tasks.filter((task) => task.project_id)];
+  assert.deepEqual(selectInbox({ Task: records }).tasks, [inbox]);
+  assert.deepEqual(filterTasks(records, { project: 'inbox' }), [inbox]);
+  assert.deepEqual(filterUnscheduled(records, 'inbox'), [inbox]);
+  const unsorted = normalizeFilter({ project: 'no-project' });
+  assert.deepEqual(filterTasks(records, unsorted), [...scoped, inbox]);
+  assert.deepEqual(filterUnscheduled(records, unsorted.project), [...scoped, inbox]);
+  const groups = groupUnscheduled(records, [], [{ id: 'school', title: 'School' }]);
+  assert.deepEqual(groups[0].tasks, [inbox]);
+  for (const [index, title] of ['Reminders', 'Shopping list', 'School', 'Subject'].entries()) {
+    assert.deepEqual(groups.find((group) => group.title === title)?.tasks, [scoped[index]]);
+  }
+  assert.equal(groups.flatMap((group) => group.tasks).length, records.length);
 });

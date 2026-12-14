@@ -1,23 +1,25 @@
-import React, { useId, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import {
   ChevronsDownUp,
   ChevronsUpDown,
   ChevronDown,
   ChevronRight,
+  FileText,
   Folder,
   FolderPlus,
   Search,
   SquarePen,
 } from 'lucide-react';
+import { SearchMatch, SearchExcerpt } from '../workspace-search/SearchMatch.jsx';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import {
+  blockedFolderMoves,
   emptyFolder,
   folderParent,
   folderPath,
   planFolderMove,
   subtreeMembers,
 } from './folder-tree.mjs';
-import { MAX_FOLDER_MOVE_RECORDS } from '../../../domain/journal.mjs';
 import styles from './NotesWorkspace.module.css';
 
 export function FolderExplorer({
@@ -34,9 +36,7 @@ export function FolderExplorer({
   isDirty,
   mutate,
   onNewNote,
-  title,
-  noteCount,
-  folderCount,
+  search,
   filtersOpen,
   filtersActive,
   onToggleFilters,
@@ -48,7 +48,16 @@ export function FolderExplorer({
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
   const fieldLabel = useId();
-  const paths = [...tree.nodes.keys()].filter(Boolean).sort();
+  const blocked = partial ? null : blockedFolderMoves(tree, isDirty);
+  const matches = new Set();
+  if (revealMatches) {
+    for (const node of tree.nodes.values()) {
+      if (!node.notes.some((note) => visibleIds.has(note.id))) continue;
+      for (let path = node.path; path && !matches.has(path); path = folderParent(path))
+        matches.add(path);
+    }
+  }
+  const paths = useMemo(() => [...tree.nodes.keys()].filter(Boolean).sort(), [tree]);
   const allCollapsed = paths.length > 0 && paths.every((path) => collapsed.has(path));
   function toggleAll() {
     setCollapsed(new Set(allCollapsed ? [] : paths));
@@ -120,13 +129,10 @@ export function FolderExplorer({
     setCommand(null);
   }
   function renderNode(node) {
+    if (revealMatches && !matches.has(node.path)) return null;
     const open = revealMatches || !collapsed.has(node.path);
     const leaf = emptyFolder(node);
-    const members = subtreeMembers(node);
-    const cannotMove =
-      partial ||
-      members.length > MAX_FOLDER_MOVE_RECORDS ||
-      members.some((record) => isDirty(record.id));
+    const cannotMove = partial || blocked.has(node.path);
     return (
       <li key={node.path} data-folder-path={node.path}>
         <div className={styles.treeRow} data-folder-row="">
@@ -157,7 +163,7 @@ export function FolderExplorer({
             aria-label={node.path}
             aria-pressed={folder === node.path}
             onClick={() => {
-              setFolder(node.path);
+              setFolder(folder === node.path ? '' : node.path);
               setCollapsed((previous) => {
                 const next = new Set(previous);
                 next.delete(node.path);
@@ -165,6 +171,9 @@ export function FolderExplorer({
               });
             }}
           >
+            <span className="browse-icon">
+              <Folder size={19} aria-hidden="true" />
+            </span>
             <span className="browse-row-label">{node.name}</span>
           </button>
           <ActionMenu
@@ -219,13 +228,18 @@ export function FolderExplorer({
         <button
           type="button"
           data-note-open=""
-          className={'browse-row ' + styles.note}
+          className="browse-row"
           aria-label={note.title}
           aria-current={selectedId === note.id ? 'true' : undefined}
           onClick={() => onChoose(note)}
         >
-          <span className={styles.fileIndent} aria-hidden="true" />
-          <span className="browse-row-label">{note.title}</span>
+          <span className="browse-icon">
+            <FileText size={19} aria-hidden="true" />
+          </span>
+          <span className="browse-row-label">
+            <SearchMatch text={note.title} query={search} />
+            <SearchExcerpt body={note.data.body} query={search} />
+          </span>
           {diary && <small className={styles.noteDate}>{note.data.date}</small>}
         </button>
         <ActionMenu
@@ -247,11 +261,29 @@ export function FolderExplorer({
     <div className={styles.explorerTree}>
       <div className={styles.treeScroll} data-note-tree-scroll="">
         {command && (
-          <form aria-label="Folder change" className={styles.createForm} onSubmit={submit}>
+          <form
+            aria-label="Folder change"
+            className={styles.createForm}
+            onSubmit={submit}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+                event.stopPropagation();
+                setCommand(null);
+              }
+            }}
+          >
+            <strong className={styles.commandTitle}>
+              {command.type === 'create'
+                ? 'New folder'
+                : command.type === 'rename'
+                  ? 'Rename folder'
+                  : 'Move ' + (command.target.name || command.target.title)}
+            </strong>
             {['move', 'move-folder'].includes(command.type) ? (
               <label>
                 <span id={fieldLabel}>Destination</span>
                 <select
+                  autoFocus
                   aria-labelledby={fieldLabel}
                   value={value}
                   onChange={(event) => setValue(event.target.value)}
@@ -275,6 +307,7 @@ export function FolderExplorer({
               <label>
                 <span id={fieldLabel}>Folder name</span>
                 <input
+                  autoFocus
                   aria-labelledby={fieldLabel}
                   required
                   maxLength={240}
@@ -285,17 +318,17 @@ export function FolderExplorer({
             )}
             {error && <p role="alert">{error}</p>}
             <div className={styles.toolbar}>
-              <button type="button" onClick={() => setCommand(null)}>
+              <button className="cancel" type="button" onClick={() => setCommand(null)}>
                 Cancel
               </button>
-              <button type="submit" disabled={disabled}>
+              <button className="add" type="submit" disabled={disabled}>
                 Apply
               </button>
             </div>
           </form>
         )}
         {partial && <small>Partial index. Folder rename and removal are unavailable.</small>}
-        <ul className={styles.treeRoot}>
+        <ul className={styles.treeRoot + ' browse-card'}>
           {tree.root.children.map(renderNode)}
           {tree.root.notes.filter((note) => visibleIds.has(note.id)).map(renderNote)}
         </ul>
@@ -348,24 +381,6 @@ export function FolderExplorer({
               <ChevronsDownUp size={21} aria-hidden="true" />
             )}
           </button>
-        </div>
-        <button
-          type="button"
-          className={styles.vaultLocation}
-          aria-label="All documents"
-          aria-pressed={!folder}
-          onClick={() => setFolder('')}
-        >
-          <Folder size={20} aria-hidden="true" />
-          <span>{folder || 'File explorer'}</span>
-        </button>
-        <div className={styles.vaultSummary}>
-          <strong>{title}</strong>
-          <small>
-            {partial ? 'At least ' : ''}
-            {noteCount} {noteCount === 1 ? 'file' : 'files'}, {folderCount}{' '}
-            {folderCount === 1 ? 'folder' : 'folders'}
-          </small>
         </div>
       </footer>
     </div>

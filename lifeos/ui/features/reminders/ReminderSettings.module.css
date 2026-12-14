@@ -1,0 +1,55 @@
+.settings {
+  margin-bottom: var(--space-3);
+  padding-block: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.settings button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-touch);
+  text-align: left;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--color-text-primary);
+  font-size: var(--type-body);
+  cursor: pointer;
+}
+.settings svg,
+.settings [role] {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+.settings [role] {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--type-caption);
+}
+.settings [role='alert'] {
+  color: var(--color-danger-text);
+}
+.switchTrack {
+  flex: none;
+  display: flex;
+  width: 40px;
+  margin-left: auto;
+  border-radius: var(--radius-16);
+  padding: 3px;
+  background: var(--color-border);
+}
+.switchTrack::after {
+  content: '';
+  width: 18px;
+  height: 18px;
+  background: var(--color-text-primary);
+  border-radius: 50%;
+}
+.settings [aria-pressed='true'] .switchTrack {
+  justify-content: flex-end;
+  background: var(--color-text-primary);
+}
+.settings [aria-pressed='true'] .switchTrack::after {
+  background: var(--color-surface-control);
+}

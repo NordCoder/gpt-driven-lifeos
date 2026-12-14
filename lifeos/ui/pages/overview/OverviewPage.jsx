@@ -22,15 +22,6 @@ export function OverviewPage({ records, onAdd, onOpen, onComplete, partial }) {
         <h2>{greeting()}</h2>
       </section>
       <section className="overview-tasks">
-        <div className="overview-heading">
-          <div>
-            <span className="kicker">YOUR FOCUS</span>
-            <h2>Today</h2>
-          </div>
-          <button className="text-button" onClick={() => onOpen('today')}>
-            Open Today →
-          </button>
-        </div>
         {partial.Task && <p className="warning">Only the first 250 tasks are shown.</p>}
         {overdue.length > 0 && (
           <>
@@ -40,15 +31,11 @@ export function OverviewPage({ records, onAdd, onOpen, onComplete, partial }) {
             ))}
           </>
         )}
-        {due.length > 0 && (
-          <>
-            {overdue.length > 0 && <h3>Today</h3>}
-            {due.map((task) => (
-              <TaskRow key={task.id} record={task} onOpen={onOpen} onComplete={onComplete} />
-            ))}
-          </>
-        )}
-        {!overdue.length && !due.length && (
+        <h3>Today</h3>
+        {due.map((task) => (
+          <TaskRow key={task.id} record={task} onOpen={onOpen} onComplete={onComplete} />
+        ))}
+        {!due.length && !partial.Task && (
           <p className="overview-empty">Nothing scheduled for today.</p>
         )}
         <InlineTaskAdd

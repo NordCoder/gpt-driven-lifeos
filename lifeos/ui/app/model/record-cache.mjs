@@ -1,3 +1,4 @@
+import { listForRoute } from '../../../domain/task-lists.mjs';
 import { vaultScopeOf } from '../../../domain/journal.mjs';
 import { parseNotesRoute, parseDocumentRoute } from '../../features/notes/notes-routes.mjs';
 
@@ -25,7 +26,9 @@ export function mergeConfirmedRecords(current, items, view, resolvedNoteSpace = 
       (!view.startsWith('collection:') || item.collection_id === view.slice(11)) &&
       (!view.startsWith('subject:') || item.data?.subject_id === view.slice(8));
     if (existing) {
-      const moved = !relevant && (noteSpace || /^(project|collection|subject):/.test(view));
+      const moved =
+        !relevant &&
+        (listForRoute(view) || noteSpace || /^(project|collection|subject):/.test(view));
       next[item.kind] =
         Boolean(item.archived_at) !== archivedView || moved
           ? list.filter((row) => row.id !== item.id)

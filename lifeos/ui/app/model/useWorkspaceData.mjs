@@ -12,6 +12,7 @@ const EMPTY_VIEW = { records: {}, partial: {} };
 export function useWorkspaceData({ onNotice }) {
   const [active, setActive] = useState(() => normalizeRoute(location.hash));
   const [schema, setSchema] = useState(null);
+  const [taskRevision, setTaskRevision] = useState(0);
   const [state, setState] = useState(EMPTY_VIEW);
   const [areas, setAreas] = useState([]);
   const [collections, setCollections] = useState([]);
@@ -114,6 +115,7 @@ export function useWorkspaceData({ onNotice }) {
         });
         const [snapshot] = await Promise.all([
           queryView(view, {
+            isCurrent: valid,
             expandedSubjects: () => expandedSubjects.current,
             list: async (source) => {
               const result = await prefetch.read(source);
@@ -279,6 +281,8 @@ export function useWorkspaceData({ onNotice }) {
     (confirmedItems) => {
       cache.current.clear();
       prefetch.invalidate(confirmedItems);
+      if (!confirmedItems || confirmedItems.some((item) => item?.kind === 'Task'))
+        setTaskRevision((previous) => previous + 1);
       recordsVersion.current++;
       subjectMutationVersion.current++;
     },
@@ -361,6 +365,7 @@ export function useWorkspaceData({ onNotice }) {
     loadedView,
     loading,
     refreshing,
+    taskRevision,
     syncedAt: loadedView === active ? state.syncedAt : null,
     error,
     selectedNoteOwner: confirmedView ? state.noteOwner || null : null,

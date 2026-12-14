@@ -1,5 +1,6 @@
+import { taskLists } from '../../../domain/task-lists.mjs';
 import { primaryNavigation, secondaryNavigation } from '../../app/navigation.mjs';
-import { readAll } from '../../shared/api/pagination.mjs';
+export { loadSearchIndex as loadCommandIndex } from './search-model.mjs';
 import { searchKinds, searchRecords, normalizeSearch } from './search-model.mjs';
 import { taskDestination } from '../../entities/task/presentation.mjs';
 import { kindLabels } from '../../shared/config/record-labels.mjs';
@@ -11,21 +12,6 @@ export const commandActions = [
   { id: 'new-event', title: 'New event', detail: 'Create', kind: 'Event' },
   { id: 'new-project', title: 'New project', detail: 'Create', kind: 'Project' },
 ];
-
-export async function loadCommandIndex(list = readAll) {
-  const sources = await Promise.allSettled(searchKinds.map((kind) => list({ kind })));
-  const records = {};
-  const partial = [];
-  const failed = [];
-  sources.forEach((result, index) => {
-    const kind = searchKinds[index];
-    if (result.status === 'fulfilled') {
-      records[kind] = result.value.items;
-      if (result.value.partial) partial.push(kind);
-    } else failed.push(kind);
-  });
-  return { records, partial, failed };
-}
 
 export const searchCategories = [
   ['all', 'All'],
@@ -91,17 +77,25 @@ export function recentSearchResults(recent, records) {
 
 export function commandResults(query, catalog = {}, index = null, options = {}) {
   const tokens = normalizeSearch(query).trim().split(/\s+/).filter(Boolean);
-  const matches = (entry) =>
-    tokens.every((token) => normalizeSearch(entry.title + ' ' + entry.detail).includes(token));
+  const matches = (entry) => {
+    const text = normalizeSearch(entry.title + ' ' + entry.detail);
+    return tokens.every((token) => text.includes(token));
+  };
   const routes = [...primaryNavigation, ...secondaryNavigation, ['finance', 'Finance']]
     .filter(([route]) => route !== 'search')
     .map(([route, title]) => ({ id: 'route:' + route, title, detail: 'Go to', route }));
-  const records = mergeSearchSources(catalog, options.loaded, index);
+  const records = options.sources || mergeSearchSources(catalog, options.loaded, index);
   const category = options.category || 'all';
   const hits = searchRecords(records, query)
-    .map((record) => recordEntry(record, records))
-    .filter((entry) => category === 'all' || searchCategory(entry) === category)
-    .slice(0, 40);
+    .filter(
+      (record) =>
+        category === 'projects' ||
+        record.kind !== 'Area' ||
+        !taskLists.some((list) => list.id === record.id),
+    )
+    .filter((record) => category === 'all' || searchCategory({ record }) === category)
+    .slice(0, 40)
+    .map((record) => recordEntry(record, records));
   const commands = [...commandActions, ...routes].filter(matches);
   // Preserve explicit commands, but prefer matching records to incidental routes.
   const exact = commands.filter((entry) => normalizeSearch(entry.title) === tokens.join(' '));
