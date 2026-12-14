@@ -16,8 +16,8 @@ export async function executeLifeOS({request,env,channel,operation,loadArgs}){
   const fileOperation=fileOperations.includes(operation);
   const reminder=reminderOperations.includes(operation);
   if((lock||fileOperation||reminder)&&channel!=='web')throw fail('UNSUPPORTED_OPERATION');
-  if(channel==='mcp'&&['activity','complete_tree','restore_tree','move_tree','move_note_folder','subject_notes_cleanup'].includes(operation))throw fail('UNSUPPORTED_OPERATION');
-  const args=await loadArgs();if(typeof args?.id==='string'&&/^los_[0-9a-f]{32}$/.test(args.id))targetHint=args.id;if(typeof args?.collection_id==='string'&&/^los_[0-9a-f]{32}$/.test(args.collection_id))targetHint=args.collection_id;attemptedMutation=['create','update','archive','restore','complete_tree','restore_tree','move_tree','move_note_folder'].includes(operation)||(operation==='subject_notes_cleanup'&&(args.mode??'dry_run')==='apply');
+  if(channel==='mcp'&&['activity','complete_tree','restore_tree','move_tree','move_note_folder','archive_note_folder','subject_notes_cleanup'].includes(operation))throw fail('UNSUPPORTED_OPERATION');
+  const args=await loadArgs();if(typeof args?.id==='string'&&/^los_[0-9a-f]{32}$/.test(args.id))targetHint=args.id;if(typeof args?.collection_id==='string'&&/^los_[0-9a-f]{32}$/.test(args.collection_id))targetHint=args.collection_id;attemptedMutation=['create','update','archive','restore','complete_tree','restore_tree','move_tree','move_note_folder','archive_note_folder'].includes(operation)||(operation==='subject_notes_cleanup'&&(args.mode??'dry_run')==='apply');
   if(fileOperation)attemptedMutation=['attachment_upload','attachment_remove'].includes(operation);
   if(reminder)attemptedMutation=operation!=='reminder_status';
   const access=channel==='web'&&!reminder ? await folderAccess(db,request) : null;

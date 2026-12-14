@@ -604,6 +604,19 @@
   font-size: var(--type-body);
   overflow-wrap: anywhere;
 }
+.archivedFolders {
+  margin-top: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption);
+}
+.archivedFolders summary {
+  padding: var(--space-3);
+  cursor: pointer;
+}
+.archivedFolders small {
+  display: block;
+  padding: var(--space-2);
+}
 .treeScroll .createForm {
   margin-bottom: var(--space-3);
 }

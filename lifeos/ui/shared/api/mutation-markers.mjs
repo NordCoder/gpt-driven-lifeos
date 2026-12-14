@@ -10,6 +10,7 @@ const operations = new Set([
   'restore_tree',
   'move_tree',
   'move_note_folder',
+  'archive_note_folder',
   'subject_notes_cleanup',
   'attachment_upload',
   'attachment_remove',

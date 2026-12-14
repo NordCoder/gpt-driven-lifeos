@@ -149,6 +149,9 @@ export function ArchivePage({
                 <span className="task-row-title">{record.title}</span>
                 <div className="task-row-meta">
                   {kindLabels[record.kind] || record.kind} ·{' '}
+                  {['JournalEntry', 'NoteFolder'].includes(record.kind) &&
+                    record.data?.folder &&
+                    record.data.folder + ' · '}
                   {new Date(record.archived_at).toLocaleDateString()}
                 </div>
               </div>

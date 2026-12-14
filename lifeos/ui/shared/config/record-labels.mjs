@@ -63,6 +63,7 @@ export const kindLabels = {
   DailyPlan: 'Daily plans',
   WeeklyPlan: 'Weekly plans',
   JournalEntry: 'Note',
+  NoteFolder: 'Note folder',
   Expense: 'Expenses',
   Income: 'Income',
   Metric: 'Metrics',

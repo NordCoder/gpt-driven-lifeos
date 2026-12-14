@@ -159,6 +159,10 @@ export function NotesWorkspace({
   const visibleIds = useMemo(() => new Set(notes.map((note) => note.id)), [notes]);
   const folderState = useSyncExternalStore(folderMutations.subscribe, folderMutations.getSnapshot);
   const folderPending = noteMutationPending(folderState);
+  const deletingSelected =
+    folderPending &&
+    folderState.operation === 'archive_note_folder' &&
+    folderState.args.members.some((member) => member.id === selected?.id);
   const creationBlocked = folderPending || noteMutationPending(creationState);
   const mutationsBlocked = Boolean(owner?.archived_at) || creationBlocked || newDocument;
   function newNote(path = folder) {
@@ -339,7 +343,7 @@ export function NotesWorkspace({
                 ((action === 'lock' || action === 'set') &&
                   pathWithin(selected?.data.folder, path));
               if (close) setSelectedId(null);
-              onPrivacyChange(close && documentId ? scope : null);
+              onPrivacyChange(close && documentId ? scope : null, action === 'unlock');
             }}
             visibleIds={visibleIds}
             folder={folder}
@@ -352,7 +356,17 @@ export function NotesWorkspace({
             partial={partial}
             registry={registry}
             privacyBusy={creationBlocked || newDocument}
-            mutate={(operation, args) => void folderMutations.start(scope, operation, args)}
+            allowUnlock={folderState.phase === 'unknown'}
+            onArchive={() => onNavigate('archive')}
+            mutate={(operation, args) => {
+              const paths = [args.source, args.destination, args.data?.folder];
+              const isPrivate = locks.some((lock) =>
+                paths.some(
+                  (path) => pathWithin(path, lock.path) || (path && pathWithin(lock.path, path)),
+                ),
+              );
+              void folderMutations.start(scope, operation, args, isPrivate);
+            }}
             onNewNote={newNote}
             search={search || query}
             filtersOpen={filtersOpen}
@@ -383,7 +397,7 @@ export function NotesWorkspace({
           className={styles.reader}
           aria-label="Document"
           hidden={narrow && !hasDocument}
-          inert={drawerOpen}
+          inert={drawerOpen || deletingSelected}
         >
           {linkError && <p role="alert">{linkError}</p>}
           {newDocument ? (

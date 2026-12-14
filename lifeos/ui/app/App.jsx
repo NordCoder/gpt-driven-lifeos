@@ -14,6 +14,7 @@ import {
   notesExitRoute,
   notesRouteFor,
   parseNotesRoute,
+  parseDocumentRoute,
 } from '../features/notes/notes-routes.mjs';
 import { createNoteDraftRegistry } from '../features/notes/note-draft-registry.mjs';
 import { NoteDraftRecovery } from '../features/notes/NoteDraftRecovery.jsx';
@@ -115,7 +116,14 @@ export function App() {
     });
     const folders = createFolderMutations({
       onConfirmed: (record) => mergeRecords([record]),
-      onGroupConfirmed: mergeRecords,
+      onGroupConfirmed: (records, scope) => {
+        mergeRecords(records);
+        if (!records[0]?.archived_at) return;
+        const view = normalizeRoute(location.hash);
+        const documentId = parseDocumentRoute(view);
+        if (documentId && records.some((record) => record.id === documentId)) navigate(scope);
+        else if (isNotesRoute(view)) void load({ background: true });
+      },
       canStart: () => !noteMutationPending(notes.getSnapshot()),
     });
     return { noteCreation: notes, folderMutations: folders };
@@ -551,7 +559,7 @@ export function App() {
     noteDrafts,
     noteCreation,
     folderMutations,
-    privacyChanged: (scope) => {
+    privacyChanged: (scope, background = false) => {
       invalidateViews();
       try {
         localStorage.setItem('lifeos.folder-access', crypto.randomUUID());
@@ -559,7 +567,7 @@ export function App() {
         // Per-tab access is still enforced by the server without storage.
       }
       if (scope) select(scope);
-      else void load();
+      else void load({ background });
     },
     navigate: select,
     exitNotes,

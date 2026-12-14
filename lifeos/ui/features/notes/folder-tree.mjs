@@ -17,7 +17,8 @@ export function buildFolderTree(notes, folders, sort = 'name', locks = []) {
     nodes.set(path, node);
     return node;
   }
-  for (const lock of locks) if (validFolder(lock.path)) ensure(lock.path).privacy = lock;
+  for (const lock of locks)
+    if (!lock.archived && validFolder(lock.path)) ensure(lock.path).privacy = lock;
   for (const folder of folders) {
     if (!folder.archived_at && validFolder(folder.data?.folder))
       ensure(folder.data.folder).marker = folder;
@@ -94,6 +95,23 @@ export function planFolderMove(tree, source, destination, isDirty = () => false)
     )
   )
     return null;
+  return folderMembers(records);
+}
+
+export function matchesFolderSnapshot(records, members) {
+  if (records.length !== members.length) return false;
+  const byId = new Map(members.map((item) => [item.id, item]));
+  return records.every((record) => {
+    const item = byId.get(record.id);
+    return (
+      item?.expected_revision === record.revision &&
+      item.kind === record.kind &&
+      item.folder === record.data.folder
+    );
+  });
+}
+
+export function folderMembers(records) {
   return records
     .map((record) => ({
       id: record.id,

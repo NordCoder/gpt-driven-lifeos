@@ -8,6 +8,15 @@ export function FolderMutationNotice({ mutations, inNotes }) {
     message = 'Folder change not confirmed. Retry the original request.';
   if (state.phase === 'error')
     message = 'Folder change rejected: ' + state.error + '. Refresh before trying again.';
+  if (state.phase === 'error' && state.operation === 'archive_note_folder') {
+    message =
+      {
+        REVISION_CONFLICT: 'Folder contents changed. Refresh and review the folder again.',
+        ACCESS_DENIED: 'Unlock the protected folders before deleting.',
+        LIMIT_EXCEEDED:
+          'This folder is too large to archive at once. Archive smaller groups first.',
+      }[state.error] || message;
+  }
   return (
     <div className="warning" role="status" data-folder-phase={state.phase}>
       <span>{message}</span>

@@ -11,8 +11,8 @@ export { binding } from './persistence/d1.mjs'
 export { requestId } from './persistence/identity.mjs'
 export { beginRequest, finishRequest } from './persistence/request-audit.mjs'
 
-export const OPERATIONS=['status','schema','get','list','create','update','archive','restore','complete_tree','restore_tree','move_tree','move_note_folder','audit','history','activity','subject_notes_cleanup']
-const mutations=new Set(['create','update','archive','restore','complete_tree','restore_tree','move_tree','move_note_folder','subject_notes_cleanup'])
+export const OPERATIONS=['status','schema','get','list','create','update','archive','restore','complete_tree','restore_tree','move_tree','move_note_folder','archive_note_folder','audit','history','activity','subject_notes_cleanup']
+const mutations=new Set(['create','update','archive','restore','complete_tree','restore_tree','move_tree','move_note_folder','archive_note_folder','subject_notes_cleanup'])
 
 export async function perform(db,op,args,request_id,access){if(mutations.has(op))return mutate(db,op,args,request_id,access);let value,target=null;switch(op){
  case 'status':only(args,[]);await first(db,'SELECT id FROM lifeos_records LIMIT 1');await first(db,'SELECT request_id FROM lifeos_changes LIMIT 1');value={version:CORE_VERSION,build_id:'lifeos-core-0.6.0-stage06',schema_version:1,ready:true,operations:OPERATIONS};break;

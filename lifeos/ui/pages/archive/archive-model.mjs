@@ -10,6 +10,7 @@ export const archiveKinds = [
   'CollectionRecord',
   'WorkspacePage',
   'JournalEntry',
+  'NoteFolder',
   'Event',
   'Income',
   'Expense',

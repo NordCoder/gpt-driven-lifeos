@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import { api, isUnknownOutcome } from '../../shared/api/client.mjs';
 import { parseNotesRoute } from './notes-routes.mjs';
 import styles from './NotesWorkspace.module.css';
@@ -44,6 +45,7 @@ export function FolderPrivacy({
   onChange,
   disabled,
   hasUnsavedChanges,
+  hint,
 }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -108,6 +110,7 @@ export function FolderPrivacy({
       <strong className={styles.commandTitle}>
         {titles[action]} · {node.name}
       </strong>
+      {hint && <small>{hint}</small>}
       {setting && (
         <small>Hides this folder’s contents in LifeOS. MCP keeps access. No password reset.</small>
       )}
@@ -140,7 +143,7 @@ export function FolderPrivacy({
           Cancel
         </button>
         <button className="add" type="submit" disabled={disabled || busy}>
-          {busy ? 'Saving…' : titles[action]}
+          <BusyContent busy={busy}>{titles[action]}</BusyContent>
         </button>
       </div>
     </form>

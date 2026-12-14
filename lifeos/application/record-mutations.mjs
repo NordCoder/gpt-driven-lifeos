@@ -13,7 +13,7 @@ import { treeMutation, latestRootCompletion, hasCreatedOccurrence, historicalLeg
 import { moveTaskTree } from './move-task-tree.mjs'
 import { cleanupSubjectNotes } from './subject-notes-cleanup.mjs'
 import { noteFolderGuard } from '../domain/note-folders.mjs'
-import { moveNoteFolder } from './move-note-folder.mjs'
+import { mutateNoteFolder } from './move-note-folder.mjs'
 
 const doneTask=r=>['done','completed'].includes(String(r.data.status||'').toLowerCase())
 function guardRecurrenceStatus(previous,next){
@@ -44,7 +44,7 @@ export async function mutate(db,op,args,request_id,access){
  }
  if(op==='complete_tree'||op==='restore_tree')return treeMutation(db,op,args,request_id)
  if(op==='move_tree')return moveTaskTree(db,args,request_id)
- if(op==='move_note_folder')return moveNoteFolder(db,args,request_id,access)
+ if(op==='move_note_folder'||op==='archive_note_folder')return mutateNoteFolder(db,op,args,request_id,access)
  if(op==='subject_notes_cleanup')return cleanupSubjectNotes(db,args,request_id)
  object(args);const mutationKey=key(args.mutation_key),hash=await digest({op,args});let replay=await receipt(db,mutationKey,hash);if(replay)return replay;if(await first(db,'SELECT request_id FROM lifeos_change_groups WHERE mutation_key=?',[mutationKey]))throw fail('IDEMPOTENCY_CONFLICT','mutation_key')
  let prev=null,r,encoded,statement,identity=null;

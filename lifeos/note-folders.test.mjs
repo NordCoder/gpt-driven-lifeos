@@ -262,3 +262,89 @@ test('folder move availability checks each record once, including hidden descend
   assert.deepEqual(blocked, new Set(['Root/Second/Deep', 'Root/Second', 'Root']));
   assert.deepEqual(blockedFolderMoves(tree, () => false), new Set(['Root']));
 });
+
+function archiveIntent(f,records,source='Work') {
+  return {note_scope:'journal',source,members:records.map(member),mutation_key:f.mutation()};
+}
+
+test('archive a complete tree only in its own scope, retain protection and restore original records',async()=>{
+  const f=fixture();
+  const area=await f.create('Area','Area');
+  const root=await f.create('NoteFolder','Work',{folder:'Work'});
+  const branch=await f.create('NoteFolder','Empty',{folder:'Work/Private/Empty'});
+  const note=await f.create('JournalEntry','Private note',{...data,folder:'Work/Private/Implicit'});
+  const other=await f.create('JournalEntry','Other',{...data,folder:'Work/Private'},{area_id:area.id});
+  const nearby=await f.create('JournalEntry','Nearby',{...data,folder:'Work2'});
+  const tab={headers:{'x-lifeos-session':crypto.randomUUID()}};
+  const credentials={note_scope:'journal',path:'Work/Private',proof:'a'.repeat(64),salt:crypto.randomUUID()};
+  const lock=action=>f.call('folder_lock',{...credentials,action},tab);
+  assert.equal((await lock('set')).status,'ok');
+  const args=archiveIntent(f,[root,branch,note]);
+  expectError(await f.call('archive_note_folder',args,tab),'ACCESS_DENIED');
+  assert.equal((await lock('unlock')).status,'ok');
+  expectError(await f.call('archive_note_folder',args),'ACCESS_DENIED');
+  expectError(await f.call('archive_note_folder',archiveIntent(f,[root,note]),tab),'REVISION_CONFLICT');
+  f.fault.afterCommit=true;
+  const result=await f.call('archive_note_folder',args,tab);
+  delete f.fault.afterCommit;
+  assert.equal(result.status,'ok',JSON.stringify(result));
+  assert.equal(result.records.length,3);
+  assert.ok(result.records.every(r=>r.archived_at&&r.revision===2));
+  assert.equal((await f.call('archive_note_folder',args,tab)).replayed,true);
+  expectError(await f.call('archive_note_folder',args),'NOT_FOUND');
+  assert.equal(count(f,'lifeos_change_groups'),1);
+  for(const record of [other,nearby])assert.deepEqual((await f.call('get',{id:record.id})).record,record);
+  const folders=await f.call('list',{kind:'NoteFolder',note_scope:'journal'});
+  assert.equal(folders.folder_locks[0].archived,true);
+  assert.equal(buildFolderTree([],[],'name',folders.folder_locks).root.children.length,0);
+  assert.deepEqual((await f.call('list',{kind:'JournalEntry',archived_only:true})).items,[]);
+  for(const before of [root,branch,note]){
+    const restored=await f.call('restore',{id:before.id,expected_revision:2,mutation_key:f.mutation()},tab);
+    assert.deepEqual(restored.record?.data,before.data,JSON.stringify(restored));
+  }
+  expectError(await f.call('get',{id:note.id}),'NOT_FOUND');
+  assert.equal((await f.call('get',{id:note.id},tab)).record.data.body,data.body);
+});
+
+test('folder archive aborts atomically on membership, revision or privacy changes during commit',async()=>{
+  for(const race of ['insert','move','lock']){
+    const f=fixture();
+    const first=await f.create('JournalEntry','First',{...data,folder:'Work'});
+    const second=await f.create('JournalEntry','Child',{...data,folder:'Work/Next'});
+    f.fault.beforeBatch=async()=>{
+      delete f.fault.beforeBatch;
+      if(race==='insert')await f.create('JournalEntry','New',{...data,folder:'Work/Nested'});
+      if(race==='move')await f.update(second,{data:{folder:'Outside'}});
+      if(race==='lock')assert.equal((await f.call('folder_lock',{action:'set',note_scope:'journal',path:'Work/Next',proof:'b'.repeat(64),salt:crypto.randomUUID()})).status,'ok');
+    };
+    const args=archiveIntent(f,[first,second]);
+    expectError(await f.call('archive_note_folder',args),'OUTCOME_UNKNOWN');
+    assert.equal(count(f,'lifeos_change_groups'),0);
+    assert.deepEqual((await f.call('get',{id:first.id})).record,first);
+    expectError(await f.call('archive_note_folder',args),race==='lock'?'ACCESS_DENIED':'REVISION_CONFLICT');
+  }
+});
+
+test('protected archive retries keep paths in memory and reject incomplete receipts',async()=>{
+  const storage=new Map();
+  const note={id:id('d'),kind:'JournalEntry',revision:4,data:{...data,folder:'Work/Hidden'}};
+  const calls=[];
+  const confirmed=[];
+  const controller=createFolderMutations({
+    storage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},
+    key:()=> 'ui_'+'c'.repeat(32),
+    request:async(op,args)=>{
+      calls.push({op,args});
+      return {records:[{...note,revision:5,archived_at:calls.length===1 ? null : '2026-03-01T10:00:00Z'}]};
+    },
+    onGroupConfirmed:records=>confirmed.push(...records),
+  });
+  await controller.start('journal','archive_note_folder',{source:'Work',members:[member(note)]},true);
+  assert.equal(controller.getSnapshot().phase,'unknown');
+  assert.equal(storage.size,0);
+  assert.equal(confirmed.length,0);
+  await controller.retry();
+  assert.equal(controller.getSnapshot().phase,'idle');
+  assert.equal(confirmed.length,1);
+  assert.deepEqual(calls[0],calls[1]);
+});

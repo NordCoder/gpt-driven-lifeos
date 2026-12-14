@@ -93,6 +93,13 @@ export async function folderAccess(db, request) {
         '))',
       bind: [session],
     },
+    archiveFolder(scope, source) {
+      return {
+        sql: ' AND NOT EXISTS (SELECT 1 FROM lifeos_folder_locks l WHERE l.scope=? AND ' +
+          overlaps('?') + ' AND ' + hidden + ')',
+        bind: [space(scope), source, source, session],
+      };
+    },
     move(scope, source, destination) {
       return {
         sql:
@@ -139,10 +146,14 @@ export async function folderAccess(db, request) {
     async locks(args) {
       const rows = await all(
         db,
-        'SELECT path,salt,session_hash FROM lifeos_folder_locks WHERE scope=?',
+        `SELECT path,salt,session_hash, NOT EXISTS (
+            SELECT 1 FROM lifeos_records f WHERE f.kind IN ('JournalEntry','NoteFolder')
+            AND f.archived_at IS NULL AND ${spaceSql}=l.scope AND ${contains('l.path', folder)}
+          ) AS archived FROM lifeos_folder_locks l WHERE scope=?`,
         [space({ type: args.note_scope, ownerId: args.note_owner_id })],
       );
-      return rows.map(({ path, salt, session_hash }) => ({
+      return rows.map(({ path, salt, session_hash, archived }) => ({
+        ...(archived && {archived: true}),
         path,
         salt,
         locked: session_hash !== session,

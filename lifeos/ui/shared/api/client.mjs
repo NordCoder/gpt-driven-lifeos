@@ -97,7 +97,13 @@ export async function api(operation, args) {
     if (['create', 'update', 'archive', 'restore'].includes(operation)) {
       if (typeof payload.record?.id !== 'string') throw new LifeOSApiError('NETWORK_UNKNOWN');
     } else if (
-      ['complete_tree', 'restore_tree', 'move_tree', 'move_note_folder'].includes(operation)
+      [
+        'complete_tree',
+        'restore_tree',
+        'move_tree',
+        'move_note_folder',
+        'archive_note_folder',
+      ].includes(operation)
     ) {
       if (!Array.isArray(payload.records) || !payload.records.length)
         throw new LifeOSApiError('NETWORK_UNKNOWN');

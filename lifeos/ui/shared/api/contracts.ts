@@ -81,6 +81,7 @@ export interface ListSource {
 }
 
 interface FolderLock {
+  archived?: boolean;
   path: string;
   salt: string;
   locked: boolean;
@@ -216,6 +217,10 @@ export interface ApiOperations {
       sibling_positions?: Array<{ id: string; expected_revision: number; position: number }>;
     };
     result: MutationReceipt & { records: Task[] };
+  };
+  archive_note_folder: {
+    args: Omit<ApiOperations['move_note_folder']['args'], 'destination'>;
+    result: ApiOperations['move_note_folder']['result'];
   };
   move_note_folder: {
     args: MutationIdentity & {

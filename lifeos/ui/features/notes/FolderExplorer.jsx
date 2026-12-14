@@ -12,6 +12,7 @@ import {
   Search,
   SquarePen,
 } from 'lucide-react';
+import { DeleteFolder } from './DeleteFolder.jsx';
 import { FolderPrivacy, privacyActions } from './FolderPrivacy.jsx';
 import { pathWithin } from '../../../domain/journal.mjs';
 import { shortDateLabel } from '../../shared/lib/planning-dates.mjs';
@@ -19,9 +20,9 @@ import { SearchMatch, SearchExcerpt } from '../workspace-search/SearchMatch.jsx'
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import {
   blockedFolderMoves,
-  emptyFolder,
   folderParent,
   folderPath,
+  matchesFolderSnapshot,
   planFolderMove,
   subtreeMembers,
 } from './folder-tree.mjs';
@@ -44,8 +45,10 @@ export function FolderExplorer({
   partial,
   registry,
   privacyBusy,
+  allowUnlock,
   mutate,
   onNewNote,
+  onArchive,
   search,
   filtersOpen,
   filtersActive,
@@ -126,19 +129,7 @@ export function FolderExplorer({
           return;
         }
         // Keep the exact member snapshot captured when the command opened.
-        const initial = subtreeMembers(target);
-        if (
-          initial.length !== members.length ||
-          initial.some(
-            (record) =>
-              !members.some(
-                (member) =>
-                  member.id === record.id &&
-                  member.expected_revision === record.revision &&
-                  member.folder === record.data.folder,
-              ),
-          )
-        ) {
+        if (!matchesFolderSnapshot(subtreeMembers(target), members)) {
           setError('Folder contents changed. Reopen this command.');
           return;
         }
@@ -152,7 +143,7 @@ export function FolderExplorer({
   function renderNode(node) {
     if (revealMatches && !matches.has(node.path)) return null;
     const open = revealMatches || !collapsed.has(node.path);
-    const leaf = emptyFolder(node);
+    const remove = { label: 'Delete folder', disabled, onSelect: () => begin('delete', node.path) };
     const lock = node.privacy;
     const containsLock = locks.some((item) => pathWithin(item.path, node.path));
     const nested = locks.some((item) => pathWithin(node.path, item.path));
@@ -197,7 +188,7 @@ export function FolderExplorer({
             aria-pressed={folder === node.path}
             onClick={() => {
               if (lock?.locked) {
-                if (privacyBusy) return;
+                if (privacyBusy && !allowUnlock) return;
                 begin('privacy', { action: 'unlock', node });
                 return;
               }
@@ -220,7 +211,7 @@ export function FolderExplorer({
             disabled={disabled && !(lock && !privacyBusy)}
             actions={
               lock?.locked || (lock && disabled)
-                ? privacy
+                ? [...privacy, remove]
                 : [
                     { label: 'New note', onSelect: () => onNewNote(node.path) },
                     { label: 'New folder', onSelect: () => begin('create', node.path) },
@@ -239,18 +230,7 @@ export function FolderExplorer({
                       disabled: cannotMove,
                       onSelect: () => begin('move-folder', node),
                     },
-                    {
-                      label: 'Delete empty folder',
-                      disabled: partial || !leaf || containsLock,
-                      onSelect: () => {
-                        if (!window.confirm('Archive this empty folder?')) return;
-                        mutate('archive', {
-                          id: node.marker.id,
-                          expected_revision: node.marker.revision,
-                        });
-                        if (folder === node.path) setFolder('');
-                      },
-                    },
+                    remove,
                     ...privacy,
                   ]
             }
@@ -331,14 +311,37 @@ export function FolderExplorer({
         }}
       >
         <div className={styles.treeScroll} data-note-tree-scroll="">
+          {command?.type === 'delete' && (
+            <DeleteFolder
+              key={command.target}
+              path={command.target}
+              tree={tree}
+              locks={locks}
+              scope={scope}
+              partial={partial}
+              isDirty={isDirty}
+              disabled={disabled}
+              onPrivacyChange={onPrivacyChange}
+              onCancel={() => setCommand(null)}
+              onDelete={(args) => {
+                mutate('archive_note_folder', args);
+                setCommand(null);
+              }}
+            />
+          )}
           {command?.type === 'privacy' && (
             <FolderPrivacy
               key={command.target.action + command.target.node.path}
               target={command.target}
               scope={scope}
-              disabled={privacyBusy || pendingFolders.has(command.target.node.path)}
+              disabled={
+                (privacyBusy && !(allowUnlock && command.target.action === 'unlock')) ||
+                pendingFolders.has(command.target.node.path)
+              }
               hasUnsavedChanges={() =>
-                subtreeMembers(command.target.node).some((item) => isDirty(item.id))
+                subtreeMembers(tree.nodes.get(command.target.node.path)).some((item) =>
+                  isDirty(item.id),
+                )
               }
               onCancel={() => setCommand(null)}
               onChange={(action, path) => {
@@ -347,7 +350,7 @@ export function FolderExplorer({
               }}
             />
           )}
-          {command && command.type !== 'privacy' && (
+          {command && !['privacy', 'delete'].includes(command.type) && (
             <form
               aria-label="Folder change"
               className={styles.createForm}
@@ -420,6 +423,45 @@ export function FolderExplorer({
             {tree.root.children.map(renderNode)}
             {tree.root.notes.filter((note) => visibleIds.has(note.id)).map(renderNote)}
           </ul>
+          {locks.some((lock) => lock.archived) && (
+            <details className={styles.archivedFolders}>
+              <summary>Protected folders in Archive</summary>
+              {locks
+                .filter((lock) => lock.archived)
+                .map((privacy) => {
+                  const node = { path: privacy.path, name: privacy.path, privacy };
+                  return (
+                    <div key={node.path} className={styles.treeRow}>
+                      <button
+                        type="button"
+                        className="browse-row"
+                        disabled={privacyBusy && !(allowUnlock && privacy.locked)}
+                        onClick={() =>
+                          privacy.locked
+                            ? begin('privacy', { action: 'unlock', node })
+                            : onArchive()
+                        }
+                      >
+                        <span className="browse-icon">
+                          {privacy.locked ? <Lock size={19} /> : <LockOpen size={19} />}
+                        </span>
+                        <span className="browse-row-label">{node.path}</span>
+                      </button>
+                      <ActionMenu
+                        label={'Archived folder options: ' + node.path}
+                        variant="system"
+                        disabled={privacyBusy}
+                        actions={privacyActions(node, begin, privacyBusy)}
+                      />
+                    </div>
+                  );
+                })}
+              <small>Unlock, then open Archive to restore items.</small>
+              <button type="button" className="ghost-button" onClick={onArchive}>
+                Open Archive
+              </button>
+            </details>
+          )}
           {emptyMessage && <p className="browse-empty">{emptyMessage}</p>}
         </div>
       </ExplorerDrag>

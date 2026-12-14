@@ -4,6 +4,7 @@ import { noteDraftStorage } from './note-draft-storage.mjs';
 import {
   MAX_FOLDER_MOVE_RECORDS,
   noteDefaults,
+  pathWithin,
   relocatedFolderPath,
   validFolder,
   vaultScopeOf,
@@ -18,10 +19,12 @@ function checked(value) {
   const { operation, args, scope } = value || {};
   const space = parseNotesRoute(scope || '');
   if (!space || !args || !/^ui_[a-f0-9]{32}$/.test(args.mutation_key)) return null;
-  if (operation === 'move_note_folder') {
+  const archive = operation === 'archive_note_folder';
+  if (archive || operation === 'move_note_folder') {
     const { source, destination, members } = args;
     if (
-      !relocatedFolderPath(source, source, destination) ||
+      !validFolder(source) ||
+      (!archive && !relocatedFolderPath(source, source, destination)) ||
       !Array.isArray(members) ||
       !members.length ||
       members.length > MAX_FOLDER_MOVE_RECORDS
@@ -36,7 +39,9 @@ function checked(value) {
         !Number.isSafeInteger(member.expected_revision) ||
         member.expected_revision < 1 ||
         !['JournalEntry', 'NoteFolder'].includes(member.kind) ||
-        !relocatedFolderPath(member.folder, source, destination)
+        !validFolder(member.folder) ||
+        !pathWithin(member.folder, source) ||
+        (!archive && !relocatedFolderPath(member.folder, source, destination))
       )
         return null;
       ids.add(member.id);
@@ -54,7 +59,7 @@ function checked(value) {
         note_scope: space.type,
         ...(space.ownerId && { note_owner_id: space.ownerId }),
         source,
-        destination,
+        ...(!archive && { destination }),
         members: clean,
         mutation_key: args.mutation_key,
       },
@@ -121,7 +126,7 @@ export function createFolderMutations({
   function publish(next) {
     state = next;
     try {
-      if (['saving', 'unknown'].includes(next.phase))
+      if (!next.private && ['saving', 'unknown'].includes(next.phase))
         storage?.setItem(STORAGE, JSON.stringify(next));
       else storage?.removeItem(STORAGE);
     } catch {
@@ -142,7 +147,8 @@ export function createFolderMutations({
     publish({ ...intent, phase: 'saving', error: null });
     try {
       const result = await request(intent.operation, intent.args);
-      if (intent.operation === 'move_note_folder') {
+      const archive = intent.operation === 'archive_note_folder';
+      if (archive || intent.operation === 'move_note_folder') {
         const records = result?.records;
         const expected = parseNotesRoute(intent.scope);
         const members = new Map(args.members.map((member) => [member.id, member]));
@@ -155,18 +161,20 @@ export function createFolderMutations({
           if (
             !member ||
             record.kind !== member.kind ||
-            record.archived_at ||
+            Boolean(record.archived_at) !== archive ||
             record.revision !== member.expected_revision + 1 ||
             scope?.type !== expected.type ||
             scope.ownerId !== expected.ownerId ||
             record.data?.folder !==
-              relocatedFolderPath(member.folder, args.source, args.destination) ||
+              (archive
+                ? member.folder
+                : relocatedFolderPath(member.folder, args.source, args.destination)) ||
             (record.kind === 'NoteFolder' && record.title !== record.data.folder.split('/').at(-1))
           )
             throw invalidReceipt();
           members.delete(record.id);
         }
-        onGroupConfirmed(records);
+        onGroupConfirmed(records, intent.scope);
         publish(empty());
         return;
       }
@@ -208,16 +216,16 @@ export function createFolderMutations({
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    start(scope, operation, args) {
+    start(scope, operation, args, isPrivate = false) {
       if (['saving', 'unknown'].includes(state.phase) || !canStart()) return;
       const intent = checked({ scope, operation, args: { ...args, mutation_key: key() } });
       if (!intent) throw new TypeError('Invalid folder operation');
-      return send(intent);
+      return send(isPrivate ? { ...intent, private: true } : intent);
     },
     retry() {
       if (state.phase === 'unknown') {
         const { scope, operation, args } = state;
-        return send({ scope, operation, args });
+        return send({ scope, operation, args, private: state.private });
       }
     },
     dismiss() {
