@@ -59,6 +59,7 @@ const routeTitles = new Map(
   ]),
 );
 routeTitles.set('browse', 'Browse');
+routeTitles.set('favorites', 'Favorites');
 
 const detailTitles = {
   area: 'Area',

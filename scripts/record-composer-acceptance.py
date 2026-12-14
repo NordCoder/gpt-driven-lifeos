@@ -36,7 +36,7 @@ def exercise(page, engine, touch):
     # notes shell owns its own scoped New document form.
     page.goto(sys.argv[1] + '/lifeos#inbox')
     def open_journal():
-        add=page.locator('.mobile-nav' if touch else '.header').get_by_role('button',name='Add record',exact=True)
+        add=page.locator('.header').get_by_role('button',name='Add record',exact=True)
         add.click()
         page.get_by_role('dialog',name='Add record',exact=True).get_by_text('Note',exact=True).click()
         dialog=page.get_by_role('dialog',name='Create note',exact=True)
@@ -142,7 +142,7 @@ def exercise(page, engine, touch):
     # All global record forms share the same bounded composer. Exercise their
     # actual fields, responsive geometry and cancel path without writing data.
     page.goto(sys.argv[1]+'/lifeos#inbox')
-    add=page.locator('.mobile-nav' if touch else '.header').get_by_role(
+    add=page.locator('.header').get_by_role(
         'button',name='Add record',exact=True)
     menu=page.get_by_role('dialog',name='Add record',exact=True)
     for option,label in (

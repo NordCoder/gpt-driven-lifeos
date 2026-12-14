@@ -34,9 +34,11 @@ import { ErrorState, LoadingState } from '../shared/ui/FeedbackState.jsx';
 
 export function WorkspaceRoutes(props) {
   const { active, partial, loading, loadedView, error } = props.workspace;
-  if (active === 'browse') {
+  if (active === 'browse' || active === 'favorites') {
     return (
       <BrowsePage
+        key={active}
+        favoritesOnly={active === 'favorites'}
         catalog={props.catalog}
         onNavigate={props.actions.navigate}
         onSearch={props.actions.search}

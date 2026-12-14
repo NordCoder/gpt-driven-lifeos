@@ -73,7 +73,7 @@ def assert_browse_creation(page):
         expect(toggle).to_have_attribute("aria-expanded","true")
         expect(browse.get_by_text("Discarded Browse draft "+kind,exact=True)).to_have_count(0)
         assert page.url.endswith("#browse")
-    expect(nav.locator(".mobile-add")).to_be_visible()
+    expect(page.locator(".header").locator(".mobile-add")).to_be_visible()
     assert page.evaluate("!document.querySelector('.app-shell > main').inert")
 
 

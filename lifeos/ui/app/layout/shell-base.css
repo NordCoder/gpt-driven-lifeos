@@ -249,6 +249,7 @@
   cursor: pointer;
 }
 
+.header-actions .mobile-add,
 .mobile-nav {
   display: none;
 }
@@ -377,13 +378,6 @@
 
   .mobile-nav small {
     font-size: 11px;
-  }
-
-  .mobile-nav .mobile-add {
-    justify-self: center;
-    width: var(--control-touch);
-    background: var(--color-action-bg);
-    color: var(--color-action-text);
   }
 
   .notice {

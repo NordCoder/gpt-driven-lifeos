@@ -55,23 +55,22 @@
     min-height: 52px;
   }
 
-  .mobile-nav button.active:not(.mobile-add) {
+  .mobile-nav button.active {
     background: var(--color-surface-hover);
   }
 
-  .mobile-nav .mobile-add {
+  .header-actions .mobile-add {
+    flex: none;
+    display: grid;
+    place-items: center;
     position: relative;
-    width: min(48px, 100%);
-    max-width: 100%;
-    min-height: 48px;
-    overflow: hidden;
-    border-radius: var(--radius-round);
+    background: transparent;
+    color: var(--color-text-secondary);
+    width: var(--control-touch);
+    height: var(--control-touch);
+    padding: 0;
+    border: 0;
   }
-
-  .mobile-nav[inert] .mobile-add {
-    pointer-events: none;
-  }
-
   .mobile-sheet-heading {
     display: flex;
     align-items: center;
@@ -90,10 +89,6 @@
     width: var(--control-touch);
     justify-content: center;
     font-size: var(--font-size-24);
-  }
-
-  .browse-header .header-actions > [aria-label='Add record'] {
-    display: none;
   }
 
   .task-editor-backdrop,

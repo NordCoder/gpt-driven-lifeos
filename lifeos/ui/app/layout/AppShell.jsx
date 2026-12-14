@@ -76,6 +76,7 @@ export function AppShell({
             onNavigate={onNavigate}
             onSearch={onSearch}
             onAdd={onAdd}
+            onCreateKind={onCreateKind}
             query={query}
             onQueryChange={onQueryChange}
             onRefresh={onRefresh}
@@ -133,15 +134,7 @@ export function AppShell({
           {children}
         </div>
       </main>
-      {!notesMode && (
-        <MobileNavigation
-          active={active}
-          catalog={catalog}
-          onNavigate={onNavigate}
-          onAdd={onAdd}
-          onCreateKind={onCreateKind}
-        />
-      )}
+      {!notesMode && <MobileNavigation active={active} catalog={catalog} onNavigate={onNavigate} />}
       {overlays}
     </div>
   );

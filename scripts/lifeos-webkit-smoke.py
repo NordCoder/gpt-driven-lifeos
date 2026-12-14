@@ -77,7 +77,7 @@ with sync_playwright() as playwright:
         assert "style-src 'self'" in csp and "'unsafe-inline'" not in csp
         expect(page.locator(".inbox-unified")).to_be_visible()
         nav = page.locator(".mobile-nav")
-        add = nav.get_by_role("combobox", name="Add record", exact=True)
+        add = page.locator(".header").get_by_role("combobox", name="Add record", exact=True)
         expect(add).to_be_visible()
         expect(add.locator("option").filter(has_text="Task")).to_have_count(1)
         expect(add.locator("option").filter(has_text="Project")).to_have_count(1)
@@ -85,17 +85,17 @@ with sync_playwright() as playwright:
         # The native plus and Browse must have independent touch targets.
         browse_trigger = nav.get_by_role("button", name="Browse", exact=True)
         browse = page.locator(".browse-page")
-        native_add = nav.locator(".mobile-add select")
+        native_add = page.locator(".header").locator(".mobile-add select")
         for width in (320, 390, 430):
             page.set_viewport_size({"width":width,"height":844})
             assert nav.evaluate("""el => {
                 const b=[...el.querySelectorAll('button')].find(b=>b.textContent.trim()==='Browse').getBoundingClientRect();
-                const a=el.querySelector('.mobile-add select').getBoundingClientRect();
-                return b.right<=a.left+1 && a.width>0 &&
+                const a=document.querySelector('.header .mobile-add select').getBoundingClientRect();
+                return a.bottom<=b.top && a.width>=44 &&
                     [...el.querySelectorAll('button')].find(b=>b.textContent.trim()==='Browse').contains(
                         document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)) &&
                     document.elementFromPoint(a.x+a.width/2,a.y+a.height/2)===
-                        el.querySelector('.mobile-add select');
+                        document.querySelector('.header .mobile-add select');
             }""")
             # Exercise the case where the previously used native command
             # control retained focus before the user tapped Browse.
@@ -229,7 +229,7 @@ with sync_playwright() as playwright:
         expect(page.locator('.task-section[data-section-key="' + destination["id"] + '"]')).to_be_visible()
         previous.close()
         nav = page.locator(".mobile-nav")
-        add = nav.get_by_role("combobox", name="Add record", exact=True)
+        add = page.locator(".header").get_by_role("combobox", name="Add record", exact=True)
         inspector = page.get_by_role("combobox", name="Task actions", exact=True)
         lane.get_by_role("button",name=task["title"],exact=True).tap()
         expect(inspector.locator("option").filter(has_text="Move to WebKit destination section")).to_be_enabled()

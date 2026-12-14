@@ -25,6 +25,7 @@ import { listForRoute } from '../../../domain/task-lists.mjs';
 
 const kindsByView = {
   browse: [],
+  favorites: [],
   habits: ['Routine'],
   home: ['Task', 'WorkspacePage'],
   today: ['Task', 'Event'],

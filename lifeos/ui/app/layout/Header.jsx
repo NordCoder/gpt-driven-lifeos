@@ -1,5 +1,16 @@
 import React from 'react';
-import { PanelsTopLeft, ChevronRight, FileText, Plus, RefreshCw, Star, X } from 'lucide-react';
+import { NativeActionMenu, usesNativeActionMenu } from '../../shared/ui/NativeActionMenu.jsx';
+import { createRecordOptions } from '../../features/record-editor/AddMenu.jsx';
+import {
+  ListPlus,
+  PanelsTopLeft,
+  ChevronRight,
+  FileText,
+  Plus,
+  RefreshCw,
+  Star,
+  X,
+} from 'lucide-react';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import { IconButton } from '../../shared/ui/Button.jsx';
 import { getRouteTitle } from '../navigation.mjs';
@@ -16,6 +27,7 @@ export function Header({
   onNavigate,
   onSearch,
   onAdd,
+  onCreateKind,
   query,
   onQueryChange,
   onRefresh,
@@ -171,6 +183,27 @@ export function Header({
           />
         )}
         <IconButton icon="plus" label="Add record" onClick={onAdd} />
+        {onCreateKind && usesNativeActionMenu() ? (
+          <NativeActionMenu
+            className="mobile-add"
+            label="Add record"
+            triggerIcon={<ListPlus size={21} aria-hidden="true" />}
+            actions={createRecordOptions.map(([kind, label]) => ({
+              label,
+              onSelect: () => onCreateKind(kind),
+            }))}
+          />
+        ) : (
+          <button
+            type="button"
+            className="mobile-add"
+            aria-label="Add record"
+            title="Add record"
+            onClick={onAdd}
+          >
+            <ListPlus size={21} aria-hidden="true" />
+          </button>
+        )}
       </div>
       {active === 'week' && weekNavigation && <WeekNavigation navigation={weekNavigation} />}
     </header>

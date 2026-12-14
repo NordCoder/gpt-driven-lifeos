@@ -90,7 +90,7 @@ function BrowseRow({ icon, record, children, onClick, href, label }) {
   );
 }
 
-export function BrowsePage({ catalog, onNavigate, onSearch, onAdd }) {
+export function BrowsePage({ favoritesOnly = false, catalog, onNavigate, onSearch, onAdd }) {
   const tree = catalog?.tree || buildNavigationCatalog(catalog?.records);
   const favorites = tree.favorites;
   const preferences = useContext(FilterPreferences);
@@ -122,7 +122,43 @@ export function BrowsePage({ catalog, onNavigate, onSearch, onAdd }) {
     />
   );
   const ready = Boolean(catalog?.ready || catalog?.error);
-  useBrowseScroll(ready);
+  useBrowseScroll(ready && !favoritesOnly);
+  const favoriteRows = (
+    <>
+      {favorites.map(recordEntry)}
+      {pinnedFilters.map((filter) => (
+        <BrowseRow
+          key={filter.id}
+          icon="tags"
+          label={'Open filter ' + filter.name}
+          onClick={() => preferences.onApply(filter)}
+        >
+          {filter.name}
+        </BrowseRow>
+      ))}
+    </>
+  );
+  if (favoritesOnly)
+    return (
+      <section className="browse-list" aria-label="Favorites" aria-busy={!ready}>
+        <div className="browse-card">
+          {favoriteRows}
+          {ready &&
+            !catalog?.error &&
+            !catalog?.partial &&
+            !favorites.length &&
+            !pinnedFilters.length && (
+              <p className="browse-empty">Pin a project, area, goal or filter to see it here.</p>
+            )}
+        </div>
+        {catalog?.partial && <p className="planning-caption">Favorites may be incomplete.</p>}
+        {catalog?.error && (
+          <button className="ghost-button" onClick={() => void catalog.refresh()}>
+            Retry favorites
+          </button>
+        )}
+      </section>
+    );
   return (
     <section className="browse-page browse-list" aria-label="Browse workspace" aria-busy={!ready}>
       <nav aria-label="Browse navigation">
@@ -132,17 +168,7 @@ export function BrowsePage({ catalog, onNavigate, onSearch, onAdd }) {
         </section>
         {(favorites.length > 0 || pinnedFilters.length > 0) && (
           <BrowseGroup title="Favorites" icon="star">
-            {favorites.map(recordEntry)}
-            {pinnedFilters.map((filter) => (
-              <BrowseRow
-                key={filter.id}
-                icon="tags"
-                label={'Open filter ' + filter.name}
-                onClick={() => preferences.onApply(filter)}
-              >
-                {filter.name}
-              </BrowseRow>
-            ))}
+            {favoriteRows}
           </BrowseGroup>
         )}
         <BrowseGroup title="Areas" icon="areas" onAdd={() => onAdd('Area')}>

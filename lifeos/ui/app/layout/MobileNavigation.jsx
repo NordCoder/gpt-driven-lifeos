@@ -1,13 +1,12 @@
 import React from 'react';
 import { Icon } from '../../shared/ui/Icon.jsx';
-import { NativeActionMenu, usesNativeActionMenu } from '../../shared/ui/NativeActionMenu.jsx';
-import { createRecordOptions } from '../../features/record-editor/AddMenu.jsx';
+import { Star } from 'lucide-react';
 import { mobileNavigation } from '../navigation.mjs';
 import { projectNavigationPath } from '../../features/workspace-navigation/project-tree.mjs';
 import { readExpandedAreas, writeExpandedAreas } from './sidebar-preference.mjs';
 import { writeBrowseGroup } from '../../pages/browse/browse-preferences.mjs';
 
-export function MobileNavigation({ active, catalog, onNavigate, onAdd, onCreateKind }) {
+export function MobileNavigation({ active, catalog, onNavigate }) {
   const openBrowse = () => {
     // Preserve the old Browse entry behavior: when returning from a nested
     // project, reveal its parent chain in the appropriate navigation group.
@@ -25,11 +24,6 @@ export function MobileNavigation({ active, catalog, onNavigate, onAdd, onCreateK
     }
     onNavigate('browse');
   };
-  const nativeCreate = Boolean(onCreateKind && usesNativeActionMenu());
-  const createActions = createRecordOptions.map(([kind, title]) => ({
-    label: title,
-    onSelect: () => onCreateKind(kind),
-  }));
   return (
     <nav className="mobile-nav" aria-label="Primary navigation">
       {mobileNavigation.map(([id, label, icon]) => (
@@ -46,31 +40,28 @@ export function MobileNavigation({ active, catalog, onNavigate, onAdd, onCreateK
       ))}
       <button
         type="button"
-        className={!mobileNavigation.some(([id]) => id === active) ? 'active' : ''}
+        className={
+          active !== 'favorites' && !mobileNavigation.some(([id]) => id === active) ? 'active' : ''
+        }
         aria-current={active === 'browse' ? 'page' : undefined}
         onClick={openBrowse}
       >
         <Icon name="more" />
         <small>Browse</small>
       </button>
-      {nativeCreate ? (
-        <NativeActionMenu
-          className="mobile-add"
-          label="Add record"
-          triggerIcon={<Icon name="plus" />}
-          actions={createActions}
+      <button
+        type="button"
+        className={active === 'favorites' ? 'active' : ''}
+        aria-current={active === 'favorites' ? 'page' : undefined}
+        onClick={() => onNavigate('favorites')}
+      >
+        <Star
+          size={19}
+          aria-hidden="true"
+          fill={active === 'favorites' ? 'currentColor' : 'none'}
         />
-      ) : (
-        <button
-          type="button"
-          className="mobile-add"
-          aria-label="Add record"
-          title="Add record"
-          onClick={onAdd}
-        >
-          <Icon name="plus" />
-        </button>
-      )}
+        <small>Favorites</small>
+      </button>
     </nav>
   );
 }

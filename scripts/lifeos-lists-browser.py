@@ -137,6 +137,12 @@ def check_mobile_lists(pw):
     try:
         page.goto(url + "/lifeos/")
         nav = page.locator(".mobile-nav")
+        expect(nav.locator(".mobile-add, select")).to_have_count(0)
+        nav.get_by_role("button", name="Favorites", exact=True).tap()
+        expect(page.locator("main h1")).to_have_text("Favorites")
+        page.reload()
+        page.locator("main").get_by_role("button", name="Synthetic project", exact=True).tap()
+        expect(page.locator(".project-view")).to_be_visible()
         for name in ["Shopping list", "Reminders"]:
             nav.get_by_role("button", name="Browse", exact=True).tap()
             page.locator("main").get_by_role("button", name=name, exact=True).tap()
@@ -144,7 +150,7 @@ def check_mobile_lists(pw):
             assert name not in created_areas
             for index in (1, 2):
                 title = f"Mobile {name} {index}"
-                nav.get_by_role("combobox", name="Add record", exact=True).select_option(
+                page.locator(".header").get_by_role("combobox", name="Add record", exact=True).select_option(
                     label="Task"
                 )
                 sheet = page.get_by_role("dialog", name="Create task")
