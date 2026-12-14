@@ -16,6 +16,7 @@ export async function readAll(source, { list = (args) => api('list', args) } = {
   const items = [];
   /** @type {string | null} */
   let cursor = null;
+  let locks;
   const seen = new Set();
 
   do {
@@ -32,6 +33,7 @@ export async function readAll(source, { list = (args) => api('list', args) } = {
     ) {
       throw new LifeOSApiError('INVALID_RESPONSE');
     }
+    if (!cursor) locks = result.folder_locks;
     items.push(...result.items);
     cursor = result.next_cursor;
     if (cursor && seen.has(cursor)) {
@@ -40,5 +42,5 @@ export async function readAll(source, { list = (args) => api('list', args) } = {
     if (cursor) seen.add(cursor);
   } while (cursor && items.length < VIEW_RECORD_LIMIT);
 
-  return { items, partial: Boolean(cursor) };
+  return { items, partial: Boolean(cursor), ...(locks && { folder_locks: locks }) };
 }

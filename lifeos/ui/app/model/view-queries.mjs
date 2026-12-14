@@ -216,6 +216,7 @@ export async function queryView(
       noteOwner,
       noteAreaId,
       noteSpaceRoute: spaceRoute,
+      ...(folders.folder_locks && { folderLocks: folders.folder_locks }),
       records: {
         JournalEntry: scoped,
         NoteFolder: folders.items.filter((record) => {

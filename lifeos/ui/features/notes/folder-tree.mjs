@@ -4,7 +4,7 @@ import {
   validFolder,
 } from '../../../domain/journal.mjs';
 
-export function buildFolderTree(notes, folders, sort = 'name') {
+export function buildFolderTree(notes, folders, sort = 'name', locks = []) {
   const root = { path: '', name: '', marker: null, children: [], notes: [] };
   const nodes = new Map([['', root]]);
   function ensure(path) {
@@ -17,6 +17,7 @@ export function buildFolderTree(notes, folders, sort = 'name') {
     nodes.set(path, node);
     return node;
   }
+  for (const lock of locks) if (validFolder(lock.path)) ensure(lock.path).privacy = lock;
   for (const folder of folders) {
     if (!folder.archived_at && validFolder(folder.data?.folder))
       ensure(folder.data.folder).marker = folder;

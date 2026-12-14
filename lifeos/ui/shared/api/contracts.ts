@@ -80,12 +80,19 @@ export interface ListSource {
   [filter: string]: JsonValue | undefined;
 }
 
+interface FolderLock {
+  path: string;
+  salt: string;
+  locked: boolean;
+}
 export interface Page<T> {
+  folder_locks?: FolderLock[];
   items: T[];
   next_cursor: string | null;
 }
 
 export interface BoundedList<T> {
+  folder_locks?: FolderLock[];
   items: T[];
   partial: boolean;
 }
@@ -163,6 +170,17 @@ export interface SchemaInfo {
 }
 
 export interface ApiOperations {
+  folder_lock: {
+    args: {
+      action: 'set' | 'unlock' | 'lock' | 'remove';
+      note_scope: NonNullable<ListSource['note_scope']>;
+      note_owner_id?: string;
+      path: string;
+      salt?: string;
+      proof?: string;
+    };
+    result: { changed: true };
+  };
   reminder_status: {
     args: { endpoint?: string };
     result: {

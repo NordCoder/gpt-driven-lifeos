@@ -537,6 +537,38 @@ def choose_destination(form, path):
     expect(destination).to_have_value(path)
 
 
+def verify_folder_privacy(page,notes,path,note_id,title):
+    secret=uuid.uuid4().hex
+    form=notes.get_by_role("form",name="Folder privacy",exact=True)
+    entry=note_entry(notes,note_id,title)
+    def change(action):
+        explorer_option(page,folder_row(notes,path),"Folder options: "+path,action)
+        if action in ("Set password","Unlock folder"):
+            form.get_by_label("Folder password",exact=True).fill(secret)
+        if action=="Set password":
+            form.get_by_label("Confirm password",exact=True).fill(secret)
+        form.get_by_role("button",name=action,exact=True).click()
+        expect(form).to_have_count(0)
+        expect(folder_row(notes,path)).to_be_visible()
+    change("Set password")
+    expect(entry).to_have_count(0)
+    change("Unlock folder")
+    expect(entry).to_be_visible()
+    page.reload()
+    expect(folder_row(notes,path)).to_be_visible()
+    expect(entry).to_have_count(0)
+    change("Unlock folder")
+    expect(entry).to_be_visible()
+    change("Lock folder")
+    expect(entry).to_have_count(0)
+    change("Unlock folder")
+    expect(entry).to_be_visible()
+    change("Remove password")
+    page.reload()
+    expect(entry).to_be_visible()
+    print("PASS folder protection, explicit lock, session loss on reload and removal",flush=True)
+
+
 def verify_folder_explorer(page,core,note_id,title):
     notes=page.locator("[data-notes-workspace]")
     name="Folder-"+uuid.uuid4().hex[:8]
@@ -611,6 +643,7 @@ def verify_folder_explorer(page,core,note_id,title):
     notes.get_by_role("button",name="Expand "+renamed,exact=True).click()
     expect(note_entry(notes,note_id,title)).to_be_visible()
     verify_explorer_controls(page,notes,note_id,title,renamed)
+    verify_folder_privacy(page,notes,renamed,note_id,title)
     # Rename an occupied folder; the child and marker must move together.
     occupied=renamed+"-occupied"
     explorer_option(page,folder_row(notes,renamed),"Folder options: "+renamed,"Rename folder")

@@ -7,9 +7,13 @@ import {
   FileText,
   Folder,
   FolderPlus,
+  Lock,
+  LockOpen,
   Search,
   SquarePen,
 } from 'lucide-react';
+import { FolderPrivacy, privacyActions } from './FolderPrivacy.jsx';
+import { pathWithin } from '../../../domain/journal.mjs';
 import { SearchMatch, SearchExcerpt } from '../workspace-search/SearchMatch.jsx';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import {
@@ -25,6 +29,9 @@ import styles from './NotesWorkspace.module.css';
 
 export function FolderExplorer({
   tree,
+  locks,
+  scope,
+  onPrivacyChange,
   visibleIds,
   folder,
   setFolder,
@@ -50,6 +57,12 @@ export function FolderExplorer({
   const [error, setError] = useState('');
   const fieldLabel = useId();
   const blocked = partial ? null : blockedFolderMoves(tree, isDirty);
+  const pendingFolders = new Set();
+  for (const node of tree.nodes.values()) {
+    if (node.notes.some((note) => isDirty(note.id))) {
+      for (let path = node.path; path; path = folderParent(path)) pendingFolders.add(path);
+    }
+  }
   const matches = new Set();
   if (revealMatches) {
     for (const node of tree.nodes.values()) {
@@ -136,7 +149,16 @@ export function FolderExplorer({
     if (revealMatches && !matches.has(node.path)) return null;
     const open = revealMatches || !collapsed.has(node.path);
     const leaf = emptyFolder(node);
-    const cannotMove = partial || blocked.has(node.path);
+    const lock = node.privacy;
+    const containsLock = locks.some((item) => pathWithin(item.path, node.path));
+    const nested = locks.some((item) => pathWithin(node.path, item.path));
+    const cannotMove = partial || blocked.has(node.path) || containsLock;
+    const privacy = privacyActions(
+      node,
+      begin,
+      pendingFolders.has(node.path) || (!lock && (nested || containsLock)),
+    );
+    const Icon = lock ? (lock.locked ? Lock : LockOpen) : Folder;
     return (
       <li key={node.path} data-folder-path={node.path}>
         <FolderTarget path={node.path} className={styles.treeRow} data-folder-row="">
@@ -145,7 +167,7 @@ export function FolderExplorer({
             className={styles.treeToggle}
             aria-label={(open ? 'Collapse ' : 'Expand ') + node.path}
             aria-expanded={open}
-            disabled={revealMatches}
+            disabled={revealMatches || lock?.locked}
             onClick={() =>
               setCollapsed((previous) => {
                 const next = new Set(previous);
@@ -169,6 +191,10 @@ export function FolderExplorer({
             aria-label={node.path}
             aria-pressed={folder === node.path}
             onClick={() => {
+              if (lock?.locked) {
+                begin('privacy', { action: 'unlock', node });
+                return;
+              }
               setFolder(folder === node.path ? '' : node.path);
               setCollapsed((previous) => {
                 const next = new Set(previous);
@@ -178,7 +204,7 @@ export function FolderExplorer({
             }}
           >
             <span className="browse-icon">
-              <Folder size={19} aria-hidden="true" />
+              <Icon size={19} aria-hidden="true" />
             </span>
             <span className="browse-row-label">{node.name}</span>
           </DragButton>
@@ -186,37 +212,42 @@ export function FolderExplorer({
             label={'Folder options: ' + node.path}
             variant="system"
             disabled={disabled}
-            actions={[
-              { label: 'New note', onSelect: () => onNewNote(node.path) },
-              { label: 'New folder', onSelect: () => begin('create', node.path) },
-              {
-                label: 'Keep folder when empty',
-                disabled: Boolean(node.marker),
-                onSelect: () => mutate('create', { data: { folder: node.path } }),
-              },
-              {
-                label: 'Rename folder',
-                disabled: cannotMove,
-                onSelect: () => begin('rename', node),
-              },
-              {
-                label: 'Move folder',
-                disabled: cannotMove,
-                onSelect: () => begin('move-folder', node),
-              },
-              {
-                label: 'Delete empty folder',
-                disabled: partial || !leaf,
-                onSelect: () => {
-                  if (!window.confirm('Archive this empty folder?')) return;
-                  mutate('archive', {
-                    id: node.marker.id,
-                    expected_revision: node.marker.revision,
-                  });
-                  if (folder === node.path) setFolder('');
-                },
-              },
-            ]}
+            actions={
+              lock?.locked
+                ? privacy
+                : [
+                    { label: 'New note', onSelect: () => onNewNote(node.path) },
+                    { label: 'New folder', onSelect: () => begin('create', node.path) },
+                    {
+                      label: 'Keep folder when empty',
+                      disabled: Boolean(node.marker),
+                      onSelect: () => mutate('create', { data: { folder: node.path } }),
+                    },
+                    {
+                      label: 'Rename folder',
+                      disabled: cannotMove,
+                      onSelect: () => begin('rename', node),
+                    },
+                    {
+                      label: 'Move folder',
+                      disabled: cannotMove,
+                      onSelect: () => begin('move-folder', node),
+                    },
+                    {
+                      label: 'Delete empty folder',
+                      disabled: partial || !leaf || containsLock,
+                      onSelect: () => {
+                        if (!window.confirm('Archive this empty folder?')) return;
+                        mutate('archive', {
+                          id: node.marker.id,
+                          expected_revision: node.marker.revision,
+                        });
+                        if (folder === node.path) setFolder('');
+                      },
+                    },
+                    ...privacy,
+                  ]
+            }
           />
         </FolderTarget>
         {open && (
@@ -270,7 +301,13 @@ export function FolderExplorer({
       <ExplorerDrag
         onMove={(action, destination) => {
           const { target, type } = action;
-          if (disabled || command || !tree.nodes.has(destination)) return;
+          if (
+            disabled ||
+            command ||
+            !tree.nodes.has(destination) ||
+            tree.nodes.get(destination).privacy?.locked
+          )
+            return;
           if (type === 'move' && (target.data.folder || '') === destination) return;
           if (
             type === 'move-folder' &&
@@ -284,7 +321,20 @@ export function FolderExplorer({
         }}
       >
         <div className={styles.treeScroll} data-note-tree-scroll="">
-          {command && (
+          {command?.type === 'privacy' && (
+            <FolderPrivacy
+              key={command.target.action + command.target.node.path}
+              target={command.target}
+              scope={scope}
+              disabled={disabled || pendingFolders.has(command.target.node.path)}
+              onCancel={() => setCommand(null)}
+              onChange={(action, path) => {
+                setCommand(null);
+                onPrivacyChange(action, path);
+              }}
+            />
+          )}
+          {command && command.type !== 'privacy' && (
             <form
               aria-label="Folder change"
               className={styles.createForm}
@@ -314,6 +364,7 @@ export function FolderExplorer({
                   >
                     <option value="">All documents</option>
                     {paths
+                      .filter((path) => !tree.nodes.get(path).privacy?.locked)
                       .filter(
                         (path) =>
                           command.type !== 'move-folder' ||

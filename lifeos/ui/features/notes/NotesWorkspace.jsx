@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowLeft, PanelLeft, Search, X } from 'lucide-react';
-import { prepareJournal } from '../../../domain/journal.mjs';
+import { pathWithin, prepareJournal } from '../../../domain/journal.mjs';
 import { NoteDocument } from './NoteDocument.jsx';
 import { NewNoteForm } from './NewNoteForm.jsx';
 import { useWikiNavigation } from './useWikiNavigation.mjs';
@@ -33,6 +33,8 @@ export function NotesWorkspace({
   creation,
   folderMutations,
   folders = [],
+  locks = [],
+  onPrivacyChange,
   partial = false,
   scope,
   documentId,
@@ -115,7 +117,10 @@ export function NotesWorkspace({
     () => filter(folder, tag, search || query),
     [filter, folder, tag, search, query],
   );
-  const tree = useMemo(() => buildFolderTree(records, folders, sort), [records, folders, sort]);
+  const tree = useMemo(
+    () => buildFolderTree(records, folders, sort, locks),
+    [records, folders, sort, locks],
+  );
   useEffect(() => {
     if (folder && !tree.nodes.has(folder)) setFolder('');
   }, [folder, tree]);
@@ -298,6 +303,16 @@ export function NotesWorkspace({
           )}
           <FolderExplorer
             tree={tree}
+            locks={locks}
+            scope={scope}
+            onPrivacyChange={(action, path) => {
+              const close =
+                action === 'check' ||
+                ((action === 'lock' || action === 'set') &&
+                  pathWithin(selected?.data.folder, path));
+              if (close) setSelectedId(null);
+              onPrivacyChange(close && documentId ? scope : null);
+            }}
             visibleIds={visibleIds}
             folder={folder}
             setFolder={setFolder}
@@ -316,7 +331,7 @@ export function NotesWorkspace({
             onToggleFilters={() => setFiltersOpen((value) => !value)}
             newNoteDisabled={Boolean(owner?.archived_at) || creationBlocked}
             emptyMessage={
-              notes.length
+              notes.length || (locks.length && !search && !query && !tag)
                 ? null
                 : folder || tag || search || query
                   ? 'No matching notes'
@@ -360,6 +375,7 @@ export function NotesWorkspace({
             <NoteDocument
               key={selected.id}
               record={selected}
+              privateNote={locks.some((lock) => pathWithin(selected.data.folder, lock.path))}
               registry={registry}
               onBack={backToList}
               onMetadata={() => onEdit(selected)}

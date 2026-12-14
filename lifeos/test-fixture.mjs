@@ -9,6 +9,7 @@ export function fixture({migration=true,legacyTitles=false,legacyNoteLimits=fals
  if(migration&&!legacyTitles){
   sqlite.exec(readFileSync(new URL('../migrations/0007_lifeos_attachments.sql',import.meta.url),'utf8'));
   if(!legacyNoteLimits)sqlite.exec('BEGIN;\n'+readFileSync(new URL('../migrations/0008_lifeos_note_capacity.sql',import.meta.url),'utf8')+'\nCOMMIT;');
+  sqlite.exec(readFileSync(new URL('../migrations/0010_lifeos_folder_locks.sql',import.meta.url),'utf8'));
   if(!legacyNoteLimits)sqlite.exec(readFileSync(new URL('../migrations/0009_lifeos_reminders.sql',import.meta.url),'utf8'));
  }
  const fault={};function statement(sql,args=[]){return {sql,args,bind(...a){return statement(sql,a)},async first(){if(fault.read)throw Error('private db diagnostic');return sqlite.prepare(sql).get(...args)??null},async all(){return {success:true,results:sqlite.prepare(sql).all(...args)}},async run(){if(fault.audit&&sql.startsWith('INSERT INTO lifeos_requests'))throw Error('private db diagnostic');if(fault.finish&&sql.startsWith('UPDATE lifeos_requests'))throw Error('private db diagnostic');const r=sqlite.prepare(sql).run(...args);return {success:true,meta:{changes:Number(r.changes)}}}}}

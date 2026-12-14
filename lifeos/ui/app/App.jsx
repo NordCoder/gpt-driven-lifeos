@@ -97,6 +97,15 @@ export function App() {
     createNoteDraftRegistry({ onConfirmed: (record) => mergeRecords([record]) }),
   );
   useEffect(() => () => noteDrafts.dispose(), [noteDrafts]);
+  useEffect(() => {
+    function changed(event) {
+      if (event.key !== 'lifeos.folder-access') return;
+      invalidateViews();
+      void load();
+    }
+    window.addEventListener('storage', changed);
+    return () => window.removeEventListener('storage', changed);
+  }, [invalidateViews, load]);
   const [{ noteCreation, folderMutations }] = useState(() => {
     const notes = createNoteCreation({
       onConfirmed: (record) => mergeRecords([record]),
@@ -540,6 +549,16 @@ export function App() {
     noteDrafts,
     noteCreation,
     folderMutations,
+    privacyChanged: (scope) => {
+      invalidateViews();
+      try {
+        localStorage.setItem('lifeos.folder-access', crypto.randomUUID());
+      } catch {
+        // Per-tab access is still enforced by the server without storage.
+      }
+      if (scope) select(scope);
+      else void load();
+    },
     navigate: select,
     exitNotes,
     search: () => {

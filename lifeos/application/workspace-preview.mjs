@@ -5,7 +5,7 @@ import { queryDashboard } from '../ui/features/dynamic-workspace/query-dashboard
 import { selectRows, aggregate, groupRows } from '../ui/config.mjs'
 
 // A preview is an ordinary owner-authorized audited read, never a mutation.
-export async function previewWorkspace(db, args) {
+export async function previewWorkspace(db, args, access) {
  only(args,['date','time_zone','layout'],'preview')
  validateData('DailyPlan',{date:args.date})
  const {refs}=validateData('WorkspacePage',{layout:args.layout})
@@ -25,7 +25,7 @@ export async function previewWorkspace(db, args) {
  const list=async source=>{
   const items=[];let cursor=null;
   do {
-   const result=await listRecords(db,{...source,full:true,limit:Math.min(50,250-items.length),cursor})
+   const result=await listRecords(db,{...source,full:true,limit:Math.min(50,250-items.length),cursor},access)
    items.push(...result.items);cursor=result.next_cursor
   } while(cursor&&items.length<250)
   return {items,partial:!!cursor}

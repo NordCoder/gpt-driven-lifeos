@@ -166,6 +166,8 @@ function WorkspaceContent({
         creation={actions.noteCreation}
         folderMutations={actions.folderMutations}
         folders={records.NoteFolder || []}
+        locks={workspace.folderLocks}
+        onPrivacyChange={actions.privacyChanged}
         partial={Boolean(partial.NoteFolder || partial.JournalEntry)}
         scope={scope}
         documentId={documentId}

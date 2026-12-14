@@ -368,6 +368,7 @@ export function useWorkspaceData({ onNotice }) {
     taskRevision,
     syncedAt: loadedView === active ? state.syncedAt : null,
     error,
+    folderLocks: confirmedView ? state.folderLocks : undefined,
     selectedNoteOwner: confirmedView ? state.noteOwner || null : null,
     noteAreaId: confirmedView ? state.noteAreaId || null : null,
     noteSpaceRoute: confirmedView ? state.noteSpaceRoute || null : null,

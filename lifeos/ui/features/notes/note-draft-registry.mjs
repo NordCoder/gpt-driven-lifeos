@@ -34,7 +34,10 @@ export function createNoteDraftRegistry({
     const persisted = writeNoteDrafts(
       storage,
       [...entries.values()]
-        .filter(({ controller }) => controller.getSnapshot().phase !== 'clean')
+        .filter(
+          ({ controller, privateNote }) =>
+            !privateNote && controller.getSnapshot().phase !== 'clean',
+        )
         .map(({ id, title, controller }) => ({ id, title, checkpoint: controller.checkpoint() })),
     );
     const next = [...entries.values()]
@@ -83,9 +86,10 @@ export function createNoteDraftRegistry({
   refresh();
 
   return {
-    open(record) {
+    open(record, privateNote = false) {
       let entry = entries.get(record.id);
       if (!entry) entry = makeEntry(record, true);
+      entry.privateNote = privateNote;
       entry.active = true;
       entry.title = record.title;
       entry.controller.observe(record);

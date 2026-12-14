@@ -48,7 +48,7 @@ function sameMember(row, member) {
 // Explicit web-only operation. No hidden merge or implicit partial move.
 // The exact active subtree is supplied by the caller, including legacy paths
 // without a NoteFolder marker. Archived records retain their historical paths.
-export async function moveNoteFolder(db, args, requestId) {
+export async function moveNoteFolder(db, args, requestId, access) {
   only(args, ['mutation_key','note_scope','note_owner_id','source','destination','members']);
   const mutationKey = key(args.mutation_key);
   const hash = await digest({ op: 'move_note_folder', args });
@@ -117,15 +117,17 @@ export async function moveNoteFolder(db, args, requestId) {
   // The NOT NULL grouped receipt is the transaction rollback gate. Recheck
   // both complete sets after the writes: no new member may remain at source,
   // and every destination member must belong to this exact operation.
+  const privacy = access?.move(scope,args.source,args.destination) ?? {sql:"",bind:[]};
   const gate = `INSERT INTO lifeos_change_groups(request_id,mutation_key,intent_hash,changes_json,created_at)
     SELECT ?,?,?,CASE WHEN
       NOT EXISTS (SELECT 1 ${source.sql})
       AND (SELECT COUNT(*) ${dest.sql})=?
       AND (SELECT COUNT(*) ${dest.sql} AND f.last_request_id=?)=?
       AND (? IS NULL OR EXISTS (SELECT 1 FROM lifeos_records o WHERE o.id=? AND o.revision=? AND o.archived_at IS NULL))
+      ${privacy.sql}
       THEN ? ELSE NULL END,?`;
   statements.push(q(db,gate,[requestId,mutationKey,hash,...source.bind,...dest.bind,changes.length,...dest.bind,requestId,changes.length,
-    owner?.id??null,owner?.id??null,owner?.revision??null,payload,timestamp]));
+    owner?.id??null,owner?.id??null,owner?.revision??null,...privacy.bind,payload,timestamp]));
   statements.push(q(db,"UPDATE lifeos_requests SET finished_at=?,outcome='ok',target_id=?,result_count=?,target_ids_json=? WHERE id=? AND outcome='started'",
     [timestamp,rows[0].id,rows.length,JSON.stringify(rows.map(r=>r.id)),requestId]));
   try {

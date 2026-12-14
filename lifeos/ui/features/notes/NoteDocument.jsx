@@ -45,6 +45,7 @@ const phaseLabels = {
 
 export function NoteDocument({
   record,
+  privateNote,
   registry,
   onBack,
   onMetadata,
@@ -56,8 +57,8 @@ export function NoteDocument({
 }) {
   const [controller, setController] = useState(null);
   useEffect(() => {
-    setController(registry.open(record));
-  }, [registry, record]);
+    setController(registry.open(record, privateNote));
+  }, [registry, record, privateNote]);
   useEffect(() => {
     const id = record.id;
     return () => registry.close(id);

@@ -1,5 +1,6 @@
 /** @typedef {import('./contracts.ts').ApiOperation} ApiOperation */
 
+import { tabHeaders } from './tab-session.mjs';
 import { taskLists, listAreaArgs } from '../../../domain/task-lists.mjs';
 import { beginMutation, settleMutation } from './mutation-markers.mjs';
 
@@ -69,7 +70,11 @@ export async function api(operation, args) {
       method: 'POST',
       credentials: 'same-origin',
       cache: 'no-store',
-      headers: { 'Content-Type': 'application/json', 'X-LifeOS-Client': '1' },
+      headers: {
+        ...tabHeaders(operation === 'folder_lock' && 'action' in args && args.action === 'unlock'),
+        'Content-Type': 'application/json',
+        'X-LifeOS-Client': '1',
+      },
       body: JSON.stringify(args ?? {}),
     });
     payload = await response.json();

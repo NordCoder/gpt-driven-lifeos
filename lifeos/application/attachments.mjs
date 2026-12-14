@@ -144,13 +144,14 @@ async function remove(db, bucket, row, args, request) {
 }
 
 // Called only after web owner authorization and durable request audit start.
-export async function files(db, bucket, operation, args, body, request) {
+export async function files(db, bucket, operation, args, body, request, access) {
   if (!bucket) throw fail('NOT_CONFIGURED');
   const target = id(args.id);
   const owner = await first(
     db,
-    'SELECT id,kind,revision FROM lifeos_records WHERE id=? AND archived_at IS NULL',
-    [target],
+    'SELECT id,kind,revision FROM lifeos_records f WHERE id=? AND archived_at IS NULL' +
+      (access ? ' AND '+access.list.sql : ''),
+    [target,...(access?.list.bind??[])],
   );
   if (!owner || !allowed.has(owner.kind)) throw fail('INVALID_REFERENCE', 'id');
   let value;

@@ -1,3 +1,4 @@
+import { tabHeaders } from '../../shared/api/tab-session.mjs';
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Paperclip, Trash2 } from 'lucide-react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
@@ -6,7 +7,7 @@ import { createAttachmentMutations } from './attachment-mutations.mjs';
 import { currentAttachmentList, validAttachmentList } from './attachment-list.mjs';
 
 async function request(action, args, file) {
-  const headers = { 'Content-Type': 'application/json', 'X-LifeOS-Client': '1' };
+  const headers = { ...tabHeaders(), 'Content-Type': 'application/json', 'X-LifeOS-Client': '1' };
   if (file) {
     headers['Content-Type'] = 'application/octet-stream';
     headers['X-LifeOS-File'] = encodeURIComponent(JSON.stringify(args));

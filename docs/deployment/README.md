@@ -40,3 +40,11 @@ Check the first scheduled invocation before enrolling devices. The Worker record
 Keep `LIFEOS_VAPID_JWK` in the secret store as a private P-256 signing JWK and configure `LIFEOS_VAPID_SUBJECT` with an operator mailto URI. Set `LIFEOS_PUSH_ENABLED=1` only with the prerequisites verified. Leave the existing identity, ingress and UI guards in place. Unset the flag to stop dispatch. Devices previously using push should disable notifications and enable them again to switch to local mode.
 
 For [iOS 16.4 or newer](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/), install the app on the Home Screen, open it there, enable notifications in Reminders and grant permission. On an authorized test deployment verify one timed alert with the app closed, tapping it, rescheduling, completing, and revoking the subscription. Confirm no task text on the lock screen. See [reminder semantics and failure modes](../development/reminders.md).
+
+### Note folder privacy
+
+Apply `0010_lifeos_folder_locks` to the existing D1 before rolling out the web guard. It adds an independent table with no content migration. Keep the guard and table together. A rollback to a version without the guard makes folder contents visible to the web owner.
+
+A password protects the web view and API of a logical folder and its descendants within one note space. The folder name remains visible. Unlocking authorizes one tab at a time. Lock explicitly or reload to end access in that tab. Unlock before removing the password. Remove protection before moving or renaming the folder itself. Nested passwords are disabled. The trusted owner retains normal MCP access, including moves out of the protected path. This feature does not encrypt records or revoke copies already delivered to other clients.
+
+The browser uses [PBKDF2-HMAC-SHA256](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) with 600,000 iterations and a random salt. D1 stores a second verifier and the digest of a random in-memory tab key. Never log request bodies, proofs or session headers. There is no password reset. Test with synthetic notes, verify direct links, search, attachments and activity while locked, then confirm owner MCP access and the unlock, reload and removal flows.
