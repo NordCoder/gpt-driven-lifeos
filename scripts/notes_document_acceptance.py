@@ -840,10 +840,16 @@ def verify_duplicate_note_identity(page,core,note_id,title):
         expect(note_entry(notes,other_id,title)).to_be_visible()
         note_entry(notes,other_id,title).click()
         page.once("dialog",lambda dialog:dialog.accept())
-        document_option(page,"Delete note")
+        with page.expect_response("**/api/lifeos/v1/archive") as pending:
+            document_option(page,"Delete note")
+        response=pending.value
+        assert response.ok and response.request.post_data_json["id"]==other_id
+        receipt=response.json()["record"]
+        assert receipt["id"]==other_id and receipt["revision"]==saved["revision"]+1
         expect(note_entry(notes,note_id,title)).to_be_visible()
         expect(note_row(notes,other_id)).to_have_count(0)
         removed=core("get",{"id":other_id})["record"]
+        assert removed==receipt
         assert removed["archived_at"] and removed["data"]["body"]==saved["data"]["body"]
         assert core("get",{"id":note_id})["record"]==original
         print("PASS cancel from list and delete only the opened same-title note",flush=True)
