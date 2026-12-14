@@ -49,6 +49,18 @@ with sync_playwright() as pw:
             return core("get",{"id":row["id"]})["record"]
         try:
             visit("today",".today-page")
+            if touch:
+                event_add=page.get_by_role("button",name="Add event",exact=True)
+                task_add=page.get_by_role("button",name="Quick add task",exact=True)
+                original=page.viewport_size
+                for size in ({"width":320,"height":568},original):
+                    page.set_viewport_size(size)
+                    expect(event_add).to_be_visible()
+                    expect(task_add).to_be_visible()
+                    event_box,task_box=event_add.bounding_box(),task_add.bounding_box()
+                    # The floating button must leave the entire action tappable at any scroll offset.
+                    assert event_box["x"]+event_box["width"] <= task_box["x"], (event_box,task_box)
+                print("PASS Today event action stays clear of floating task button",flush=True)
             today = date.fromisoformat(page.evaluate("new Date().toISOString().slice(0,10)"))
             day = today.isoformat()
             yesterday = (today-timedelta(days=1)).isoformat()

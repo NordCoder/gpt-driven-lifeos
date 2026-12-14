@@ -97,6 +97,13 @@
 }
 
 @media (max-width: 760px) {
+  .today-group .planning-toolbar {
+    justify-content: flex-start;
+  }
+  .today-group .planning-toolbar h3 {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
   .planning-navigation .ghost-button {
     width: var(--control-touch);
   }
