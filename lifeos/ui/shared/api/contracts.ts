@@ -173,7 +173,7 @@ export interface SchemaInfo {
 export interface ApiOperations {
   folder_lock: {
     args: {
-      action: 'set' | 'unlock' | 'lock' | 'remove';
+      action: 'set' | 'unlock' | 'lock' | 'remove' | 'change';
       note_scope: NonNullable<ListSource['note_scope']>;
       note_owner_id?: string;
       path: string;

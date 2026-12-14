@@ -543,11 +543,11 @@ def verify_folder_privacy(page,notes,path,note_id,title):
     entry=note_entry(notes,note_id,title)
     def change(action):
         explorer_option(page,folder_row(notes,path),"Folder options: "+path,action)
-        if action in ("Set password","Unlock folder"):
+        if action in ("Set password","Change password","Unlock folder"):
             password=form.get_by_label("Folder password",exact=True)
             password.fill(secret)
             expect(password).to_have_css("outline-style","none")
-        if action=="Set password":
+        if action in ("Set password","Change password"):
             form.get_by_label("Confirm password",exact=True).fill(secret)
         form.get_by_role("button",name=action,exact=True).click()
         expect(form).to_have_count(0)
@@ -576,6 +576,11 @@ def verify_folder_privacy(page,notes,path,note_id,title):
     expect(entry).to_be_visible()
     page.reload()
     expect(folder_row(notes,path)).to_be_visible()
+    expect(entry).to_have_count(0)
+    change("Unlock folder")
+    expect(entry).to_be_visible()
+    secret=uuid.uuid4().hex
+    change("Change password")
     expect(entry).to_have_count(0)
     change("Unlock folder")
     expect(entry).to_be_visible()
@@ -619,7 +624,7 @@ def verify_folder_privacy(page,notes,path,note_id,title):
     change("Remove password")
     page.reload()
     expect(entry).to_be_visible()
-    print("PASS folder protection, explicit lock, session loss on reload and removal",flush=True)
+    print("PASS folder protection, password change, tab isolation, archive, restore and removal",flush=True)
 
 
 def verify_folder_explorer(page,core,note_id,title):

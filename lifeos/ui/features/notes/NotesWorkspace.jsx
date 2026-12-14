@@ -340,7 +340,7 @@ export function NotesWorkspace({
             onPrivacyChange={(action, path) => {
               const close =
                 action === 'check' ||
-                ((action === 'lock' || action === 'set') &&
+                (['lock', 'set', 'change'].includes(action) &&
                   pathWithin(selected?.data.folder, path));
               if (close) setSelectedId(null);
               onPrivacyChange(close && documentId ? scope : null, action === 'unlock');

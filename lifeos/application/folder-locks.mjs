@@ -171,7 +171,7 @@ export async function changeFolderLock(db, { session }, args) {
   } catch {
     throw fail('INVALID_ARGUMENT', 'note_scope');
   }
-  if (!validFolder(path) || !['set', 'lock', 'unlock', 'remove'].includes(action))
+  if (!validFolder(path) || !['set', 'lock', 'unlock', 'remove', 'change'].includes(action))
     throw fail('INVALID_ARGUMENT');
   const params = [space(scope), path];
   const success = { value: { changed: true } };
@@ -192,6 +192,15 @@ export async function changeFolderLock(db, { session }, args) {
   }
   if (!uuid(salt) || typeof proof !== 'string' || !/^[0-9a-f]{64}$/.test(proof))
     throw fail('INVALID_ARGUMENT', 'proof');
+  if (action === 'change') {
+    // Replace the verifier and expire access in the same write, including
+    // when the only remaining records under this path are archived.
+    if (!session || !(await run(db,
+      'UPDATE lifeos_folder_locks SET salt=?,verifier=?,session_hash=NULL,retry_at=0 WHERE scope=? AND path=? AND session_hash=? AND salt<>?',
+      [salt, await verifier(proof, salt), ...params, session, salt],
+    ))) throw fail('ACCESS_DENIED');
+    return success;
+  }
   if (action === 'set') {
     const predicate = scopePredicate(scope);
     const changed = await run(

@@ -87,3 +87,24 @@ test('folder privacy follows the primary note space across web surfaces while ow
   assert.equal((await lock('remove')).status, 'ok');
   assert.equal((await f.call('get', { id: record.id })).record.revision, 2);
 });
+
+test('only the unlocked tab can replace a password and changing it immediately locks the folder', async () => {
+  const f = fixture();
+  const path = 'Personal';
+  const note = await f.create('JournalEntry', 'Note', { folder: path, date: '2026-03-01', body: 'Synthetic note' });
+  const tab = { headers: { 'x-lifeos-session': crypto.randomUUID() } };
+  const other = { headers: { 'x-lifeos-session': crypto.randomUUID() } };
+  const initial = { proof: 'a'.repeat(64), salt: crypto.randomUUID() };
+  const next = { proof: 'b'.repeat(64), salt: crypto.randomUUID() };
+  const change = (action, credentials, session = tab) =>
+    f.call('folder_lock', { action, note_scope: 'journal', path, ...credentials }, session);
+  assert.equal((await change('set', initial)).status, 'ok');
+  expectError(await change('change', next), 'ACCESS_DENIED');
+  assert.equal((await change('unlock', initial)).status, 'ok');
+  expectError(await change('change', next, other), 'ACCESS_DENIED');
+  assert.equal((await change('change', next)).status, 'ok');
+  expectError(await f.call('get', { id: note.id }, tab), 'NOT_FOUND');
+  expectError(await change('unlock', initial), 'INVALID_STATE');
+  assert.equal((await change('unlock', next)).status, 'ok');
+  assert.equal((await f.call('get', { id: note.id }, tab)).record.id, note.id);
+});

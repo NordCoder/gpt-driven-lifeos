@@ -8,11 +8,16 @@ const titles = {
   set: 'Set password',
   unlock: 'Unlock folder',
   lock: 'Lock folder',
+  change: 'Change password',
   remove: 'Remove password',
 };
 
 export function privacyActions(node, begin, disabled) {
-  const commands = !node.privacy ? ['set'] : node.privacy.locked ? ['unlock'] : ['lock', 'remove'];
+  const commands = !node.privacy
+    ? ['set']
+    : node.privacy.locked
+      ? ['unlock']
+      : ['lock', 'change', 'remove'];
   return commands.map((action) => ({
     label: titles[action],
     disabled,
@@ -49,7 +54,7 @@ export function FolderPrivacy({
 }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const setting = action === 'set';
+  const setting = action === 'set' || action === 'change';
   const needsPassword = setting || action === 'unlock';
   async function submit(event) {
     event.preventDefault();
@@ -111,8 +116,22 @@ export function FolderPrivacy({
         {titles[action]} · {node.name}
       </strong>
       {hint && <small>{hint}</small>}
-      {setting && (
-        <small>Hides this folder’s contents in LifeOS. MCP keeps access. No password reset.</small>
+      {action === 'set' && (
+        <small>
+          Protects notes and subfolders, including archived items. MCP keeps access. No password
+          reset.
+        </small>
+      )}
+      {action === 'change' && (
+        <small>
+          This folder will lock immediately. Use the new password to reopen it. No password reset.
+        </small>
+      )}
+      {action === 'remove' && (
+        <small>
+          All notes and subfolders, including archived items, will be accessible without this
+          password.
+        </small>
       )}
       {needsPassword && (
         <input
