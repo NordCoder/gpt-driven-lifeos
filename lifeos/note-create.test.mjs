@@ -63,3 +63,18 @@ test('invalid creation receipts cannot replace the original immutable intent',as
   await final;
   assert.equal(c.getSnapshot().phase,'created');
 });
+
+test('protected note creation keeps the exact retry in memory without persisting private fields',async()=>{
+  const stored=[],calls=[];
+  const c=createNoteCreation({
+    storage:{setItem:(k,v)=>stored.push(v),getItem:()=>null,removeItem:()=>{}},
+    key:()=> 'ui_'+'2'.repeat(32),
+    request:async(op,args)=>{calls.push(args);throw {code:'NETWORK_UNKNOWN'}},
+  });
+  await c.start('journal',{title:'Private',data:{folder:'Private/Sub',tags:'personal'}},{privateNote:true});
+  await c.retry();
+  assert.equal(c.getSnapshot().phase,'unknown');
+  assert.equal(calls.length,2);
+  assert.equal(calls[0],calls[1]);
+  assert.deepEqual(stored,[]);
+});

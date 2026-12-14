@@ -1,7 +1,7 @@
 import React, { useState, useSyncExternalStore } from 'react';
 import { resolveEditorContext } from '../record-editor/record-context.mjs';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
-import { validFolder, validTags } from '../../../domain/journal.mjs';
+import { pathWithin, validFolder, validTags } from '../../../domain/journal.mjs';
 import { calendarBounds } from '../../config.mjs';
 import styles from './NotesWorkspace.module.css';
 
@@ -20,7 +20,17 @@ export function PendingNoteCreation({ creation, active }) {
   );
 }
 
-export function NewNoteForm({ creation, blocked, scope, owner, areaId, folder, tag, onCancel }) {
+export function NewNoteForm({
+  creation,
+  locks,
+  blocked,
+  scope,
+  owner,
+  areaId,
+  folder,
+  tag,
+  onCancel,
+}) {
   const state = useSyncExternalStore(creation.subscribe, creation.getSnapshot);
   const own = state.scope === scope;
   const locked = own && ['saving', 'unknown'].includes(state.phase);
@@ -43,6 +53,11 @@ export function NewNoteForm({ creation, blocked, scope, owner, areaId, folder, t
       setValidation('Enter a title and valid folder path and tags.');
       return;
     }
+    const privacy = locks.find((lock) => pathWithin(path, lock.path));
+    if (privacy?.locked) {
+      setValidation('Unlock this folder before adding a note.');
+      return;
+    }
     setValidation('');
     const { defaults } = resolveEditorContext({
       kind: 'JournalEntry',
@@ -57,7 +72,11 @@ export function NewNoteForm({ creation, blocked, scope, owner, areaId, folder, t
         },
       },
     });
-    void creation.start(scope, { ...defaults, title: title.trim() });
+    void creation.start(
+      scope,
+      { ...defaults, title: title.trim() },
+      { privateNote: Boolean(privacy) },
+    );
   }
   return (
     <form className={styles.createForm} aria-label="New document" onSubmit={submit}>
@@ -109,7 +128,9 @@ export function NewNoteForm({ creation, blocked, scope, owner, areaId, folder, t
         <p role="alert">
           {validation ||
             (state.phase === 'unknown'
-              ? 'Creation not confirmed. Retry uses the original request.'
+              ? state.privateNote
+                ? 'Not confirmed. Retry before reloading. Protected drafts stay in memory only.'
+                : 'Creation not confirmed. Retry uses the original request.'
               : state.error)}
         </p>
       )}

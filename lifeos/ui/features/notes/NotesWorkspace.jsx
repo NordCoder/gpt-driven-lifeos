@@ -27,13 +27,15 @@ function useNarrowWorkspace() {
   return narrow;
 }
 
+const emptyLocks = [];
+
 export function NotesWorkspace({
   owner,
   registry,
   creation,
   folderMutations,
   folders = [],
-  locks = [],
+  locks = emptyLocks,
   onPrivacyChange,
   partial = false,
   scope,
@@ -122,7 +124,8 @@ export function NotesWorkspace({
     [records, folders, sort, locks],
   );
   useEffect(() => {
-    if (folder && !tree.nodes.has(folder)) setFolder('');
+    if (folder && (!tree.nodes.has(folder) || tree.nodes.get(folder).privacy?.locked))
+      setFolder('');
   }, [folder, tree]);
   const visibleIds = useMemo(() => new Set(notes.map((note) => note.id)), [notes]);
   const folderState = useSyncExternalStore(folderMutations.subscribe, folderMutations.getSnapshot);
@@ -322,7 +325,8 @@ export function NotesWorkspace({
             diary={diary}
             disabled={mutationsBlocked}
             partial={partial}
-            isDirty={registry.isDirty}
+            registry={registry}
+            privacyBusy={creationBlocked || newDocument}
             mutate={(operation, args) => void folderMutations.start(scope, operation, args)}
             onNewNote={newNote}
             search={search || query}
@@ -360,6 +364,7 @@ export function NotesWorkspace({
           {newDocument ? (
             <NewNoteForm
               creation={creation}
+              locks={locks}
               blocked={folderPending || Boolean(owner?.archived_at)}
               scope={scope}
               owner={owner}

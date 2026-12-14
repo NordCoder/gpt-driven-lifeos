@@ -37,7 +37,14 @@ async function derive(password, salt) {
   return Array.from(new Uint8Array(bytes), (x) => x.toString(16).padStart(2, '0')).join('');
 }
 
-export function FolderPrivacy({ target: { action, node }, scope, onCancel, onChange, disabled }) {
+export function FolderPrivacy({
+  target: { action, node },
+  scope,
+  onCancel,
+  onChange,
+  disabled,
+  hasUnsavedChanges,
+}) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const setting = action === 'set';
@@ -56,12 +63,19 @@ export function FolderPrivacy({ target: { action, node }, scope, onCancel, onCha
     setError('');
     try {
       const salt = setting ? crypto.randomUUID() : node.privacy.salt;
+      const proof = needsPassword ? await derive(password, salt) : undefined;
+      // The desktop editor remains mounted while password derivation is pending.
+      if (hasUnsavedChanges()) {
+        setBusy(false);
+        setError('Save changes in this folder first.');
+        return;
+      }
       await api('folder_lock', {
         action,
         note_scope: type,
         ...(ownerId && { note_owner_id: ownerId }),
         path: node.path,
-        ...(needsPassword && { salt, proof: await derive(password, salt) }),
+        ...(needsPassword && { salt, proof }),
       });
       onChange(action, node.path);
     } catch (e) {

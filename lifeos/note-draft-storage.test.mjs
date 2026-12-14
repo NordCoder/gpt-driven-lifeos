@@ -135,3 +135,21 @@ test('legacy body-only checkpoint does not gain a title field on replay',async()
   assert.deepEqual(readNoteDrafts(storage),[]);
   r.dispose();
 });
+
+test('folder actions observe only dirty transitions and protected Markdown stays in memory',async()=>{
+  const {open,writes,values}=setup();
+  const registry=open();
+  const controller=registry.open(record(1,'Original'),true);
+  const seen=[];
+  registry.subscribe(()=>seen.push([...registry.getDirtyIds()]));
+  controller.edit('First');
+  controller.edit('Second');
+  assert.deepEqual(seen,[[id]]);
+  assert.equal(values.size,0);
+  const saved=controller.save();
+  assert.equal(values.size,0);
+  writes[0].resolve({record:record(2,'Second')});
+  await saved;
+  assert.deepEqual(seen,[[id],[]]);
+  registry.dispose();
+});

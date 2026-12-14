@@ -12,6 +12,7 @@ export function createNoteDraftRegistry({
   const entries = new Map();
   const listeners = new Set();
   let detached = [];
+  let dirtyIds = new Set();
   let warning = false;
   let storageWarning = false;
   let disposed = false;
@@ -31,21 +32,22 @@ export function createNoteDraftRegistry({
     for (const entry of entries.values()) {
       if (!entry.active && entry.controller.getSnapshot().phase === 'clean') remove(entry);
     }
-    const persisted = writeNoteDrafts(
-      storage,
-      [...entries.values()]
-        .filter(
-          ({ controller, privateNote }) =>
-            !privateNote && controller.getSnapshot().phase !== 'clean',
-        )
-        .map(({ id, title, controller }) => ({ id, title, checkpoint: controller.checkpoint() })),
-    );
-    const next = [...entries.values()]
-      .filter((entry) => !entry.active && entry.controller.getSnapshot().phase !== 'clean')
-      .map(({ id, title, controller }) => ({ id, title, controller }));
-    const warn = [...entries.values()].some(
+    const pending = [...entries.values()].filter(
       ({ controller }) => controller.getSnapshot().phase !== 'clean',
     );
+    const persisted = writeNoteDrafts(
+      storage,
+      pending
+        .filter(({ privateNote }) => !privateNote)
+        .map(({ id, title, controller }) => ({ id, title, checkpoint: controller.checkpoint() })),
+    );
+    const next = pending
+      .filter((entry) => !entry.active)
+      .map(({ id, title, controller }) => ({ id, title, controller }));
+    const dirtyChanged =
+      dirtyIds.size !== pending.length || pending.some(({ id }) => !dirtyIds.has(id));
+    if (dirtyChanged) dirtyIds = new Set(pending.map(({ id }) => id));
+    const warn = dirtyIds.size > 0;
     if (warn !== warning) {
       warning = warn;
       if (warn) eventTarget?.addEventListener('beforeunload', beforeUnload);
@@ -58,7 +60,7 @@ export function createNoteDraftRegistry({
     const warningChanged = nextStorageWarning !== storageWarning;
     if (changed) detached = next;
     storageWarning = nextStorageWarning;
-    if (changed || warningChanged) for (const listener of listeners) listener();
+    if (changed || warningChanged || dirtyChanged) for (const listener of listeners) listener();
   }
 
   function makeEntry(record, active, recovered = null) {
@@ -111,6 +113,7 @@ export function createNoteDraftRegistry({
       return Boolean(entry && entry.controller.getSnapshot().phase !== 'clean');
     },
     getSnapshot: () => detached,
+    getDirtyIds: () => dirtyIds,
     getStorageWarning: () => storageWarning,
     subscribe(listener) {
       listeners.add(listener);

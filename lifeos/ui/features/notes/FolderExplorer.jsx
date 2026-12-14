@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useId, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   ChevronsDownUp,
   ChevronsUpDown,
@@ -42,7 +42,8 @@ export function FolderExplorer({
   diary,
   disabled,
   partial,
-  isDirty,
+  registry,
+  privacyBusy,
   mutate,
   onNewNote,
   search,
@@ -57,10 +58,12 @@ export function FolderExplorer({
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
   const fieldLabel = useId();
+  const dirtyIds = useSyncExternalStore(registry.subscribe, registry.getDirtyIds);
+  const isDirty = registry.isDirty;
   const blocked = partial ? null : blockedFolderMoves(tree, isDirty);
   const pendingFolders = new Set();
   for (const node of tree.nodes.values()) {
-    if (node.notes.some((note) => isDirty(note.id))) {
+    if (node.notes.some((note) => dirtyIds.has(note.id))) {
       for (let path = node.path; path; path = folderParent(path)) pendingFolders.add(path);
     }
   }
@@ -193,6 +196,7 @@ export function FolderExplorer({
             aria-pressed={folder === node.path}
             onClick={() => {
               if (lock?.locked) {
+                if (privacyBusy) return;
                 begin('privacy', { action: 'unlock', node });
                 return;
               }
@@ -212,9 +216,9 @@ export function FolderExplorer({
           <ActionMenu
             label={'Folder options: ' + node.path}
             variant="system"
-            disabled={disabled}
+            disabled={disabled && !(lock && !privacyBusy)}
             actions={
-              lock?.locked
+              lock?.locked || (lock && disabled)
                 ? privacy
                 : [
                     { label: 'New note', onSelect: () => onNewNote(node.path) },
@@ -331,7 +335,10 @@ export function FolderExplorer({
               key={command.target.action + command.target.node.path}
               target={command.target}
               scope={scope}
-              disabled={disabled || pendingFolders.has(command.target.node.path)}
+              disabled={privacyBusy || pendingFolders.has(command.target.node.path)}
+              hasUnsavedChanges={() =>
+                subtreeMembers(command.target.node).some((item) => isDirty(item.id))
+              }
               onCancel={() => setCommand(null)}
               onChange={(action, path) => {
                 setCommand(null);

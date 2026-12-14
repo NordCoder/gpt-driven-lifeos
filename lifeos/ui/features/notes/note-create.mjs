@@ -50,7 +50,8 @@ export function createNoteCreation({
   function publish(next) {
     state = next;
     try {
-      if (state.args && ['saving', 'unknown'].includes(state.phase))
+      // Keep protected titles, tags and paths out of reload storage, including on retries.
+      if (!state.privateNote && state.args && ['saving', 'unknown'].includes(state.phase))
         storage?.setItem(STORAGE, JSON.stringify({ scope: state.scope, args: state.args }));
       else storage?.removeItem(STORAGE);
     } catch {
@@ -59,13 +60,13 @@ export function createNoteCreation({
     for (const listener of listeners) listener();
   }
 
-  async function send(scope, args) {
+  async function send(scope, args, privateNote) {
     if (inFlight) return;
     const replaying = state.phase === 'unknown';
     Object.freeze(args.data);
     Object.freeze(args);
     inFlight = true;
-    publish({ ...empty(), scope, args, phase: 'saving' });
+    publish({ ...empty(), scope, args, privateNote, phase: 'saving' });
     try {
       const result = await request('create', args);
       const record = result?.record;
@@ -87,6 +88,7 @@ export function createNoteCreation({
         ...empty(),
         scope,
         args,
+        privateNote,
         phase: unknown ? 'unknown' : 'error',
         error: error?.code || 'CREATE_FAILED',
       });
@@ -101,7 +103,7 @@ export function createNoteCreation({
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    start(scope, fields) {
+    start(scope, fields, { privateNote = false } = {}) {
       if (inFlight || state.phase === 'unknown' || !canStart()) return;
       const args = {
         ...fields,
@@ -110,10 +112,10 @@ export function createNoteCreation({
         data: { ...fields.data, body: '' },
       };
       if (!scopeMatches(scope, args)) throw new TypeError('Invalid note scope');
-      return send(scope, args);
+      return send(scope, args, privateNote);
     },
     retry() {
-      if (state.phase === 'unknown') return send(state.scope, state.args);
+      if (state.phase === 'unknown') return send(state.scope, state.args, state.privateNote);
     },
     reset() {
       if (!inFlight && state.phase !== 'unknown') publish(empty());
