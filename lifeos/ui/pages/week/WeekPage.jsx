@@ -2,7 +2,13 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { createPortal } from 'react-dom';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
-import { DndContext, DragOverlay, pointerWithin, rectIntersection } from '@dnd-kit/core';
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  pointerWithin,
+  rectIntersection,
+} from '@dnd-kit/core';
 import { Inbox, ChevronDown, ChevronRight, X } from 'lucide-react';
 import { useTaskDragSensors, usesTouchTaskDrag } from '../../features/task-sections/task-drag.mjs';
 import { dayLabel } from '../../shared/lib/planning-dates.mjs';
@@ -67,7 +73,9 @@ function WeekPage({
   useEffect(() => {
     if (!mobile) setMobileBacklog(false);
   }, [mobile]);
-  const sensors = useTaskDragSensors(6);
+  // A small pan can already be visible before the first native touchmove.
+  // Use pointer coordinates for both gestures so it cancels the long press too.
+  const sensors = useTaskDragSensors(6, true, usesTouchTaskDrag() ? PointerSensor : undefined);
   const { dates, previousDates, nextDates, today } = weekNavigation;
   const keys = dates.map((date) => date.key);
   const projected = useMemo(() => projectWeekTasks(tasks, moves), [tasks, moves]);
@@ -166,7 +174,8 @@ function WeekPage({
   }, [firstDay]);
   const { previewing, handlers: swipeHandlers } = useWeekSwipe(weekRoot, {
     weekKey: firstDay,
-    blocked: !mobile || Boolean(dragging || mobileBacklog || choosing),
+    blocked: !mobile || Boolean(mobileBacklog || choosing),
+    dragging: Boolean(dragging),
     onPrevious: weekNavigation.onPrevious,
     onNext: weekNavigation.onNext,
   });

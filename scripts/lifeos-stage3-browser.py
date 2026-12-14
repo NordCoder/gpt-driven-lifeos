@@ -149,7 +149,7 @@ with sync_playwright() as pw:
             expect(week.locator(".week-view-day")).to_have_count(7)
             if touch:
                 expect(week.get_by_role("group",name="Week layout")).to_have_count(0)
-                from week_swipe_acceptance import assert_week_swipe
+                from week_swipe_acceptance import assert_week_swipe, assert_week_touch_lock
                 assert_week_swipe(page)
                 activate(week.get_by_role("button",name="Jump to "+target,exact=True))
             card = week.locator('.week-view-task[data-task-id="'+both["id"]+'"]')
@@ -226,6 +226,9 @@ with sync_playwright() as pw:
                 target=week.locator("#week-day-"+sunday+" .week-view-day-label")
                 expect(source).to_be_visible()
                 expect(week.locator(".week-view-drag")).to_have_count(0)
+                source.scroll_into_view_if_needed()
+                assert_week_touch_lock(page,source)
+                activate(week.get_by_role("button",name="Jump to "+saturday,exact=True))
                 source.scroll_into_view_if_needed()
                 target.scroll_into_view_if_needed()
                 with page.expect_response(lambda r:r.url.endswith("/api/lifeos/v1/update") and r.request.post_data_json.get("id")==created[-2]) as drag_receipt:

@@ -13,6 +13,8 @@ export function usePagePan({
   onRelease,
   onCancel,
   settling,
+  scrollRoot,
+  dragging,
 }) {
   const active = useRef(null);
   const consumed = useRef(false);
@@ -20,6 +22,19 @@ export function usePagePan({
     active.current = null;
     consumed.current = false;
   }, [enabled, identity]);
+  useLayoutEffect(() => {
+    const node = scrollRoot?.current;
+    if (!node) return;
+    // Pointer capture alone cannot stop native scrolling from cancelling a
+    // horizontal drag that locked before the browser chose a scroll axis.
+    // A long-press drag also needs native scrolling suppressed until drop.
+    function keepGesture(event) {
+      if ((active.current?.locked || dragging) && event.touches.length === 1 && event.cancelable)
+        event.preventDefault();
+    }
+    node.addEventListener('touchmove', keepGesture, { passive: false });
+    return () => node.removeEventListener('touchmove', keepGesture);
+  }, [scrollRoot, dragging]);
   function cancel() {
     const drag = active.current;
     active.current = null;

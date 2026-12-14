@@ -8,7 +8,7 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 // Imperative CSSOM updates keep pointermove off React's rendering path. Only
 // the two read-only previews mount at axis lock; the real agenda never clones
 // its interactive rows, focus targets or dnd registrations.
-export function useWeekSwipe(root, { weekKey, blocked, onPrevious, onNext }) {
+export function useWeekSwipe(root, { weekKey, blocked, dragging, onPrevious, onNext }) {
   const timer = useRef(null);
   const settling = useRef(false);
   const motionPreference = useRef(null);
@@ -34,7 +34,7 @@ export function useWeekSwipe(root, { weekKey, blocked, onPrevious, onNext }) {
   // over a pending swipe. Reset before painting the newly committed week.
   useLayoutEffect(() => {
     reset();
-  }, [weekKey, blocked, reset]);
+  }, [weekKey, blocked, dragging, reset]);
 
   useLayoutEffect(() => () => clearTimeout(timer.current), []);
 
@@ -84,7 +84,9 @@ export function useWeekSwipe(root, { weekKey, blocked, onPrevious, onNext }) {
   };
 
   const handlers = usePagePan({
-    enabled: !blocked,
+    enabled: !blocked && !dragging,
+    dragging,
+    scrollRoot: root,
     identity: weekKey,
     settling,
     canStart(event) {

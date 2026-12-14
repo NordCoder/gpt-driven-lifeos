@@ -83,10 +83,21 @@ def assert_week_swipe(page):
     gesture(agenda,100,0)
     expect(label).to_have_text(initial)
 
+    def native_scroll_allowed(fingers=1):
+        # Playwright WebKit can dispatch DOM events but has no touch-drag API.
+        return strip.evaluate("""(node, count)=>{
+            const move=new Event('touchmove',{bubbles:true,cancelable:true});
+            Object.defineProperty(move,'touches',{value:Array(count)});
+            return node.dispatchEvent(move);
+        }""",fingers)
+
     # Lock horizontally, drag slowly and drift vertically after the lock.
     # Re-checking the axis at release used to snap this back incorrectly.
+    assert native_scroll_allowed()
     gesture(strip,-20,0,None)
     expect(root).to_have_attribute("data-week-slide","dragging")
+    assert not native_scroll_allowed()
+    assert native_scroll_allowed(2)
     strip.evaluate("""async el=>{
         const r=el.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+Math.min(20,r.height/2);
         for(let step=1;step<=5;step++){
@@ -106,6 +117,8 @@ def assert_week_swipe(page):
     expect(label).not_to_have_text(initial)
     gesture(agenda,100,0)
     expect(label).to_have_text(initial)
+
+    assert native_scroll_allowed()
 
     # A new horizontal drag during settlement owns the gesture. Losing
     # capture cancels both the drag and the original pending navigation.
@@ -150,3 +163,60 @@ def assert_week_swipe(page):
     expect(label).to_have_text(initial)
     page.emulate_media(reduced_motion="no-preference")
     print("PASS Week finger-following previews, snap-back and reduced motion",flush=True)
+
+
+def assert_week_touch_lock(page, task):
+    """Use Chromium's touch pipeline so native scrolling can issue pointercancel."""
+    from task_touch_gesture import TaskTouch
+    week=page.locator(".week-view")
+    label=page.locator(".header [data-week-range]")
+    initial=label.inner_text()
+    agenda=week.locator(".week-agenda-viewport")
+
+    def hold_and_slide(origin, direction):
+        start_label=label.inner_text()
+        touch=TaskTouch(page,origin)
+        try:
+            x,y=touch.x,touch.y
+            top=agenda.bounding_box()["y"]
+            touch.start()
+            # Lock before the browser's scroll threshold, then wait past the
+            # task long-press delay. A flick cannot mask a failed slow swipe.
+            touch.move(x+direction*10,y,steps=1)
+            expect(week).to_have_attribute("data-week-slide","dragging")
+            page.wait_for_timeout(360)
+            expect(page.locator(".week-drag-overlay")).to_have_count(0)
+            drift=120 if y<page.viewport_size["height"]/2 else -120
+            touch.move(x+direction*10,y+drift)
+            touch.move(x+direction*98,y+drift,steps=16)
+            page.wait_for_timeout(160)
+            expect(week).to_have_attribute("data-week-slide","dragging")
+            frame=agenda.bounding_box()
+            current=agenda.locator(".week-slide-current").bounding_box()
+            assert abs(frame["y"]-top)<2 and abs(current["x"]-frame["x"]-direction*98)<2
+            expect(label).to_have_text(start_label)
+            touch.end()
+        finally:
+            touch.close()
+
+    hold_and_slide(task,-1)
+    expect(label).not_to_have_text(initial)
+    hold_and_slide(week.locator(".week-strip-current button").nth(3),1)
+    expect(label).to_have_text(initial)
+    expect(page.locator(".mobile-task-view")).to_have_count(0)
+    # Starting vertically must still scroll through the days natively.
+    handle=week.locator(".week-view-day-head").nth(1)
+    handle.scroll_into_view_if_needed()
+    touch=TaskTouch(page,handle)
+    try:
+        top=agenda.bounding_box()["y"]
+        touch.start()
+        touch.move(touch.x+4,touch.y-110,steps=12)
+        page.wait_for_timeout(150)
+        assert agenda.bounding_box()["y"]<top-30, "Native vertical scroll was blocked"
+        touch.end()
+        expect(label).to_have_text(initial)
+        expect(week.locator(".week-slide-preview")).to_have_count(0)
+    finally:
+        touch.close()
+    print("PASS Week slow touch, vertical drift, held task, reverse swipe and native scroll",flush=True)

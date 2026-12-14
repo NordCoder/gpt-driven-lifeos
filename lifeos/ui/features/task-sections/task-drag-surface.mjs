@@ -12,9 +12,11 @@ export function isTaskDragSurface(target, boundary, id, week = false) {
 export function touchTaskDragProps(drag, id, { disabled = false, week = false } = {}) {
   if (disabled) return {};
   const accepts = (event) => isTaskDragSurface(event.target, event.currentTarget, id, week);
+  const start = drag.listeners?.onPointerDown ? 'onPointerDown' : 'onTouchStart';
   return {
-    onTouchStart: (event) => {
-      if (accepts(event)) drag.listeners?.onTouchStart?.(event);
+    [start]: (event) => {
+      if (event.pointerType && event.pointerType !== 'touch') return;
+      if (accepts(event)) drag.listeners?.[start]?.(event);
     },
     onContextMenu: (event) => {
       if (accepts(event)) event.preventDefault();
