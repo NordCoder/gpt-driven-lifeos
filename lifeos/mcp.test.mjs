@@ -78,3 +78,35 @@ test('MCP can set and reset project and area appearance using existing tools',as
  }
  assert.equal(f.calls.length,0);f.sqlite.close();
 });
+
+test('MCP schema provides first-write recipes for both lists and round-trips timed tasks and notes',async()=>{
+  const f=transport();
+  const schema=await f.callMcp('schema');
+  assertOk(schema);
+  assert.ok(schema.note_actions.web_only.includes('folder passwords'));
+  assert.match(schema.note_actions.privacy,/Owner MCP retains access/);
+  const { lists }=schema.task_lists;
+  assert.deepEqual(lists.map(item=>item.key),['reminders','shopping']);
+  for (const {key,area_id,ensure_area} of lists) {
+    const area=await f.callMcp('create',ensure_area);
+    assertOk(area);
+    assert.equal(area.record.id,area_id);
+    assert.equal((await f.callMcp('create',ensure_area)).replayed,true);
+    const section=await f.callMcp('create',{kind:'Section',title:key,mutation_key:f.mutation(),data:{scope_type:'area',scope_id:area_id}});
+    assertOk(section);
+    const data={section_id:section.record.id};
+    if(key==='reminders')Object.assign(data,{scheduled_at:'2027-01-03T08:30:00.000Z',scheduled_has_time:true});
+    const args={kind:'Task',mutation_key:f.mutation(),title:key,area_id,data};
+    const task=await f.callMcp('create',args);
+    assertOk(task);
+    assert.equal((await f.callMcp('create',args)).replayed,true);
+    const rows=await f.call('list',{kind:'Task',area_id,full:true});
+    assert.deepEqual(rows.items,[task.record]);
+  }
+  const created=await f.callMcp('create',{kind:'JournalEntry',mutation_key:f.mutation(),title:'Note',data:{body:'one',date:'2026-12-14',folder:'Notes'}});
+  assertOk(created);
+  const edited=await f.callMcp('update',{id:created.record.id,expected_revision:1,mutation_key:f.mutation(),data:{body:'two'}});
+  assertOk(edited);
+  assert.equal((await f.call('get',{id:created.record.id})).record.data.body,'two');
+  assert.deepEqual(f.calls,[]);
+});
