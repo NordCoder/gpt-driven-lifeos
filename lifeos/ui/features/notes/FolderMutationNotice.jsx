@@ -3,11 +3,16 @@ import React, { useSyncExternalStore } from 'react';
 export function FolderMutationNotice({ mutations, inNotes }) {
   const state = useSyncExternalStore(mutations.subscribe, mutations.getSnapshot);
   if (state.phase === 'idle' || (inNotes && state.phase === 'saving')) return null;
-  let message = 'Saving folder change…';
+  const deletingNote = state.operation === 'archive_note';
+  let message = deletingNote ? 'Deleting note…' : 'Saving folder change…';
   if (state.phase === 'unknown')
-    message = 'Folder change not confirmed. Retry the original request.';
+    message = deletingNote
+      ? 'Note deletion not confirmed.'
+      : 'Folder change not confirmed. Retry the original request.';
   if (state.phase === 'error')
-    message = 'Folder change rejected: ' + state.error + '. Refresh before trying again.';
+    message = deletingNote
+      ? 'Could not delete the note. Refresh and review it before trying again.'
+      : 'Folder change rejected: ' + state.error + '. Refresh before trying again.';
   if (state.phase === 'error' && state.operation === 'archive_note_folder') {
     message =
       {
@@ -22,7 +27,7 @@ export function FolderMutationNotice({ mutations, inNotes }) {
       <span>{message}</span>
       {state.phase === 'unknown' && (
         <button type="button" onClick={() => void mutations.retry()}>
-          Retry folder change
+          {deletingNote ? 'Retry note deletion' : 'Retry folder change'}
         </button>
       )}
       {state.phase === 'error' && (

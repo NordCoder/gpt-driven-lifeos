@@ -48,6 +48,10 @@ export async function downloadAttachment(id, fileId) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }
+export function attachmentPending(id) {
+  return ['sending', 'unknown'].includes(mutations.snapshot(id).phase);
+}
+
 export function useAttachmentPhase(id) {
   return useSyncExternalStore(mutations.subscribe, () => mutations.snapshot(id).phase);
 }

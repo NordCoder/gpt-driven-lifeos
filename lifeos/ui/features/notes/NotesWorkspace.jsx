@@ -9,6 +9,7 @@ import React, {
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { ArrowLeft, PanelLeft, Search, X } from 'lucide-react';
 import { pathWithin, prepareJournal } from '../../../domain/journal.mjs';
+import { attachmentPending } from '../attachments/Attachments.jsx';
 import { NoteDocument } from './NoteDocument.jsx';
 import { NewNoteForm } from './NewNoteForm.jsx';
 import { useWikiNavigation } from './useWikiNavigation.mjs';
@@ -175,10 +176,27 @@ export function NotesWorkspace({
   const folderPending = noteMutationPending(folderState);
   const deletingSelected =
     folderPending &&
-    folderState.operation === 'archive_note_folder' &&
-    folderState.args.members.some((member) => member.id === selected?.id);
+    ((folderState.operation === 'archive_note_folder' &&
+      folderState.args.members.some((member) => member.id === selected?.id)) ||
+      (folderState.operation === 'archive_note' && folderState.args.id === selected?.id));
   const creationBlocked = folderPending || noteMutationPending(creationState);
   const mutationsBlocked = Boolean(owner?.archived_at) || creationBlocked || newDocument;
+  function deleteNote(note) {
+    if (mutationsBlocked || registry.isDirty(note.id)) return;
+    if (attachmentPending(note.id)) {
+      window.alert('Finish the attachment change before deleting this note.');
+      return;
+    }
+    if (!window.confirm('Delete “' + note.title + '”? You can restore this note from Archive.'))
+      return;
+    const protectedNote = locks.some((lock) => pathWithin(note.data.folder, lock.path));
+    void folderMutations.start(
+      scope,
+      'archive_note',
+      { id: note.id, expected_revision: note.revision },
+      protectedNote,
+    );
+  }
   function newNote(path = folder) {
     if (creationBlocked || owner?.archived_at) return;
     creation.reset();
@@ -199,7 +217,15 @@ export function NotesWorkspace({
     refreshing ||
     (!ownPending && creationState.phase === 'saving');
   const progress = busy && (
-    <Spinner label={folderState.phase === 'saving' ? 'Saving folder change' : 'Loading notes'} />
+    <Spinner
+      label={
+        folderState.phase === 'saving'
+          ? folderState.operation === 'archive_note'
+            ? 'Deleting note'
+            : 'Saving folder change'
+          : 'Loading notes'
+      }
+    />
   );
   if (!diary && !owner)
     return (
@@ -370,6 +396,7 @@ export function NotesWorkspace({
             selectedId={selected?.id}
             revealMatches={Boolean(search || query || tag)}
             onChoose={chooseNote}
+            onDeleteNote={deleteNote}
             diary={diary}
             disabled={mutationsBlocked}
             partial={partial}
@@ -442,10 +469,11 @@ export function NotesWorkspace({
               registry={registry}
               onBack={backToList}
               onMetadata={() => onEdit(selected)}
+              onDelete={mutationsBlocked ? null : () => deleteNote(selected)}
               wiki={wiki}
               attachments={attachments}
               controlsHost={documentControls}
-              controlsBlocked={drawerOpen}
+              controlsBlocked={drawerOpen || deletingSelected}
               onSearch={onSearch}
             />
           ) : (

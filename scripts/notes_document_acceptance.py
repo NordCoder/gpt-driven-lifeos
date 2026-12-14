@@ -834,6 +834,18 @@ def verify_duplicate_note_identity(page,core,note_id,title):
                 "Distinct same-name document" if record["id"]==other_id else "Diary")
             back_to_notes(page)
             expect(note_entry(notes,record["id"],title)).to_be_visible()
+        page.once("dialog",lambda dialog:dialog.dismiss())
+        explorer_option(page,note_row(notes,other_id),"Note options: "+title,"Delete note")
+        expect(note_entry(notes,other_id,title)).to_be_visible()
+        note_entry(notes,other_id,title).click()
+        page.once("dialog",lambda dialog:dialog.accept())
+        document_option(page,"Delete note")
+        expect(note_entry(notes,note_id,title)).to_be_visible()
+        expect(note_row(notes,other_id)).to_have_count(0)
+        removed=core("get",{"id":other_id})["record"]
+        assert removed["archived_at"] and removed["data"]["body"]==saved["data"]["body"]
+        assert core("get",{"id":note_id})["record"]==original
+        print("PASS cancel from list and delete only the opened same-title note",flush=True)
     finally:
         latest=core("get",{"id":other_id})["record"]
         if not latest["archived_at"]:

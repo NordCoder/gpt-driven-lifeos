@@ -91,7 +91,8 @@ function checked(value) {
     expected_revision: args.expected_revision,
     mutation_key: args.mutation_key,
   };
-  if (operation === 'archive') return { scope, operation, args: base };
+  if (operation === 'archive' || operation === 'archive_note')
+    return { scope, operation, args: base };
   if (operation !== 'update') return null;
   const path = args.data?.folder;
   if (path !== null && !validFolder(path)) return null;
@@ -147,7 +148,9 @@ export function createFolderMutations({
     const saving = { ...intent, phase: 'saving', error: null };
     publish(saving);
     try {
-      const result = await request(intent.operation, intent.args);
+      // The queue distinguishes notes from folder markers for receipt validation.
+      const deletingNote = intent.operation === 'archive_note';
+      const result = await request(deletingNote ? 'archive' : intent.operation, intent.args);
       if (state !== saving) throw new LifeOSApiError('OUTCOME_UNKNOWN');
       const archive = intent.operation === 'archive_note_folder';
       if (archive || intent.operation === 'move_note_folder') {
@@ -195,12 +198,15 @@ export function createFolderMutations({
         scope.ownerId !== expected.ownerId ||
         (args.id && record.id !== args.id) ||
         record.revision !== (args.expected_revision ? args.expected_revision + 1 : 1) ||
-        (operation === 'archive' ? !record.archived_at : Boolean(record.archived_at)) ||
+        (operation === 'archive' || deletingNote
+          ? !record.archived_at
+          : Boolean(record.archived_at)) ||
         (args.data && (record.data.folder ?? null) !== args.data.folder) ||
         (args.title !== undefined && record.title !== args.title)
       )
         throw Object.assign(new Error('Invalid folder receipt'), { code: 'NETWORK_UNKNOWN' });
-      onConfirmed(record);
+      if (deletingNote) onGroupConfirmed([record], intent.scope);
+      else onConfirmed(record);
       publish(empty());
     } catch (error) {
       const unresolved = unresolvedNoteMutation(error, replaying);

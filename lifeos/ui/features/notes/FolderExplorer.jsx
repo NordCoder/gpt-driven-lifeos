@@ -11,6 +11,7 @@ import {
   LockOpen,
   Search,
   SquarePen,
+  Trash2,
 } from 'lucide-react';
 import { DeleteFolder } from './DeleteFolder.jsx';
 import { FolderPrivacy, privacyActions } from './FolderPrivacy.jsx';
@@ -40,6 +41,7 @@ export function FolderExplorer({
   selectedId,
   revealMatches,
   onChoose,
+  onDeleteNote,
   diary,
   disabled,
   partial,
@@ -281,6 +283,12 @@ export function FolderExplorer({
               label: 'Move note',
               disabled: isDirty(note.id),
               onSelect: () => begin('move', note),
+            },
+            {
+              label: 'Delete note',
+              icon: Trash2,
+              disabled: isDirty(note.id),
+              onSelect: () => onDeleteNote(note),
             },
           ]}
         />

@@ -10,6 +10,7 @@ import {
   Pencil,
   Search,
   Settings2,
+  Trash2,
 } from 'lucide-react';
 import { api } from '../../shared/api/client.mjs';
 import { MarkdownPreview } from '../record-editor/JournalBody.jsx';
@@ -49,6 +50,7 @@ export function NoteDocument({
   registry,
   onBack,
   onMetadata,
+  onDelete,
   wiki,
   attachments,
   controlsHost,
@@ -70,6 +72,7 @@ export function NoteDocument({
       controller={controller}
       onBack={onBack}
       onMetadata={onMetadata}
+      onDelete={onDelete}
       wiki={wiki}
       attachments={attachments}
       controlsHost={controlsHost}
@@ -84,6 +87,7 @@ function DocumentBody({
   controller,
   onBack,
   onMetadata,
+  onDelete,
   wiki,
   attachments,
   controlsHost,
@@ -250,6 +254,15 @@ function DocumentBody({
                     icon: Settings2,
                     disabled: state.phase !== 'clean',
                     onSelect: onMetadata,
+                  },
+                  {
+                    label: 'Delete note',
+                    icon: Trash2,
+                    disabled:
+                      !onDelete ||
+                      state.phase !== 'clean' ||
+                      ['sending', 'unknown'].includes(attachmentPhase),
+                    onSelect: onDelete,
                   },
                   {
                     label: 'Search workspace',

@@ -365,3 +365,41 @@ test('protected archive retries keep paths in memory and reject incomplete recei
   assert.equal(confirmed.length,1);
   assert.deepEqual(calls[0],calls[1]);
 });
+
+test('deleting one note replays the original archive after a lost response and checks identity',async()=>{
+  const f=fixture();
+  const note=await f.create('JournalEntry','Same title',data);
+  const sibling=await f.create('JournalEntry','Same title',data);
+  const calls=[], confirmed=[];
+  const storage=new Map();
+  const options={
+    storage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},
+    key:()=> 'ui_'+'7'.repeat(32),
+    request:async(op,args)=>{
+      calls.push({op,args});
+      const result=await f.call(op,args);
+      assert.equal(result.status,'ok');
+      if(calls.length===1) throw {code:'NETWORK_UNKNOWN'};
+      return calls.length===2 ? {record:{...result.record,id:sibling.id}} : result;
+    },
+    onGroupConfirmed:(records,scope)=>confirmed.push({records,scope}),
+  };
+  const controller=createFolderMutations(options);
+  await controller.start('journal','archive_note',{id:note.id,expected_revision:note.revision});
+  assert.equal(controller.getSnapshot().phase,'unknown');
+  const recovered=createFolderMutations(options);
+  await recovered.retry();
+  assert.equal(recovered.getSnapshot().phase,'unknown');
+  assert.equal(confirmed.length,0);
+  await recovered.retry();
+  assert.equal(recovered.getSnapshot().phase,'idle');
+  assert.equal(storage.size,0);
+  assert.equal(calls[0].op,'archive');
+  assert.deepEqual(calls[1],calls[0]);
+  assert.deepEqual(calls[2],calls[0]);
+  const archived=(await f.call('get',{id:note.id})).record;
+  assert.ok(archived.archived_at);
+  assert.equal(archived.revision,note.revision+1);
+  assert.deepEqual(confirmed,[{records:[archived],scope:'journal'}]);
+  assert.deepEqual((await f.call('get',{id:sibling.id})).record,sibling);
+});
