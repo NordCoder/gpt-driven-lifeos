@@ -123,7 +123,7 @@ export function BrowsePage({ favoritesOnly = false, catalog, onNavigate, onSearc
   );
   const ready = Boolean(catalog?.ready || catalog?.error);
   useBrowseScroll(ready && !favoritesOnly);
-  const favoriteRows = (
+  const favoriteRows = favoritesOnly && (
     <>
       {favorites.map(recordEntry)}
       {pinnedFilters.map((filter) => (
@@ -166,11 +166,6 @@ export function BrowsePage({ favoritesOnly = false, catalog, onNavigate, onSearc
           {browseQuick.map(entry)}
           {workspaceNavigation.map(entry)}
         </section>
-        {(favorites.length > 0 || pinnedFilters.length > 0) && (
-          <BrowseGroup title="Favorites" icon="star">
-            {favoriteRows}
-          </BrowseGroup>
-        )}
         <BrowseGroup title="Areas" icon="areas" onAdd={() => onAdd('Area')}>
           {tree.areas.map((area) => {
             const hasChildren = area.projects.length + area.goals.length > 0;

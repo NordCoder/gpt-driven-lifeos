@@ -1464,8 +1464,8 @@ with sync_playwright() as playwright:
             activate(primary.get_by_role("button", name="Inbox", exact=True))
             expect(page.locator(".inbox-unified")).to_be_visible()
             if touch:
-                activate(primary.get_by_role("button", name="Browse", exact=True))
-                favorite = page.locator(".browse-group").filter(has=page.get_by_role("heading", name="Favorites", exact=True))
+                activate(primary.get_by_role("button", name="Favorites", exact=True))
+                favorite = page.get_by_role("region", name="Favorites", exact=True)
             else:
                 favorite = primary.locator(".sidebar-group").filter(has_text="Favorites")
             activate(favorite.get_by_role("button", name=goal_title, exact=True))
@@ -3177,8 +3177,8 @@ with sync_playwright() as playwright:
             expect(saved.get_by_role("button",name="Unpin "+saved_name,exact=True)).to_be_visible()
             visit("inbox",".inbox-unified")
             if touch:
-                activate(primary.get_by_role("button",name="Browse",exact=True))
-                nav=page.locator(".browse-page")
+                activate(primary.get_by_role("button",name="Favorites",exact=True))
+                nav=page.get_by_role("region",name="Favorites",exact=True)
             else:
                 nav=primary
             activate(nav.get_by_role("button",name="Open filter "+saved_name,exact=True))
