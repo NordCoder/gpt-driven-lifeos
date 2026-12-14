@@ -227,7 +227,7 @@ export function NotesWorkspace({
           aria-label="Documents"
           hidden={!explorerOpen}
         >
-          {drawerOpen && (
+          {narrow && hasDocument && (
             <div className={styles.drawerHeading}>
               {exitButton}
               <strong className={styles.spaceTitle} title={title}>

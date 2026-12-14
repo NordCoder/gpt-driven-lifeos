@@ -193,6 +193,7 @@ export function FolderExplorer({
             type="button"
             className={'browse-row ' + styles.treeFolder}
             aria-label={node.path}
+            data-folder-open=""
             aria-pressed={folder === node.path}
             onClick={() => {
               if (lock?.locked) {

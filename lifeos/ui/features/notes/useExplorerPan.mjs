@@ -27,7 +27,7 @@ export function useExplorerPan(root, { enabled, open, onOpen, identity }) {
       if (event.clientX < 20 || event.clientX > window.innerWidth - 20) return false;
       if (
         event.target.closest(
-          'input,textarea,select,a,button:not([data-note-open]),pre,table,[role=dialog]',
+          'form,input,textarea,select,a,button:not([data-note-open],[data-folder-open]),pre,table,[role=dialog]',
         )
       )
         return false;

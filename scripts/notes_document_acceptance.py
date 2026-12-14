@@ -903,11 +903,17 @@ def verify_floating_chrome(page,notes,content):
                 node.dispatchEvent(new PointerEvent(type,{bubbles:true, pointerId:31,
                   pointerType:'touch', isPrimary:true, buttons:t===1?0:1,
                   clientX:x+t*dx,clientY:180+t*23}));
+                if(type==='pointermove' && dx>0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                  const panel=document.querySelector('#notes-file-explorer');
+                  const heading=panel.querySelector('[aria-label="Exit notes"]');
+                  if(!heading?.offsetWidth || Math.abs(node.getBoundingClientRect().left-t*dx)>2)
+                    throw Error('Expected the drawer heading and document to follow the swipe');
+                }
               }
             }""",[start,delta])
         swipe(reader,42,150)
         expect(toggle).to_have_attribute("aria-expanded","true")
-        swipe(explorer,190,-145)
+        swipe(explorer.locator("[data-folder-open]").first,190,-145)
         expect(toggle).to_have_attribute("aria-expanded","false")
         assert content.evaluate("(node, previous) => node === previous",editor)
     page.set_viewport_size(viewport)
