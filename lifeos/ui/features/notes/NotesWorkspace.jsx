@@ -393,7 +393,7 @@ export function NotesWorkspace({
             onToggleFilters={() => setFiltersOpen((value) => !value)}
             newNoteDisabled={Boolean(owner?.archived_at) || creationBlocked}
             emptyMessage={
-              notes.length || (locks.length && !search && !query && !tag)
+              notes.length || (locks.some((lock) => !lock.archived) && !search && !query && !tag)
                 ? null
                 : folder || tag || search || query
                   ? 'No matching notes'

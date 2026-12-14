@@ -134,7 +134,7 @@ When another tab changes folder access, LifeOS hides affected drafts while it ch
 
 Delete folder uses the web-only `archive_note_folder` operation. It checks every active note and marker in the subtree, including filtered or collapsed descendants. Unlock all overlapping protected paths first. The same D1 batch checks the current session, owner, revisions and membership, archives the records and writes the grouped receipt. The existing group limits of 50 records and 112 KiB for the combined before/after snapshots apply. The UI never splits a deletion into independent writes.
 
-Archive restores notes and folder markers individually at their original paths. A protected path with no active items is listed under **Protected folders in Archive** in the original Notes workspace. Unlock it there to access its archived items. Reloading the tab requires the password again. Removing a password also removes protection from archived records under that path.
+Archive restores notes and folder markers individually at their original paths. For a protected path with no active items, open **Explorer filters** in the original Notes workspace. Use **Archive options** in the footer to unlock the path, then choose **Open Archive** in that menu. Reloading the tab requires the password again. Removing a password also removes protection from archived records under that path.
 
 ## Obsidian-style notes workspace — stage 4
 

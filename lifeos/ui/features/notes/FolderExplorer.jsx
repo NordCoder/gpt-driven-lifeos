@@ -79,6 +79,7 @@ export function FolderExplorer({
     }
   }
   const paths = useMemo(() => [...tree.nodes.keys()].filter(Boolean).sort(), [tree]);
+  const archivedLocks = locks.filter((lock) => lock.archived);
   const allCollapsed = paths.length > 0 && paths.every((path) => collapsed.has(path));
   function toggleAll() {
     setCollapsed(new Set(allCollapsed ? [] : paths));
@@ -423,45 +424,6 @@ export function FolderExplorer({
             {tree.root.children.map(renderNode)}
             {tree.root.notes.filter((note) => visibleIds.has(note.id)).map(renderNote)}
           </ul>
-          {locks.some((lock) => lock.archived) && (
-            <details className={styles.archivedFolders}>
-              <summary>Protected folders in Archive</summary>
-              {locks
-                .filter((lock) => lock.archived)
-                .map((privacy) => {
-                  const node = { path: privacy.path, name: privacy.path, privacy };
-                  return (
-                    <div key={node.path} className={styles.treeRow}>
-                      <button
-                        type="button"
-                        className="browse-row"
-                        disabled={privacyBusy && !(allowUnlock && privacy.locked)}
-                        onClick={() =>
-                          privacy.locked
-                            ? begin('privacy', { action: 'unlock', node })
-                            : onArchive()
-                        }
-                      >
-                        <span className="browse-icon">
-                          {privacy.locked ? <Lock size={19} /> : <LockOpen size={19} />}
-                        </span>
-                        <span className="browse-row-label">{node.path}</span>
-                      </button>
-                      <ActionMenu
-                        label={'Archived folder options: ' + node.path}
-                        variant="system"
-                        disabled={privacyBusy}
-                        actions={privacyActions(node, begin, privacyBusy)}
-                      />
-                    </div>
-                  );
-                })}
-              <small>Unlock, then open Archive to restore items.</small>
-              <button type="button" className="ghost-button" onClick={onArchive}>
-                Open Archive
-              </button>
-            </details>
-          )}
           {emptyMessage && <p className="browse-empty">{emptyMessage}</p>}
         </div>
       </ExplorerDrag>
@@ -499,6 +461,23 @@ export function FolderExplorer({
           >
             <Search size={21} aria-hidden="true" />
           </button>
+          {filtersOpen && archivedLocks.length > 0 && (
+            <ActionMenu
+              label="Archive options"
+              variant="system"
+              actions={[
+                { label: 'Open Archive', onSelect: onArchive },
+                ...archivedLocks.flatMap((privacy) => {
+                  const node = { path: privacy.path, name: privacy.path, privacy };
+                  return privacyActions(
+                    node,
+                    begin,
+                    privacyBusy && !(allowUnlock && privacy.locked),
+                  ).map((action) => ({ ...action, label: action.label + ' · ' + privacy.path }));
+                }),
+              ]}
+            />
+          )}
           <button
             type="button"
             className="ghost-button"
