@@ -4,6 +4,7 @@ import os
 import sys
 import uuid
 from playwright.sync_api import sync_playwright, expect
+from notes_document_acceptance import explorer_option, note_row, note_entry, document_option
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -293,6 +294,35 @@ with sync_playwright() as pw:
         visit(b,"archive",".archive-page")
         expect(b.locator(".archive-page").get_by_role("button",name="Restore "+title2,exact=True)).to_be_visible()
         print("PASS UX24 V SYNC-002 mobile create desktop archive mobile visibility",flush=True)
+
+        # Stale mobile delete must never archive a newer desktop edit.
+        note=core(a,"create",{"kind":"JournalEntry","title":title+" note",
+                "data":{"date":"2026-03-11","body":"First version"},"mutation_key":uuid.uuid4().hex})["record"]
+        visit(b,"journal","[data-notes-workspace]")
+        notes=b.locator("[data-notes-workspace]")
+        expect(note_entry(notes,note["id"],note["title"])).to_be_visible()
+        edited=core(a,"update",{"id":note["id"],"expected_revision":note["revision"],
+                "title":title+" revised","data":{"body":"Edited on desktop"},"mutation_key":uuid.uuid4().hex})["record"]
+        b.once("dialog",lambda dialog:dialog.accept())
+        with b.expect_response("**/api/lifeos/v1/archive") as rejected:
+            explorer_option(b,note_row(notes,note["id"]),"Note options: "+note["title"],"Delete note")
+        assert rejected.value.status==409 and rejected.value.json()["error"]["code"]=="REVISION_CONFLICT"
+        conflict=b.locator('[data-folder-phase="error"]')
+        expect(conflict).to_contain_text("Note changed elsewhere")
+        assert read(note)==edited
+        activate(b,conflict.get_by_role("button",name="Refresh notes",exact=True))
+        expect(conflict).to_have_count(0)
+        activate(b,note_entry(notes,note["id"],edited["title"]))
+        expect(notes.get_by_role("heading",name=edited["title"],exact=True)).to_be_visible()
+        assert read(note)==edited
+        b.once("dialog",lambda dialog:dialog.accept())
+        document_option(b,"Delete note")
+        expect(notes).to_have_attribute("data-note-space","journal")
+        expect(note_row(notes,note["id"])).to_have_count(0)
+        archived=read(note)
+        assert archived["archived_at"] and archived["revision"]==edited["revision"]+1
+        assert archived["data"]==edited["data"]
+        print("PASS stale note deletion, manual refresh and explicit confirmation of the new version",flush=True)
 
         # Capture transfer: first step confirmed, second receipt lost; retry only the archive.
         capture=core(a,"create",{"kind":"Capture","title":title+" capture","data":{"body":"Synthetic note"},"mutation_key":uuid.uuid4().hex})["record"]

@@ -794,6 +794,7 @@ export function App() {
                     <NoteDraftRecovery registry={noteDrafts} onCheckAccess={checkNoteAccess} />
                     <FolderMutationNotice
                       mutations={folderMutations}
+                      onRefresh={() => void load({ background: true })}
                       inNotes={isNotesRoute(active)}
                     />
                     <PendingNoteCreation

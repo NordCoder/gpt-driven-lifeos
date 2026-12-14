@@ -1,6 +1,8 @@
 import React, { useSyncExternalStore } from 'react';
+import { X } from 'lucide-react';
+import styles from './NotesWorkspace.module.css';
 
-export function FolderMutationNotice({ mutations, inNotes }) {
+export function FolderMutationNotice({ mutations, inNotes, onRefresh }) {
   const state = useSyncExternalStore(mutations.subscribe, mutations.getSnapshot);
   if (state.phase === 'idle' || (inNotes && state.phase === 'saving')) return null;
   const deletingNote = state.operation === 'archive_note';
@@ -13,6 +15,8 @@ export function FolderMutationNotice({ mutations, inNotes }) {
     message = deletingNote
       ? 'Could not delete the note. Refresh and review it before trying again.'
       : 'Folder change rejected: ' + state.error + '. Refresh before trying again.';
+  if (deletingNote && state.error === 'REVISION_CONFLICT')
+    message = 'Note changed elsewhere. Review the latest version before deleting.';
   if (state.phase === 'error' && state.operation === 'archive_note_folder') {
     message =
       {
@@ -23,17 +27,40 @@ export function FolderMutationNotice({ mutations, inNotes }) {
       }[state.error] || message;
   }
   return (
-    <div className="warning" role="status" data-folder-phase={state.phase}>
+    <div
+      className={inNotes ? styles.mutationNotice : 'warning'}
+      role="status"
+      data-folder-phase={state.phase}
+    >
       <span>{message}</span>
       {state.phase === 'unknown' && (
-        <button type="button" onClick={() => void mutations.retry()}>
+        <button type="button" className="ghost-button" onClick={() => void mutations.retry()}>
           {deletingNote ? 'Retry note deletion' : 'Retry folder change'}
         </button>
       )}
       {state.phase === 'error' && (
-        <button type="button" onClick={mutations.dismiss}>
-          Dismiss
-        </button>
+        <>
+          {inNotes && (deletingNote || state.error === 'REVISION_CONFLICT') && (
+            <button
+              type="button"
+              className="ghost-button"
+              onClick={() => {
+                mutations.dismiss();
+                onRefresh();
+              }}
+            >
+              Refresh notes
+            </button>
+          )}
+          <button
+            type="button"
+            className="ghost-button"
+            aria-label="Dismiss"
+            onClick={mutations.dismiss}
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </>
       )}
     </div>
   );

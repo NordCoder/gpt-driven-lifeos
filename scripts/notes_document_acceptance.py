@@ -134,6 +134,7 @@ def verify_document_editor(page, record, core):
         expect(content).to_have_text(original + marker)
         expect(phase).to_have_attribute("data-save-phase", "unknown")
         document_option(page,"Edit note",disabled=True)
+        document_option(page,"Delete note",disabled=True)
         # A second edit must not change the already-submitted frozen request.
         content.press("End")
         page.keyboard.insert_text(" draft")
