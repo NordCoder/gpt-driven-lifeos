@@ -52,7 +52,6 @@ export function NoteDocument({
   attachments,
   controlsHost,
   controlsBlocked,
-  onExit,
   onSearch,
 }) {
   const [controller, setController] = useState(null);
@@ -74,7 +73,6 @@ export function NoteDocument({
       attachments={attachments}
       controlsHost={controlsHost}
       controlsBlocked={controlsBlocked}
-      onExit={onExit}
       onSearch={onSearch}
     />
   );
@@ -89,7 +87,6 @@ function DocumentBody({
   attachments,
   controlsHost,
   controlsBlocked,
-  onExit,
   onSearch,
 }) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
@@ -269,11 +266,6 @@ function DocumentBody({
                     icon: ArrowLeft,
                     separatorBefore: true,
                     onSelect: onBack,
-                  },
-                  {
-                    label: 'Exit notes',
-                    icon: ArrowLeft,
-                    onSelect: onExit,
                   },
                 ]}
               />

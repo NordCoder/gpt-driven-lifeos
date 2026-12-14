@@ -131,6 +131,17 @@ export function NotesWorkspace({
     if (documentId) onNavigate(scope);
     else setSelectedId(null);
   };
+  const exitButton = (
+    <button
+      type="button"
+      className={'ghost-button ' + styles.exitNotes}
+      aria-label="Exit notes"
+      title="Return to LifeOS"
+      onClick={onExit}
+    >
+      <ArrowLeft size={21} aria-hidden="true" />
+    </button>
+  );
   if (!diary && !owner)
     return (
       <>
@@ -155,17 +166,7 @@ export function NotesWorkspace({
         className={styles.workspaceHeader}
         data-has-document={Boolean(selected && !newDocument)}
       >
-        {(!selected || newDocument) && (
-          <button
-            type="button"
-            className="ghost-button"
-            aria-label="Exit notes"
-            title="Return to LifeOS"
-            onClick={onExit}
-          >
-            <ArrowLeft size={19} aria-hidden="true" />
-          </button>
-        )}
+        {!drawerOpen && exitButton}
         <button
           ref={toggle}
           type="button"
@@ -211,9 +212,12 @@ export function NotesWorkspace({
           hidden={!explorerOpen}
         >
           {drawerOpen && (
-            <strong className={styles.spaceTitle} title={title}>
-              {title}
-            </strong>
+            <div className={styles.drawerHeading}>
+              {exitButton}
+              <strong className={styles.spaceTitle} title={title}>
+                {title}
+              </strong>
+            </div>
           )}
           {filtersOpen && (
             <div
@@ -355,7 +359,6 @@ export function NotesWorkspace({
               attachments={attachments}
               controlsHost={documentControls}
               controlsBlocked={drawerOpen}
-              onExit={onExit}
               onSearch={onSearch}
             />
           ) : (

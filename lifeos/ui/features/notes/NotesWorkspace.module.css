@@ -106,10 +106,22 @@
   font-weight: var(--font-weight-600);
   letter-spacing: -0.02em;
 }
-.list > .spaceTitle {
+.drawerHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.workspace .exitNotes {
   flex: none;
-  padding-inline: var(--browse-row-padding);
-  margin-bottom: var(--space-2);
+  padding: 0;
+  width: var(--control-touch);
+  min-height: var(--control-touch);
+  pointer-events: auto;
+  color: var(--color-text-primary);
+}
+.workspaceHeader[data-has-document='true'] .exitNotes {
+  border-radius: 50%;
+  background: var(--notes-chrome);
 }
 .owner small,
 .toolbar small,

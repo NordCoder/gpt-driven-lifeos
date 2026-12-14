@@ -746,6 +746,7 @@ def verify_floating_chrome(page,notes,content):
     toggle=notes.get_by_role("button",name="Toggle file explorer",exact=True)
     controls=notes.get_by_role("group",name="Document controls",exact=True)
     expect(controls).to_be_visible()
+    expect(notes.get_by_role("button",name="Exit notes",exact=True)).to_be_in_viewport()
     expect(controls.get_by_role("button",name="Resume editing",exact=True)).to_be_visible()
     expect(notes.get_by_role("button",name="Source",exact=True)).to_have_count(0)
     expect(notes.get_by_role("button",name="Back to notes",exact=True)).to_have_count(0)
