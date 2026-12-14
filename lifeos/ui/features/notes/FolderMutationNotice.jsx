@@ -1,8 +1,8 @@
 import React, { useSyncExternalStore } from 'react';
 
-export function FolderMutationNotice({ mutations }) {
+export function FolderMutationNotice({ mutations, inNotes }) {
   const state = useSyncExternalStore(mutations.subscribe, mutations.getSnapshot);
-  if (state.phase === 'idle') return null;
+  if (state.phase === 'idle' || (inNotes && state.phase === 'saving')) return null;
   let message = 'Saving folder change…';
   if (state.phase === 'unknown')
     message = 'Folder change not confirmed. Retry the original request.';

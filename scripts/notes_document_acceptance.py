@@ -596,7 +596,18 @@ def verify_folder_explorer(page,core,note_id,title):
     notes.get_by_role("button",name="New folder",exact=True).click()
     form=notes.get_by_role("form",name="Folder change",exact=True)
     form.get_by_label("Folder name",exact=True).fill(name)
-    form.get_by_role("button",name="Apply",exact=True).click()
+    pending=[]
+    def check_progress(route):
+        try:
+            expect(notes.locator("header .ui-spinner[aria-label='Saving folder change']")).to_be_visible()
+            expect(page.locator("[data-folder-phase=saving]")).to_have_count(0)
+            pending.append(True)
+        finally:
+            route.continue_()
+    page.route("**/api/lifeos/v1/create",check_progress,times=1)
+    with page.expect_response("**/api/lifeos/v1/create"):
+        form.get_by_role("button",name="Apply",exact=True).click()
+    assert pending
     folder=notes.get_by_role("button",name=name,exact=True)
     expect(folder).to_be_visible()
     page.reload()

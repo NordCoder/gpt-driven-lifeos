@@ -1,5 +1,5 @@
 import React from 'react';
-import { NotesWorkspace } from '../features/notes/NotesWorkspace.jsx';
+import { NotesFeedback, NotesWorkspace } from '../features/notes/NotesWorkspace.jsx';
 import { isNotesRoute, parseDocumentRoute } from '../features/notes/notes-routes.mjs';
 import { HabitsPage } from '../pages/habits/HabitsPage.jsx';
 import { DashboardPage } from '../features/dynamic-workspace/DashboardPage.jsx';
@@ -127,6 +127,12 @@ function WorkspaceContent({
   const scope = workspace.noteSpaceRoute || active;
   const exitNotes = () => actions.exitNotes(scope, workspace.selectedNoteOwner);
   if (loading || loadedView !== active || error) {
+    if (notesMode)
+      return (
+        <NotesFeedback onExit={exitNotes}>
+          {error && !loading ? <ErrorState detail={error} onRetry={() => void refresh()} /> : null}
+        </NotesFeedback>
+      );
     let feedback = <LoadingState />;
     if (loading || loadedView !== active) {
       if (active === 'calendar')
@@ -136,27 +142,15 @@ function WorkspaceContent({
     } else {
       feedback = <ErrorState detail={error} onRetry={() => void refresh()} />;
     }
-    return notesMode ? (
-      <>
-        <button type="button" className="ghost-button" onClick={exitNotes}>
-          Exit notes
-        </button>
-        {feedback}
-      </>
-    ) : (
-      feedback
-    );
+    return feedback;
   }
   if (notesMode) {
     const documentId = parseDocumentRoute(active);
     if (documentId && !(records.JournalEntry || []).some((note) => note.id === documentId))
       return (
-        <>
-          <button type="button" className="ghost-button" onClick={exitNotes}>
-            Exit notes
-          </button>
+        <NotesFeedback onExit={exitNotes}>
           <ErrorState detail="NOTE_UNAVAILABLE" onRetry={() => void refresh()} />
-        </>
+        </NotesFeedback>
       );
     return (
       <NotesWorkspace
@@ -164,6 +158,7 @@ function WorkspaceContent({
         owner={workspace.selectedNoteOwner}
         registry={actions.noteDrafts}
         creation={actions.noteCreation}
+        refreshing={workspace.refreshing}
         folderMutations={actions.folderMutations}
         folders={records.NoteFolder || []}
         locks={workspace.folderLocks}

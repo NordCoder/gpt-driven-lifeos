@@ -5,8 +5,9 @@ import { pathWithin, validFolder, validTags } from '../../../domain/journal.mjs'
 import { calendarBounds } from '../../config.mjs';
 import styles from './NotesWorkspace.module.css';
 
-export function PendingNoteCreation({ creation, active }) {
+export function PendingNoteCreation({ creation, active, inNotes }) {
   const state = useSyncExternalStore(creation.subscribe, creation.getSnapshot);
+  if (inNotes && state.phase === 'saving') return null;
   if (!['saving', 'unknown'].includes(state.phase) || state.scope === active) return null;
   return (
     <div className="warning" role="status">

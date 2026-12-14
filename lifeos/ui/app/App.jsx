@@ -759,8 +759,12 @@ export function App() {
                     }
                   >
                     <NoteDraftRecovery registry={noteDrafts} />
-                    <FolderMutationNotice mutations={folderMutations} />
+                    <FolderMutationNotice
+                      mutations={folderMutations}
+                      inNotes={isNotesRoute(active)}
+                    />
                     <PendingNoteCreation
+                      inNotes={isNotesRoute(active)}
                       creation={noteCreation}
                       active={
                         workspace.loadedView === active && !workspace.error

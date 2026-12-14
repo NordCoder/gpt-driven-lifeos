@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { ArrowLeft, PanelLeft, Search, X } from 'lucide-react';
 import { pathWithin, prepareJournal } from '../../../domain/journal.mjs';
 import { NoteDocument } from './NoteDocument.jsx';
@@ -27,6 +28,33 @@ function useNarrowWorkspace() {
   return narrow;
 }
 
+function ExitNotes({ onExit }) {
+  return (
+    <button
+      type="button"
+      className={'ghost-button ' + styles.exitNotes}
+      aria-label="Exit notes"
+      title="Return to LifeOS"
+      onClick={onExit}
+    >
+      <ArrowLeft size={21} aria-hidden="true" />
+    </button>
+  );
+}
+
+export function NotesFeedback({ onExit, children }) {
+  return (
+    <section className={styles.workspace}>
+      <header className={styles.workspaceHeader}>
+        <ExitNotes onExit={onExit} />
+        <strong className={styles.spaceTitle}>Notes</strong>
+        {!children && <Spinner label="Loading notes" />}
+      </header>
+      {children}
+    </section>
+  );
+}
+
 const emptyLocks = [];
 
 export function NotesWorkspace({
@@ -34,6 +62,7 @@ export function NotesWorkspace({
   registry,
   creation,
   folderMutations,
+  refreshing,
   folders = [],
   locks = emptyLocks,
   onPrivacyChange,
@@ -146,25 +175,19 @@ export function NotesWorkspace({
     if (documentId) onNavigate(scope);
     else setSelectedId(null);
   };
-  const exitButton = (
-    <button
-      type="button"
-      className={'ghost-button ' + styles.exitNotes}
-      aria-label="Exit notes"
-      title="Return to LifeOS"
-      onClick={onExit}
-    >
-      <ArrowLeft size={21} aria-hidden="true" />
-    </button>
+  const exitButton = <ExitNotes onExit={onExit} />;
+  const busy =
+    folderState.phase === 'saving' ||
+    refreshing ||
+    (!ownPending && creationState.phase === 'saving');
+  const progress = busy && (
+    <Spinner label={folderState.phase === 'saving' ? 'Saving folder change' : 'Loading notes'} />
   );
   if (!diary && !owner)
     return (
-      <>
-        <button type="button" className="ghost-button" onClick={onExit}>
-          Exit notes
-        </button>
+      <NotesFeedback onExit={onExit}>
         <p>Note space unavailable</p>
-      </>
+      </NotesFeedback>
     );
   return (
     <section
@@ -208,6 +231,7 @@ export function NotesWorkspace({
           </strong>
           {owner?.archived_at && <small>Archived workspace</small>}
         </div>
+        {!drawerOpen && progress}
         {(!selected || newDocument) && (
           <button
             type="button"
@@ -233,6 +257,7 @@ export function NotesWorkspace({
               <strong className={styles.spaceTitle} title={title}>
                 {title}
               </strong>
+              {drawerOpen && progress}
             </div>
           )}
           {filtersOpen && (
