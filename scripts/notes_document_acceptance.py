@@ -544,7 +544,9 @@ def verify_folder_privacy(page,notes,path,note_id,title):
     def change(action):
         explorer_option(page,folder_row(notes,path),"Folder options: "+path,action)
         if action in ("Set password","Unlock folder"):
-            form.get_by_label("Folder password",exact=True).fill(secret)
+            password=form.get_by_label("Folder password",exact=True)
+            password.fill(secret)
+            expect(password).to_have_css("outline-style","none")
         if action=="Set password":
             form.get_by_label("Confirm password",exact=True).fill(secret)
         form.get_by_role("button",name=action,exact=True).click()
