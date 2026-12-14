@@ -38,12 +38,14 @@ export function createNoteDraftRegistry({
     const persisted = writeNoteDrafts(
       storage,
       pending
-        .filter(({ privateNote }) => !privateNote)
+        .filter(({ privateNote, memoryOnly }) => !privateNote && !memoryOnly)
         .map(({ id, title, controller }) => ({ id, title, checkpoint: controller.checkpoint() })),
     );
     const next = pending
       .filter((entry) => !entry.active)
-      .map(({ id, title, controller }) => ({ id, title, controller }));
+      .map(({ id, title, controller, accessCheck }) =>
+        accessCheck ? { id, hidden: true } : { id, title, controller },
+      );
     const dirtyChanged =
       dirtyIds.size !== pending.length || pending.some(({ id }) => !dirtyIds.has(id));
     if (dirtyChanged) dirtyIds = new Set(pending.map(({ id }) => id));
@@ -56,7 +58,12 @@ export function createNoteDraftRegistry({
     const nextStorageWarning = warn && !persisted;
     const changed =
       detached.length !== next.length ||
-      next.some((entry, i) => entry.id !== detached[i].id || entry.title !== detached[i].title);
+      next.some(
+        (entry, i) =>
+          entry.id !== detached[i].id ||
+          entry.title !== detached[i].title ||
+          entry.hidden !== detached[i].hidden,
+      );
     const warningChanged = nextStorageWarning !== storageWarning;
     if (changed) detached = next;
     storageWarning = nextStorageWarning;
@@ -68,7 +75,7 @@ export function createNoteDraftRegistry({
       ...controllerOptions,
       recovered,
       onConfirmed: (receipt) => {
-        if (!disposed) onConfirmed(receipt);
+        if (!disposed && !entry.accessCheck) onConfirmed(receipt);
       },
     });
     const entry = {
@@ -88,9 +95,51 @@ export function createNoteDraftRegistry({
   refresh();
 
   return {
+    // Hide detached edits while the server rechecks access. A later
+    // invalidation or a fresh document open supersedes an older response.
+    async recheckAccess(read, { initial = false } = {}) {
+      const checks = [];
+      for (const entry of entries.values()) {
+        if (!dirtyIds.has(entry.id)) continue;
+        const token = Symbol();
+        entry.accessCheck = token;
+        if (!initial) entry.memoryOnly = true;
+        entry.controller.stopTimer();
+        checks.push([entry, token]);
+      }
+      if (!checks.length) return;
+      refresh();
+      await Promise.all(
+        checks.map(async ([entry, token]) => {
+          try {
+            const { record } = await read('get', { id: entry.id });
+            if (entry.accessCheck !== token || disposed) return;
+            if (record?.id === entry.id && record.kind === 'JournalEntry') {
+              entry.accessCheck = null;
+              // An unlocked protected draft must never be copied into storage.
+              if (!entry.revoked) entry.memoryOnly = false;
+              if (!initial && entry.controller.getSnapshot().phase === 'dirty') {
+                entry.controller.observe(record);
+                entry.controller.resume();
+              }
+            }
+          } catch (error) {
+            if (entry.accessCheck !== token || disposed) return;
+            if (['NOT_FOUND', 'ACCESS_DENIED'].includes(error?.code)) {
+              entry.revoked = true;
+              entry.memoryOnly = true;
+            }
+          }
+        }),
+      );
+      if (!disposed) refresh();
+    },
     open(record, privateNote = false) {
       let entry = entries.get(record.id);
       if (!entry) entry = makeEntry(record, true);
+      entry.accessCheck = null;
+      entry.memoryOnly = false;
+      entry.revoked = false;
       entry.privateNote = privateNote;
       entry.active = true;
       entry.title = record.title;
@@ -106,7 +155,8 @@ export function createNoteDraftRegistry({
       refresh();
       // Flush a normal local draft on navigation. Unknown outcomes require
       // deliberate replay; never launch a new request to replace one.
-      if (entry.controller.getSnapshot().phase === 'dirty') void entry.controller.save();
+      if (!entry.accessCheck && entry.controller.getSnapshot().phase === 'dirty')
+        void entry.controller.save();
     },
     isDirty(id) {
       const entry = entries.get(id);

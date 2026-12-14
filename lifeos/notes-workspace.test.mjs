@@ -119,3 +119,17 @@ test('notes shell routes and context exit are deterministic', () => {
   assert.equal(notesExitRoute(notesRouteFor(task),task),'project:'+project.id);
   assert.equal(notesExitRoute(notesRouteFor(task),{...task,project_id:null}),'inbox');
 });
+
+test('locked paths win over stale note and marker snapshots, including partial direct links',async()=>{
+  const locked={...note,data:{folder:'Hidden/Child'}};
+  const sibling={...note,id:id('d'),data:{folder:'Hidden2'}};
+  const marker={...locked,kind:'NoteFolder',id:id('f')};
+  const list=async source=>source.kind==='NoteFolder'
+    ? {items:[marker],folder_locks:[{path:'Hidden',locked:true}],partial:false}
+    : {items:[locked,sibling],partial:true};
+  const request=async (_,args)=>({record:args.id===project.id ? project : locked});
+  const result=await queryView(route,{list,request});
+  assert.deepEqual(result.records.JournalEntry,[sibling]);
+  assert.deepEqual(result.records.NoteFolder,[]);
+  await assert.rejects(queryView('note:'+locked.id,{list,request}),{code:'NOTE_UNAVAILABLE'});
+});

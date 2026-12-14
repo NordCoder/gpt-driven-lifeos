@@ -28,6 +28,8 @@ export function RecordEditor({
   defaults = {},
   taskRecords = [],
   isStudySubject = false,
+  accessPaused = false,
+  onCheckAccess,
   onClose,
   onSaved,
   onRefresh,
@@ -107,6 +109,7 @@ export function RecordEditor({
     if (retry && !saving) saveButton.current?.focus();
   }, [retry, saving]);
   useMobileSheet(modal, {
+    enabled: !accessPaused,
     desktop: true,
     initialFocus: readOnly
       ? '.modal-close'
@@ -399,6 +402,25 @@ export function RecordEditor({
       mutation_key: mutationKey(),
     });
   };
+  // Keep the draft and any exact retry in React state, outside the DOM.
+  if (accessPaused)
+    return (
+      <div className="notice" role="status">
+        <span>Editing paused. Unlock the folder to continue.</span>
+        <button type="button" onClick={onCheckAccess}>
+          Check access
+        </button>
+        <button
+          type="button"
+          disabled={saving || retry}
+          onClick={() => {
+            if (window.confirm('Close this editor and discard any unsaved changes?')) onClose();
+          }}
+        >
+          Close
+        </button>
+      </div>
+    );
   const activeOperation = pending.current?.op;
   const archiveBusy = saving && ['archive', 'restore'].includes(activeOperation) && !retry;
   const transferBusy = saving && activeOperation === 'capture_transfer' && !retry;

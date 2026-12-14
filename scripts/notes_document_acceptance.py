@@ -624,6 +624,33 @@ def verify_folder_privacy(page,notes,path,note_id,title):
     change("Remove password")
     page.reload()
     expect(entry).to_be_visible()
+    # The metadata editor survives navigation, so invalidating the list alone
+    # must not leave the old title or unsaved fields visible in another tab.
+    with page.expect_popup() as popup:
+        page.evaluate("window.open(location.href, '_blank'); void 0")
+    peer=popup.value
+    try:
+        note_entry(peer.locator("[data-notes-workspace]"),note_id,title).click()
+        expect(peer.get_by_role("heading",name=title,exact=True)).to_be_visible()
+        document_option(peer,"Edit note")
+        editor=peer.get_by_role("dialog",name="Edit note",exact=True)
+        edit_title=editor.get_by_label("Title",exact=True)
+        edit_title.fill(title+" unsaved")
+        # A failed refresh must not resurrect the last readable document.
+        peer.route("**/api/lifeos/v1/get",lambda route:route.abort())
+        change("Set password")
+        expect(editor).to_have_count(0)
+        expect(peer.get_by_role("button",name="Try again",exact=True)).to_be_visible()
+        expect(peer.get_by_role("heading",name=title,exact=True)).to_have_count(0)
+        peer.unroute("**/api/lifeos/v1/get")
+        expect(peer.get_by_text("Editing paused. Unlock the folder to continue.",exact=True)).to_be_visible()
+        change("Unlock folder")
+        expect(entry).to_be_visible()
+        expect(editor).to_have_count(0)
+        change("Remove password")
+        expect(edit_title).to_have_value(title+" unsaved")
+    finally:
+        peer.close()
     print("PASS folder protection, password change, tab isolation, archive, restore and removal",flush=True)
 
 

@@ -6,6 +6,7 @@ import { AddMenu } from '../features/record-editor/AddMenu.jsx';
 
 export function WorkspaceEditors({
   editor,
+  onCheckAccess,
   workspace,
   projects,
   catalog,
@@ -45,6 +46,8 @@ export function WorkspaceEditors({
             />
           ) : (
             <RecordEditor
+              accessPaused={Boolean(editor.accessCheck)}
+              onCheckAccess={onCheckAccess}
               kind={editor.kind}
               record={editor.record}
               schema={schema}

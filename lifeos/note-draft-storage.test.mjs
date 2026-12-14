@@ -153,3 +153,33 @@ test('folder actions observe only dirty transitions and protected Markdown stays
   assert.deepEqual(seen,[[id],[]]);
   registry.dispose();
 });
+
+test('revoked drafts leave storage and recovery, then resume the same request after unlock',async()=>{
+  const {storage,writes,open}=setup();
+  const registry=open();
+  const original=record(1,'first');
+  const controller=registry.open(original);
+  controller.edit('private draft');
+  const sent=controller.save();
+  writes[0].reject({code:'NETWORK_UNKNOWN'});
+  await sent;
+  assert.equal(readNoteDrafts(storage).length,1);
+  let resolve;
+  const stale=registry.recheckAccess(()=>new Promise(done=>{resolve=done;}));
+  registry.close(id);
+  assert.deepEqual(registry.getSnapshot(),[{id,hidden:true}]);
+  assert.equal(readNoteDrafts(storage).length,0);
+  await registry.recheckAccess(async()=>{throw {code:'NOT_FOUND'};});
+  resolve({record:original});
+  await stale;
+  assert.deepEqual(registry.getSnapshot(),[{id,hidden:true}]);
+  await registry.recheckAccess(async()=>({record:original}));
+  assert.equal(registry.getSnapshot()[0].controller.getSnapshot().body,'private draft');
+  assert.equal(readNoteDrafts(storage).length,0);
+  const retry=registry.open(original,true).save();
+  assert.deepEqual(writes[1].args,writes[0].args);
+  writes[1].resolve({record:record(2,'private draft')});
+  await retry;
+  assert.equal(controller.getSnapshot().phase,'clean');
+  registry.dispose();
+});

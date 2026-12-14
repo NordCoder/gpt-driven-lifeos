@@ -29,7 +29,7 @@ function DraftRow({ entry, registry }) {
   );
 }
 
-export function NoteDraftRecovery({ registry }) {
+export function NoteDraftRecovery({ registry, onCheckAccess }) {
   const entries = useSyncExternalStore(registry.subscribe, registry.getSnapshot);
   const storageWarning = useSyncExternalStore(registry.subscribe, registry.getStorageWarning);
   if (!entries.length && !storageWarning) return null;
@@ -48,9 +48,19 @@ export function NoteDraftRecovery({ registry }) {
             Protected drafts stay in memory only. Save or copy unsaved text before reloading or
             closing this tab.
           </p>
-          {entries.map((entry) => (
-            <DraftRow key={entry.id} entry={entry} registry={registry} />
-          ))}
+          {entries.some((entry) => entry.hidden) && (
+            <p>
+              Access changed. Unlock the folder to recover hidden drafts.{' '}
+              <button type="button" onClick={onCheckAccess}>
+                Check access
+              </button>
+            </p>
+          )}
+          {entries
+            .filter((entry) => !entry.hidden)
+            .map((entry) => (
+              <DraftRow key={entry.id} entry={entry} registry={registry} />
+            ))}
         </details>
       )}
     </>

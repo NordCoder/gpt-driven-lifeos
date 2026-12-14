@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useReminders } from '../features/reminders/useReminders.mjs';
 import { useHabitLog } from '../pages/habits/useHabitLog.mjs';
 import {
@@ -97,18 +97,39 @@ export function App() {
   const [noteDrafts] = useState(() =>
     createNoteDraftRegistry({ onConfirmed: (record) => mergeRecords([record]) }),
   );
-  useEffect(() => () => noteDrafts.dispose(), [noteDrafts]);
+  useLayoutEffect(() => {
+    void noteDrafts.recheckAccess(api, { initial: true });
+    return () => noteDrafts.dispose();
+  }, [noteDrafts]);
+  const editedRecord = editor?.record;
+  const checkNoteAccess = useCallback(() => {
+    void noteDrafts.recheckAccess(api);
+    if (!['JournalEntry', 'NoteFolder'].includes(editedRecord?.kind)) return;
+    const token = Symbol();
+    setEditor((current) =>
+      current?.record === editedRecord ? { ...current, accessCheck: token } : current,
+    );
+    void api('get', { id: editedRecord.id })
+      .then(({ record }) => {
+        if (record?.id !== editedRecord.id || record.kind !== editedRecord.kind) return;
+        setEditor((current) =>
+          current?.accessCheck === token ? { ...current, accessCheck: null } : current,
+        );
+      })
+      .catch(() => {}); // Keep the form suspended until access is confirmed.
+  }, [editedRecord, noteDrafts]);
   useEffect(() => {
     function changed(event) {
       if (event.key !== 'lifeos.folder-access') return;
       // The open palette holds a separate snapshot of titles and excerpts.
       setPalette(false);
+      checkNoteAccess();
       invalidateViews();
-      void load();
+      void load({ discardSnapshot: true });
     }
     window.addEventListener('storage', changed);
     return () => window.removeEventListener('storage', changed);
-  }, [invalidateViews, load]);
+  }, [checkNoteAccess, invalidateViews, load]);
   const [{ noteCreation, folderMutations }] = useState(() => {
     const notes = createNoteCreation({
       onConfirmed: (record) => mergeRecords([record]),
@@ -560,6 +581,7 @@ export function App() {
     noteCreation,
     folderMutations,
     privacyChanged: (scope, background = false) => {
+      checkNoteAccess();
       invalidateViews();
       try {
         localStorage.setItem('lifeos.folder-access', crypto.randomUUID());
@@ -567,7 +589,7 @@ export function App() {
         // Per-tab access is still enforced by the server without storage.
       }
       if (scope) select(scope);
-      else void load({ background });
+      else void load({ background, discardSnapshot: !background });
     },
     navigate: select,
     exitNotes,
@@ -742,6 +764,7 @@ export function App() {
                           />
                         )}
                         <WorkspaceEditors
+                          onCheckAccess={checkNoteAccess}
                           editor={editor}
                           workspace={workspace}
                           projects={projects}
@@ -766,7 +789,7 @@ export function App() {
                       </>
                     }
                   >
-                    <NoteDraftRecovery registry={noteDrafts} />
+                    <NoteDraftRecovery registry={noteDrafts} onCheckAccess={checkNoteAccess} />
                     <FolderMutationNotice
                       mutations={folderMutations}
                       inNotes={isNotesRoute(active)}

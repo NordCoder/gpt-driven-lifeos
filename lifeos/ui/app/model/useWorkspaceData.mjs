@@ -76,8 +76,15 @@ export function useWorkspaceData({ onNotice }) {
   );
 
   const load = useCallback(
-    async ({ background = false } = {}) => {
+    async ({ background = false, discardSnapshot = false } = {}) => {
       const view = activeRef.current;
+      // A permissions change invalidates even the offline fallback. Forget
+      // the old snapshot before a second focus refresh can reuse it.
+      if (discardSnapshot) {
+        loadedViewRef.current = null;
+        setLoadedView(null);
+        setState(EMPTY_VIEW);
+      }
       const request = ++requestId.current;
       const version = recordsVersion.current;
       const valid = () =>

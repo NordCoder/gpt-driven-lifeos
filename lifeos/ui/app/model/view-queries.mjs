@@ -13,6 +13,7 @@ import {
   noteScopeOf,
   noteScopeSource,
   noteFolderSource,
+  pathWithin,
   vaultScopeOf,
 } from '../../../domain/journal.mjs';
 import {
@@ -197,11 +198,20 @@ export async function queryView(
       list(noteScopeSource(type, ownerId)),
       list(noteFolderSource(type, ownerId)),
     ]);
+    // These reads run concurrently. A lock may have been set between the
+    // document, listing and folder responses, even for a paginated index.
+    const hidden = (record) =>
+      folders.folder_locks?.some(
+        (lock) => lock.locked && pathWithin(record.data?.folder, lock.path),
+      );
     const scoped = notes.items.filter((record) => {
       const scope = noteScopeOf(record);
-      return !record.archived_at && scope?.type === type && scope.ownerId === ownerId;
+      return (
+        !record.archived_at && !hidden(record) && scope?.type === type && scope.ownerId === ownerId
+      );
     });
     if (document) {
+      if (hidden(document)) throw new LifeOSApiError('NOTE_UNAVAILABLE');
       // The selected note may be outside the bounded list. Never lose a direct
       // link because of pagination, or replace its revision with an older row.
       const index = scoped.findIndex((record) => record.id === document.id);
@@ -223,6 +233,7 @@ export async function queryView(
           const scope = vaultScopeOf(record);
           return (
             record.kind === 'NoteFolder' &&
+            !hidden(record) &&
             !record.archived_at &&
             scope?.type === type &&
             scope.ownerId === ownerId
