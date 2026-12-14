@@ -1,3 +1,5 @@
+import { financeKinds } from '../../../domain/finance.mjs';
+
 // The area title is presentation only. Explicit preferences override discovery.
 export function isLegacySubjectCollection(collection) {
   if (!collection || collection.archived_at) return false;
@@ -34,7 +36,7 @@ export function resolveAreaView(area, tables, finance = {}) {
     explicit ||
     (selected || candidates.length || issue
       ? 'study'
-      : finance.Expense?.length || finance.Income?.length
+      : financeKinds.some((kind) => finance[kind]?.length)
         ? 'finance'
         : 'tasks');
   return {

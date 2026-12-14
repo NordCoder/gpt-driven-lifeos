@@ -13,6 +13,7 @@ export const archiveKinds = [
   'NoteFolder',
   'Event',
   'Income',
+  'FinancePlan',
   'Expense',
   'Metric',
   'Routine',

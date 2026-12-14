@@ -132,3 +132,25 @@ test('owner MCP can read and edit a locked folder through the public tool router
   expectError(await f.call('get',{id}),'NOT_FOUND');
   assert.deepEqual(f.calls,[]);
 });
+
+test('owner MCP can schedule, settle and restore finance plans without recording cash flow',async()=>{
+  const f=transport();
+  const schema=await f.callMcp('schema');
+  const types=schema.system.FinancePlan.plan_type.options;
+  assert.deepEqual(types,['monthly_income','monthly_expense','i_owe','owed_to_me']);
+  for (const plan_type of types) {
+    const data={plan_type,amount_minor:5000,currency:'RUB',date:'2026-12-31'};
+    const args={kind:'FinancePlan',title:plan_type,mutation_key:f.mutation(),data};
+    const created=await f.callMcp('create',args);
+    assertOk(created);
+    assert.equal((await f.callMcp('create',args)).replayed,true);
+    const id=created.record.id;
+    const updated=await f.callMcp('update',{id,expected_revision:1,mutation_key:f.mutation(),data:{closed:true}});
+    assertOk(updated);
+    assert.deepEqual(updated.record.data,{...data,closed:true});
+    assertOk(await f.callMcp('archive',{id,expected_revision:2,mutation_key:f.mutation()}));
+    assertOk(await f.callMcp('restore',{id,expected_revision:3,mutation_key:f.mutation()}));
+  }
+  for(const kind of ['Expense','Income']) assert.deepEqual((await f.callMcp('list',{kind})).items,[]);
+  assert.deepEqual(f.calls,[]);
+});

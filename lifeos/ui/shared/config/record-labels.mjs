@@ -1,3 +1,5 @@
+import { financeKinds } from '../../../domain/finance.mjs';
+
 export const labels = {
   description: 'Description',
   favorite: 'Pin to Favorites',
@@ -66,6 +68,7 @@ export const kindLabels = {
   NoteFolder: 'Note folder',
   Expense: 'Expenses',
   Income: 'Income',
+  FinancePlan: 'Financial plan',
   Metric: 'Metrics',
   Routine: 'Routines',
   Review: 'Reviews',
@@ -81,4 +84,11 @@ export const kindLabels = {
   IntegrationOperation: 'Integration operations',
   AutomationRun: 'Automation runs',
 };
-export const moneyKinds = new Set(['Expense', 'Income']);
+export const planLabels = {
+  monthly_income: 'Monthly income',
+  monthly_expense: 'Monthly expenses',
+  i_owe: 'I owe',
+  owed_to_me: 'Owed to me',
+};
+
+export const moneyKinds = new Set(financeKinds);

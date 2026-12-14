@@ -1,7 +1,7 @@
 import React from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { DataView } from '../../widgets/record-views/DataView.jsx';
-import { MultiKindView } from '../../widgets/record-views/MultiKindView.jsx';
+import { FinancePage } from '../finance/FinancePage.jsx';
 import { organizeArea } from '../../entities/goal/progress.mjs';
 import { SpaceHeader } from '../../shared/ui/SpaceHeader.jsx';
 import { AreaGoals } from './AreaGoals.jsx';
@@ -134,12 +134,10 @@ export function AreaPage({
         </>
       )}
       {mode === 'finance' && (
-        <MultiKindView
-          title="Finance"
-          kinds={['Expense', 'Income']}
+        <FinancePage
           records={records}
           onOpen={onOpen}
-          onAdd={(kind) => onAdd(kind, { area_id: area.id })}
+          onAdd={(kind, defaults) => onAdd(kind, { ...defaults, area_id: area.id })}
           query={query}
           partial={partial}
         />

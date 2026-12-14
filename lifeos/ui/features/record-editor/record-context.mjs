@@ -1,3 +1,5 @@
+import { moneyKinds } from '../../shared/config/record-labels.mjs';
+import { isMonthly } from '../../../domain/finance.mjs';
 import { listForRoute } from '../../../domain/task-lists.mjs';
 import { localNoon } from '../../shared/lib/planning-dates.mjs';
 import { calendarBounds } from '../../config.mjs';
@@ -38,11 +40,10 @@ export function resolveEditorContext({
     'Project',
     'WorkspacePage',
     'Collection',
-    'Expense',
-    'Income',
+    ...moneyKinds,
     'Event',
   ].includes(inferred);
-  const supportsProject = ['Task', 'JournalEntry', 'Event', 'Expense', 'Income'].includes(inferred);
+  const supportsProject = ['Task', 'JournalEntry', 'Event', ...moneyKinds].includes(inferred);
   const supportsSubject = ['Task', 'JournalEntry'].includes(inferred);
   // Context fills absent defaults; explicit null is an intentional choice.
   const inheritArea = (areaId) => {
@@ -98,6 +99,10 @@ export function resolveEditorContext({
   )
     context.collection_id = selectedCollection.id;
   const bounds = calendarBounds(now);
+  if (moneyKinds.has(inferred)) {
+    const dated = inferred !== 'FinancePlan' || isMonthly(context.data?.plan_type);
+    context.data = { currency: 'RUB', ...(dated && { date: bounds.today }), ...context.data };
+  }
   if (
     ['JournalEntry', 'Metric', 'Decision', 'DailyPlan'].includes(inferred) &&
     !defaults.data?.date

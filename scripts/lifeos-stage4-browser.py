@@ -4,6 +4,7 @@ import sys
 import uuid
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from finance_acceptance import verify_finance
 
 url=sys.argv[1]
 output=Path(os.environ.get("BROWSER_ARTIFACTS","test-results/browser"))
@@ -210,6 +211,7 @@ with sync_playwright() as pw:
             expect(notes.get_by_role("button",name=note["title"],exact=True)).to_have_count(0)
             print("PASS UX24 IV STUDY-010 isolated subject retry and scoped documents",device,flush=True)
 
+            verify_finance(page,visit,activate,create,created,prefix)
             visit("integrations",".data-view")
             expect(page.locator(".data-view").get_by_role("button",name="New context document",exact=True)).to_have_count(0)
             open_record=page.locator(".data-view").get_by_role("button",name="Synthetic context",exact=True)

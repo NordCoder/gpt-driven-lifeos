@@ -7,6 +7,7 @@ import { PagesIndex } from '../features/dynamic-workspace/PagesIndex.jsx';
 import { SearchPage } from '../features/workspace-search/SearchPage.jsx';
 import { FiltersPage } from '../features/task-filters/FiltersPage.jsx';
 import { GoalPage } from '../pages/goals/GoalPage.jsx';
+import { FinancePage } from '../pages/finance/FinancePage.jsx';
 import { TodayPage } from '../pages/today/TodayPage.jsx';
 import { OverviewPage } from '../pages/overview/OverviewPage.jsx';
 import { BrowsePage } from '../pages/browse/BrowsePage.jsx';
@@ -80,7 +81,8 @@ export function WorkspaceRoutes(props) {
         </p>
       )}
       <WorkspaceContent {...props} />
-      {creation && (
+      {/* Finance has an inline add action for each group, including expenses. */}
+      {creation && creation[0] !== 'Expense' && (
         <PageAdd label={creation[1]} onClick={() => props.actions.add(creation[0], creation[2])} />
       )}
     </>
@@ -357,7 +359,7 @@ function WorkspaceContent({
     case 'collections':
       return <CollectionsPage collections={collections} onOpen={open} onAdd={add} />;
     case 'finance':
-      return <MultiKindView {...common} title="Finance" kinds={['Expense', 'Income']} />;
+      return <FinancePage {...common} />;
     case 'integrations':
       return (
         <MultiKindView

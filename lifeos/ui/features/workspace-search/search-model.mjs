@@ -20,6 +20,7 @@ export const searchKinds = [
   'Decision',
   'Expense',
   'Income',
+  'FinancePlan',
   'Capture',
   'IntegrationState',
   'IntegrationOperation',

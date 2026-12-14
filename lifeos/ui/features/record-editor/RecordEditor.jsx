@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Attachments } from '../attachments/Attachments.jsx';
+import { isMonthly } from '../../../domain/finance.mjs';
+import { MoneyFields, primaryMoneyFields } from './MoneyFields.jsx';
 import { HabitFields } from '../../pages/habits/HabitFields.jsx';
 import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import { api, mutationKey, isUnknownOutcome } from '../../shared/api/client.mjs';
@@ -59,13 +61,12 @@ export function RecordEditor({
     'WorkspacePage',
     'Collection',
     'JournalEntry',
-    'Expense',
-    'Income',
+    ...moneyKinds,
     'Event',
   ].includes(kind);
   const initialArea = record?.area_id ?? defaults.area_id ?? '';
   const [areaId, setAreaId] = useState(initialArea);
-  const hasProject = ['Project', 'JournalEntry', 'Event', 'Expense', 'Income'].includes(kind);
+  const hasProject = ['Project', 'JournalEntry', 'Event', ...moneyKinds].includes(kind);
   const initialProject = record?.project_id ?? defaults.project_id ?? '';
   const [projectId, setProjectId] = useState(initialProject);
   const projectOptions =
@@ -74,6 +75,8 @@ export function RecordEditor({
       : (catalog?.Project || []).filter((item) => !item.archived_at);
   const [title, setTitle] = useState(record?.title || '');
   const [data, setData] = useState({ ...initial });
+  const isMoney = moneyKinds.has(kind);
+  const monthly = kind === 'FinancePlan' && isMonthly(data.plan_type);
   const [fieldsText, setFieldsText] = useState(
     JSON.stringify(initial.fields || [{ key: 'name', label: 'Name', type: 'text' }], null, 2),
   );
@@ -87,8 +90,6 @@ export function RecordEditor({
         'WorkspacePage',
         'Area',
         'JournalEntry',
-        'Expense',
-        'Income',
         'CollectionRecord',
         'Metric',
         'Routine',
@@ -172,6 +173,7 @@ export function RecordEditor({
   const detailFields = fields.filter(
     ([key]) =>
       (!supportsAppearance(kind) || !['icon', 'color'].includes(key)) &&
+      !(isMoney && primaryMoneyFields.has(key)) &&
       !(kind === 'JournalEntry' && key === 'body'),
   );
   const setField = (key, value) => setData((current) => ({ ...current, [key]: value }));
@@ -228,6 +230,22 @@ export function RecordEditor({
       if (intent.repeat && !payload.repeat) payload.repeat = intent.repeat;
       if (intent.labels && !payload.labels) payload.labels = intent.labels;
       if (intent.status && !payload.status) payload.status = intent.status;
+    }
+    if (kind === 'FinancePlan' && !data.plan_type) {
+      setError('Select a plan type.');
+      return;
+    }
+    if (isMoney) {
+      if ((kind !== 'FinancePlan' || monthly) && !data.date) {
+        setError('Choose a date.');
+        return;
+      }
+      if (!data.amount_minor || !/^[A-Z]{3}$/.test(data.currency || '')) {
+        setError('Enter an amount and a three-letter currency code.');
+        return;
+      }
+      if (record && data.currency !== initial.currency && typeof data.amount_minor === 'number')
+        payload.amount_minor = minorToMajorInput(data.amount_minor, initial.currency);
     }
     if (typeof payload.amount_minor === 'string')
       try {
@@ -553,6 +571,7 @@ export function RecordEditor({
                         WorkspacePage: 'Page title',
                         Expense: 'What did you spend on?',
                         Income: 'Income source',
+                        FinancePlan: monthly ? 'Payment name' : 'Person or organization',
                         Routine: initial.habit ? 'Habit name' : 'Routine name',
                       }[kind] || 'Title'
                     }
@@ -622,7 +641,16 @@ export function RecordEditor({
                   ))}
                 </div>
               )}
-              {hasArea && (
+              {isMoney && (
+                <MoneyFields
+                  definition={definition}
+                  initial={initial}
+                  data={data}
+                  setField={setField}
+                  editing={Boolean(record)}
+                />
+              )}
+              {hasArea && (!isMoney || detailsOpen || initialArea) && (
                 <label className="field-label">
                   Area
                   <select
@@ -642,7 +670,7 @@ export function RecordEditor({
                   </select>
                 </label>
               )}
-              {hasProject && (
+              {hasProject && (!isMoney || detailsOpen || initialProject) && (
                 <label className="field-label">
                   Project
                   <select
@@ -699,19 +727,6 @@ export function RecordEditor({
                         habit={data.habit}
                         onChange={(value) => setField(key, value)}
                       />
-                    ) : key === 'amount_minor' && moneyKinds.has(kind) ? (
-                      <label key={key} className="field-label">
-                        Amount
-                        <input
-                          inputMode="decimal"
-                          value={
-                            typeof data.amount_minor === 'string'
-                              ? data.amount_minor
-                              : minorToMajorInput(data.amount_minor, data.currency)
-                          }
-                          onChange={(event) => setField(key, event.target.value)}
-                        />
-                      </label>
                     ) : kind === 'Area' && key === 'area_view' ? (
                       <label key={key} className="field-label">
                         Area view

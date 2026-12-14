@@ -13,6 +13,7 @@ export const EXPECTED_SYSTEM_KINDS = Object.freeze([
   'Event',
   'Expense',
   'ExternalReference',
+  'FinancePlan',
   'Goal',
   'Income',
   'IntegrationOperation',

@@ -22,6 +22,7 @@ import {
   noteSpaceRoute,
 } from '../../features/notes/notes-routes.mjs';
 
+import { financeKinds } from '../../../domain/finance.mjs';
 import { listForRoute } from '../../../domain/task-lists.mjs';
 
 const kindsByView = {
@@ -34,7 +35,7 @@ const kindsByView = {
   calendar: ['Task', 'Event'],
   collections: ['Collection'],
   areas: ['Area'],
-  finance: ['Expense', 'Income'],
+  finance: financeKinds,
   integrations: [
     'ContextDocument',
     'ExternalReference',
@@ -92,7 +93,7 @@ async function queryArea(areaId, expandedSubjects, request, list) {
   // A finance view is discovered from actual scoped records, not its name.
   const finance =
     choice.mode === 'finance' || (!area.data?.area_view && choice.mode === 'tasks')
-      ? await queryKinds(['Expense', 'Income'], scope, list)
+      ? await queryKinds(financeKinds, scope, list)
       : { records: {}, partial: {} };
   choice = resolveAreaView(area, tables, finance.records);
   const collection = choice.collection;
