@@ -345,6 +345,7 @@ export function CommandPalette({
                       'workspace-search-result command-result' +
                       (position === selected ? ' is-selected' : '')
                     }
+                    data-create={entry.kind ? true : undefined}
                     disabled={locked}
                     onMouseEnter={() => setSelectedId(entry.id)}
                     onClick={() => void choose(entry)}
@@ -361,7 +362,13 @@ export function CommandPalette({
                       <span>
                         <SearchMatch text={entry.title} query={query} />
                       </span>
-                      <small>{entry.detail}</small>
+                      <small
+                        className={
+                          entry.kind || (!entry.record && entry.route) ? 'sr-only' : undefined
+                        }
+                      >
+                        {entry.detail}
+                      </small>
                       {entry.record?.kind === 'JournalEntry' && (
                         <SearchExcerpt body={entry.record.data?.body} query={query} />
                       )}

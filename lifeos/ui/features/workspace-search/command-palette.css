@@ -14,7 +14,7 @@
 .command-palette[open] {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
 .command-palette::backdrop {
@@ -89,7 +89,7 @@
   display: flex;
   flex-wrap: nowrap;
   justify-content: flex-start;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-2);
   min-height: 44px;
   margin: 0;
@@ -99,6 +99,23 @@
   text-align: left;
 }
 
+.command-result[data-create] > svg {
+  color: var(--color-editor-accent);
+}
+
+.command-modes button[aria-pressed='true'] {
+  background: transparent;
+  color: var(--color-editor-accent);
+  font-weight: var(--font-weight-600);
+}
+
+.command-palette .command-search-row:focus-within > label {
+  border-color: var(--color-text-muted);
+  color: var(--color-editor-accent);
+}
+.command-search-row input {
+  caret-color: var(--color-editor-accent);
+}
 .command-result > svg {
   flex: none;
   color: var(--color-text-secondary);
