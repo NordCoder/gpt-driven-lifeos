@@ -1,27 +1,16 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import {
-  releaseWeekDrag,
-  sampleWeekDrag,
-  weekSwipeAxis,
-  weekSwipeDirection,
-  weekSwipeProgress,
-} from './week-gestures.mjs';
+import { usePagePan } from '../../shared/ui/usePagePan.mjs';
+import { releaseWeekDrag, weekSwipeProgress, weekSwipeDirection } from './week-gestures.mjs';
 
 const SETTLE_MS = 180;
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
-
-function releaseCapture(drag) {
-  if (drag?.surface.hasPointerCapture?.(drag.id)) drag.surface.releasePointerCapture(drag.id);
-}
 
 // Imperative CSSOM updates keep pointermove off React's rendering path. Only
 // the two read-only previews mount at axis lock; the real agenda never clones
 // its interactive rows, focus targets or dnd registrations.
 export function useWeekSwipe(root, { weekKey, blocked, onPrevious, onNext }) {
-  const gesture = useRef(null);
   const timer = useRef(null);
   const settling = useRef(false);
-  const suppressClick = useRef(false);
   const motionPreference = useRef(null);
   const [previewing, setPreviewing] = useState(false);
 
@@ -37,9 +26,6 @@ export function useWeekSwipe(root, { weekKey, blocked, onPrevious, onNext }) {
   const reset = useCallback(() => {
     clearTimeout(timer.current);
     timer.current = null;
-    const drag = gesture.current;
-    gesture.current = null;
-    releaseCapture(drag);
     settling.current = false;
     clearPreview();
   }, [clearPreview]);
@@ -80,10 +66,6 @@ export function useWeekSwipe(root, { weekKey, blocked, onPrevious, onNext }) {
   };
 
   const finish = (direction, animated) => {
-    const drag = gesture.current;
-    gesture.current = null;
-    releaseCapture(drag);
-    suppressClick.current = true;
     const commit = () => {
       if (direction > 0) onNext();
       else if (direction < 0) onPrevious();
@@ -101,104 +83,39 @@ export function useWeekSwipe(root, { weekKey, blocked, onPrevious, onNext }) {
     timer.current = setTimeout(commit, SETTLE_MS);
   };
 
-  const handlers = {
-    onPointerDown(event) {
-      if (blocked || event.pointerType !== 'touch' || !event.isPrimary) return;
-      suppressClick.current = false;
+  const handlers = usePagePan({
+    enabled: !blocked,
+    identity: weekKey,
+    settling,
+    canStart(event) {
       const control = event.target.closest('button, input, select, textarea, a, [contenteditable]');
-      if (
-        control &&
-        !control.matches('.week-view-title, .week-view-empty, .week-strip-current button')
-      )
-        return;
-      gesture.current = {
-        id: event.pointerId,
-        surface: event.currentTarget,
-        samples: [{ x: event.clientX, time: event.timeStamp }],
-        x: event.clientX,
-        y: event.clientY,
-        width: event.currentTarget.getBoundingClientRect().width,
-        horizontal: false,
-      };
+      return (
+        !control ||
+        control.matches('.week-view-title, .week-view-empty, .week-strip-current button')
+      );
     },
-    onPointerMove(event) {
-      const current = gesture.current;
-      if (blocked || !current || current.id !== event.pointerId) return;
-      const dx = event.clientX - current.x;
-      const dy = event.clientY - current.y;
-      if (!current.horizontal) {
-        const axis = weekSwipeAxis(dx, dy);
-        if (axis === 'vertical') {
-          gesture.current = null;
-          return;
-        }
-        if (axis !== 'horizontal') return;
-        // Re-grab the visible page at its rendered position, without jumping
-        // to the old animation target. Taps and vertical scrolling do not stop it.
-        if (settling.current) {
-          const frame = current.surface.getBoundingClientRect();
-          const page = current.surface.querySelector('.week-slide-current').getBoundingClientRect();
-          clearTimeout(timer.current);
-          settling.current = false;
-          current.x -= page.left - frame.left;
-        }
-        current.horizontal = true;
-        suppressClick.current = true;
-        // Real touch pointers have implicit capture. Explicit capture also
-        // keeps a horizontal drag alive outside its starting viewport.
-        try {
-          event.currentTarget.setPointerCapture(event.pointerId);
-        } catch {
-          // Synthetic pointer events do not own an active platform pointer.
-        }
+    onStart(current) {
+      if (settling.current) {
+        const frame = current.surface.getBoundingClientRect();
+        const page = current.surface.querySelector('.week-slide-current').getBoundingClientRect();
+        clearTimeout(timer.current);
+        settling.current = false;
+        current.x -= page.left - frame.left;
       }
-      sampleWeekDrag(current.samples, event.clientX, event.timeStamp);
-      if (prefersReducedMotion()) {
-        // A reduced-motion gesture still navigates on release, but has no
-        // translated pages or previews while the pointer is held.
-        clearPreview();
-        return;
-      }
+    },
+    onMove(dx, width) {
+      if (prefersReducedMotion()) return clearPreview();
       setPreviewing(true);
-      setPan(weekSwipeProgress(event.clientX - current.x, current.width), 'dragging');
+      setPan(weekSwipeProgress(dx, width), 'dragging');
     },
-    onPointerUp(event) {
-      const current = gesture.current;
-      if (!current || current.id !== event.pointerId) return;
-      const dx = event.clientX - current.x;
-      if (current.horizontal) {
-        const velocity = sampleWeekDrag(current.samples, event.clientX, event.timeStamp);
-        finish(releaseWeekDrag(dx, current.width, velocity), true);
-      } else {
-        gesture.current = null;
-        const direction = weekSwipeDirection(dx, event.clientY - current.y);
-        if (direction && !settling.current) finish(direction, false);
-      }
+    onRelease(dx, width, velocity, singleDy) {
+      if (singleDy !== null) return finish(weekSwipeDirection(dx, singleDy), false);
+      finish(releaseWeekDrag(dx, width, velocity), true);
     },
-    onPointerCancel(event) {
-      const current = gesture.current;
-      if (!current || current.id !== event.pointerId) return;
-      if (current.horizontal) finish(0, true);
-      else gesture.current = null;
+    onCancel() {
+      finish(0, true);
     },
-    onLostPointerCapture(event) {
-      // Ignore implicit capture transferred from a date button to the viewport.
-      const current = gesture.current;
-      if (
-        current?.id === event.pointerId &&
-        current.horizontal &&
-        event.target === current.surface
-      ) {
-        finish(0, true);
-      }
-    },
-    onClickCapture(event) {
-      if (event.detail !== 0 && (suppressClick.current || settling.current)) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    },
-  };
+  });
 
   return { previewing, handlers };
 }

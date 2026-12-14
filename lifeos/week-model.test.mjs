@@ -82,3 +82,10 @@ test('week release combines width, recent flicks, braking and pauses',()=>{
   assert.equal(releaseWeekDrag(-80,390,0.65),0);
   assert.equal(releaseWeekDrag(80,390,0.65),-1);
 });
+
+test('week waits through initial vertical jitter and acquires deliberate diagonal swipes',()=>{
+ assert.equal(weekSwipeAxis(3,12),null);
+ assert.equal(weekSwipeAxis(17,17),null);
+ assert.equal(weekSwipeAxis(-42,30),'horizontal');
+ assert.equal(weekSwipeAxis(9,24),'vertical');
+});

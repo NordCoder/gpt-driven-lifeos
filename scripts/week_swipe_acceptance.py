@@ -70,6 +70,19 @@ def assert_week_swipe(page):
     expect(root.locator(".week-slide-preview")).to_have_count(0)
     assert page.locator(".week-view-day time").evaluate_all("nodes=>nodes.map(n=>n.dateTime)")==initial_days
 
+    # A small initial wobble must not cancel an intentional diagonal swipe.
+    gesture(strip,-5,12,None)
+    strip.evaluate("""el=>{
+        const r=el.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+Math.min(20,r.height/2);
+        for (const type of ['pointermove','pointerup']) el.dispatchEvent(new PointerEvent(type,{
+            bubbles:true,pointerType:'touch',pointerId:17,isPrimary:true,
+            clientX:x-100,clientY:y+78
+        }));
+    }""")
+    expect(label).not_to_have_text(initial)
+    gesture(agenda,100,0)
+    expect(label).to_have_text(initial)
+
     # Lock horizontally, drag slowly and drift vertically after the lock.
     # Re-checking the axis at release used to snap this back incorrectly.
     gesture(strip,-20,0,None)

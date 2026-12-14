@@ -1,20 +1,10 @@
-export function weekSwipeAxis(dx, dy) {
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return null;
-  if (Math.abs(dx) > Math.abs(dy) * 1.5) return 'horizontal';
-  if (Math.abs(dy) >= Math.abs(dx)) return 'vertical';
-  return null;
-}
+export {
+  panAxis as weekSwipeAxis,
+  samplePan as sampleWeekDrag,
+} from '../../shared/ui/page-pan.mjs';
 
 export function weekSwipeProgress(dx, width) {
   return Math.max(-100, Math.min(100, (dx / Math.max(1, width)) * 100));
-}
-
-// Keep a short velocity history. A pause before release must expire a flick.
-export function sampleWeekDrag(samples, x, time) {
-  while (samples.length && time - samples[0].time > 90) samples.shift();
-  samples.push({ x, time });
-  const elapsed = time - samples[0].time;
-  return elapsed >= 12 ? (x - samples[0].x) / elapsed : 0;
 }
 
 // Once locked, vertical drift cannot cancel a deliberate horizontal drag.
