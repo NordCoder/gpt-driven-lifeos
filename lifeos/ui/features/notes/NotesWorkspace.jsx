@@ -64,7 +64,7 @@ export function NotesWorkspace({
   folderMutations,
   refreshing,
   folders = [],
-  locks = emptyLocks,
+  locks: snapshotLocks = emptyLocks,
   onPrivacyChange,
   partial = false,
   scope,
@@ -149,9 +149,10 @@ export function NotesWorkspace({
     [filter, folder, tag, search, query],
   );
   const tree = useMemo(
-    () => buildFolderTree(records, folders, sort, locks),
-    [records, folders, sort, locks],
+    () => buildFolderTree(records, folders, sort, snapshotLocks, partial),
+    [records, folders, sort, snapshotLocks, partial],
   );
+  const { locks } = tree;
   useEffect(() => {
     if (folder && (!tree.nodes.has(folder) || tree.nodes.get(folder).privacy?.locked))
       setFolder('');

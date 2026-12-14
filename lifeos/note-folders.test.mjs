@@ -68,6 +68,23 @@ test('folder guard refuses occupied paths, including a concurrent child inserted
   assert.equal((await f.call('get',{id:other.id})).record.data.body,data.body);
 });
 
+test('unlocked folders follow the first and last live rows without guessing from hidden or partial data',()=>{
+  const lock={path:'Work',locked:false};
+  const item={id:id('a'),title:'Draft',data:{folder:'Work/Ideas'}};
+  const similar={...item,id:id('b'),data:{folder:'Work2'}};
+  const emptied=buildFolderTree([similar,{...item,archived_at:'2026-12-14'}],[],'name',[lock]);
+  assert.equal(emptied.nodes.has(lock.path),false);
+  assert.equal(emptied.locks[0].archived,true);
+  for (const [notes,folders] of [[[item],[]],[[],[item]]]) {
+    const restored=buildFolderTree(notes,folders,'name',emptied.locks,true);
+    assert.equal(restored.locks[0].archived,false);
+    assert.equal(restored.nodes.get(lock.path).privacy,restored.locks[0]);
+  }
+  assert.equal(buildFolderTree([],[],'name',[lock],true).nodes.get('Work').privacy,lock);
+  const hidden={...lock,locked:true};
+  assert.equal(buildFolderTree([],[],'name',[hidden]).nodes.get('Work').privacy,hidden);
+});
+
 test('tree merges legacy implicit paths and explicit empty folders without duplicate rows',()=>{
   const notes=[{id:id('a'),title:'Z',data:{folder:'Work/Ideas',date:'2026-12-01'}},{id:id('b'),title:'A',data:{folder:'Work/Ideas',date:'2026-12-02'}},{id:id('c'),title:'Root',data:{}}];
   const marker={id:id('d'),kind:'NoteFolder',data:{folder:'Work/Empty'}};

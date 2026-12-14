@@ -4,7 +4,13 @@ import {
   validFolder,
 } from '../../../domain/journal.mjs';
 
-export function buildFolderTree(notes, folders, sort = 'name', locks = []) {
+export function buildFolderTree(
+  notes,
+  folders,
+  sort = 'name',
+  snapshotLocks = [],
+  partial = false,
+) {
   const root = { path: '', name: '', marker: null, children: [], notes: [] };
   const nodes = new Map([['', root]]);
   function ensure(path) {
@@ -17,8 +23,6 @@ export function buildFolderTree(notes, folders, sort = 'name', locks = []) {
     nodes.set(path, node);
     return node;
   }
-  for (const lock of locks)
-    if (!lock.archived && validFolder(lock.path)) ensure(lock.path).privacy = lock;
   for (const folder of folders) {
     if (!folder.archived_at && validFolder(folder.data?.folder))
       ensure(folder.data.folder).marker = folder;
@@ -28,6 +32,15 @@ export function buildFolderTree(notes, folders, sort = 'name', locks = []) {
     const path = note.data?.folder;
     ensure(validFolder(path) ? path : '').notes.push(note);
   }
+  // Local mutations can empty or repopulate an implicit protected folder.
+  // Missing rows only prove absence in a complete, unlocked index.
+  const locks = snapshotLocks.map((lock) => {
+    if (lock.locked || (partial && !nodes.has(lock.path))) return lock;
+    const archived = !nodes.has(lock.path);
+    return archived === Boolean(lock.archived) ? lock : { ...lock, archived };
+  });
+  for (const lock of locks)
+    if (!lock.archived && validFolder(lock.path)) ensure(lock.path).privacy = lock;
   const byName = (a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id);
   for (const node of nodes.values()) {
     node.children.sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
@@ -39,7 +52,7 @@ export function buildFolderTree(notes, folders, sort = 'name', locks = []) {
       return byName(a, b);
     });
   }
-  return { root, nodes };
+  return { root, nodes, locks };
 }
 
 export function folderPath(parent, name) {
