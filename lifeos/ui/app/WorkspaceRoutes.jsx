@@ -27,6 +27,8 @@ import { MultiKindView } from '../widgets/record-views/MultiKindView.jsx';
 import { readOnlyRecordKinds, recordKindByView } from '../shared/config/record-kinds.mjs';
 import { isOpenTask } from '../entities/task/status.mjs';
 import { matchesRecord } from '../entities/task/query.mjs';
+import { pageCreation } from '../features/record-editor/record-context.mjs';
+import { PageAdd } from '../shared/ui/PageAdd.jsx';
 import { ReminderSettings } from '../features/reminders/ReminderSettings.jsx';
 import { listForRoute, reminders } from '../../domain/task-lists.mjs';
 import { TaskListView } from '../widgets/record-views/TaskListView.jsx';
@@ -46,6 +48,11 @@ export function WorkspaceRoutes(props) {
       />
     );
   }
+  const creation =
+    !loading &&
+    loadedView === active &&
+    !error &&
+    pageCreation(props.workspace, props.weekNavigation);
   const reportsPartial =
     [
       'home',
@@ -73,6 +80,9 @@ export function WorkspaceRoutes(props) {
         </p>
       )}
       <WorkspaceContent {...props} />
+      {creation && (
+        <PageAdd label={creation[1]} onClick={() => props.actions.add(creation[0], creation[2])} />
+      )}
     </>
   );
 }

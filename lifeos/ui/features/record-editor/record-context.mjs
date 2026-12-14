@@ -124,3 +124,29 @@ export function resolveEditorContext({
 
   return { kind: inferred, defaults: context };
 }
+
+// Scoped identity and Today defaults are always resolved in resolveEditorContext.
+// Directory pages already expose one-tap creation beside their headings.
+export function pageCreation({ active, areaMode, areaIssue, dashboard }, week) {
+  if (active === 'week') {
+    const day = week.offset ? week.dates[0].key : week.today;
+    return [
+      'Task',
+      'Quick add task',
+      { data: { scheduled_at: localNoon(day), scheduled_has_time: false } },
+    ];
+  }
+  if (active === 'finance' || (active.startsWith('area:') && areaMode === 'finance'))
+    return ['Expense', 'Quick add expense'];
+  if (active.startsWith('area:') && areaMode === 'study')
+    return areaIssue ? null : ['CollectionRecord', 'Quick add subject', { subjectCreation: true }];
+  if (active.startsWith('goal:')) return ['Project', 'Quick add project'];
+  if (active.startsWith('collection:')) return ['CollectionRecord', 'Quick add row'];
+  if (
+    (active === 'home' && !dashboard) ||
+    ['tasks', 'inbox', 'today'].includes(active) ||
+    /^(project|subject|area):/.test(active)
+  )
+    return ['Task', 'Quick add task'];
+  return null;
+}

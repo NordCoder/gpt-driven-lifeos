@@ -150,9 +150,10 @@ def check_mobile_lists(pw):
             assert name not in created_areas
             for index in (1, 2):
                 title = f"Mobile {name} {index}"
-                page.locator(".header").get_by_role("combobox", name="Add record", exact=True).select_option(
-                    label="Task"
-                )
+                if index == 1:
+                    page.get_by_role("button", name="Quick add task", exact=True).tap()
+                else:
+                    page.locator(".header").get_by_role("combobox", name="Add record", exact=True).select_option(label="Task")
                 sheet = page.get_by_role("dialog", name="Create task")
                 sheet.get_by_role("textbox", name="Task name").fill(title)
                 expect(sheet).to_contain_text(name)

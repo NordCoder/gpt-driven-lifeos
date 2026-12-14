@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {greeting,overviewTasks} from './ui/overview.mjs';
 import {parseDateIntent,parseRepeatIntent,parseTaskIntent,nextRepeatDate} from './ui/task-intent.mjs';
-import {resolveEditorContext} from './ui/features/record-editor/record-context.mjs';
+import {pageCreation,resolveEditorContext} from './ui/features/record-editor/record-context.mjs';
 
 test('Russian relative and numeric dates are parsed and removed from task title',()=>{
   const now=new Date(2026,11,6,12);
@@ -105,4 +105,20 @@ test('collection row defaults identify the current collection without replacing 
   assert.deepEqual(resolveEditorContext(context).defaults,{collection_id:'local'});
   assert.deepEqual(resolveEditorContext({...context,defaults:{collection_id:'foreign'}}).defaults,{collection_id:'foreign'});
   assert.deepEqual(resolveEditorContext({...context,selectedCollection:{id:'old'}}).defaults,{});
+});
+
+test('mobile page creation uses canonical task ownership, dates and adaptive area modes', () => {
+  const intent = (active, workspace = {}, week) => {
+    const [kind, , defaults] = pageCreation({ active, ...workspace }, week);
+    return resolveEditorContext({ active, kind, defaults, ...workspace, now: new Date(2026, 11, 6, 10) });
+  };
+  assert.deepEqual(intent('inbox'), { kind:'Task', defaults:{} });
+  assert.equal(new Date(intent('today').defaults.data.scheduled_at).getDate(), 6);
+  assert.equal(new Date(intent('week', {}, { offset: 1, dates: [{ key:'2026-12-07' }] }).defaults.data.scheduled_at).getDate(), 7);
+  assert.equal(intent('project:p', { selectedProject: { id:'p' } }).defaults.project_id, 'p');
+  const area = { selectedArea: { id:'a' } };
+  assert.equal(intent('area:a', area).defaults.area_id,'a');
+  assert.equal(intent('area:a',{ ...area, areaMode:'finance' }).kind,'Expense');
+  assert.equal(intent('area:a',{ ...area, areaMode:'study' }).defaults.subjectCreation,true);
+  assert.equal(pageCreation({ active:'archive' }),null);
 });

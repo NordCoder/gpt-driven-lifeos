@@ -1,3 +1,4 @@
+import { PageAdd } from '../../shared/ui/PageAdd.jsx';
 import React, { useState } from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { CalendarDays, Plus } from 'lucide-react';
@@ -111,6 +112,7 @@ export function CalendarPage({
   }
   return (
     <section className="calendar-view" aria-busy={loading || undefined}>
+      {!loading && <PageAdd label="Quick add event" onClick={() => create('events')} />}
       <div className="planning-toolbar">
         <h2 className="planning-title" aria-live="polite">
           {title}

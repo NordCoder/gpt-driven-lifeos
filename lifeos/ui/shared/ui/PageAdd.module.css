@@ -1,0 +1,33 @@
+.button {
+  position: fixed;
+  z-index: var(--z-local-raised);
+  display: grid;
+  place-items: center;
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  right: max(var(--space-4), env(safe-area-inset-right, 0px));
+  height: 52px;
+  width: 52px;
+  background: var(--color-editor-accent);
+  color: var(--color-text-primary);
+  border: 0;
+  border-radius: var(--radius-round);
+  box-shadow: var(--shadow-drag);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.button:active {
+  background: var(--color-editor-accent-hover);
+}
+@media (min-width: 761px) {
+  .button {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  :global(.main-scroll):has(.button) {
+    padding-bottom: calc(152px + env(safe-area-inset-bottom, 0px));
+  }
+  :global(.app-shell):has(:global(.notice)) .button {
+    display: none;
+  }
+}
