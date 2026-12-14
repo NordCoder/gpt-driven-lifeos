@@ -206,7 +206,8 @@
     border: 0;
     padding-inline: var(--space-3);
   }
-  .workspace[data-drawer-open='true'] .list {
+  .workspace:is([data-drawer-open='true'], [data-drawer-pan]) .list {
+    display: flex;
     position: absolute;
     inset: 0 auto 0 0;
     z-index: 2;
@@ -477,7 +478,10 @@
     padding-top: var(--notes-header-height);
     scroll-padding-top: calc(var(--notes-header-height) + 8px);
   }
-  .workspace[data-document-selected='true'][data-drawer-open='true'] .list {
+  .workspace[data-document-selected='true'] :is(.reader, .treeScroll) {
+    touch-action: pan-y pinch-zoom;
+  }
+  .workspace[data-document-selected='true']:is([data-drawer-open='true'], [data-drawer-pan]) .list {
     padding-top: calc(env(safe-area-inset-top, 0px) + 24px);
     border-right: 0;
   }
@@ -497,6 +501,14 @@
   .workspace[data-document-selected='true'] .workspaceHeader,
   .workspace[data-document-selected='true'] .reader {
     transition: transform var(--motion-normal) var(--motion-ease);
+  }
+  .workspace[data-document-selected='true'][data-drawer-pan] :is(.workspaceHeader, .reader) {
+    transform: translateX(var(--drawer-offset, 0px));
+    transition: none;
+  }
+  .workspace[data-drawer-pan] .list {
+    clip-path: inset(0 calc(100% - var(--drawer-offset, 0px)) 0 0);
+    pointer-events: none;
   }
   .workspace[data-viewport-occluded='true'] .workspaceHeader[data-has-document='true'] {
     /* Keep the same inset while the native keyboard is displayed. */

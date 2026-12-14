@@ -7,6 +7,7 @@ import { useWikiNavigation } from './useWikiNavigation.mjs';
 import { documentRouteFor } from './notes-routes.mjs';
 import { buildFolderTree } from './folder-tree.mjs';
 import { FolderExplorer } from './FolderExplorer.jsx';
+import { useExplorerPan } from './useExplorerPan.mjs';
 import { useNotesViewport } from './useNotesViewport.mjs';
 import { noteMutationPending } from './note-mutation-outcome.mjs';
 import styles from './NotesWorkspace.module.css';
@@ -67,6 +68,12 @@ export function NotesWorkspace({
   const hasDocument = Boolean(selected || newDocument);
   const explorerOpen = !hasDocument || (narrow ? mobileOpen : desktopOpen);
   const drawerOpen = narrow && hasDocument && explorerOpen;
+  const swipe = useExplorerPan(root, {
+    enabled: narrow && Boolean(selected) && !newDocument,
+    open: drawerOpen,
+    onOpen: setMobileOpen,
+    identity: selected?.id,
+  });
   function chooseNote(note) {
     if (ownPending) return;
     setCreating(false);
@@ -154,6 +161,7 @@ export function NotesWorkspace({
   return (
     <section
       ref={root}
+      {...swipe}
       className={styles.workspace + (diary ? ' journal-list' : '')}
       data-notes-workspace=""
       data-note-space={scope}

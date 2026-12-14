@@ -856,6 +856,19 @@ def verify_floating_chrome(page,notes,content):
                                arg={"reader":reader.element_handle(),"left":original["x"]})
         expect(controls).to_be_visible()
         assert_slide_policy(motion)
+        def swipe(surface, start, delta):
+            surface.evaluate("""(node, [x, dx]) => {
+              for(const [type, t] of [['pointerdown',0],['pointermove',0.8],['pointerup',1]]) {
+                node.dispatchEvent(new PointerEvent(type,{bubbles:true, pointerId:31,
+                  pointerType:'touch', isPrimary:true, buttons:t===1?0:1,
+                  clientX:x+t*dx,clientY:180+t*23}));
+              }
+            }""",[start,delta])
+        swipe(reader,42,150)
+        expect(toggle).to_have_attribute("aria-expanded","true")
+        swipe(explorer,190,-145)
+        expect(toggle).to_have_attribute("aria-expanded","false")
+        assert content.evaluate("(node, previous) => node === previous",editor)
     page.set_viewport_size(viewport)
     page.emulate_media(reduced_motion=initial_motion)
     editor.dispose()
