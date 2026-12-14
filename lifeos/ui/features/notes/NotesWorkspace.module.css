@@ -742,6 +742,16 @@
 .treeBranch {
   padding-inline-start: var(--space-3);
 }
+/* Keep room for the name and menu even at the 12-level path limit. */
+.treeBranch .treeBranch .treeBranch .treeBranch {
+  padding-inline-start: 0;
+}
+.treeRoot {
+  container-type: inline-size;
+}
+.list .treeBranch [data-note-open]:global(.browse-row) {
+  padding-inline-start: var(--control-touch);
+}
 .treeRow {
   display: flex;
   align-items: center;
@@ -786,6 +796,7 @@
   cursor: pointer;
 }
 .noteDate {
+  white-space: nowrap;
   flex: none;
   font-size: var(--type-caption);
   color: var(--color-text-muted);
@@ -828,11 +839,18 @@
   .explorerCommands button {
     min-height: var(--control-touch);
   }
+}
+@container (max-width: 300px) {
+  .list .treeRow > [data-note-open]:global(.browse-row) {
+    display: grid;
+    grid-template-columns: var(--browse-icon-width) minmax(0, 1fr);
+    row-gap: 0;
+  }
+  .treeRow [data-note-open] :global(.browse-icon) {
+    grid-row: 1 / span 2;
+  }
   .noteDate {
-    max-width: 64px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    grid-column: 2;
   }
 }
 

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { FolderPrivacy, privacyActions } from './FolderPrivacy.jsx';
 import { pathWithin } from '../../../domain/journal.mjs';
+import { shortDateLabel } from '../../shared/lib/planning-dates.mjs';
 import { SearchMatch, SearchExcerpt } from '../workspace-search/SearchMatch.jsx';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import {
@@ -279,7 +280,11 @@ export function FolderExplorer({
             <SearchMatch text={note.title} query={search} />
             <SearchExcerpt body={note.data.body} query={search} />
           </span>
-          {diary && <small className={styles.noteDate}>{note.data.date}</small>}
+          {diary && (
+            <time className={styles.noteDate} dateTime={note.data.date} title={note.data.date}>
+              {shortDateLabel(note.data.date)}
+            </time>
+          )}
         </DragButton>
         <ActionMenu
           label={'Note options: ' + note.title}

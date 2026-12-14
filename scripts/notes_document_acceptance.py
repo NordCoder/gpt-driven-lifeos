@@ -795,6 +795,12 @@ def verify_explorer_controls(page,notes,note_id,title,path):
     expect(explorer.locator("footer")).to_have_text("")
     expect(explorer.locator("footer button")).to_have_count(4)
     expect(explorer.locator("ul.browse-card").first).to_be_visible()
+    entry=note_entry(notes,note_id,title)
+    timestamp=entry.locator("time")
+    expect(timestamp).to_have_attribute("datetime","2026-12-10")
+    assert timestamp.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    parent=folder_row(notes,path).locator(".browse-row-label").bounding_box()
+    assert entry.locator(".browse-row-label").bounding_box()["x"]>parent["x"]
     expect(explorer.get_by_label("Search notes",exact=True)).to_have_count(0)
     expect(explorer.get_by_label("Sort notes",exact=True)).to_have_count(0)
     commands.get_by_role("button",name="Collapse all folders",exact=True).click()
