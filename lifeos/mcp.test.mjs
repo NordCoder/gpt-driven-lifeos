@@ -110,3 +110,25 @@ test('MCP schema provides first-write recipes for both lists and round-trips tim
   assert.equal((await f.call('get',{id:created.record.id})).record.data.body,'two');
   assert.deepEqual(f.calls,[]);
 });
+
+test('owner MCP can read and edit a locked folder through the public tool router',async()=>{
+  const f=transport();
+  const path='Protected';
+  const data={date:'2026-12-14',folder:path,body:'one'};
+  const {id}=await f.create('JournalEntry','Private note',data);
+  assertOk(await f.call('folder_lock',{
+    action:'set',note_scope:'journal',path,salt:crypto.randomUUID(),proof:'b'.repeat(64)
+  },{headers:{'x-lifeos-session':crypto.randomUUID()}}));
+  expectError(await f.call('get',{id}),'NOT_FOUND');
+  const list=await f.callMcp('list',{kind:'JournalEntry',note_scope:'journal',full:true});
+  assertOk(list);
+  assert.deepEqual(list.items.map(x=>x.id),[id]);
+  const edited=await f.callMcp('update',{id,expected_revision:1,mutation_key:f.mutation(),data:{body:'two'}});
+  assertOk(edited);
+  const updated=await f.callMcp('get',{id});
+  assertOk(updated);
+  assert.equal(updated.record.data.folder,path);
+  assert.equal(updated.record.data.body,'two');
+  expectError(await f.call('get',{id}),'NOT_FOUND');
+  assert.deepEqual(f.calls,[]);
+});
