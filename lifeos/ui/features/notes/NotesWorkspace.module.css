@@ -96,6 +96,21 @@
   gap: var(--space-1);
   overflow-wrap: anywhere;
 }
+.spaceTitle {
+  display: block;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-18);
+  font-weight: var(--font-weight-600);
+  letter-spacing: -0.02em;
+}
+.list > .spaceTitle {
+  flex: none;
+  padding-inline: var(--browse-row-padding);
+  margin-bottom: var(--space-2);
+}
 .owner small,
 .toolbar small,
 .tag,

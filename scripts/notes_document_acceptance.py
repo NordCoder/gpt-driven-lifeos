@@ -452,6 +452,8 @@ def verify_context_exit(page, core):
         scope="notes:"+kind+":"+owner["id"]
         page.goto(base+scope)
         expect(notes).to_have_attribute("data-note-space",scope)
+        expect(notes.locator("header strong")).to_have_text(owner["title"])
+        expect(notes.locator("header strong")).to_be_visible()
         notes.get_by_role("button",name="Exit notes",exact=True).click()
         expect(page.locator(selector)).to_be_visible()
         assert page.url.endswith("#"+kind+":"+owner["id"])

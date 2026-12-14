@@ -186,7 +186,9 @@ export function NotesWorkspace({
           <PanelLeft size={23} aria-hidden="true" />
         </button>
         <div className={styles.owner}>
-          <strong className="sr-only">{title}</strong>
+          <strong className={styles.spaceTitle} title={title}>
+            {title}
+          </strong>
           {owner?.archived_at && <small>Archived workspace</small>}
         </div>
         {(!selected || newDocument) && (
@@ -208,6 +210,11 @@ export function NotesWorkspace({
           aria-label="Documents"
           hidden={!explorerOpen}
         >
+          {drawerOpen && (
+            <strong className={styles.spaceTitle} title={title}>
+              {title}
+            </strong>
+          )}
           {filtersOpen && (
             <div
               className={styles.explorerFilters}
