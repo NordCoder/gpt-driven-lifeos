@@ -20,6 +20,7 @@ export function useExplorerPan(root, { enabled, open, onOpen, identity }) {
   }
   return usePagePan({
     identity,
+    scrollRoot: root,
     enabled,
     canStart(event) {
       // Preserve Safari history at the edge, selection, links, scrollable

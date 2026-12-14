@@ -1039,6 +1039,25 @@ def verify_floating_chrome(page,notes,content):
         swipe(explorer.locator("[data-folder-open]").first,190,-145)
         expect(toggle).to_have_attribute("aria-expanded","false")
         assert content.evaluate("(node, previous) => node === previous",editor)
+    if page.context.browser.browser_type.name=="chromium" and page.evaluate("navigator.maxTouchPoints>0"):
+        from task_touch_gesture import TaskTouch
+        for origin,direction in ((notes.locator("article strong"),1),(explorer.locator("[data-folder-open]").first,-1)):
+            touch=TaskTouch(page,origin)
+            try:
+                x,y=touch.x,touch.y
+                touch.start()
+                touch.move(x+10*direction,y,steps=1)
+                expect(notes).to_have_attribute("data-drawer-pan","true")
+                page.wait_for_timeout(360)
+                touch.move(x+11*direction,y+116)
+                expect(notes).to_have_attribute("data-drawer-pan","true")
+                touch.move(x+155*direction,y+116)
+                touch.end()
+            finally:
+                touch.close()
+            expect(toggle).to_have_attribute("aria-expanded","true" if direction>0 else "false")
+        assert content.evaluate("(node, previous) => node === previous",editor)
+        print("PASS Notes slow swipe, pause and vertical drift in both directions",flush=True)
     page.set_viewport_size(viewport)
     page.emulate_media(reduced_motion=initial_motion)
     editor.dispose()
