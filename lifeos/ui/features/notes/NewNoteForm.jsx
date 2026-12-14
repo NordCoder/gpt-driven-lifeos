@@ -62,8 +62,8 @@ export function NewNoteForm({ creation, blocked, scope, owner, areaId, folder, t
   return (
     <form className={styles.createForm} aria-label="New document" onSubmit={submit}>
       <h2>New note</h2>
-      <label>
-        Title
+      <label className="composer-title">
+        <span className="sr-only">Title</span>
         <input
           autoFocus
           placeholder="Note title"

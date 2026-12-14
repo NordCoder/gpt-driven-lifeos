@@ -48,6 +48,14 @@ def exercise(page, engine, touch):
     folder=dialog.get_by_label('Folder',exact=True)
     draft='Composer regression '+suffix
     title.fill(draft)
+    assert title.evaluate('''el=>{
+      const style=getComputedStyle(el);
+      return style.borderTopWidth==='0px' && style.outlineStyle==='none';
+    }''')
+    assert dialog.locator('.modal-footer .add').evaluate('''el=>{
+      const style=getComputedStyle(el);
+      return style.backgroundColor==='rgb(201, 73, 70)' && style.color==='rgb(255, 255, 255)';
+    }''')
     folder.fill('Composer/Regression')
     check_sizes(page,dialog,title,draft,sizes)
     folder.scroll_into_view_if_needed()

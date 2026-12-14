@@ -504,15 +504,6 @@
   border-top: 1px solid var(--color-editor-border);
   background: var(--color-editor-surface);
 }
-.record-composer .record-editor-fields > .field-label:first-child input {
-  min-height: 48px;
-  padding-inline: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--color-editor-text);
-  font-size: var(--font-size-16);
-}
 @media (max-width: 760px) {
   .modal-backdrop:has(> .record-composer) {
     top: var(--project-viewport-top, 0px);

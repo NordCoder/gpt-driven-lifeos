@@ -497,8 +497,8 @@ export function RecordEditor({
         {!projectEditor && (!record?.archived_at || readOnly) && (
           <div className="record-composer-scroll">
             <fieldset className="record-editor-fields" disabled={saving || retry || readOnly}>
-              <label className="field-label">
-                Title
+              <label className="field-label composer-title">
+                <span className="sr-only">Title</span>
                 {kind === 'Task' ? (
                   <textarea
                     rows="1"
@@ -521,7 +521,19 @@ export function RecordEditor({
                   <input
                     value={title}
                     onChange={(event) => updateTitle(event.target.value)}
-                    placeholder={kind === 'JournalEntry' ? 'Note title' : 'Title'}
+                    placeholder={
+                      {
+                        JournalEntry: 'Note title',
+                        Area: 'Area name',
+                        Goal: 'Goal name',
+                        Event: 'Event title',
+                        Collection: 'Collection name',
+                        WorkspacePage: 'Page title',
+                        Expense: 'What did you spend on?',
+                        Income: 'Income source',
+                        Routine: initial.habit ? 'Habit name' : 'Routine name',
+                      }[kind] || 'Title'
+                    }
                     onKeyDown={(event) => {
                       if (
                         kind !== 'WorkspacePage' &&

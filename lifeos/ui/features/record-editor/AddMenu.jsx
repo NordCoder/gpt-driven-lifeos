@@ -3,16 +3,16 @@ import { Icon } from '../../shared/ui/Icon.jsx';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 
 export const createRecordOptions = [
-  ['Task', 'Task', 'A focused item with a date, status, labels and subtasks.'],
-  ['Event', 'Event', 'A time-bound item for your calendar.'],
-  ['JournalEntry', 'Note', 'A note or reflection.'],
-  ['Project', 'Project', 'A container for related tasks.'],
-  ['Goal', 'Goal', 'A desired result that projects can help achieve.'],
-  ['Expense', 'Expense', 'A manual expense.'],
-  ['Income', 'Income', 'A manual income entry.'],
-  ['Area', 'Area', 'A lasting part of your life, such as study or finance.'],
-  ['Collection', 'Collection', 'A custom table for structured information.'],
-  ['WorkspacePage', 'Page', 'A configurable dashboard built from your records.'],
+  ['Task', 'Task'],
+  ['Event', 'Event'],
+  ['JournalEntry', 'Note'],
+  ['Project', 'Project'],
+  ['Goal', 'Goal'],
+  ['Expense', 'Expense'],
+  ['Income', 'Income'],
+  ['Area', 'Area'],
+  ['Collection', 'Collection'],
+  ['WorkspacePage', 'Page'],
 ];
 
 const icons = {
@@ -63,13 +63,10 @@ export function AddMenu({ onSelect, onClose, openingPointer }) {
         </button>
         <h2>Add record</h2>
         <div className="add-options">
-          {createRecordOptions.map(([kind, title, detail]) => (
+          {createRecordOptions.map(([kind, title]) => (
             <button key={kind} onClick={() => onSelect(kind)}>
               <Icon name={icons[kind]} />
-              <span>
-                <b>{title}</b>
-                <small>{detail}</small>
-              </span>
+              <b>{title}</b>
             </button>
           ))}
         </div>

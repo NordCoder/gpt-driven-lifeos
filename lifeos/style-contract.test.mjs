@@ -64,6 +64,8 @@ test('premium neutral surfaces and label roles maintain readable contrast', asyn
     assert.ok(contrast('--color-label-' + role, '--color-surface-panel') >= 4.5, role);
   }
   assert.ok(contrast('--color-action-text', '--color-action-bg') >= 4.5);
+  assert.ok(contrast('--color-white', '--color-editor-submit') >= 4.5);
+  assert.ok(contrast('--color-white', '--color-editor-submit-hover') >= 4.5);
 });
 
 

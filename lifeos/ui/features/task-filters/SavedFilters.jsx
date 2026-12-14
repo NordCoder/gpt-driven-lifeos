@@ -36,7 +36,7 @@ export function SavedFilters() {
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
-        <Button type="submit" variant="secondary" disabled={!name.trim() || filters.length >= 40}>
+        <Button type="submit" variant="primary" disabled={!name.trim() || filters.length >= 40}>
           Save filter
         </Button>
       </form>
@@ -67,7 +67,7 @@ export function SavedFilters() {
                     value={rename.name}
                     onChange={(event) => setRename({ ...rename, name: event.target.value })}
                   />
-                  <Button type="submit" variant="secondary" disabled={!rename.name.trim()}>
+                  <Button type="submit" variant="primary" disabled={!rename.name.trim()}>
                     Save name
                   </Button>
                   <Button variant="ghost" onClick={() => setRename(null)}>

@@ -11,6 +11,8 @@
   --color-danger-text: var(--palette-red-ed7771);
   --color-editor-accent: var(--palette-red-e25d56);
   --color-editor-accent-hover: var(--palette-red-f07870);
+  --color-editor-submit: var(--palette-red-c94946);
+  --color-editor-submit-hover: var(--palette-red-a7504d);
   --color-editor-border: var(--palette-neutral-303034);
   --color-editor-control-border: var(--palette-neutral-303034);
   --color-editor-highlight: var(--palette-red-e25d56);

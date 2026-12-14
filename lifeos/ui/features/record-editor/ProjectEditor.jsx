@@ -48,8 +48,8 @@ export function ProjectEditor({
   const goals = (catalog?.Goal || []).filter((item) => !item.archived_at);
   const setField = (key, value) => onDataChange({ [key]: value });
   const name = (
-    <label className="field-label project-name-field">
-      Title
+    <label className="field-label project-name-field composer-title">
+      <span className="sr-only">Title</span>
       <input
         value={title}
         placeholder="Project name"

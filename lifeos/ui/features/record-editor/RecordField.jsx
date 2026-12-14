@@ -242,13 +242,13 @@ export function RecordField({ name, definition, value, onChange, custom = false 
             aria-label={label}
             value={value ?? ''}
             onChange={(event) => onChange(event.target.value || null)}
-            placeholder={label}
+            placeholder="Add text…"
           />
         ) : (
           <input
             value={value ?? ''}
             onChange={(event) => onChange(event.target.value || null)}
-            placeholder={name === 'repeat' ? 'Daily, weekly, каждый день, каждую пятницу…' : label}
+            placeholder={name === 'repeat' ? 'Daily, weekly, каждый день, каждую пятницу…' : 'Add…'}
           />
         )}
       </label>
