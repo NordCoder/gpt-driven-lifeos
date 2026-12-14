@@ -154,6 +154,26 @@ test('folder actions observe only dirty transitions and protected Markdown stays
   registry.dispose();
 });
 
+test('unlock after an offline privacy check cannot persist a newly private draft',async()=>{
+  const {storage,writes,open}=setup();
+  const registry=open();
+  const original=record(1,'first');
+  const controller=registry.open(original);
+  controller.edit('pending');
+  const sent=controller.save();
+  writes[0].reject({code:'NETWORK_UNKNOWN'});
+  await sent;
+  registry.close(id);
+  await registry.recheckAccess(async()=>{throw {code:'NETWORK_UNKNOWN'};});
+  assert.deepEqual(registry.getSnapshot(),[{id,hidden:true}]);
+  await registry.recheckAccess(async()=>({record:original}));
+  assert.equal(registry.getSnapshot()[0].controller.getSnapshot().body,'pending');
+  assert.deepEqual(readNoteDrafts(storage),[]);
+  registry.open(original,false);
+  assert.equal(readNoteDrafts(storage)[0].checkpoint.body,'pending');
+  registry.dispose();
+});
+
 test('revoked drafts leave storage and recovery, then resume the same request after unlock',async()=>{
   const {storage,writes,open}=setup();
   const registry=open();

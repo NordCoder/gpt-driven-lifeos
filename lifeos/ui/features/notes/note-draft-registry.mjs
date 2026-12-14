@@ -102,6 +102,9 @@ export function createNoteDraftRegistry({
       for (const entry of entries.values()) {
         if (!dirtyIds.has(entry.id)) continue;
         const token = Symbol();
+        // A retry can succeed after an unlock even if the original access
+        // check never reached the server. Only a fresh open confirms privacy.
+        if (entry.accessCheck) entry.revoked = true;
         entry.accessCheck = token;
         if (!initial) entry.memoryOnly = true;
         entry.controller.stopTimer();
