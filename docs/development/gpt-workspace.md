@@ -16,7 +16,7 @@ Call `lifeos_schema` for current fields, stable list IDs, and the exact first-wr
 | Manage custom tables, rows and dashboards | Use Collection, CollectionRecord and WorkspacePage. Read the collection schema before a row write. Preview dashboard changes as described below. |
 | Inspect or undo | Use `lifeos_history` for revisions and `lifeos_audit` for invocation metadata. Use `lifeos_archive` and `lifeos_restore` for reversible removal. |
 
-Device enrollment, folder passwords, file transfers, atomic task tree operations (including recurring completion), folder tree moves, subject cleanup, the activity feed and local view preferences remain web-only. Never simulate an atomic operation with multiple record writes. Telegram remains read-only.
+Device enrollment, folder passwords, file transfers, atomic task tree operations (including recurring completion), folder tree moves and [whole-folder archival](knowledge.md#deleting-a-folder), subject cleanup, the activity feed and local view preferences remain web-only. Never simulate an atomic operation with multiple record writes. Telegram remains read-only.
 
 ## Discover, preview, modify, verify
 

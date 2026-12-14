@@ -124,6 +124,12 @@ Notes can be moved within their vault without changing their ID or Markdown. The
 
 The web-only move_note_folder operation accepts the exact active subtree member IDs, revisions, kinds and paths, scoped to one vault, with an explicit destination. Both explicit markers and implicit legacy folders are supported. A single D1 batch writes all members, reserves the mutation key, records the complete before/after group and finishes the audit request. A NOT NULL receipt gate verifies the source is empty, the destination contains exactly the committed members, and the owner revision is unchanged. Concurrent source/destination changes roll back the batch. No merge into existing paths or movement into a descendant is allowed. The client validates the full receipt before applying the group to the cache and persists the exact intent across reloads. Unresolved local document drafts block submission; partial indexes block recursive moves. Limits: 50 active members and the existing 112 KiB group audit payload budget. Archived records retain their historical paths; recursive deletion and cross-vault moves are intentionally not offered.
 
+### Access changes during editing
+
+A folder password applies to the web interface. The owner can still read and edit the notes through MCP. Each browser tab unlocks a folder independently. Reloading the tab clears its unlock session.
+
+When another tab changes folder access, LifeOS hides affected drafts while it checks permissions. Unconfirmed folder changes and pending note creations with a folder path stay in memory during recovery. If the destination is locked, unlock it in the explorer and retry before reloading or closing the tab. A retry uses the original mutation key, including when a previous response arrived after the access change.
+
 ### Deleting a folder
 
 Delete folder uses the web-only `archive_note_folder` operation. It checks every active note and marker in the subtree, including filtered or collapsed descendants. Unlock all overlapping protected paths first. The same D1 batch checks the current session, owner, revisions and membership, archives the records and writes the grouped receipt. The existing group limits of 50 records and 112 KiB for the combined before/after snapshots apply. The UI never splits a deletion into independent writes.
