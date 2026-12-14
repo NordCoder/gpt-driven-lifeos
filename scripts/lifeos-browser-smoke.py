@@ -1158,6 +1158,9 @@ with sync_playwright() as playwright:
             visit("inbox", ".inbox-unified")
             print("PASS UX24 NAV-001 primary navigation and history " + device)
 
+            for legacy in ("integrations","automations"):
+                visit(legacy, ".data-view")
+                expect(page.locator(".header h1")).to_have_text(legacy.title())
             # Reach each top-level page using its ordinary navigation surface.
             for route, label, selector, more in (
                 ("calendar", "Calendar", ".calendar-view", False),
@@ -1168,10 +1171,9 @@ with sync_playwright() as playwright:
                 ("archive", "Archive", ".archive-page", True),
                 ("completed", "Completed", ".view-toolbar", True),
                 ("activity", "Activity", ".view-toolbar", True),
-                ("finance", "Finance", ".data-view", True),
+                ("finance", "Finance", ".data-view", False),
+                ("habits", "Habits", ".habits", False),
                 ("collections", "Collections", ".collection-view", True),
-                ("integrations", "Integrations", ".data-view", True),
-                ("automations", "Automations", ".data-view", True),
             ):
                 if touch:
                     activate(primary.get_by_role("button", name="Browse", exact=True))
@@ -2565,6 +2567,7 @@ with sync_playwright() as playwright:
                     for route, label, selector in (("today","Today",".today-page"),("week","Week",".week-view"),
                             ("calendar","Calendar",".calendar-view"),("tasks","Filters & Labels",".task-list-view"),
                             ("home","Overview",".overview-greeting"),("pages","Pages",".pages-index"),
+                            ("finance","Finance",".data-view"),("habits","Habits",".habits"),
                             ("journal","Journal",".journal-list")):
                         activate(rail.get_by_role("button",name=label,exact=True))
                         expect(page.locator(selector).first).to_be_visible()
@@ -2581,10 +2584,9 @@ with sync_playwright() as playwright:
                     assert area_button.evaluate("el => { const r=el.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth+1; }")
                     activate(area_button)
                     expect(page.locator(".area-detail")).to_be_visible()
-                    for route,label,selector in (("collections","Collections",".collection-view"),("finance","Finance",".data-view"),
+                    for route,label,selector in (("collections","Collections",".collection-view"),
                             ("archive","Archive",".archive-page"),("completed","Completed",".view-toolbar"),
-                            ("activity","Activity",".view-toolbar"),("integrations","Integrations",".data-view"),
-                            ("automations","Automations",".data-view")):
+                            ("activity","Activity",".view-toolbar")):
                         more = rail.get_by_role("button",name="More",exact=True)
                         if more.get_attribute("aria-expanded") != "true":
                             activate(more)

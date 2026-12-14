@@ -211,7 +211,7 @@ export function BrowsePage({ catalog, onNavigate, onSearch, onAdd }) {
           </button>
         )}
         <BrowseGroup title="More" icon="more">
-          {[...secondaryNavigation, ['finance', 'Finance', 'finance']].map(entry)}
+          {secondaryNavigation.map(entry)}
           <BrowseRow icon="integrations" href="/admin">
             Telegram settings
           </BrowseRow>

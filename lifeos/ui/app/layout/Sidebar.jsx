@@ -223,14 +223,12 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
         </button>
         <AnimatedDisclosure open={more}>
           <div className="sidebar-more" aria-label="More navigation">
-            {[...secondaryNavigation, ['finance', 'Finance', 'finance']].map(
-              ([id, label, icon]) => (
-                <button key={id} onClick={() => navigate(id)}>
-                  <Icon name={icon} />
-                  {label}
-                </button>
-              ),
-            )}
+            {secondaryNavigation.map(([id, label, icon]) => (
+              <button key={id} onClick={() => navigate(id)}>
+                <Icon name={icon} />
+                {label}
+              </button>
+            ))}
             <a href="/admin">
               <Icon name="integrations" />
               Telegram settings

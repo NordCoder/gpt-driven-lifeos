@@ -9,6 +9,8 @@ export const primaryNavigation = [
   ['calendar', 'Calendar', 'calendar'],
   ['tasks', 'Filters & Labels', 'tags'],
   ['home', 'Overview', 'home'],
+  ['finance', 'Finance', 'finance'],
+  ['habits', 'Habits', 'today'],
   ['areas', 'Areas', 'areas'],
   ['goals', 'Goals', 'goals'],
   ['projects', 'Projects', 'projects'],
@@ -19,7 +21,9 @@ export const primaryNavigation = [
 
 // Legacy index routes remain valid, but workspace structure is browsed in the rail.
 export const quickNavigation = primaryNavigation.filter(([route]) =>
-  ['search', 'inbox', 'today', 'week', 'calendar', 'tasks', 'home'].includes(route),
+  ['search', 'inbox', 'today', 'week', 'calendar', 'tasks', 'home', 'finance', 'habits'].includes(
+    route,
+  ),
 );
 export const workspaceNavigation = primaryNavigation.filter(
   ([route]) => ['pages', 'journal'].includes(route) || listForRoute(route),
@@ -30,7 +34,10 @@ export const secondaryNavigation = [
   ['archive', 'Archive', 'archive'],
   ['activity', 'Activity', 'activity'],
   ['collections', 'Collections', 'collections'],
-  ['habits', 'Habits', 'today'],
+];
+
+// Preserve bookmarks and previously saved records outside the active navigation.
+const legacyNavigation = [
   ['routines', 'Routines', 'today'],
   ['metrics', 'Metrics', 'pages'],
   ['daily-plans', 'Daily plans', 'calendar'],
@@ -46,9 +53,11 @@ export const mobileNavigation = ['inbox', 'today', 'week'].map((route) =>
 );
 
 const routeTitles = new Map(
-  [...primaryNavigation, ...secondaryNavigation].map(([id, title]) => [id, title]),
+  [...primaryNavigation, ...secondaryNavigation, ...legacyNavigation].map(([id, title]) => [
+    id,
+    title,
+  ]),
 );
-routeTitles.set('finance', 'Finance');
 routeTitles.set('browse', 'Browse');
 
 const detailTitles = {

@@ -53,3 +53,15 @@ test('Browse is a distinct catalog route, not Overview or a filterable task list
   assert.equal(viewSupportsFilter('browse'), false);
   assert.equal(quickNavigation.some(([id]) => id === 'browse'), false);
 });
+
+test('Finance and Habits are quick links, legacy routes remain addressable only by URL', () => {
+  const links = [...primaryNavigation, ...secondaryNavigation].map(([id]) => id);
+  for (const route of ['finance', 'habits']) {
+    assert.equal(quickNavigation.filter(([id]) => id === route).length, 1);
+    assert.equal(links.filter(id => id === route).length, 1);
+  }
+  for (const route of ['routines','metrics','daily-plans','weekly-plans','reviews','decisions','integrations','automations']) {
+    assert.equal(links.includes(route), false);
+    assert.equal(normalizeRoute('#' + route), route);
+  }
+});

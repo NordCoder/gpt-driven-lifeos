@@ -81,7 +81,7 @@ export function commandResults(query, catalog = {}, index = null, options = {}) 
     const text = normalizeSearch(entry.title + ' ' + entry.detail);
     return tokens.every((token) => text.includes(token));
   };
-  const routes = [...primaryNavigation, ...secondaryNavigation, ['finance', 'Finance']]
+  const routes = [...primaryNavigation, ...secondaryNavigation]
     .filter(([route]) => route !== 'search')
     .map(([route, title]) => ({ id: 'route:' + route, title, detail: 'Go to', route }));
   const records = options.sources || mergeSearchSources(catalog, options.loaded, index);
