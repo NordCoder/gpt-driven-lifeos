@@ -752,6 +752,12 @@ with sync_playwright() as pw:
             recurrent_row.get_by_role("button",name="Complete "+recurring_title,exact=True).tap()
             undo=page.get_by_title("Undo completion of "+recurring_title,exact=True)
             expect(undo).to_be_visible()
+            quick=page.get_by_role("button",name="Quick add task",exact=True)
+            expect(quick).to_be_in_viewport()
+            assert quick.evaluate("""button=>{
+              const a=button.getBoundingClientRect(),b=document.querySelector('.notice').getBoundingClientRect();
+              return a.left>b.right && b.left>=0 && a.right<=innerWidth;
+            }""")
             expect(recurrent_row).to_have_count(0)
             rows=core("list",{"kind":"Task","query":recurring_title,"full":True,"limit":50})["items"]
             assert len(rows)==2,rows

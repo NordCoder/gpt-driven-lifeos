@@ -3355,7 +3355,11 @@ with sync_playwright() as playwright:
             ):
                 visit(route,selector)
                 if source=="today":
-                    opener=page.locator(".today-page .planning-toolbar").get_by_role("button",name="Add task",exact=True)
+                    if touch:
+                        opener=page.get_by_role("button",name="Quick add task",exact=True)
+                        expect(page.locator(".today-page").get_by_role("button",name="Add task",exact=True)).to_have_count(0)
+                    else:
+                        opener=page.locator(".today-page .planning-toolbar").get_by_role("button",name="Add task",exact=True)
                 elif source=="week":
                     if touch:
                         activate(page.get_by_role("button",name="Jump to "+today,exact=True))

@@ -27,7 +27,14 @@
   :global(.main-scroll):has(.button) {
     padding-bottom: calc(152px + env(safe-area-inset-bottom, 0px));
   }
-  :global(.app-shell):has(:global(.notice)) .button {
+  :global(.app-shell):has(.button) :global(.notice) {
+    right: calc(max(var(--space-4), env(safe-area-inset-right, 0px)) + 64px);
+    max-width: min(440px, calc(100vw - 96px - env(safe-area-inset-right, 0px)));
+  }
+  /* Both Today shortcuts open the same sheet on phones. Desktop retains
+     the distinct inline and modal creation paths. */
+  :global(.today-page):has(~ .button) > :global(.planning-toolbar) > button,
+  :global(.today-page):has(~ .button) > :global(.today-group) > :global(.section-add) {
     display: none;
   }
 }
