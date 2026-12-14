@@ -120,6 +120,34 @@ def check_saved_filter_layout(page, *, mobile):
     expect(project).to_have_value("no-project")
 
 
+def check_calendar_add(page):
+    page.goto(url + "/lifeos/#calendar")
+    calendar=page.locator(".calendar-view")
+    def button(name):
+        return calendar.get_by_role("button", name=name, exact=True)
+    expect(button("Quick add event")).to_be_visible()
+    day=calendar.locator(".month-day:not(.current):not(.outside) .calendar-day-select").nth(6)
+    key=day.locator("time").get_attribute("datetime")
+    day.tap()
+    button("Events").tap()
+    for layer,action,field in (("Deadlines","deadline","due_date"), ("Scheduled","task","scheduled_at")):
+        button(layer).tap()
+        button("Quick add "+action).tap()
+        dialog=page.get_by_role("dialog",name="Create task")
+        title="Calendar "+action+" check"
+        dialog.get_by_role("textbox",name="Task name").fill(title)
+        with page.expect_response(lambda r:r.url.endswith("/create") and r.request.post_data_json.get("title")==title) as delivery:
+            dialog.get_by_role("button",name="Add task",exact=True).tap()
+        data=delivery.value.json()["record"]["data"]
+        assert data[field][:10]==key
+        assert not data.get("scheduled_at" if field=="due_date" else "due_date")
+        assert not data.get("scheduled_has_time")
+        expect(dialog).to_have_count(0)
+        expect(button("Events")).to_have_attribute("aria-pressed","false")
+        button(layer).tap()
+    print("PASS calendar quick add uses selected date and visible layer",flush=True)
+
+
 def check_mobile_lists(pw):
     browser = pw.webkit.launch(headless=True)
     page = browser.new_page(**pw.devices["iPhone 13"])
@@ -164,6 +192,7 @@ def check_mobile_lists(pw):
                 expect(page.get_by_text(title, exact=True)).to_be_visible()
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert created_areas.count(name) == 1
+        check_calendar_add(page)
         page.goto(url + "/lifeos/#tasks")
         check_saved_filter_layout(page, mobile=True)
         assert not errors, errors

@@ -35,6 +35,11 @@ import {
   calendarCreateDefaults,
 } from './calendar-model.mjs';
 
+const quickActions = {
+  events: 'Quick add event',
+  scheduled: 'Quick add task',
+  deadlines: 'Quick add deadline',
+};
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const modes = ['month', 'week', 'day'];
 const collision = (args) =>
@@ -54,6 +59,7 @@ export function CalendarPage({
   const today = localDate(new Date().toISOString());
   const [mode, setMode] = useState('month');
   const [layers, setLayers] = useState({ events: true, deadlines: false, scheduled: false });
+  const quickLayer = Object.keys(quickActions).find((type) => layers[type]) || 'events';
   const [activeDay, setSelected] = useState(today);
   const [timeError, setTimeError] = useState('');
   const [dragging, setDragging] = useState(null);
@@ -112,7 +118,7 @@ export function CalendarPage({
   }
   return (
     <section className="calendar-view" aria-busy={loading || undefined}>
-      {!loading && <PageAdd label="Quick add event" onClick={() => create('events')} />}
+      {!loading && <PageAdd label={quickActions[quickLayer]} onClick={() => create(quickLayer)} />}
       <div className="planning-toolbar">
         <h2 className="planning-title" aria-live="polite">
           {title}
