@@ -48,7 +48,7 @@ const legacyNavigation = [
   ['automations', 'Automations', 'automations'],
 ];
 
-export const mobileNavigation = ['inbox', 'today', 'week'].map((route) =>
+export const mobileNavigation = ['inbox', 'week', 'today'].map((route) =>
   primaryNavigation.find(([id]) => id === route),
 );
 

@@ -166,6 +166,7 @@ def check_mobile_lists(pw):
         page.goto(url + "/lifeos/")
         nav = page.locator(".mobile-nav")
         expect(nav.locator(".mobile-add, select")).to_have_count(0)
+        expect(nav.locator("button small")).to_have_text(["Inbox", "Week", "Today", "Favorites", "Browse"])
         nav.get_by_role("button", name="Favorites", exact=True).tap()
         expect(page.locator("main h1")).to_have_text("Favorites")
         page.reload()

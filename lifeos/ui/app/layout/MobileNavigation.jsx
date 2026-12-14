@@ -40,17 +40,6 @@ export function MobileNavigation({ active, catalog, onNavigate }) {
       ))}
       <button
         type="button"
-        className={
-          active !== 'favorites' && !mobileNavigation.some(([id]) => id === active) ? 'active' : ''
-        }
-        aria-current={active === 'browse' ? 'page' : undefined}
-        onClick={openBrowse}
-      >
-        <Icon name="more" />
-        <small>Browse</small>
-      </button>
-      <button
-        type="button"
         className={active === 'favorites' ? 'active' : ''}
         aria-current={active === 'favorites' ? 'page' : undefined}
         onClick={() => onNavigate('favorites')}
@@ -61,6 +50,17 @@ export function MobileNavigation({ active, catalog, onNavigate }) {
           fill={active === 'favorites' ? 'currentColor' : 'none'}
         />
         <small>Favorites</small>
+      </button>
+      <button
+        type="button"
+        className={
+          active !== 'favorites' && !mobileNavigation.some(([id]) => id === active) ? 'active' : ''
+        }
+        aria-current={active === 'browse' ? 'page' : undefined}
+        onClick={openBrowse}
+      >
+        <Icon name="more" />
+        <small>Browse</small>
       </button>
     </nav>
   );
