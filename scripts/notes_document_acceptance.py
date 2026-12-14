@@ -555,6 +555,49 @@ def verify_folder_explorer(page,core,note_id,title):
     expect(notes.get_by_role("button",name=renamed,exact=True)).to_be_visible()
     expect(folder).to_have_count(0)
     before=core("get",{"id":note_id})["record"]
+    # Reparent with the actual mouse sensor and drop back onto the root.
+    if not page.evaluate("matchMedia('(pointer:coarse)').matches"):
+        entry=note_entry(notes,note_id,title)
+        branch=notes.locator('[data-folder-path="'+renamed+'"]')
+        entry.hover()
+        page.mouse.down()
+        drop=folder_row(notes,renamed).bounding_box()
+        page.mouse.move(drop["x"]+60,drop["y"]+20,steps=14)
+        expect(folder_row(notes,renamed)).to_have_attribute("data-drop-active","true")
+        page.mouse.up()
+        expect(note_entry(branch,note_id,title)).to_be_visible()
+        assert core("get",{"id":note_id})["record"]["revision"]==before["revision"]+1
+        entry.hover()
+        page.mouse.down()
+        origin=entry.bounding_box()
+        page.mouse.move(origin['x']+8,origin['y']+12,steps=6)
+        root=notes.get_by_text("Move to top level",exact=True)
+        expect(root).to_be_visible()
+        drop=root.bounding_box()
+        page.mouse.move(drop["x"]+40,drop["y"]+20,steps=10)
+        page.mouse.up()
+        expect(note_entry(branch,note_id,title)).to_have_count(0)
+        restored=core("get",{"id":note_id})["record"]
+        assert not restored["data"].get("folder") and restored["data"]["body"]==before["data"]["body"]
+        assert restored["revision"]==before["revision"]+2
+        before=restored
+    else:
+        from task_touch_gesture import long_press_drag
+        branch=notes.locator('[data-folder-path="'+renamed+'"]')
+        entry=note_entry(notes,note_id,title)
+        overlay=notes.get_by_text("Move to top level",exact=True)
+        long_press_drag(page,entry,folder_row(notes,renamed),overlay,page.context.browser.browser_type.name)
+        expect(note_entry(branch,note_id,title)).to_be_visible()
+        moved=core("get",{"id":note_id})["record"]
+        assert moved["revision"]==before["revision"]+1 and moved["data"]["folder"]==renamed
+        assert moved["data"]["body"]==before["data"]["body"]
+        explorer_option(page,note_row(notes,note_id),"Note options: "+title,"Move note")
+        choose_destination(form,"")
+        form.get_by_role("button",name="Apply",exact=True).click()
+        expect(note_entry(branch,note_id,title)).to_have_count(0)
+        before=core("get",{"id":note_id})["record"]
+        assert before["revision"]==moved["revision"]+1 and not before["data"].get("folder")
+        print("PASS touch drag into a folder, revision and body preserved",flush=True)
     explorer_option(page,note_row(notes,note_id),"Note options: "+title,"Move note")
     choose_destination(form,renamed)
     form.get_by_role("button",name="Apply",exact=True).click()

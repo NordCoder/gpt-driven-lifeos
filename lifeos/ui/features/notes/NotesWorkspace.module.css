@@ -838,3 +838,38 @@
 .workspace[data-viewport-occluded='true'] .list {
   padding-bottom: var(--space-2);
 }
+
+.treeRow [data-movable] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grab;
+}
+.treeRow [data-dragging] {
+  opacity: 0.4;
+}
+.rootDrop,
+.dragPreview {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-touch);
+  border-radius: var(--radius-12);
+  background: var(--color-surface-card);
+  color: var(--color-text-secondary);
+  padding-inline: var(--space-3);
+}
+.rootDrop {
+  justify-content: center;
+}
+.dragPreview {
+  box-shadow: var(--shadow-drag);
+  overflow: hidden;
+  max-height: 72px;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.treeRow[data-drop-active],
+.rootDrop[data-drop-active] {
+  background: var(--color-surface-hover);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}

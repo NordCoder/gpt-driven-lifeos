@@ -20,6 +20,7 @@ import {
   planFolderMove,
   subtreeMembers,
 } from './folder-tree.mjs';
+import { DragButton, ExplorerDrag, FolderTarget } from './ExplorerDrag.jsx';
 import styles from './NotesWorkspace.module.css';
 
 export function FolderExplorer({
@@ -73,8 +74,11 @@ export function FolderExplorer({
   }
   function submit(event) {
     event.preventDefault();
-    if (disabled || !command) return;
-    const { type, target } = command;
+    apply(command, value);
+  }
+  function apply(action, value) {
+    if (disabled || !action) return;
+    const { type, target } = action;
     if (type === 'move') {
       if (isDirty(target.id)) {
         setError('Save the document before moving it.');
@@ -135,7 +139,7 @@ export function FolderExplorer({
     const cannotMove = partial || blocked.has(node.path);
     return (
       <li key={node.path} data-folder-path={node.path}>
-        <div className={styles.treeRow} data-folder-row="">
+        <FolderTarget path={node.path} className={styles.treeRow} data-folder-row="">
           <button
             type="button"
             className={styles.treeToggle}
@@ -157,7 +161,9 @@ export function FolderExplorer({
               <ChevronRight size={16} aria-hidden="true" />
             )}
           </button>
-          <button
+          <DragButton
+            target={node}
+            blocked={cannotMove || disabled || Boolean(command)}
             type="button"
             className={'browse-row ' + styles.treeFolder}
             aria-label={node.path}
@@ -175,7 +181,7 @@ export function FolderExplorer({
               <Folder size={19} aria-hidden="true" />
             </span>
             <span className="browse-row-label">{node.name}</span>
-          </button>
+          </DragButton>
           <ActionMenu
             label={'Folder options: ' + node.path}
             variant="system"
@@ -212,7 +218,7 @@ export function FolderExplorer({
               },
             ]}
           />
-        </div>
+        </FolderTarget>
         {open && (
           <ul className={styles.treeBranch}>
             {node.children.map(renderNode)}
@@ -225,7 +231,9 @@ export function FolderExplorer({
   function renderNote(note) {
     return (
       <li key={note.id} className={styles.treeRow} data-note-id={note.id}>
-        <button
+        <DragButton
+          target={note}
+          blocked={disabled || isDirty(note.id) || Boolean(command)}
           type="button"
           data-note-open=""
           className="browse-row"
@@ -241,7 +249,7 @@ export function FolderExplorer({
             <SearchExcerpt body={note.data.body} query={search} />
           </span>
           {diary && <small className={styles.noteDate}>{note.data.date}</small>}
-        </button>
+        </DragButton>
         <ActionMenu
           label={'Note options: ' + note.title}
           variant="system"
@@ -259,81 +267,99 @@ export function FolderExplorer({
   }
   return (
     <div className={styles.explorerTree}>
-      <div className={styles.treeScroll} data-note-tree-scroll="">
-        {command && (
-          <form
-            aria-label="Folder change"
-            className={styles.createForm}
-            onSubmit={submit}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
-                event.stopPropagation();
-                setCommand(null);
-              }
-            }}
-          >
-            <strong className={styles.commandTitle}>
-              {command.type === 'create'
-                ? 'New folder'
-                : command.type === 'rename'
-                  ? 'Rename folder'
-                  : 'Move ' + (command.target.name || command.target.title)}
-            </strong>
-            {['move', 'move-folder'].includes(command.type) ? (
-              <label>
-                <span id={fieldLabel}>Destination</span>
-                <select
-                  autoFocus
-                  aria-labelledby={fieldLabel}
-                  value={value}
-                  onChange={(event) => setValue(event.target.value)}
-                >
-                  <option value="">All documents</option>
-                  {paths
-                    .filter(
-                      (path) =>
-                        command.type !== 'move-folder' ||
-                        (path !== command.target.path &&
-                          !path.startsWith(command.target.path + '/')),
-                    )
-                    .map((path) => (
-                      <option key={path} value={path}>
-                        {path}
-                      </option>
-                    ))}
-                </select>
-              </label>
-            ) : (
-              <label>
-                <span id={fieldLabel}>Folder name</span>
-                <input
-                  autoFocus
-                  aria-labelledby={fieldLabel}
-                  required
-                  maxLength={240}
-                  value={value}
-                  onChange={(event) => setValue(event.target.value)}
-                />
-              </label>
-            )}
-            {error && <p role="alert">{error}</p>}
-            <div className={styles.toolbar}>
-              <button className="cancel" type="button" onClick={() => setCommand(null)}>
-                Cancel
-              </button>
-              <button className="add" type="submit" disabled={disabled}>
-                Apply
-              </button>
-            </div>
-          </form>
-        )}
-        {partial && <small>Partial index. Folder rename and removal are unavailable.</small>}
-        <ul className={styles.treeRoot + ' browse-card'}>
-          {tree.root.children.map(renderNode)}
-          {tree.root.notes.filter((note) => visibleIds.has(note.id)).map(renderNote)}
-        </ul>
-        {emptyMessage && <p className="browse-empty">{emptyMessage}</p>}
-      </div>
+      <ExplorerDrag
+        onMove={(action, destination) => {
+          const { target, type } = action;
+          if (disabled || command || !tree.nodes.has(destination)) return;
+          if (type === 'move' && (target.data.folder || '') === destination) return;
+          if (
+            type === 'move-folder' &&
+            (folderParent(target.path) === destination ||
+              destination === target.path ||
+              destination.startsWith(target.path + '/'))
+          )
+            return;
+          setError('');
+          apply(action, destination);
+        }}
+      >
+        <div className={styles.treeScroll} data-note-tree-scroll="">
+          {command && (
+            <form
+              aria-label="Folder change"
+              className={styles.createForm}
+              onSubmit={submit}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+                  event.stopPropagation();
+                  setCommand(null);
+                }
+              }}
+            >
+              <strong className={styles.commandTitle}>
+                {command.type === 'create'
+                  ? 'New folder'
+                  : command.type === 'rename'
+                    ? 'Rename folder'
+                    : 'Move ' + (command.target.name || command.target.title)}
+              </strong>
+              {['move', 'move-folder'].includes(command.type) ? (
+                <label>
+                  <span id={fieldLabel}>Destination</span>
+                  <select
+                    autoFocus
+                    aria-labelledby={fieldLabel}
+                    value={value}
+                    onChange={(event) => setValue(event.target.value)}
+                  >
+                    <option value="">All documents</option>
+                    {paths
+                      .filter(
+                        (path) =>
+                          command.type !== 'move-folder' ||
+                          (path !== command.target.path &&
+                            !path.startsWith(command.target.path + '/')),
+                      )
+                      .map((path) => (
+                        <option key={path} value={path}>
+                          {path}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              ) : (
+                <label>
+                  <span id={fieldLabel}>Folder name</span>
+                  <input
+                    autoFocus
+                    aria-labelledby={fieldLabel}
+                    required
+                    maxLength={240}
+                    value={value}
+                    onChange={(event) => setValue(event.target.value)}
+                  />
+                </label>
+              )}
+              {error && <p role="alert">{error}</p>}
+              <div className={styles.toolbar}>
+                <button className="cancel" type="button" onClick={() => setCommand(null)}>
+                  Cancel
+                </button>
+                <button className="add" type="submit" disabled={disabled}>
+                  Apply
+                </button>
+              </div>
+            </form>
+          )}
+          {partial && <small>Partial index. Folder rename and removal are unavailable.</small>}
+          <ul className={styles.treeRoot + ' browse-card'}>
+            {tree.root.children.map(renderNode)}
+            {tree.root.notes.filter((note) => visibleIds.has(note.id)).map(renderNote)}
+          </ul>
+          {emptyMessage && <p className="browse-empty">{emptyMessage}</p>}
+        </div>
+      </ExplorerDrag>
+      {!command && error && <p role="alert">{error}</p>}
       <footer className={styles.explorerFooter}>
         <div className={styles.explorerCommands} role="group" aria-label="File explorer commands">
           <button
