@@ -1,4 +1,4 @@
-import { api, mutationKey } from '../../shared/api/client.mjs';
+import { api, LifeOSApiError, mutationKey } from '../../shared/api/client.mjs';
 import { unresolvedNoteMutation } from './note-mutation-outcome.mjs';
 import { noteDraftStorage } from './note-draft-storage.mjs';
 import {
@@ -144,9 +144,11 @@ export function createFolderMutations({
       Object.freeze(args.members);
     }
     Object.freeze(args);
-    publish({ ...intent, phase: 'saving', error: null });
+    const saving = { ...intent, phase: 'saving', error: null };
+    publish(saving);
     try {
       const result = await request(intent.operation, intent.args);
+      if (state !== saving) throw new LifeOSApiError('OUTCOME_UNKNOWN');
       const archive = intent.operation === 'archive_note_folder';
       if (archive || intent.operation === 'move_note_folder') {
         const records = result?.records;
@@ -204,6 +206,7 @@ export function createFolderMutations({
       const unresolved = unresolvedNoteMutation(error, replaying);
       publish({
         ...intent,
+        private: state.private,
         phase: unresolved ? 'unknown' : 'error',
         error: error?.code || 'FOLDER_CHANGE_FAILED',
       });
@@ -215,6 +218,9 @@ export function createFolderMutations({
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+    invalidateAccess() {
+      if (['saving', 'unknown'].includes(state.phase)) publish({ ...state, private: true });
     },
     start(scope, operation, args, isPrivate = false) {
       if (['saving', 'unknown'].includes(state.phase) || !canStart()) return;

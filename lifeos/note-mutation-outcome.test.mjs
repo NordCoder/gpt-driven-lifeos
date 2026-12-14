@@ -50,3 +50,33 @@ test('app-owned queues reject concurrent new structure mutations but permit exac
   assert.equal(folders.getSnapshot().phase,'error');
   assert.equal(key,3);
 });
+
+test('privacy changes drop persisted intents and ignore late receipts until exact retry',async()=>{
+  for (const creatingNote of [true,false]) {
+    const calls=[],confirmed=[],values=new Map();
+    const options={
+      storage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},
+      key:()=> 'ui_'+'7'.repeat(32),
+      request:(op,args)=>new Promise(resolve=>calls.push({args,resolve})),
+      onConfirmed:record=>confirmed.push(record),
+    };
+    const queue=creatingNote?createNoteCreation(options):createFolderMutations(options);
+    const data={folder:'Work/Private'};
+    const first=creatingNote?queue.start('journal',{title:'Pending',data}):queue.start('journal','create',{data});
+    assert.equal(values.size,1);
+    queue.invalidateAccess();
+    assert.equal(values.size,0);
+    const record={...calls[0].args,id:'los_'+'a'.repeat(32),revision:1};
+    calls[0].resolve({record});
+    await first;
+    assert.equal(queue.getSnapshot().phase,'unknown');
+    assert.deepEqual(confirmed,[]);
+    assert.equal(values.size,0);
+    const retry=queue.retry();
+    assert.equal(calls[0].args,calls[1].args);
+    assert.equal(values.size,0);
+    calls[1].resolve({record});
+    await retry;
+    assert.deepEqual(confirmed,[record]);
+  }
+});

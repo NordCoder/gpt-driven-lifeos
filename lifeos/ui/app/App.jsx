@@ -118,18 +118,6 @@ export function App() {
       })
       .catch(() => {}); // Keep the form suspended until access is confirmed.
   }, [editedRecord, noteDrafts]);
-  useEffect(() => {
-    function changed(event) {
-      if (event.key !== 'lifeos.folder-access') return;
-      // The open palette holds a separate snapshot of titles and excerpts.
-      setPalette(false);
-      checkNoteAccess();
-      invalidateViews();
-      void load({ discardSnapshot: true });
-    }
-    window.addEventListener('storage', changed);
-    return () => window.removeEventListener('storage', changed);
-  }, [checkNoteAccess, invalidateViews, load]);
   const [{ noteCreation, folderMutations }] = useState(() => {
     const notes = createNoteCreation({
       onConfirmed: (record) => mergeRecords([record]),
@@ -149,6 +137,20 @@ export function App() {
     });
     return { noteCreation: notes, folderMutations: folders };
   });
+  useEffect(() => {
+    function changed(event) {
+      if (event.key !== 'lifeos.folder-access') return;
+      // The open palette holds a separate snapshot of titles and excerpts.
+      setPalette(false);
+      noteCreation.invalidateAccess();
+      folderMutations.invalidateAccess();
+      checkNoteAccess();
+      invalidateViews();
+      void load({ discardSnapshot: true });
+    }
+    window.addEventListener('storage', changed);
+    return () => window.removeEventListener('storage', changed);
+  }, [checkNoteAccess, folderMutations, invalidateViews, load, noteCreation]);
   const weekNavigation = useWeekNavigation(active === 'week');
   useEffect(() => {
     setQuery('');

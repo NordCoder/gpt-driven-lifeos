@@ -651,6 +651,33 @@ def verify_folder_privacy(page,notes,path,note_id,title):
         expect(edit_title).to_have_value(title+" unsaved")
     finally:
         peer.close()
+    with page.expect_popup() as popup:
+        page.evaluate("window.open(location.href, '_blank'); void 0")
+    creator=popup.value
+    try:
+        draft_title="Pending-"+uuid.uuid4().hex[:8]
+        creator.route("**/api/lifeos/v1/create",lambda route:route.abort())
+        drawer=creator.locator("[data-notes-workspace]")
+        explorer_option(creator,folder_row(drawer,path),"Folder options: "+path,"New note")
+        draft=drawer.get_by_role("form",name="New document",exact=True)
+        draft.get_by_label("Title",exact=True).fill(draft_title)
+        draft.get_by_role("button",name="Create note",exact=True).click()
+        expect(draft.get_by_role("button",name="Retry request",exact=True)).to_be_visible()
+        change("Set password")
+        expect(draft).to_have_count(0)
+        expect(drawer.get_by_text("Unlock "+path+" to resume note creation.",exact=True)).to_be_visible()
+        assert not creator.evaluate("title=>JSON.stringify(sessionStorage).includes(title)",draft_title)
+        folder_row(drawer,path).get_by_role("button",name=path,exact=True).click()
+        unlock=drawer.get_by_role("form",name="Folder privacy",exact=True)
+        unlock.get_by_label("Folder password",exact=True).fill(secret)
+        unlock.get_by_role("button",name="Unlock folder",exact=True).click()
+        expect(draft.get_by_label("Title",exact=True)).to_have_value(draft_title)
+        assert not creator.evaluate("title=>JSON.stringify(sessionStorage).includes(title)",draft_title)
+    finally:
+        creator.close()
+    change("Unlock folder")
+    change("Remove password")
+    expect(entry).to_be_visible()
     print("PASS folder protection, password change, tab isolation, archive, restore and removal",flush=True)
 
 

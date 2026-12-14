@@ -208,7 +208,7 @@ export function FolderExplorer({
           <ActionMenu
             label={'Folder options: ' + node.path}
             variant="system"
-            disabled={disabled && !(lock && !privacyBusy)}
+            disabled={disabled && !(lock && (!privacyBusy || (allowUnlock && lock.locked)))}
             actions={
               lock?.locked || (lock && disabled)
                 ? [...privacy, remove]

@@ -1,4 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { ArrowLeft, PanelLeft, Search, X } from 'lucide-react';
 import { pathWithin, prepareJournal } from '../../../domain/journal.mjs';
@@ -96,7 +103,13 @@ export function NotesWorkspace({
   const creationState = useSyncExternalStore(creation.subscribe, creation.getSnapshot);
   const ownPending =
     creationState.scope === scope && ['saving', 'unknown'].includes(creationState.phase);
-  const newDocument = creating || ownPending;
+  const pendingProtection =
+    ownPending &&
+    snapshotLocks.find((lock) => pathWithin(creationState.args.data.folder, lock.path));
+  useLayoutEffect(() => {
+    if (pendingProtection && !creationState.privateNote) creation.invalidateAccess();
+  }, [creation, creationState.privateNote, pendingProtection]);
+  const newDocument = !pendingProtection?.locked && (creating || ownPending);
   const selected = records.find((note) => note.id === selectedId);
   const hasDocument = Boolean(selected || newDocument);
   const explorerOpen = !hasDocument || (narrow ? mobileOpen : desktopOpen);
@@ -265,6 +278,11 @@ export function NotesWorkspace({
               {drawerOpen && progress}
             </div>
           )}
+          {pendingProtection?.locked && (
+            <p role="status" className={styles.empty}>
+              Unlock {pendingProtection.path} to resume note creation.
+            </p>
+          )}
           {filtersOpen && (
             <div
               className={styles.explorerFilters}
@@ -357,7 +375,7 @@ export function NotesWorkspace({
             partial={partial}
             registry={registry}
             privacyBusy={creationBlocked || newDocument}
-            allowUnlock={folderState.phase === 'unknown'}
+            allowUnlock={folderState.phase === 'unknown' || Boolean(pendingProtection?.locked)}
             onArchive={() => onNavigate('archive')}
             mutate={(operation, args) => {
               const paths = [args.source, args.destination, args.data?.folder];

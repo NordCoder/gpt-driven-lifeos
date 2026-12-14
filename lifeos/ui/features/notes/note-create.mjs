@@ -1,4 +1,4 @@
-import { api, mutationKey } from '../../shared/api/client.mjs';
+import { api, LifeOSApiError, mutationKey } from '../../shared/api/client.mjs';
 import { unresolvedNoteMutation } from './note-mutation-outcome.mjs';
 import { noteDraftStorage } from './note-draft-storage.mjs';
 import { noteScopeOf } from '../../../domain/journal.mjs';
@@ -66,9 +66,12 @@ export function createNoteCreation({
     Object.freeze(args.data);
     Object.freeze(args);
     inFlight = true;
-    publish({ ...empty(), scope, args, privateNote, phase: 'saving' });
+    const saving = { ...empty(), scope, args, privateNote, phase: 'saving' };
+    publish(saving);
     try {
       const result = await request('create', args);
+      // A receipt issued before a folder lock must not repopulate the new view.
+      if (state !== saving) throw new LifeOSApiError('OUTCOME_UNKNOWN');
       const record = result?.record;
       if (
         !/^los_[a-f0-9]{32}$/.test(record?.id || '') ||
@@ -88,7 +91,7 @@ export function createNoteCreation({
         ...empty(),
         scope,
         args,
-        privateNote,
+        privateNote: state.privateNote,
         phase: unknown ? 'unknown' : 'error',
         error: error?.code || 'CREATE_FAILED',
       });
@@ -102,6 +105,10 @@ export function createNoteCreation({
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+    invalidateAccess() {
+      if (state.args?.data.folder && ['saving', 'unknown'].includes(state.phase))
+        publish({ ...state, privateNote: true });
     },
     start(scope, fields, { privateNote = false } = {}) {
       if (inFlight || state.phase === 'unknown' || !canStart()) return;
