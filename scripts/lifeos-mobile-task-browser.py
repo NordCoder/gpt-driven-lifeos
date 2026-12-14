@@ -800,6 +800,36 @@ with sync_playwright() as pw:
                 assert textarea.evaluate("el=>el.maxLength===-1 && el.scrollHeight>el.clientHeight && el.clientHeight<=160")
                 assert form.get_by_role("button",name="Add task",exact=True).evaluate("el=>el.getBoundingClientRect().bottom<=innerHeight+1")
                 check_width()
+            if engine=="webkit":
+                # Rotate before WebKit delivers the next viewport callback.
+                previous=page.viewport_size
+                page.evaluate("""() => {
+                  const delay=event=>event.stopImmediatePropagation();
+                  window.__resumeTaskResize=()=>{
+                    for(const target of [window,visualViewport]){
+                      target.removeEventListener('resize',delay,true);
+                      target.removeEventListener('scroll',delay,true);
+                      target.dispatchEvent(new Event('resize'));
+                    }
+                    delete window.__resumeTaskResize;
+                  };
+                  for(const target of [window,visualViewport]){
+                    target.addEventListener('resize',delay,true);
+                    target.addEventListener('scroll',delay,true);
+                  }
+                }""")
+                try:
+                    page.set_viewport_size({"width":568,"height":320})
+                    assert form.evaluate("""el=>{
+                      const panel=el.getBoundingClientRect();
+                      const submit=el.querySelector('button[type=submit]').getBoundingClientRect();
+                      return panel.top>=0 && submit.top>=0 && submit.bottom<=innerHeight+1;
+                    }""")
+                finally:
+                    page.set_viewport_size(previous)
+                    page.evaluate("window.__resumeTaskResize()")
+                expect(textarea).to_have_value(long_title)
+                print("PASS quick add stays visible before delayed WebKit resize",flush=True)
             textarea.evaluate("el=>{el.scrollTop=el.scrollHeight;}")
             page.wait_for_function("""() => {const t=document.querySelector('.quick-add-title-wrap textarea'), h=document.querySelector('.quick-add-highlight');return t&&h&&t.scrollTop>0&&Math.abs(t.scrollTop-h.scrollTop)<3;}""")
             form.get_by_role("button",name="Add task",exact=True).tap()

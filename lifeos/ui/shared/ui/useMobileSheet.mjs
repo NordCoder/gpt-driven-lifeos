@@ -91,7 +91,9 @@ export function useMobileSheet(
         Object.assign(backdrop.style, {
           top: top + 'px',
           bottom: 'auto',
-          height: height + 'px',
+          // WebKit can paint a smaller layout viewport before delivering
+          // visualViewport.resize. Keep the footer inside that first frame.
+          height: taskComposer ? `min(${height}px, 100dvh - ${top}px)` : height + 'px',
         });
       }
       const ratio = geometry?.occluded
@@ -106,10 +108,8 @@ export function useMobileSheet(
       const style = getComputedStyle(backdrop);
       const verticalPadding =
         parseFloat(style.paddingTop || '0') + parseFloat(style.paddingBottom || '0');
-      node.style.setProperty(
-        panelProperty,
-        Math.max(1, Math.min(height * ratio, height - verticalPadding - 2)) + 'px',
-      );
+      const limit = Math.max(1, Math.min(height * ratio, height - verticalPadding - 2)) + 'px';
+      node.style.setProperty(panelProperty, taskComposer ? `min(100%, ${limit})` : limit);
     };
     if (fitsViewport) {
       fit();
