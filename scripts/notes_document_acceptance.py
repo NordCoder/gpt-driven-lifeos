@@ -552,7 +552,25 @@ def verify_folder_privacy(page,notes,path,note_id,title):
         form.get_by_role("button",name=action,exact=True).click()
         expect(form).to_have_count(0)
         expect(folder_row(notes,path)).to_be_visible()
-    change("Set password")
+    with page.expect_popup() as popup:
+        page.evaluate("window.open(location.href, '_blank'); void 0")
+    other=popup.value
+    try:
+        mirror=other.locator("[data-notes-workspace]")
+        expect(note_entry(mirror,note_id,title)).to_be_visible()
+        palette=other.get_by_role("dialog",name="Command palette",exact=True)
+        def search():
+            other.get_by_role("button",name="Search workspace",exact=True).click()
+            palette.get_by_role("textbox",name="Search all records",exact=True).fill(title)
+        search()
+        expect(palette.locator(".command-result").filter(has_text=title)).to_be_visible()
+        change("Set password")
+        expect(palette).to_have_count(0)
+        expect(note_entry(mirror,note_id,title)).to_have_count(0)
+        search()
+        expect(palette.get_by_text("No matches.",exact=True)).to_be_visible()
+    finally:
+        other.close()
     expect(entry).to_have_count(0)
     change("Unlock folder")
     expect(entry).to_be_visible()

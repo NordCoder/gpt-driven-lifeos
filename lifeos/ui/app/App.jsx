@@ -100,6 +100,8 @@ export function App() {
   useEffect(() => {
     function changed(event) {
       if (event.key !== 'lifeos.folder-access') return;
+      // The open palette holds a separate snapshot of titles and excerpts.
+      setPalette(false);
       invalidateViews();
       void load();
     }
