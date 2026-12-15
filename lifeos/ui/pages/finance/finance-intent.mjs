@@ -56,6 +56,28 @@ function cadence(phrase) {
     .replace(/^каждый месяц (\d{1,2}) числа$/iu, 'каждое $1 число');
 }
 
+// The task parser reserves everything after the first repeat keyword. In
+// finance a price and a description may also follow a complete schedule.
+function splitSchedule(tail, reference) {
+  const full = parseRecurrencePhrase(cadence(tail), reference);
+  if (full.status === 'valid') return { parsed: full, rest: '' };
+  const boundaries = [...tail.matchAll(/\s+/gu)].slice(0, 16);
+  for (const boundary of boundaries.reverse()) {
+    const rest = tail.slice(boundary.index).trim();
+    // Never truncate a malformed date/time qualifier to a simpler rule.
+    if (
+      /^(?:(?:в|до|с|по|на|at|until|from|starting|for|on)\s|\d+\s+(?:числ|дн|недел|месяц|год|лет|раз))/iu.test(
+        rest,
+      )
+    )
+      continue;
+    if (!amountIn(rest)) continue;
+    const parsed = parseRecurrencePhrase(cadence(tail.slice(0, boundary.index)), reference);
+    if (parsed.status === 'valid') return { parsed, rest };
+  }
+  return { parsed: full, rest: '' };
+}
+
 export function financeIntent(text, reference, recurring) {
   let title = text.trim(),
     rule = null,
@@ -68,15 +90,7 @@ export function financeIntent(text, reference, recurring) {
     if (start >= 0) {
       const head = title.slice(0, start).trim();
       const tail = title.slice(start);
-      let parsed = parseRecurrencePhrase(cadence(tail), reference);
-      let rest = '';
-      if (parsed.status !== 'valid') {
-        const last = [...tail.matchAll(money)].at(-1);
-        if (last && last.index + last[0].length === tail.length) {
-          parsed = parseRecurrencePhrase(cadence(tail.slice(0, last.index).trim()), reference);
-          rest = last[0];
-        }
-      }
+      const { parsed, rest } = splitSchedule(tail, reference);
       if (parsed.status === 'valid' && parsed.rule.basis === 'scheduled') {
         rule = parsed.rule;
         title = [head, rest].filter(Boolean).join(' ');
@@ -89,6 +103,7 @@ export function financeIntent(text, reference, recurring) {
   const amount = amountIn(title);
   return {
     title: amount?.title ?? title,
+    literalTitle: title,
     amount: amount?.amount,
     currency: amount?.currency,
     rule,
@@ -128,5 +143,8 @@ export function financeDraft({ title, data, initial, editing, manual, phrase, re
       if (rule.until && date > rule.until) issue = 'Start date is after the end of the schedule.';
     }
   } else if (initial.recurrence) values.recurrence = null;
-  return { values, issue, name: parsed.title };
+  // Once an explicit amount is entered, a bare number in the description
+  // can be an address, model or account label.
+  const literal = manual.amount_minor && parsed.amount && !parsed.currency && parsed.title;
+  return { values, issue, name: literal ? parsed.literalTitle : parsed.title };
 }

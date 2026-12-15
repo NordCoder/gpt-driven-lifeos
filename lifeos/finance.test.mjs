@@ -108,6 +108,9 @@ test('money input extracts one price, separates intervals and leaves unrelated n
     ['Кофе 250','Кофе','250',undefined],['Подписка $9.99','Подписка','9.99','USD'],
     ['Билет 1 200,50 ₽','Билет','1200,50','RUB'],['25 евро такси','такси','25','EUR'],
     ['Кофе 250 каждую пятницу','Кофе','250',undefined],['Связь раз в 2 недели 200','Связь','200',undefined],
+    ['каждые 2 недели зарплата 75000','зарплата','75000',undefined],
+    ['раз в месяц 2499 руб Яндекс','Яндекс','2499','RUB'],
+    ['каждое 5 число 500 руб кино','кино','500','RUB'],
     ['Отель 25.04.2026','Отель 25.04.2026',undefined,undefined],['iPhone 16 за 700 USD','iPhone 16 за','700','USD'],
     ['Два 5 и 3','Два 5 и 3',undefined,undefined],['Квартплата каждые 2 недели','Квартплата',undefined,undefined],
   ]) {
@@ -125,6 +128,10 @@ test('money input extracts one price, separates intervals and leaves unrelated n
   assert.equal(override.values.recurrence.anchor,'2026-02-05');
   assert.equal(override.values.recurrence.unit,'year');
   assert.ok(financeDraft({...input,phrase:'every potato'}).issue);
+  assert.ok(financeIntent('Платёж каждый месяц 32 числа',reference,true).issue);
+  const model=financeDraft({...input,title:'PlayStation 5',manual:{amount_minor:true},data:{amount_minor:'1000',currency:'RUB'}});
+  assert.equal(model.name,'PlayStation 5');
+  assert.equal(model.values.amount_minor,'1000');
 });
 
 test('both recurring directions use the task calendar, never add incompatible amounts or create actuals',()=>{
