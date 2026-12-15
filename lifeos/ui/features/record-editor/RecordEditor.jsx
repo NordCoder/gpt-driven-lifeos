@@ -475,6 +475,7 @@ export function RecordEditor({
   const transferBusy = saving && activeOperation === 'capture_transfer' && !retry;
   const saveBusy = saving && !archiveBusy && !transferBusy;
   const projectEditor = kind === 'Project';
+  const TitleField = isMoney || kind === 'Task' ? 'textarea' : 'input';
   const dismiss = () => {
     if (!inFlight.current && !pending.current) onClose();
   };
@@ -570,55 +571,41 @@ export function RecordEditor({
             <fieldset className="record-editor-fields" disabled={saving || retry || readOnly}>
               <label className="field-label composer-title">
                 <span className="sr-only">Title</span>
-                {kind === 'Task' ? (
-                  <textarea
-                    rows="1"
-                    value={title}
-                    onChange={(event) => updateTitle(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (
-                        kind !== 'WorkspacePage' &&
-                        !event.nativeEvent?.isComposing &&
-                        event.key === 'Enter' &&
-                        !event.shiftKey
-                      ) {
-                        event.preventDefault();
-                        save();
-                      }
-                    }}
-                    placeholder="Give this task a clear name"
-                  />
-                ) : (
-                  <input
-                    value={title}
-                    onChange={(event) => updateTitle(event.target.value)}
-                    placeholder={
-                      {
-                        JournalEntry: 'Note title',
-                        Area: 'Area name',
-                        Goal: 'Goal name',
-                        Event: 'Event title',
-                        Collection: 'Collection name',
-                        WorkspacePage: 'Page title',
-                        Expense: 'What did you spend on?',
-                        Income: 'Income source',
-                        FinancePlan: monthly ? 'Payment name' : 'Person or organization',
-                        Routine: initial.habit ? 'Habit name' : 'Routine name',
-                      }[kind] || 'Title'
+                <TitleField
+                  {...(TitleField === 'textarea' && { rows: 1, enterKeyHint: 'done' })}
+                  value={title}
+                  onChange={(event) =>
+                    updateTitle(
+                      isMoney ? event.target.value.replace(/[\r\n]+/g, ' ') : event.target.value,
+                    )
+                  }
+                  placeholder={
+                    {
+                      Task: 'Give this task a clear name',
+                      JournalEntry: 'Note title',
+                      Area: 'Area name',
+                      Goal: 'Goal name',
+                      Event: 'Event title',
+                      Collection: 'Collection name',
+                      WorkspacePage: 'Page title',
+                      Expense: 'What did you spend on?',
+                      Income: 'Income source',
+                      FinancePlan: monthly ? 'Payment name' : 'Person or organization',
+                      Routine: initial.habit ? 'Habit name' : 'Routine name',
+                    }[kind] || 'Title'
+                  }
+                  onKeyDown={(event) => {
+                    if (
+                      kind !== 'WorkspacePage' &&
+                      !event.nativeEvent?.isComposing &&
+                      event.key === 'Enter' &&
+                      !event.shiftKey
+                    ) {
+                      event.preventDefault();
+                      save();
                     }
-                    onKeyDown={(event) => {
-                      if (
-                        kind !== 'WorkspacePage' &&
-                        !event.nativeEvent?.isComposing &&
-                        event.key === 'Enter' &&
-                        !event.shiftKey
-                      ) {
-                        event.preventDefault();
-                        save();
-                      }
-                    }}
-                  />
-                )}
+                  }}
+                />
               </label>
               {supportsAppearance(kind) && definition.icon && definition.color && (
                 <AppearancePicker
