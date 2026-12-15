@@ -51,7 +51,7 @@ def verify_finance(page, visit, activate, create, created, prefix):
     editor = page.get_by_role("dialog")
     editor.get_by_label("Settled", exact=True).check()
     activate(editor.get_by_role("button", name="Save changes", exact=True))
-    expect(group("I owe").get_by_text("Settled", exact=True)).to_be_visible()
+    expect(group("I owe").get_by_role("button").filter(has=page.get_by_text(title,exact=True)).get_by_text("Settled", exact=True)).to_be_visible()
     # Changing only the currency must preserve the amount in major units.
     income = group("Income").get_by_text(prefix+" Income", exact=True)
     activate(income)
@@ -110,3 +110,37 @@ def verify_finance(page, visit, activate, create, created, prefix):
     expect(history.get_by_text(filename,exact=True)).to_be_visible()
     expect(history.get_by_text(local["title"],exact=True)).to_have_count(0)
     print("PASS statement preview, amount, history and area scope",flush=True)
+
+    # Keep the initial bounded query, then request the next page only when
+    # asked. A failed next page must preserve the current rows and cursor.
+    calls=[]
+    def paged_expenses(route):
+        args=route.request.post_data_json
+        if args.get("kind")!="Expense" or args.get("area_id")!=area["id"]:
+            return route.continue_()
+        start=int(args.get("cursor") or 0)
+        calls.append(start)
+        if start==250 and calls.count(250)==1:
+            return route.fulfill(status=503,json={"status":"error","error":{"code":"DATABASE_UNAVAILABLE"}})
+        rows=[{**transaction, "id":"los_"+format(n,"032x"), "title":"Expense "+str(n),
+               "data":{**transaction["data"],"date":"2026-03-05" if n==250 else "2026-03-04"}}
+              for n in range(start,min(251,start+args["limit"]))]
+        route.fulfill(json={"status":"ok","items":rows,"next_cursor":str(start+len(rows)) if start+len(rows)<251 else None})
+    pattern="**/api/lifeos/v1/list"
+    page.route(pattern,paged_expenses)
+    try:
+        page.reload()
+        activate(page.get_by_role("button",name="History",exact=True))
+        more=history.get_by_role("button",name="Load more history",exact=True)
+        expect(more).to_be_visible()
+        assert calls==[0,50,100,150,200],calls
+        activate(more)
+        expect(history.get_by_role("alert")).to_be_visible()
+        expect(history.get_by_text("Expense 0",exact=True)).to_be_visible()
+        activate(more)
+        expect(history.get_by_text("Expense 250",exact=True)).to_be_visible()
+        expect(more).to_have_count(0)
+        assert calls[-2:]==[250,250]
+    finally:
+        page.unroute(pattern,paged_expenses)
+    print("PASS additional operation history retains scope and retries the same page",flush=True)
