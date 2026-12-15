@@ -169,7 +169,8 @@ export default function TaskEditor({
   const desktopComposer = desktopMode && !mobileField;
   const desktopField = desktopMode && Boolean(mobileField);
   const propertyEditor = (compact || desktopField) && Boolean(mobileField);
-  const inlineDescription = compactCreate || desktopComposer;
+  const editingContent = compact && mobileField === 'title';
+  const inlineDescription = compactCreate || desktopComposer || editingContent;
   const keepAdding = useRef(false);
   const [statusDraft, setStatusDraft] = useState('');
   const [labelDraft, setLabelDraft] = useState('');
@@ -575,6 +576,9 @@ export default function TaskEditor({
     onSubmit?.(
       {
         title: cleanTitle,
+        ...(editingContent && description !== (initial.description ?? '')
+          ? { descriptionChanged: true }
+          : {}),
         data,
         project_id: selectedProject || null,
         area_id: selectedArea || null,
@@ -973,7 +977,7 @@ export default function TaskEditor({
           />
           {inlineDescription && (!compactCreate || descriptionOpen) && (
             <div className="mobile-inline-description">
-              {descriptionOpen ? (
+              {descriptionOpen || editingContent ? (
                 <textarea
                   aria-label="Description"
                   placeholder="Description"

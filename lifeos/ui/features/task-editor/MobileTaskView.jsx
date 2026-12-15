@@ -575,11 +575,15 @@ export function MobileTaskView({
             )}
             {!desktop && (
               <>
+                <div
+                  className="mobile-task-empty-properties"
+                  role="group"
+                  aria-label="Add task properties"
+                >
+                  {propertyRows.filter((item) => !item.value).map(propertyButton)}
+                </div>
                 <div className="mobile-task-properties">
                   {propertyRows.filter((item) => item.value).map(propertyButton)}
-                </div>
-                <div className="mobile-task-empty-properties">
-                  {propertyRows.filter((item) => !item.value).map(propertyButton)}
                 </div>
               </>
             )}

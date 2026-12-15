@@ -448,6 +448,7 @@ with sync_playwright() as pw:
 
             view().get_by_role("button",name="Edit task name",exact=True).tap()
             name=field("title")
+            expect(name.get_by_role("textbox",name="Description",exact=True)).to_have_value("Preserve description")
             renamed=prefix+" renamed parent"
             name.get_by_role("textbox",name="Task name",exact=True).fill(renamed)
             page.set_viewport_size({"width":390,"height":844})

@@ -13,6 +13,7 @@ export function mobileTaskPatch(record, field, values) {
       data[key] = values.data[key];
   };
   if (field === 'title' && values.title !== record.title) patch.title = values.title;
+  if (field === 'title' && values.descriptionChanged) copy('description');
   const keys =
     {
       description: ['description'],
