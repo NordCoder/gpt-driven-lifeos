@@ -1,4 +1,15 @@
 import React, { useEffect, useState } from 'react';
+import {
+  CalendarDays,
+  CalendarClock,
+  FolderKanban,
+  Layers,
+  ListFilter,
+  Hash,
+  Link2,
+  AlignLeft,
+} from 'lucide-react';
+import { FieldCaption } from './Parameters.jsx';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { readAll } from '../../shared/api/pagination.mjs';
 import { datetimeInputValue, parseDatetimeInput } from '../../shared/lib/planning-dates.mjs';
@@ -85,7 +96,7 @@ function RelationField({ label, target, value, onChange, multiple = false }) {
 export function ScopeSelect({ label, empty, unavailable, value, options, onChange }) {
   return (
     <label className="field-label">
-      {label}
+      <FieldCaption icon={label === 'Area' ? Layers : FolderKanban}>{label}</FieldCaption>
       <select
         aria-label={label}
         value={value || ''}
@@ -108,6 +119,18 @@ export function ScopeSelect({ label, empty, unavailable, value, options, onChang
 export function RecordField({ name, definition, value, onChange, custom = false }) {
   const label = definition.label || labels[name] || name.replaceAll('_', ' ');
   const type = definition.type;
+  const icon =
+    {
+      date: CalendarDays,
+      datetime: CalendarClock,
+      number: Hash,
+      rating: Hash,
+      integer: Hash,
+      url: Link2,
+      select: ListFilter,
+      status: ListFilter,
+    }[type] || AlignLeft;
+  const caption = <FieldCaption icon={icon}>{label}</FieldCaption>;
   if (type === 'relation' && custom)
     return (
       <RelationField label={label} target={definition.target} value={value} onChange={onChange} />
@@ -139,7 +162,7 @@ export function RecordField({ name, definition, value, onChange, custom = false 
   if (type === 'url' && custom)
     return (
       <label className="field-label">
-        {label}
+        {caption}
         <input
           type="url"
           value={value ?? ''}
@@ -150,7 +173,7 @@ export function RecordField({ name, definition, value, onChange, custom = false 
   if (type === 'select' || type === 'status')
     return (
       <label className="field-label">
-        {label}
+        {caption}
         <select
           aria-label={label}
           value={value ?? ''}
@@ -173,7 +196,7 @@ export function RecordField({ name, definition, value, onChange, custom = false 
           checked={Boolean(value)}
           onChange={(event) => onChange(event.target.checked)}
         />
-        {label}
+        {caption}
       </label>
     );
   if (type === 'relations')
@@ -189,7 +212,7 @@ export function RecordField({ name, definition, value, onChange, custom = false 
   if (type === 'rating' || type === 'number' || type === 'integer')
     return (
       <label className="field-label">
-        {label}
+        {caption}
         <input
           type="number"
           min={type === 'rating' ? 1 : definition.min}
@@ -205,7 +228,7 @@ export function RecordField({ name, definition, value, onChange, custom = false 
   if (type === 'date')
     return (
       <label className="field-label">
-        {label}
+        {caption}
         <input
           type="date"
           value={value ?? ''}
@@ -216,7 +239,7 @@ export function RecordField({ name, definition, value, onChange, custom = false 
   if (type === 'datetime')
     return (
       <label className="field-label">
-        {label}
+        {caption}
         <input
           type="datetime-local"
           value={datetimeInputValue(value)}
@@ -227,7 +250,7 @@ export function RecordField({ name, definition, value, onChange, custom = false 
   if (type === 'text' || !type)
     return (
       <label className="field-label">
-        {label}
+        {caption}
         {name === 'status' ? (
           <>
             <input
@@ -278,7 +301,7 @@ export function RecordField({ name, definition, value, onChange, custom = false 
     );
   return (
     <label className="field-label">
-      {label}
+      {caption}
       <input
         value={value ?? ''}
         onChange={(event) => onChange(event.target.value || null)}

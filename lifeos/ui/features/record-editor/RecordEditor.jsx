@@ -54,7 +54,7 @@ export function RecordEditor({
             .map((field) => [field.key, field]),
         )
       : schema?.system?.[kind] || {};
-  const initial = record?.data ?? defaults.data ?? {};
+  const initial = useMemo(() => record?.data ?? defaults.data ?? {}, [record, defaults.data]);
   const editorLabel = kind === 'Routine' && initial.habit ? 'Habit' : kindLabels[kind] || kind;
   const readOnly = readOnlyRecordKinds.has(kind);
   const hasArea = [
@@ -105,7 +105,7 @@ export function RecordEditor({
   const layoutKinds = useMemo(() => Object.keys(schema?.system || {}), [schema]);
   const [saving, setSaving] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(
-    Boolean(record) ||
+    (Boolean(record) && !isMoney) ||
       [
         'Event',
         'WorkspacePage',
@@ -732,9 +732,15 @@ export function RecordEditor({
                 aria-expanded={detailsOpen}
                 onClick={() => setDetailsOpen(!detailsOpen)}
               >
-                {detailsOpen ? '− Hide details' : '+ Add details'}
+                {isMoney
+                  ? detailsOpen
+                    ? '− Hide project and area'
+                    : '+ Project and area'
+                  : detailsOpen
+                    ? '− Hide details'
+                    : '+ Add details'}
               </button>
-              {detailsOpen && (
+              {detailsOpen && detailFields.length > 0 && (
                 <div className="editor-fields">
                   {detailFields.map(([key, definition]) =>
                     kind === 'Routine' && key === 'habit' ? (

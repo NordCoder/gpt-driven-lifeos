@@ -15,17 +15,20 @@ def verify_finance(page, visit, activate, create, created, prefix):
     def group(label):
         return page.get_by_role("region", name=label, exact=True)
 
+    def parameter(form,label):
+        activate(form.get_by_role("button",name=label,exact=True))
+        return form.get_by_role("group",name=label,exact=True)
     def add(details, title):
         label, action, kind, plan = details
         activate(group(label).get_by_role("button", name="Add "+action, exact=True))
         form = page.get_by_role("dialog")
         form.get_by_label("Title", exact=True).fill(title)
-        form.get_by_label("Amount", exact=True).fill("12,34")
-        form.get_by_label("Currency", exact=True).fill("usd")
+        parameter(form,"Amount").get_by_role("textbox",name="Amount").fill("12,34")
+        parameter(form,"Currency").get_by_role("textbox",name="Currency").fill("usd")
         if plan:
-            expect(form.get_by_label("Type", exact=True)).to_have_value(plan)
+            expect(parameter(form,"Type").get_by_role("button",name=label,exact=True)).to_have_attribute("aria-pressed","true")
         if plan and plan.startswith("monthly"):
-            form.get_by_label("First payment date", exact=True).fill("2024-01-31")
+            parameter(form,"First payment date").locator("input").fill("2024-01-31")
         with page.expect_response("**/api/lifeos/v1/create") as pending:
             activate(form.get_by_role("button", name="Create", exact=True))
         record = pending.value.json()["record"]
@@ -52,16 +55,28 @@ def verify_finance(page, visit, activate, create, created, prefix):
     # Changing only the currency must preserve the amount in major units.
     income = group("Income").get_by_text(prefix+" Income", exact=True)
     activate(income)
-    editor.get_by_label("Amount", exact=True).fill("42.00")
+    parameter(editor,"Amount").get_by_role("textbox",name="Amount").fill("42.00")
     activate(editor.get_by_role("button", name="Save changes", exact=True))
     expect(editor).to_have_count(0)
     activate(income)
-    expect(editor.get_by_label("Amount", exact=True)).to_have_value("42.00")
-    editor.get_by_label("Currency", exact=True).fill("JPY")
+    expect(parameter(editor,"Amount").get_by_role("textbox",name="Amount")).to_have_value("42.00")
+    parameter(editor,"Currency").get_by_role("textbox",name="Currency").fill("JPY")
     with page.expect_response("**/api/lifeos/v1/update") as updated:
         activate(editor.get_by_role("button", name="Save changes", exact=True))
     data = updated.value.json()["record"]["data"]
     assert data["amount_minor"] == 42 and data["currency"] == "JPY"
+    expect(editor).to_have_count(0)
+    activate(group("Recurring income").get_by_role("button",name="Add recurring income"))
+    editor.get_by_label("Title",exact=True).fill("Урок 1 270,55 евро каждые 2 недели")
+    expect(editor.get_by_role("button",name="Currency",exact=True)).to_contain_text("EUR")
+    expect(editor.get_by_role("button",name="Amount",exact=True)).to_contain_text("1270,55")
+    expect(editor.get_by_role("button",name="Repeat",exact=True)).to_contain_text("2 weeks")
+    with page.expect_response("**/api/lifeos/v1/create") as sent:
+        activate(editor.get_by_role("button",name="Create",exact=True))
+    row=sent.value.json()["record"]
+    created.append(row["id"])
+    assert row["title"]=="Урок" and row["data"]["amount_minor"]==127055
+    assert row["data"]["recurrence"]["unit"]=="week" and row["data"]["recurrence"]["interval"]==2
     expect(editor).to_have_count(0)
     area = create("Area", "personal budget", {"area_view": "finance"})
     visit("area:"+area["id"], ".area-detail")

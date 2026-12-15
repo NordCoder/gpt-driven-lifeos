@@ -260,14 +260,22 @@
   min-width: 0;
   overflow: clip;
 }
-.record-composer .editor-fields.money-fields {
-  grid-template-columns: minmax(0, 1fr) minmax(90px, 30%);
+.record-composer .field-label:has(> select, > input:is([type='date'], [type='datetime-local'])) {
+  border-radius: var(--radius-11);
+  padding: var(--space-1) var(--space-2);
+  background: var(--field-surface);
+  min-width: 0;
 }
-.money-fields > :not(.money-amount, .money-currency) {
-  grid-column: 1 / -1;
+.record-composer
+  .field-label:has(> select, > input:is([type='date'], [type='datetime-local'])):focus-within {
+  background: var(--color-editor-hover);
 }
-.money-fields .money-amount input {
-  font-variant-numeric: tabular-nums;
+.record-composer .field-label > :is(select, input:is([type='date'], [type='datetime-local'])) {
+  background-color: transparent;
+  border: 0;
+  box-shadow: none;
+  min-height: var(--control-touch);
+  max-width: 100%;
 }
 .modal-backdrop .add-menu .add-options button {
   min-height: var(--control-touch);

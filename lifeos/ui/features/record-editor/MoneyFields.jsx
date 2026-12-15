@@ -1,8 +1,20 @@
 import React from 'react';
+import {
+  CalendarDays,
+  Coins,
+  DollarSign,
+  Repeat2,
+  Tag,
+  ArrowLeftRight,
+  NotebookText,
+} from 'lucide-react';
 import { minorToMajorInput } from '../../config.mjs';
 import { planLabels } from '../../shared/config/record-labels.mjs';
 import { isMonthly } from '../../../domain/finance.mjs';
+import { recurrenceLabel } from '../../entities/task/recurrence-label.mjs';
+import { shortDateLabel } from '../../shared/lib/planning-dates.mjs';
 import { RecordField } from './RecordField.jsx';
+import { Parameters, ChoiceList } from './Parameters.jsx';
 
 export const primaryMoneyFields = new Set([
   'plan_type',
@@ -11,7 +23,30 @@ export const primaryMoneyFields = new Set([
   'date',
   'closed',
   'recurrence',
+  'category',
+  'notes',
 ]);
+const currencies = [
+  'RUB',
+  'USD',
+  'EUR',
+  'CNY',
+  'GBP',
+  'JPY',
+  'KZT',
+  'BYN',
+  'TRY',
+  'AED',
+  'GEL',
+].map((code) => [code, code]);
+const repeats = [
+  ['every day', 'Daily'],
+  ['every week', 'Weekly'],
+  ['every 2 weeks', 'Every 2 weeks'],
+  ['every month', 'Monthly'],
+  ['every 3 months', 'Quarterly'],
+  ['every year', 'Yearly'],
+];
 
 export function MoneyFields({
   definition,
@@ -24,73 +59,142 @@ export function MoneyFields({
   issue,
 }) {
   const plan = definition.plan_type;
-  const monthly = isMonthly(data.plan_type);
-  const dateLabel = plan ? (monthly ? 'First payment date' : 'Due date (optional)') : 'Date';
-  return (
-    <div className="editor-fields money-fields">
-      {plan && (
-        <label className="field-label">
-          Type
-          <select
-            aria-label="Type"
-            value={data.plan_type || ''}
-            onChange={(event) => setField('plan_type', event.target.value)}
-          >
-            {!data.plan_type && <option value="">Select type</option>}
-            {plan.options.map((value) => (
-              <option key={value} value={value}>
-                {planLabels[value]}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <label className="field-label money-amount">
-        Amount
+  const recurring = isMonthly(data.plan_type);
+  const dateLabel = plan ? (recurring ? 'First payment date' : 'Due date (optional)') : 'Date';
+  const amount =
+    typeof data.amount_minor === 'string'
+      ? data.amount_minor
+      : minorToMajorInput(data.amount_minor, initial.currency);
+  const fields = [
+    {
+      label: 'Amount',
+      icon: Coins,
+      value: amount,
+      render: () => (
         <input
+          autoFocus
+          aria-label="Amount"
           inputMode="decimal"
-          value={
-            typeof data.amount_minor === 'string'
-              ? data.amount_minor
-              : minorToMajorInput(data.amount_minor, initial.currency)
-          }
+          placeholder="0.00"
+          value={amount}
           onChange={(event) => setField('amount_minor', event.target.value)}
         />
-      </label>
-      <label className="field-label money-currency">
-        Currency
-        <input
-          value={data.currency || ''}
-          autoCapitalize="characters"
-          maxLength={3}
-          onChange={(event) => setField('currency', event.target.value.toUpperCase())}
-        />
-      </label>
-      <RecordField
-        name="date"
-        definition={{ ...definition.date, label: dateLabel }}
-        value={data.date}
-        onChange={(value) => setField('date', value)}
-      />
-      {monthly && (
-        <label className="field-label">
-          Repeat
+      ),
+    },
+    {
+      label: 'Currency',
+      icon: DollarSign,
+      value: data.currency,
+      render: (close) => (
+        <>
+          <ChoiceList
+            options={currencies}
+            value={data.currency}
+            onSelect={(code) => {
+              setField('currency', code);
+              close();
+            }}
+          />
           <input
+            aria-label="Currency"
+            placeholder="Currency code"
+            autoCapitalize="characters"
+            maxLength={3}
+            value={data.currency || ''}
+            onFocus={(event) => event.target.select()}
+            onChange={(event) => setField('currency', event.target.value.toUpperCase())}
+          />
+        </>
+      ),
+    },
+    {
+      label: dateLabel,
+      icon: CalendarDays,
+      value: data.date
+        ? shortDateLabel(data.date) +
+          (data.date.slice(0, 4) !== String(new Date().getFullYear())
+            ? ' ' + data.date.slice(0, 4)
+            : '')
+        : '',
+      render: () => (
+        <input
+          aria-label={dateLabel}
+          type="date"
+          value={data.date || ''}
+          onChange={(event) => setField('date', event.target.value || null)}
+        />
+      ),
+    },
+  ];
+  if (recurring)
+    fields.push({
+      label: 'Repeat',
+      icon: Repeat2,
+      value: recurrenceLabel(data.recurrence) || 'Monthly',
+      render: (close) => (
+        <>
+          <ChoiceList
+            options={repeats}
+            value={phrase}
+            onSelect={(text) => {
+              setPhrase(text);
+              close();
+            }}
+          />
+          <input
+            aria-label="Repeat"
+            placeholder="Каждые 2 недели"
             value={phrase ?? ''}
             onChange={(event) => setPhrase(event.target.value || null)}
-            placeholder="Every month"
           />
-        </label>
-      )}
-      {issue && <small>{issue}</small>}
+        </>
+      ),
+    });
+  if (plan)
+    fields.push({
+      label: 'Type',
+      icon: ArrowLeftRight,
+      value: planLabels[data.plan_type],
+      render: (close) => (
+        <ChoiceList
+          options={plan.options.map((key) => [key, planLabels[key]])}
+          value={data.plan_type}
+          onSelect={(type) => {
+            setField('plan_type', type);
+            close();
+          }}
+        />
+      ),
+    });
+  for (const [name, label, icon] of [
+    ['category', 'Category', Tag],
+    ['notes', 'Notes', NotebookText],
+  ])
+    fields.push({
+      label,
+      icon,
+      value: data[name],
+      render: () => (
+        <RecordField
+          name={name}
+          definition={{ ...definition[name], label }}
+          value={data[name]}
+          onChange={(value) => setField(name, value)}
+        />
+      ),
+    });
+  return (
+    <>
+      <Parameters items={fields} />
+      {issue && <small className="form-error">{issue}</small>}
       {plan && editing && (
         <RecordField
           name="closed"
-          definition={{ ...definition.closed, label: monthly ? 'Stopped' : 'Settled' }}
+          definition={{ ...definition.closed, label: recurring ? 'Stopped' : 'Settled' }}
           value={data.closed}
           onChange={(value) => setField('closed', value)}
         />
       )}
-    </div>
+    </>
   );
 }
