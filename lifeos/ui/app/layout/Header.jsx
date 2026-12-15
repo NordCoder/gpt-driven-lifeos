@@ -153,7 +153,7 @@ export function Header({
           />
         ) : pageMenu ? (
           <ActionMenu
-            label={sectionMenu?.label || (active === 'home' ? 'Overview options' : 'Page options')}
+            label={sectionMenu?.label || 'Page options'}
             variant="system"
             busy={refreshing || savingFavorite}
             disabled={savingFavorite}
