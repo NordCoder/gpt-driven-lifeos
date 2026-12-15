@@ -12,6 +12,7 @@ import {
   GitBranch,
   ListTree,
   Minus,
+  Paperclip,
   Plus,
   Repeat2,
   Tags,
@@ -35,6 +36,9 @@ import { scopeSuggestions } from './model/scope-intent.mjs';
 import { dateKey } from './model/date-utils.mjs';
 import { clockLabel, shortDateLabel } from '../../shared/lib/planning-dates.mjs';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
+import { PopoverActionMenu } from '../../shared/ui/ActionMenu.jsx';
+import { attachmentFileError } from '../attachments/Attachments.jsx';
+import { TaskDraftFiles } from './ui/TaskDraftFiles.jsx';
 import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
 import { OptionButton, MobileTaskOptions } from './ui/OptionButton.jsx';
 import { TaskChoiceSelect } from './ui/TaskChoiceSelect.jsx';
@@ -78,6 +82,9 @@ export default function TaskEditor({
   onSubmit,
   onRetry,
   onArchive,
+  allowAttachments = false,
+  upload,
+  onFinishUploads,
   busy = false,
   spinning = busy,
   error = '',
@@ -111,6 +118,9 @@ export default function TaskEditor({
     });
   }
   const [description, setDescription] = useState(cached?.description ?? initial.description ?? '');
+  const fileInput = useRef(null);
+  const [files, setFiles] = useState(() => (allowAttachments ? (cached?.files ?? []) : []));
+  const [fileError, setFileError] = useState('');
   const [manualDueDate, setManualDueDate] = useState(cached?.manualDueDate ?? null);
   const [manualSchedule, setManualSchedule] = useState(cached?.manualSchedule ?? null);
   const [manualPriority, setPriority] = useState(
@@ -395,6 +405,7 @@ export default function TaskEditor({
     return {
       title,
       description,
+      ...(files.length ? { files } : {}),
       manualDueDate,
       manualSchedule,
       rejectedSpans,
@@ -437,6 +448,13 @@ export default function TaskEditor({
     const handleKeyDown = (event) => {
       if (event.defaultPrevented || event.isComposing || composingTitle.current) return;
       if ((inline || embedded) && !editorRef.current?.contains(document.activeElement)) return;
+      if (
+        event.key === 'Escape' &&
+        editorRef.current?.querySelector(
+          '.mobile-create-tools [aria-expanded=true].action-menu-trigger',
+        )
+      )
+        return;
       if (event.key === 'Escape' && activeOption && !mobileField) {
         setSelectedOption(null);
       } else if (event.key === 'Escape' && !busy && !onRetry) {
@@ -498,7 +516,7 @@ export default function TaskEditor({
     event?.preventDefault();
     const continueAdding = keepAdding.current;
     keepAdding.current = false;
-    if (busy || submitDisabled) return;
+    if (busy || submitDisabled || fileError) return;
     if (error && onRetry) {
       onRetry();
       return;
@@ -549,18 +567,21 @@ export default function TaskEditor({
     };
     if (!mobileField) draftCache.set(draftKey, snapshot());
     setSelectedOption(null);
-    onSubmit?.({
-      title: cleanTitle,
-      data,
-      project_id: selectedProject || null,
-      area_id: selectedArea || null,
-      section_id: selectedSection || null,
-      moveTree: canMoveTree && moveDescendants,
-      ...(mobileField === 'schedule' && Object.hasOwn(pickerOverrides || {}, 'manualRepeat')
-        ? { temporalRepeat: true }
-        : {}),
-      ...(continueAdding && !record ? { keepAdding: true } : {}),
-    });
+    onSubmit?.(
+      {
+        title: cleanTitle,
+        data,
+        project_id: selectedProject || null,
+        area_id: selectedArea || null,
+        section_id: selectedSection || null,
+        moveTree: canMoveTree && moveDescendants,
+        ...(mobileField === 'schedule' && Object.hasOwn(pickerOverrides || {}, 'manualRepeat')
+          ? { temporalRepeat: true }
+          : {}),
+        ...(continueAdding && !record ? { keepAdding: true } : {}),
+      },
+      files,
+    );
   }
 
   function dismissTemporalPicker() {
@@ -679,6 +700,23 @@ export default function TaskEditor({
       </div>
     </div>
   );
+
+  function toggleDescription() {
+    flushSync(() => setDescriptionOpen(!descriptionOpen));
+    const field = descriptionOpen
+      ? titleField.current
+      : editorRef.current?.querySelector('.mobile-inline-description textarea');
+    field?.focus();
+  }
+
+  function chooseFiles(event) {
+    const chosen = Array.from(event.target.files);
+    event.target.value = '';
+    if (!chosen.length) return;
+    const issue = chosen.map(attachmentFileError).find(Boolean);
+    setFileError(issue || '');
+    if (!issue) setFiles((previous) => [...previous, ...chosen]);
+  }
 
   const scheduleTone = dueTone(scheduledDay);
   const scheduleLabel = ['today', 'tomorrow'].includes(scheduleTone)
@@ -957,7 +995,24 @@ export default function TaskEditor({
               )}
             </div>
           )}
+          {allowAttachments && !activeOption && (
+            <TaskDraftFiles
+              files={files}
+              upload={upload}
+              busy={busy}
+              onRemove={(index) => setFiles((previous) => previous.filter((_, i) => i !== index))}
+            />
+          )}
           <TaskToolbar mobile={compactCreate} host={toolbarHost}>
+            {allowAttachments && !compactCreate && (
+              <button
+                type="button"
+                className="quick-add-tool"
+                onClick={() => fileInput.current.click()}
+              >
+                <Paperclip size={16} aria-hidden="true" /> Attachment
+              </button>
+            )}
             <OptionButton
               id="date"
               customHeading
@@ -1356,6 +1411,25 @@ export default function TaskEditor({
           )}
         </MobileTaskOptions.Provider>
       </fieldset>
+      {allowAttachments && (
+        <input
+          type="file"
+          hidden
+          multiple
+          ref={fileInput}
+          aria-label="Task attachment files"
+          disabled={busy || Boolean(onRetry)}
+          onChange={chooseFiles}
+        />
+      )}
+      {fileError && (
+        <div className="task-editor-error" role="alert">
+          {fileError}
+          <button type="button" className="ghost-button" onClick={() => setFileError('')}>
+            Dismiss
+          </button>
+        </div>
+      )}
       {repeatError && !temporalOpen && (
         <p className="task-editor-error" role="alert">
           {repeatError}
@@ -1373,27 +1447,42 @@ export default function TaskEditor({
       >
         {compactCreate && !onRetry ? (
           <fieldset className="mobile-create-tools" disabled={busy}>
-            <button
-              type="button"
-              className="description-switch"
-              aria-expanded={descriptionOpen}
-              aria-label={descriptionOpen ? 'Hide description' : 'Description'}
-              onClick={() => {
-                flushSync(() => setDescriptionOpen(!descriptionOpen));
-                const field = descriptionOpen
-                  ? titleField.current
-                  : editorRef.current?.querySelector('.mobile-inline-description textarea');
-                field?.focus();
-              }}
-            >
-              {descriptionOpen ? (
-                <Minus size={22} />
-              ) : description ? (
-                <AlignLeft size={19} />
-              ) : (
-                <Plus size={23} />
-              )}
-            </button>
+            {allowAttachments ? (
+              <PopoverActionMenu
+                variant="system"
+                label="Add to task"
+                disabled={busy}
+                triggerIcon={Plus}
+                actions={[
+                  {
+                    label: descriptionOpen ? 'Hide description' : 'Description',
+                    icon: AlignLeft,
+                    onSelect: toggleDescription,
+                  },
+                  {
+                    label: 'Attachment',
+                    icon: Paperclip,
+                    onSelect: () => fileInput.current.click(),
+                  },
+                ]}
+              />
+            ) : (
+              <button
+                type="button"
+                className="description-switch"
+                aria-expanded={descriptionOpen}
+                aria-label={descriptionOpen ? 'Hide description' : 'Description'}
+                onClick={toggleDescription}
+              >
+                {descriptionOpen ? (
+                  <Minus size={22} />
+                ) : description ? (
+                  <AlignLeft size={19} />
+                ) : (
+                  <Plus size={23} />
+                )}
+              </button>
+            )}
             <div className="mobile-tools-host" ref={setToolbarHost} />
           </fieldset>
         ) : (
@@ -1409,7 +1498,12 @@ export default function TaskEditor({
             Archive task
           </button>
         )}
-        {(inline || desktopMode) && (
+        {onFinishUploads && (
+          <button type="button" className="composer-cancel" onClick={onFinishUploads}>
+            Skip remaining
+          </button>
+        )}
+        {(inline || desktopMode) && !upload && (
           <button
             className="composer-cancel"
             type="button"
@@ -1432,7 +1526,11 @@ export default function TaskEditor({
           }
           aria-busy={spinning || undefined}
           disabled={
-            busy || submitDisabled || Boolean(repeatError) || (!temporal.submitAllowed && !onRetry)
+            busy ||
+            submitDisabled ||
+            Boolean(fileError) ||
+            Boolean(repeatError) ||
+            (!temporal.submitAllowed && !onRetry)
           }
         >
           <BusyContent busy={spinning}>

@@ -15,7 +15,14 @@ export function ActionMenu(props) {
   );
 }
 
-function PopoverActionMenu({ label, actions, disabled = false, variant, busy = false }) {
+export function PopoverActionMenu({
+  label,
+  actions,
+  disabled = false,
+  variant,
+  busy = false,
+  triggerIcon: TriggerIcon = Ellipsis,
+}) {
   const [open, setOpen] = useState(false);
   const [path, setPath] = useState([]);
   const returnFocus = useRef(null);
@@ -183,7 +190,7 @@ function PopoverActionMenu({ label, actions, disabled = false, variant, busy = f
           }
         }}
       >
-        {busy ? <Spinner /> : <Ellipsis size={18} aria-hidden="true" />}
+        {busy ? <Spinner /> : <TriggerIcon size={18} aria-hidden="true" />}
       </button>
       {visible &&
         createPortal(

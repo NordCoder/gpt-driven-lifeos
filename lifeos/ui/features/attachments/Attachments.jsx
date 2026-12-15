@@ -40,6 +40,34 @@ async function request(action, args, file) {
 }
 const mutations = createAttachmentMutations({ request });
 
+export function attachmentFileError(file) {
+  return !file.size || file.size > 4194304 ? 'Choose a non-empty file up to 4 MiB.' : '';
+}
+
+export async function uploadFile(record, file) {
+  const { id } = record;
+  const state = mutations.snapshot(id);
+  if (state.phase === 'unknown') {
+    // Only the original File may resume its frozen request.
+    if (state.operation.file !== file) return state;
+    await mutations.retry(id);
+  } else {
+    await mutations.start(id, {
+      action: 'upload',
+      file,
+      args: {
+        id,
+        expected_revision: record.revision,
+        name: file.name,
+        mime: file.type || 'application/octet-stream',
+        size: file.size,
+        mutation_key: mutationKey(),
+      },
+    });
+  }
+  return mutations.snapshot(id);
+}
+
 export async function downloadAttachment(id, fileId) {
   const { blob, name } = await request('download', { id, file_id: fileId });
   const link = document.createElement('a');
@@ -102,24 +130,14 @@ export function Attachments({
     const file = event.target.files[0];
     event.target.value = '';
     if (!file || writeBlocked) return;
-    if (!file.size || file.size > 4194304) {
-      setError('Choose a non-empty file up to 4 MiB.');
+    const issue = attachmentFileError(file);
+    if (issue) {
+      setError(issue);
       return;
     }
     setError('');
     setCursor(null);
-    void mutations.start(id, {
-      action: 'upload',
-      file,
-      args: {
-        id,
-        expected_revision: record.revision,
-        name: file.name,
-        mime: file.type || 'application/octet-stream',
-        size: file.size,
-        mutation_key: mutationKey(),
-      },
-    });
+    void uploadFile(record, file);
   }
   return (
     <section

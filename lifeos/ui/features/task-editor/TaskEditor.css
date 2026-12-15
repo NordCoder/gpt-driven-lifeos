@@ -737,3 +737,37 @@
 .quick-add-option[data-tone] .quick-add-tool.has-value :is(svg, .quick-add-tool-value) {
   color: var(--option-tone, var(--color-editor-text));
 }
+
+.task-draft-files {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-14);
+}
+
+.task-draft-files > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--field-size);
+}
+
+.task-draft-files > div > svg {
+  flex: none;
+}
+
+.task-draft-files span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.task-draft-files button {
+  flex: none;
+  width: var(--control-touch);
+  min-height: var(--control-touch);
+}
+
+.task-editor-error .ghost-button {
+  min-height: var(--control-touch);
+}

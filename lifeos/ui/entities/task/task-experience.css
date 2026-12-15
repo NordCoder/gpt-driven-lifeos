@@ -545,6 +545,7 @@
 /* Shared task/section menus must escape nested scrolling and disclosure clips. */
 .action-menu-panel.is-viewport-menu {
   position: fixed;
+  height: auto;
   inset: auto;
   margin: 0;
   min-width: min(150px, calc(100vw - 16px));

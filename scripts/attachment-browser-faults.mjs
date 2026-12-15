@@ -14,7 +14,7 @@ export function createAttachmentFaults() {
     if (args.action === 'arm') {
       if (!['upload', 'remove'].includes(args.operation) || !/^los_[a-f0-9]{32}$/.test(args.id))
         return Response.json({ error: 'invalid scenario' }, { status: 400 });
-      scenario = { operation: args.operation, id: args.id, attempts: [], lost: false };
+      scenario = { operation: args.operation, id: args.id, loseAt: args.loseAt ?? 1, attempts: [], lost: false };
     } else if (args.action === 'clear') {
       scenario = null;
     } else if (args.action !== 'report') {
@@ -38,7 +38,7 @@ export function createAttachmentFaults() {
       http: result.status,
       receipt,
     });
-    if (current.lost || !result.ok || receipt.status !== 'ok') return result;
+    if (current.lost || current.attempts.length < current.loseAt || !result.ok || receipt.status !== 'ok') return result;
     current.lost = true;
     const headers = new Headers(result.headers);
     headers.delete('content-length');

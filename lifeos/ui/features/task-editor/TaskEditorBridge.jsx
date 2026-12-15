@@ -1,5 +1,6 @@
 import React, { useContext, useRef, useState } from 'react';
 import TaskEditor, { clearTaskDraft } from './TaskEditor.jsx';
+import { uploadFile } from '../attachments/Attachments.jsx';
 import { MobileTaskView } from './MobileTaskView.jsx';
 import { api, mutationKey, isUnknownOutcome } from '../../shared/api/client.mjs';
 import { taskWritePreview } from './model/task-write-preview.mjs';
@@ -46,6 +47,7 @@ export function TaskEditorBridge({
   const [saving, setSaving] = useState(false),
     [error, setError] = useState(''),
     [uncertain, setUncertain] = useState(false);
+  const [upload, setUpload] = useState(null);
   const pending = useRef(null);
   const inFlight = useRef(false);
 
@@ -57,25 +59,50 @@ export function TaskEditorBridge({
     } else onClose();
   };
 
+  const finish = (request) => {
+    pending.current = null;
+    setUpload(null);
+    setError('');
+    const changed = request.result.records;
+    const saved = request.result.record || changed?.find((row) => row.id === request.args.id);
+    if (request.keepOpen) {
+      if (request.record && saved) setDetailRecord(saved);
+      onPatched?.(saved, changed);
+      setField(null);
+    } else onSaved(saved, changed);
+  };
+
   const send = async (request) => {
     if (!request || inFlight.current) return;
     inFlight.current = true;
-    inline?.setModalPreview?.(request.preview);
+    if (!request.result) inline?.setModalPreview?.(request.preview);
     setSaving(true);
     setError('');
     try {
-      const result = await api(request.op, request.args);
-      pending.current = null;
-      setUncertain(false);
-      clearTaskDraft(request.record, request.defaults);
-      const changed = result.records;
-      const saved = result.record || changed?.find((row) => row.id === request.args.id);
-      if (request.keepOpen) {
-        if (request.record && saved) setDetailRecord(saved);
-        onPatched?.(saved, changed);
-        setField(null);
-      } else onSaved(saved, changed);
+      if (!request.result) {
+        request.result = await api(request.op, request.args);
+        setUncertain(false);
+        clearTaskDraft(request.record, request.defaults);
+      }
+      // File receipts revise the attachment, not the owning task. A retry
+      // resumes at the first unconfirmed file and never resubmits the task.
+      while (request.uploaded < request.files.length) {
+        const index = request.uploaded;
+        setUpload({ index });
+        const state = await uploadFile(request.result.record, request.files[index]);
+        if (state.phase !== 'confirmed') {
+          const reason =
+            state.phase === 'unknown' ? 'Upload not confirmed.' : 'Upload failed: ' + state.error;
+          setError('Task saved. ' + reason);
+          return;
+        }
+        request.uploaded++;
+      }
     } catch (caught) {
+      if (request.result) {
+        setError('Task saved. Could not finish the upload.');
+        return;
+      }
       const unknown = isUnknownOutcome(caught);
       if (!unknown) pending.current = null;
       if (caught.code === 'REVISION_CONFLICT') onRefresh?.();
@@ -87,14 +114,16 @@ export function TaskEditorBridge({
             ? 'REVISION_CONFLICT: This task changed elsewhere. Review your draft, then reopen the latest revision.'
             : caught.code || caught.message || 'Could not save task',
       );
+      return;
     } finally {
       inline?.setModalPreview?.(null);
       inFlight.current = false;
       setSaving(false);
     }
+    finish(request);
   };
 
-  const submit = (values) => {
+  const submit = (values, files = []) => {
     const { title, data, project_id, area_id, moveTree } = values;
     if (inFlight.current || pending.current || taskPending) return;
     if (!title.trim()) {
@@ -127,6 +156,8 @@ export function TaskEditorBridge({
       op: record ? (moveTree ? 'move_tree' : 'update') : 'create',
       args,
       keepOpen: detail,
+      files,
+      uploaded: 0,
       record,
       defaults,
     };
@@ -179,8 +210,11 @@ export function TaskEditorBridge({
       busy={saving || taskPending}
       spinning={saving || taskWriting}
       error={error}
-      onRetry={uncertain ? () => send(pending.current) : undefined}
-      retryLabel={uncertain ? 'Retry request' : 'Save task'}
+      allowAttachments={Boolean(attachments && !record)}
+      upload={upload}
+      onFinishUploads={upload && !saving ? () => finish(pending.current) : undefined}
+      onRetry={uncertain || upload ? () => send(pending.current) : undefined}
+      retryLabel={upload ? 'Retry upload' : uncertain ? 'Retry request' : 'Save task'}
     />
   );
   if (detail && (!mobile || !field)) {

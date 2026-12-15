@@ -1,5 +1,7 @@
 """Private attachment UI against an isolated owner and an ephemeral local R2 bucket."""
 import hashlib
+import json
+from urllib.parse import unquote
 import sys
 import traceback
 import uuid
@@ -262,6 +264,123 @@ def verify_note_files(page, note):
     print("PASS private file upload, reload, binary download and removal", flush=True)
 
 
+def verify_quick_files(page, mobile):
+    page.goto(sys.argv[1]+"/lifeos#inbox")
+    title="Quick files "+uuid.uuid4().hex[:8]
+    creates=[]
+
+    # Drop a successful task receipt, then the second upload receipt in the fixture.
+    def create(route):
+        args=route.request.post_data_json
+        creates.append(args)
+        response=route.fetch()
+        assert response.json()["status"]=="ok"
+        if len(creates)==1:
+            fault(page,"arm",operation="upload",id=response.json()["record"]["id"],loseAt=2)
+            route.fulfill(status=200,json={"unexpected":True})
+        else:
+            route.fulfill(response=response)
+    page.route("**/api/lifeos/v1/create",create)
+
+    def open_form():
+        header=page.locator('.header')
+        native=header.get_by_role('combobox',name='Add record',exact=True)
+        expect(header).to_be_visible()
+        if native.count():
+            native.select_option(label='Task')
+        else:
+            header.get_by_role('button',name='Add record',exact=True).click()
+            page.get_by_role('dialog',name='Add record',exact=True).get_by_text('Task',exact=True).click()
+        dialog=page.get_by_role('dialog',name='Create task',exact=True)
+        expect(dialog).to_be_visible()
+        return dialog
+    dialog=open_form()
+    field=dialog.get_by_role("textbox",name="Task name",exact=True)
+    field.fill(title)
+
+    def menu():
+        dialog.get_by_role("button",name="Add to task",exact=True).tap()
+        actions=page.get_by_role("group",name="Add to task",exact=True)
+        expect(actions).to_be_visible()
+        assert actions.bounding_box()["height"]<150
+        return actions
+    if mobile:
+        menu()
+        page.keyboard.press('Escape')
+        expect(field).to_have_value(title)
+        menu().get_by_role("button",name="Description",exact=True).tap()
+    else:
+        dialog.get_by_role("button",name="Description",exact=True).click()
+    description=dialog.get_by_role('textbox',name='Description',exact=True)
+    expect(description).to_be_focused()
+    description.fill("description with files")
+
+    def attach(files):
+        owner=menu() if mobile else dialog
+        with page.expect_file_chooser() as picker:
+            button=owner.get_by_role('button',name='Attachment',exact=True)
+            if mobile: button.tap()
+            else: button.click()
+        picker.value.set_files(files)
+
+    def file(name,content):
+        return {"name":name,"mimeType":"application/octet-stream","buffer":content}
+    attach([file('empty.bin',b'')])
+    expect(dialog.get_by_role('alert')).to_contain_text('4 MiB')
+    expect(dialog.get_by_role('button',name='Add task',exact=True)).to_be_disabled()
+    attach([file("one.custom",b"one"),file("discard.tmp",b"unused"),file("two.bin",b"two")])
+    dialog.get_by_role('button',name='Remove discard.tmp',exact=True).click()
+    expect(dialog.get_by_role("alert")).to_have_count(0)
+    if mobile:
+        dialog.get_by_role('button',name='Close quick add',exact=True).tap()
+        expect(dialog).to_have_count(0)
+        dialog=open_form()
+        expect(field).to_have_value(title)
+        expect(description).to_have_value("description with files")
+        page.set_viewport_size({"width":320,"height":620})
+    expect(dialog.get_by_role("button",name="Remove one.custom",exact=True)).to_be_visible()
+    assert dialog.evaluate("node=>node.scrollWidth<=node.clientWidth+1")
+    assert not creates
+    dialog.get_by_role('button',name='Add task',exact=True).click()
+    dialog.get_by_role("button",name="Retry request",exact=True).click()
+    expect(dialog.get_by_role("alert")).to_contain_text("Task saved")
+    retry=dialog.get_by_role("button",name="Retry upload",exact=True)
+    expect(retry).to_be_in_viewport()
+    expect(field).to_be_disabled()
+    retry.click()
+    expect(dialog).to_have_count(0)
+    assert len(creates)==2 and creates[0]==creates[1] and "files" not in creates[0]
+    report=fault(page,"report")
+    assert report["lost"] and report["attempts"][-1]["receipt"]["replayed"]
+    uploads=[json.loads(unquote(row["metadata"])) for row in report["attempts"]]
+    assert [row["name"] for row in uploads]==["one.custom","two.bin","two.bin"]
+    assert uploads[1]==uploads[2] and uploads[1]["mutation_key"]!=uploads[0]["mutation_key"]
+    tasks=core(page,"list",{"kind":"Task","query":title,"full":True,"limit":50})["items"]
+    assert len(tasks)==1 and tasks[0]["data"]["description"]=="description with files"
+    assert all(row["id"]==tasks[0]["id"] for row in uploads)
+    files=core(page,"attachment_list",{"id":tasks[0]["id"]})["items"]
+    assert sorted(row["name"] for row in files)==["one.custom","two.bin"]
+
+    # A rejected upload must leave the saved task usable without a retry.
+    fault(page,"clear")
+    page.unroute("**/api/lifeos/v1/create",create)
+    dialog=open_form()
+    expect(field).to_have_value("")
+    expect(dialog.get_by_role("group",name="Task attachments")).to_have_count(0)
+    field.fill(title+" rejected")
+    attach([file("rejected.bin",b"bad")])
+    page.route("**/api/lifeos/v1/attachment_upload",lambda route:route.fulfill(
+        status=400,json={"status":"error","error":{"code":"INVALID_ARGUMENT"}}
+    ),times=1)
+    dialog.get_by_role("button",name="Add task",exact=True).click()
+    expect(dialog.get_by_role("alert")).to_contain_text("Task saved")
+    dialog.get_by_role("button",name="Skip remaining").click()
+    expect(dialog).to_have_count(0)
+    tasks=core(page,"list",{"kind":"Task","query":title+" rejected","full":True,"limit":50})["items"]
+    assert len(tasks)==1
+    assert not core(page,"attachment_list",{"id":tasks[0]["id"]})["items"]
+
+
 def discover(page):
     page.goto(sys.argv[1]+"/lifeos#journal")
     note=next(item for item in core(page,"list",{"kind":"JournalEntry","query":"Synthetic study note","full":True,"limit":50})["items"] if item["title"]=="Synthetic study note")
@@ -281,7 +400,7 @@ with sync_playwright() as pw:
                 records=discover(discovery)
             finally:
                 discovery.close()
-            for record in records:
+            for record in (*records, {"kind":"QuickAdd"}):
                 label=engine.name+"-"+record["kind"]
                 page=browser.new_page(viewport={"width":width,"height":812},has_touch=width<760)
                 page.set_default_timeout(8000)
@@ -289,7 +408,9 @@ with sync_playwright() as pw:
                 try:
                     page.goto(sys.argv[1]+"/lifeos#journal")
                     fault(page,"clear")
-                    if record["kind"]=="JournalEntry":
+                    if record["kind"]=="QuickAdd":
+                        verify_quick_files(page, width<760)
+                    elif record["kind"]=="JournalEntry":
                         # Read the current revision rather than reuse a stale fixture snapshot.
                         verify_note_files(page,core(page,"get",{"id":record["id"]})["record"])
                     else:
