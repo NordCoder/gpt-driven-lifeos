@@ -77,6 +77,10 @@
   min-height: var(--control-touch);
   padding-inline: 0;
 }
+[data-notes-workspace] form :is(input, select):focus {
+  outline: none;
+  border-color: var(--color-focus);
+}
 [data-notes-workspace] form h2 {
   padding: 0;
   margin: 0;

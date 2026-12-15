@@ -548,6 +548,7 @@ def verify_folder_privacy(page,notes,path,note_id,title):
             password=form.get_by_label("Folder password",exact=True)
             password.fill(secret)
             expect(password).to_have_css("outline-style","none")
+            expect(password).to_have_css("border-color","rgb(146, 146, 155)")
         if action in ("Set password","Change password"):
             form.get_by_label("Confirm password",exact=True).fill(secret)
         form.get_by_role("button",name=action,exact=True).click()
