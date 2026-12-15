@@ -107,6 +107,9 @@
 .navigation button:last-child {
   margin-left: auto;
 }
+.importPanel > h2 {
+  padding-bottom: var(--space-4);
+}
 .importPanel .row,
 button.row {
   width: 100%;

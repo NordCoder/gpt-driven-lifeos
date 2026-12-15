@@ -92,6 +92,9 @@ def verify_finance(page, visit, activate, create, created, prefix):
     # Preview a local statement before sending only selected operations to Core.
     activate(page.get_by_role("button",name="Import",exact=True))
     importer=page.get_by_role("dialog",name="Import operations")
+    expect(importer).to_be_visible()
+    assert importer.evaluate('''panel => panel.querySelector(".modal-close").getBoundingClientRect().bottom
+      <= panel.querySelector("select").getBoundingClientRect().top''')
     filename=prefix+" statement"
     content="Дата операции;Описание;Сумма;Валюта;ID\n04.03.2026;"+filename+";-110,50;RUB;"+local["id"]
     with page.expect_file_chooser() as picker:

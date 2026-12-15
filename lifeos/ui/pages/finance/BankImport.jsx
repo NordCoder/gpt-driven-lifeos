@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { FileUp, RefreshCw, X } from 'lucide-react';
 import { api } from '../../shared/api/client.mjs';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
+import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
 import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import { moneyFormat, calendarBounds } from '../../config.mjs';
 import { parseStatement, previewImport, statementLimit } from './bank-import.mjs';
@@ -100,6 +101,7 @@ export function BankImport({ connected, areaId, records, onClose, onRefresh }) {
         aria-label="Import operations"
         onClick={(event) => event.stopPropagation()}
       >
+        <SheetGrabber panel={panel} disabled={busy} onDismiss={close} />
         <button
           type="button"
           className="modal-close"
