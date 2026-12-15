@@ -1,13 +1,14 @@
 import React, { useContext, useId } from 'react';
-import { Spinner } from '../../shared/ui/Spinner.jsx';
+import { TaskRowCheck } from '../../entities/task/TaskRowCheck.jsx';
+import { statusText } from '../../entities/record/presentation.mjs';
 import { usesNativeActionMenu } from '../../shared/ui/NativeActionMenu.jsx';
 import { useTaskContextActions } from '../../entities/task/context-actions.mjs';
 import { touchTaskDragProps, usesTouchTaskDrag } from '../../features/task-sections/task-drag.mjs';
 import { ActiveTaskWritesContext, CompletionContext } from '../../entities/task/contexts.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
 import { useDraggable } from '@dnd-kit/core';
-import { Circle, CircleCheck, GripVertical, Ellipsis } from 'lucide-react';
-import { taskDurationLabel, taskLabels, taskPriority } from '../../entities/task/presentation.mjs';
+import { GripVertical, Ellipsis } from 'lucide-react';
+import { taskDurationLabel, taskLabels } from '../../entities/task/presentation.mjs';
 import { useTaskRecordDates } from '../../entities/task/useTaskRecordDates.mjs';
 import { TaskMetadata } from '../../entities/task/TaskMetadata.jsx';
 import { taskRepeatLabel } from '../../entities/task/recurrence-label.mjs';
@@ -20,7 +21,6 @@ export function WeekTaskCard({
   showSchedule = false,
   overlay = false,
   busy,
-  phase,
   drag,
   dragDisabled,
   onOpen,
@@ -29,12 +29,16 @@ export function WeekTaskCard({
   contextActions,
   onRetry,
 }) {
+  const Title = overlay ? 'span' : 'button';
   const metadataId = useId();
   const touch = usesTouchTaskDrag();
   const source = useTaskContextActions(record, contextActions || [], busy || overlay);
   const activeWrite = useContext(ActiveTaskWritesContext).has(record.id);
-  const complete = isTaskDone(record);
-  const priority = taskPriority(record.data?.priority);
+  const status = record.data?.status;
+  const statusLabel =
+    status && !['todo', 'done', 'completed'].includes(status.toLowerCase())
+      ? statusText(status)
+      : undefined;
   const labels = taskLabels(record.data?.labels);
   const dates = useTaskRecordDates(record)
     .filter(
@@ -45,50 +49,54 @@ export function WeekTaskCard({
     );
   const repeat = taskRepeatLabel(record.data);
   const duration = taskDurationLabel(record.data?.estimate_minutes);
-  const metadata = Boolean(destination || dates.length || repeat || labels.length || duration);
+  const metadata = Boolean(
+    statusLabel || destination || dates.length || repeat || labels.length || duration,
+  );
   const unconfirmed = !overlay && move?.status === 'unknown';
   return (
     <>
       <div className="week-view-task-main">
-        {overlay ? (
-          <span className={'week-view-complete priority-' + priority}>
-            <Circle size={18} />
-          </span>
-        ) : (
-          <button
-            type="button"
-            className={'week-view-complete priority-' + priority}
-            aria-label={(complete ? 'Reopen ' : 'Complete ') + record.title}
-            disabled={!onComplete || busy}
-            aria-busy={activeWrite || undefined}
-            onClick={() => onComplete(record)}
-          >
-            {activeWrite ? (
-              <Spinner />
-            ) : complete || phase === 'leaving' ? (
-              <CircleCheck size={18} aria-hidden="true" />
-            ) : (
-              <Circle size={18} aria-hidden="true" />
-            )}
-          </button>
-        )}
-        {overlay ? (
-          <span className="week-view-title">{record.title}</span>
-        ) : (
-          <button
-            type="button"
-            className="week-view-title"
+        <TaskRowCheck
+          record={record}
+          className="week-view-complete"
+          pending={busy}
+          activeWrite={!overlay && activeWrite}
+          onComplete={onComplete}
+          preview={overlay}
+        />
+        <div className="task-row-content">
+          <Title
+            className="week-view-title task-row-title"
+            type={overlay ? undefined : 'button'}
+            aria-label={record.title}
             aria-describedby={metadata ? metadataId : undefined}
-            disabled={busy}
-            onClick={() => {
-              if (usesNativeActionMenu() || window.matchMedia?.('(max-width: 760px)').matches)
-                onOpen?.('Task', record, null, null, source);
-              else onOpen?.('Task', record);
-            }}
+            disabled={overlay ? undefined : busy}
+            onClick={
+              overlay
+                ? undefined
+                : () => {
+                    if (usesNativeActionMenu() || window.matchMedia?.('(max-width: 760px)').matches)
+                      onOpen?.('Task', record, null, null, source);
+                    else onOpen?.('Task', record);
+                  }
+            }
           >
-            {record.title}
-          </button>
-        )}
+            <span className="task-row-name">{record.title}</span>
+            {metadata && (
+              <span className="week-view-task-meta">
+                <TaskMetadata
+                  id={metadataId}
+                  dates={dates}
+                  labels={labels}
+                  status={statusLabel}
+                  repeat={repeat}
+                  duration={duration}
+                  destination={destination}
+                />
+              </span>
+            )}
+          </Title>
+        </div>
         {!touch &&
           !dragDisabled &&
           (overlay ? (
@@ -120,24 +128,12 @@ export function WeekTaskCard({
           </button>
         )}
       </div>
-      {(metadata || unconfirmed) && (
-        <div className="week-view-task-meta">
-          <TaskMetadata
-            id={metadataId}
-            dates={dates}
-            labels={labels}
-            repeat={repeat}
-            duration={duration}
-            destination={destination}
-          />
-          {unconfirmed && (
-            <div className="week-move-state" role="status">
-              Not confirmed{' '}
-              <button type="button" onClick={() => onRetry(record.id)}>
-                Retry
-              </button>
-            </div>
-          )}
+      {unconfirmed && (
+        <div className="week-move-state" role="status">
+          Not confirmed{' '}
+          <button type="button" onClick={() => onRetry(record.id)}>
+            Retry
+          </button>
         </div>
       )}
     </>
@@ -165,11 +161,16 @@ export function WeekTask({ record, pending, move, dragDisabled = false, ...props
       data-completion-phase={phase}
       aria-busy={activeWrite || undefined}
     >
-      <div className="week-task-body">
+      <div
+        className={
+          'week-task-body task task-row' +
+          (isTaskDone(record) ? ' is-complete' : '') +
+          (phase ? ' is-' + phase : '')
+        }
+      >
         <WeekTaskCard
           record={record}
           busy={busy}
-          phase={phase}
           drag={drag}
           dragDisabled={dragDisabled}
           move={move}

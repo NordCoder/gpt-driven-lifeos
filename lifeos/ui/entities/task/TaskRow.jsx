@@ -1,6 +1,6 @@
 import React, { useContext, useId } from 'react';
-import { Spinner } from '../../shared/ui/Spinner.jsx';
-import { CalendarDays, Check, Pencil } from 'lucide-react';
+import { TaskRowCheck } from './TaskRowCheck.jsx';
+import { CalendarDays, Pencil } from 'lucide-react';
 import {
   ArchiveContext,
   CompletionContext,
@@ -9,8 +9,8 @@ import {
   ActiveTaskWritesContext,
 } from './contexts.mjs';
 import TaskEditor from '../../features/task-editor/TaskEditor.jsx';
-import { isTaskDone, isTaskCancelled } from './status.mjs';
-import { taskDurationLabel, taskLabels, taskPriority } from './presentation.mjs';
+import { isTaskDone } from './status.mjs';
+import { taskDurationLabel, taskLabels } from './presentation.mjs';
 import { useTaskRecordDates } from './useTaskRecordDates.mjs';
 import { statusText } from '../record/presentation.mjs';
 import { TaskMetadata } from './TaskMetadata.jsx';
@@ -43,9 +43,7 @@ export function TaskRow({
   const activeWrite = useContext(ActiveTaskWritesContext).has(record.id);
   const phase = useContext(CompletionContext).get(record.id);
   const complete = isTaskDone(record);
-  const cancelled = isTaskCancelled(record);
   const data = record.data || {};
-  const priority = taskPriority(data.priority);
   const dates = useTaskRecordDates(record);
   const labels = taskLabels(data.labels);
   const status =
@@ -101,29 +99,12 @@ export function TaskRow({
       data-completion-phase={phase}
     >
       <div className="task-row-inner">
-        <button
-          type="button"
-          className={'task-row-check priority-' + priority}
-          aria-label={complete ? `Reopen ${record.title}` : `Complete ${record.title}`}
-          title={
-            cancelled
-              ? 'Edit status to reactivate'
-              : priority === 'normal'
-                ? undefined
-                : priority + ' priority'
-          }
-          disabled={!onComplete || pending || cancelled}
-          aria-busy={activeWrite || undefined}
-          onClick={() => onComplete?.(record)}
-        >
-          {activeWrite ? (
-            <Spinner />
-          ) : (
-            <span className="task-row-circle">
-              <Check size={13} strokeWidth={2.2} aria-hidden="true" />
-            </span>
-          )}
-        </button>
+        <TaskRowCheck
+          record={record}
+          pending={pending}
+          activeWrite={activeWrite}
+          onComplete={onComplete}
+        />
         <div className="task-row-content">
           <button
             type="button"

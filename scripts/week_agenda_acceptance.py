@@ -16,7 +16,8 @@ def assert_week_agenda(page):
                 const check=row.querySelector('.week-view-complete');
                 const title=row.querySelector('.week-view-title');
                 const meta=row.querySelector('.week-view-task-meta');
-                if (!check || !title) return false;
+                if (!check?.matches('.task-row-check') || !title?.matches('.task-row-title') ||
+                    !title.querySelector('.task-row-name')) return false;
                 const c=check.getBoundingClientRect(), t=title.getBoundingClientRect();
                 return Math.abs(c.top-t.top)<1 && c.left<t.left &&
                     (!meta || Math.abs(meta.getBoundingClientRect().left-t.left)<1);
