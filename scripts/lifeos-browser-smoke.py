@@ -3244,7 +3244,10 @@ with sync_playwright() as playwright:
             # A newly created task outside current criteria must be discoverable
             # when those criteria are cleared.
             expect(panel.get_by_text("New tasks use normal creation defaults",exact=False)).to_be_visible()
-            activate(panel.get_by_role("button",name="New task",exact=True))
+            local=panel.get_by_role("button",name="New task",exact=True)
+            if touch:
+                expect(local).to_have_count(0)
+            activate(page.get_by_role("button",name="Quick add task",exact=True) if touch else local)
             quick=page.get_by_role("dialog",name="Create task",exact=True) if touch else panel.get_by_role("form",name="Quick add task",exact=True)
             plain_name=prefix+" plain title"
             quick.get_by_role("textbox",name="Task name",exact=True).fill(plain_name)
