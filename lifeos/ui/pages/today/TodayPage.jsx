@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import { CalendarDays, ChevronDown, Plus } from 'lucide-react';
 import { matchesRecord } from '../../entities/task/query.mjs';
-import { localDate } from '../../config.mjs';
-import { overviewTasks } from '../../overview.mjs';
 import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { TaskRow } from '../../entities/task/TaskRow.jsx';
 import { taskDestination } from '../../entities/task/presentation.mjs';
@@ -17,6 +15,7 @@ import {
 
 export function TodayPage({
   records,
+  todayTasks,
   partial,
   onOpen,
   onComplete,
@@ -28,9 +27,9 @@ export function TodayPage({
   pendingKinds = [],
   refreshing = false,
 }) {
-  const today = localDate(new Date().toISOString());
+  const { today, due, overdue } = todayTasks;
   const matches = (record) => matchesRecord(record, query);
-  const { overdue, due } = overviewTasks((records.Task || []).filter(matches), today, localDate);
+
   const sources = useTaskSourceCatalog([...overdue, ...due], catalog, catalogReady);
   const events = (records.Event || [])
     .filter(matches)
@@ -39,7 +38,7 @@ export function TodayPage({
     .sort((a, b) => Date.parse(a.record.data.start) - Date.parse(b.record.data.start));
   const [collapsed, setCollapsed] = useState(false);
   const weekday = new Date(localNoon(today)).toLocaleDateString('en-US', { weekday: 'long' });
-  const count = overdue.length + due.length;
+
   const row = (task) => (
     <TaskRow
       key={task.id}
@@ -75,10 +74,6 @@ export function TodayPage({
           <time dateTime={today}>
             {shortDateLabel(today)} · {weekday}
           </time>
-          <span>
-            {count} {count === 1 ? 'task' : 'tasks'}
-            {partial.Task ? ' loaded' : ''}
-          </span>
         </h3>
         {due.length ? (
           due.map(row)

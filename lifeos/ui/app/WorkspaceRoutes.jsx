@@ -95,6 +95,7 @@ function WorkspaceContent({
   actions,
   query,
   pendingTasks,
+  todayTasks,
   inboxSort,
   projectView,
   weekNavigation,
@@ -312,6 +313,7 @@ function WorkspaceContent({
       return (
         <TodayPage
           {...common}
+          todayTasks={todayTasks}
           catalog={catalog?.records}
           catalogReady={Boolean(catalog?.ready || catalog?.error)}
           sections={workspace.sections}

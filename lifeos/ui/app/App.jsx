@@ -33,6 +33,9 @@ import { previewWorkspace } from '../features/task-editor/model/task-write-previ
 import { useInlineTaskCreation } from '../features/task-editor/model/useInlineTaskCreation.mjs';
 import { useNotice } from './model/useNotice.mjs';
 import { useWorkspaceData } from './model/useWorkspaceData.mjs';
+import { overviewTasks } from '../overview.mjs';
+import { localDate } from '../config.mjs';
+import { matchesRecord } from '../entities/task/query.mjs';
 import { workspaceHeading } from './model/workspace-heading.mjs';
 import { useWeekNavigation } from '../pages/week/useWeekNavigation.mjs';
 import {
@@ -626,6 +629,23 @@ export function App() {
     },
   };
 
+  const view = visibleWorkspace(previewWorkspace(workspace, inline.previews), exits);
+  const heading = workspaceHeading(workspace, catalog);
+  let todayTasks;
+  if (active === 'today' && view.loadedView === active && !view.error) {
+    const today = localDate(new Date().toISOString());
+    todayTasks = {
+      today,
+      ...overviewTasks(
+        (view.records.Task || []).filter((record) => matchesRecord(record, query)),
+        today,
+        localDate,
+      ),
+    };
+    const count = todayTasks.overdue.length + todayTasks.due.length;
+    heading.subtitle =
+      count + (count === 1 ? ' task' : ' tasks') + (view.partial.Task ? ' loaded' : '');
+  }
   return (
     <ActiveTaskWritesContext.Provider value={activeTaskWrites}>
       <PendingContext.Provider value={pendingTasks}>
@@ -657,7 +677,7 @@ export function App() {
                 >
                   <AppShell
                     active={active}
-                    heading={workspaceHeading(workspace, catalog)}
+                    heading={heading}
                     weekNavigation={weekNavigation}
                     favorite={favorite}
                     onOpenNotes={(() => {
@@ -757,7 +777,7 @@ export function App() {
                               setRecentSearch((previous) => rememberSearchResult(previous, entry))
                             }
                             viewFilter={viewSupportsFilter(active) ? query : null}
-                            viewTitle={workspaceHeading(workspace, catalog)?.title}
+                            viewTitle={heading?.title}
                             onFilter={setQuery}
                             onClose={() => setPalette(false)}
                             onNavigate={select}
@@ -816,10 +836,8 @@ export function App() {
                       }
                     />
                     <WorkspaceRoutes
-                      workspace={visibleWorkspace(
-                        previewWorkspace(workspace, inline.previews),
-                        exits,
-                      )}
+                      workspace={view}
+                      todayTasks={todayTasks}
                       catalog={catalog}
                       actions={actions}
                       query={query}

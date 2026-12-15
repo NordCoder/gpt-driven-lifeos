@@ -74,6 +74,7 @@ export function Header({
     <header
       className={
         'header' +
+        (active === 'today' ? ' today-header' : '') +
         (active === 'inbox' ? ' inbox-header' : '') +
         (active === 'browse' ? ' browse-header' : '') +
         (active === 'week' && weekNavigation ? ' week-header' : '') +
@@ -98,6 +99,7 @@ export function Header({
           {heading?.appearance && <RecordAppearance appearance={heading.appearance} size={20} />}
           {heading?.title || getRouteTitle(active)}
         </h1>
+        {heading?.subtitle && !query && <small>{heading.subtitle}</small>}
         {query && (
           <button
             type="button"
