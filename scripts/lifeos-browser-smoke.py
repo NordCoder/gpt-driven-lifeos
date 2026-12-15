@@ -338,7 +338,8 @@ with sync_playwright() as playwright:
         page.goto(project_route)
         expect(page.locator(".project-view")).to_be_visible()
         page.screenshot(path=str(output / "project-desktop.png"))
-        page.locator(".header").get_by_role("button", name="Add record").click()
+        page.get_by_role("button",name="Project options",exact=True).click()
+        page.get_by_role("button", name="Add record",exact=True).click()
         page.get_by_role("dialog", name="Add record").get_by_text("Task", exact=True).click()
         task_editor = page.get_by_role("dialog", name="Create task")
         expect(task_editor).to_be_visible()
@@ -756,6 +757,7 @@ with sync_playwright() as playwright:
             })
             assert payload["status"] == "ok", payload
             batch_tasks.append(payload["record"])
+        page.get_by_role("button",name="Page options",exact=True).click()
         page.get_by_role("button", name="Refresh workspace", exact=True).click()
         backlog.get_by_label("Search unscheduled tasks").fill("Batch fixture")
         expect(backlog.get_by_text("Batch fixture 1", exact=True)).to_be_visible()
@@ -776,6 +778,7 @@ with sync_playwright() as playwright:
             })
             assert archived["status"] == "ok", archived
         backlog.get_by_label("Search unscheduled tasks").fill("")
+        page.get_by_role("button", name="Page options", exact=True).click()
         page.get_by_role("button", name="Refresh workspace", exact=True).click()
 
         visit("calendar", ".calendar-view")
@@ -1046,7 +1049,7 @@ with sync_playwright() as playwright:
         # Short phone viewport: use real controls instead of visual-only media assertions.
         page.set_viewport_size({"width": 360, "height": 640})
         visit("today", ".today-page")
-        expect(page.get_by_role("button", name="Refresh workspace", exact=True)).to_be_visible()
+        expect(page.get_by_role("button", name="Page options", exact=True)).to_be_visible()
         filter_dialog, mobile_filter=open_view_filter()
         expect(mobile_filter).to_be_focused()
         expect(mobile_filter).to_have_css("outline-style", "none")
@@ -1058,7 +1061,8 @@ with sync_playwright() as playwright:
         expect(mobile_filter).not_to_be_visible()
         expect(page.get_by_role("button",name="Clear view filter",exact=True)).to_have_count(0)
         mobile_nav = page.locator(".mobile-nav")
-        page.locator(".header").get_by_role("button", name="Add record", exact=True).click()
+        page.get_by_role("button", name="Page options", exact=True).click()
+        page.get_by_role("button",name="Add record",exact=True).click()
         page.get_by_role("dialog", name="Add record").get_by_text("Task", exact=True).click()
         sheet = page.get_by_role("dialog", name="Create task")
         expect(sheet).to_be_visible()
@@ -1091,12 +1095,13 @@ with sync_playwright() as playwright:
         browse = page.locator(".browse-page")
         expect(browse).to_be_visible()
         expect(browse.get_by_role("button",name="Add record",exact=True)).to_have_count(0)
-        expect(page.locator(".header").locator(".mobile-add")).to_be_enabled()
+        expect(page.locator(".header .mobile-add")).to_have_count(0)
         expect(page.get_by_role("dialog",name="Add record",exact=True)).to_have_count(0)
         expect(browse.locator("select")).to_have_count(0)
         mobile_nav.get_by_role("button",name="Browse",exact=True).click()
         expect(browse).to_be_visible()
-        page.locator(".header").get_by_role("button",name="Add record",exact=True).click()
+        page.get_by_role("button",name="Page options",exact=True).click()
+        page.get_by_role("button",name="Add record",exact=True).click()
         add_record = page.get_by_role("dialog", name="Add record")
         expect(add_record).to_be_visible()
         add_record.get_by_role("button", name="Close", exact=True).click()
@@ -1223,7 +1228,10 @@ with sync_playwright() as playwright:
                 activate(primary.get_by_role("button", name="More", exact=True))
             visit("inbox", ".inbox-unified")
             print("PASS UX24 NAV-002, NAV-003 reachable navigation " + device)
-            global_add = page.locator(".header").get_by_role("button", name="Add record", exact=True)
+            global_add = page.locator(".header .action-menu-trigger")
+            def open_add():
+                activate(global_add)
+                activate(page.get_by_role("button",name="Add record",exact=True))
             create_menu = page.get_by_role("dialog", name="Add record", exact=True)
             original_route = page.url
             create_requests = []
@@ -1238,7 +1246,7 @@ with sync_playwright() as playwright:
                 ("Income", "Create income"), ("Area", "Create areas"),
                 ("Collection", "Create collections"), ("Page", "Create page"),
             ):
-                activate(global_add)
+                open_add()
                 expect(create_menu).to_be_visible()
                 expect(create_menu).to_have_attribute("aria-modal", "true")
                 activate(create_menu.get_by_text(option, exact=True))
@@ -1261,7 +1269,7 @@ with sync_playwright() as playwright:
             assert not create_requests, "Canceling editors unexpectedly sent creates"
             page.remove_listener("request", record_create_request)
             print("PASS UX24 CREATE-001..012 menu reachability/cancel " + device)
-            activate(global_add)
+            open_add()
             first_control = create_menu.get_by_role("button").first
             last_control = create_menu.get_by_role("button").last
             expect(first_control).to_be_focused()
@@ -1276,7 +1284,8 @@ with sync_playwright() as playwright:
 
             # Rapid repeat gesture at the original button position must not
             # close the menu or select a different item from the new overlay.
-            point = global_add.bounding_box()
+            activate(global_add)
+            point = page.get_by_role("button",name="Add record",exact=True).bounding_box()
             x, y = point["x"] + point["width"]/2, point["y"] + point["height"]/2
             page.on("request", record_create_request)
             if touch:
@@ -1295,7 +1304,7 @@ with sync_playwright() as playwright:
 
             # Task drafts survive explicit close; generic form cancellation
             # discards unsaved fields. Neither action writes to Core.
-            activate(global_add)
+            open_add()
             activate(create_menu.get_by_text("Task", exact=True))
             task_draft = page.get_by_role("dialog", name="Create task", exact=True)
             task_name = task_draft.get_by_role("textbox", name="Task name", exact=True)
@@ -1305,8 +1314,13 @@ with sync_playwright() as playwright:
             expect(task_draft).to_be_visible()
             page.keyboard.press("Escape")
             expect(task_draft).to_have_count(0)
-            activate(global_add)
+            open_add()
             activate(create_menu.get_by_text("Task", exact=True))
+            expect(task_name).to_have_value("")
+            page.keyboard.press("Escape")
+            activate(global_add)
+            activate(page.get_by_role("button",name="Task drafts",exact=True))
+            activate(page.get_by_role("dialog",name="Task drafts").get_by_role("button",name="Unsaved scoped draft "+device,exact=True))
             expect(task_name).to_have_value("Unsaved scoped draft " + device)
             if touch:
                 page.set_viewport_size({"width":360,"height":640})
@@ -1333,12 +1347,12 @@ with sync_playwright() as playwright:
             task_name.fill("")
             activate(task_draft.get_by_role("button", name="Close quick add" if touch else "Cancel", exact=True))
             expect(task_draft).to_have_count(0)
-            activate(global_add)
+            open_add()
             activate(create_menu.get_by_text("Project", exact=True))
             generic = page.get_by_role("dialog", name="Create projects", exact=True)
             generic.get_by_label("Title", exact=True).fill("Discard this project draft " + device)
             activate(generic.get_by_role("button", name="Cancel", exact=True))
-            activate(global_add)
+            open_add()
             activate(create_menu.get_by_text("Project", exact=True))
             expect(generic.get_by_label("Title", exact=True)).to_have_value("")
             activate(generic.get_by_role("button", name="Cancel", exact=True))
@@ -1349,7 +1363,7 @@ with sync_playwright() as playwright:
             # History navigation dismisses transient menus, but retains actual drafts.
             activate(primary.get_by_role("button", name="Today", exact=True))
             expect(page.locator(".today-page")).to_be_visible()
-            activate(global_add)
+            open_add()
             expect(create_menu).to_be_visible()
             page.go_back()
             expect(page.locator(".inbox-unified")).to_be_visible()
@@ -1357,7 +1371,7 @@ with sync_playwright() as playwright:
             assert page.evaluate("!document.querySelector('.app-shell > main').inert")
             page.go_forward()
             expect(page.locator(".today-page")).to_be_visible()
-            activate(global_add)
+            open_add()
             activate(create_menu.get_by_text("Project", exact=True))
             draft = page.get_by_role("dialog", name="Create projects", exact=True)
             title_field = draft.get_by_label("Title", exact=True)
@@ -1382,7 +1396,7 @@ with sync_playwright() as playwright:
             assert not any(row["title"] == "Unsaved history draft" for row in core_call("list", {"kind": "Project", "full": True, "limit": 50})["items"])
             print("PASS UX24 NAV-014, SHEET-001, SHEET-009 generic editor/history/IME " + device)
             if touch:
-                activate(global_add)
+                open_add()
                 activate(create_menu.get_by_text("Project", exact=True))
                 rotating = page.get_by_role("dialog", name="Create projects", exact=True)
                 name_field = rotating.get_by_label("Title", exact=True)
@@ -1400,7 +1414,7 @@ with sync_playwright() as playwright:
                 assert page.evaluate("!document.querySelector('.app-shell > main').inert")
                 print("PASS UX24 SHEET-012 generic editor draft and focus through rotation touch")
 
-                activate(global_add)
+                open_add()
                 activate(create_menu.get_by_text("Task", exact=True))
                 rotating_task = page.get_by_role("dialog", name="Create task", exact=True)
                 task_name = rotating_task.locator("#task-editor-title")
@@ -1428,7 +1442,7 @@ with sync_playwright() as playwright:
 
             # A goal without an Area must remain discoverable through navigation.
             goal_title = "UX24 " + device + " independent goal"
-            activate(global_add)
+            open_add()
             activate(create_menu.get_by_text("Goal", exact=True))
             goal_editor = page.get_by_role("dialog", name="Create goals", exact=True)
             goal_editor.get_by_label("Title", exact=True).fill(goal_title)
@@ -1492,7 +1506,7 @@ with sync_playwright() as playwright:
             activate(page.get_by_role("button", name="Refresh workspace", exact=True))
             expect(page.get_by_role("heading", name="Workspace unavailable", exact=True)).to_be_visible()
             expect(page.locator(".goal-page")).to_have_count(0)
-            activate(global_add)
+            open_add()
             expect(create_menu).to_have_count(0)
             page.reload()
             expect(page.get_by_role("heading", name="Workspace unavailable", exact=True)).to_be_visible()
@@ -1503,7 +1517,7 @@ with sync_playwright() as playwright:
             # Create an actual project through the global plus; discover it
             # through the ordinary navigation, not by opening its URL directly.
             project_title = "UX24 " + device + " project"
-            activate(global_add)
+            open_add()
             activate(create_menu.get_by_text("Project", exact=True))
             editor = page.get_by_role("dialog", name="Create projects", exact=True)
             editor.get_by_label("Title", exact=True).fill(project_title)
@@ -1817,7 +1831,7 @@ with sync_playwright() as playwright:
             linked_records = []
 
             def create_from_menu(option, dialog_name, title, kind, expected_area=None):
-                activate(global_add)
+                open_add()
                 activate(create_menu.get_by_text(option, exact=True))
                 form = page.get_by_role("dialog", name=dialog_name, exact=True)
                 form.get_by_label("Title", exact=True).fill(title)
@@ -1868,7 +1882,7 @@ with sync_playwright() as playwright:
             activate(page.locator(".goal-page").get_by_role("button", name=linked_project["title"], exact=True))
             expect(page.locator(".project-view")).to_be_visible()
 
-            activate(global_add)
+            open_add()
             activate(create_menu.get_by_text("Task", exact=True))
             form = page.get_by_role("dialog", name="Create task", exact=True)
             linked_task_title = prefix + " task"
@@ -2108,7 +2122,7 @@ with sync_playwright() as playwright:
             subject_task = next(row for row in core_call("list", {"kind":"Task","subject_id":subject["id"],"full":True,"limit":50})["items"] if row["title"] == subject_task_title)
             linked_records.append(subject_task)
             assert subject_task["area_id"] == subject_table["area_id"] and subject_task["data"]["subject_id"] == subject["id"]
-            activate(global_add)
+            open_add()
             activate(create_menu.get_by_text("Note", exact=True))
             form = page.get_by_role("dialog", name="Create note", exact=True)
             note_title = prefix + " note"

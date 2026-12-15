@@ -1,0 +1,29 @@
+.panel {
+  max-height: 80dvh;
+  overflow: auto;
+}
+.panel p {
+  font-size: var(--font-size-14);
+  color: var(--color-editor-muted);
+}
+.row {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.row button {
+  min-width: var(--control-touch);
+  min-height: var(--control-touch);
+  color: var(--color-editor-muted);
+  background: transparent;
+  border: none;
+}
+.row button:first-child {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-editor-text);
+}

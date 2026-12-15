@@ -12,6 +12,7 @@ export function TaskViewMenu({
   statusOptions,
   onStatusChange,
   favoriteActions = [],
+  creationActions = [],
   savingFavorite = false,
   onEdit,
   editDisabled,
@@ -60,6 +61,7 @@ export function TaskViewMenu({
             ]
           : []),
         ...favoriteActions,
+        ...creationActions,
         ...(onOpenNotes
           ? [
               {

@@ -182,7 +182,8 @@ def check_mobile_lists(pw):
                 if index == 1:
                     page.get_by_role("button", name="Quick add task", exact=True).tap()
                 else:
-                    page.locator(".header").get_by_role("combobox", name="Add record", exact=True).select_option(label="Task")
+                    page.locator(".header").get_by_role("combobox",name="Area options").select_option(label="Add record")
+                    page.get_by_role("dialog",name="Add record").get_by_text("Task",exact=True).tap()
                 sheet = page.get_by_role("dialog", name="Create task")
                 sheet.get_by_role("textbox", name="Task name").fill(title)
                 expect(sheet).to_contain_text(name)
@@ -242,16 +243,16 @@ with sync_playwright() as pw:
 
         visit("Today")
         expect(page.locator(".today-page")).to_be_visible()
-        expect(button("Refresh workspace")).to_be_enabled()
+        expect(button("Page options")).not_to_have_attribute("aria-busy","true")
         page.route("**/api/lifeos/v1/list", intercept)
         visit("Week")
         expect(page.locator(".week-view")).to_be_visible()
         expect(page.get_by_text("Synthetic root task", exact=True).first).to_be_visible()
-        expect(button("Refresh workspace")).to_be_disabled()
+        expect(button("Page options")).to_have_attribute("aria-busy","true")
         assert len(held) == 1
         held.pop().continue_()
         page.unroute("**/api/lifeos/v1/list", intercept)
-        expect(button("Refresh workspace")).to_be_enabled()
+        expect(button("Page options")).not_to_have_attribute("aria-busy","true")
 
         for label, item, group in [
             ("Reminders", "Water plants", "Evening"),

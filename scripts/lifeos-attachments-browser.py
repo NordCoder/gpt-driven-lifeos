@@ -283,17 +283,15 @@ def verify_quick_files(page, mobile):
     page.route("**/api/lifeos/v1/create",create)
 
     def open_form():
-        header=page.locator('.header')
-        native=header.get_by_role('combobox',name='Add record',exact=True)
-        expect(header).to_be_visible()
-        if native.count():
-            native.select_option(label='Task')
+        expect(page.locator('.header .mobile-add')).to_have_count(0)
+        if mobile:
+            page.get_by_role('button',name='Quick add task',exact=True).tap()
         else:
-            header.get_by_role('button',name='Add record',exact=True).click()
-            page.get_by_role('dialog',name='Add record',exact=True).get_by_text('Task',exact=True).click()
+            page.keyboard.press('q')
         dialog=page.get_by_role('dialog',name='Create task',exact=True)
         expect(dialog).to_be_visible()
         return dialog
+    expect(page.locator('.inbox-unified')).to_be_visible()
     dialog=open_form()
     field=dialog.get_by_role("textbox",name="Task name",exact=True)
     field.fill(title)
@@ -335,6 +333,16 @@ def verify_quick_files(page, mobile):
         dialog.get_by_role('button',name='Close quick add',exact=True).tap()
         expect(dialog).to_have_count(0)
         dialog=open_form()
+        expect(field).to_have_value('')
+        expect(dialog.get_by_role('group',name='Task attachments')).to_have_count(0)
+        dialog.get_by_role('button',name='Close quick add',exact=True).tap()
+        header=page.locator('.header')
+        if header.get_by_role('combobox',name='Inbox options').count():
+            header.get_by_role('combobox',name='Inbox options').select_option(label='Task drafts')
+        else:
+            header.get_by_role('button',name='Inbox options').tap()
+            page.get_by_role('button',name='Task drafts').tap()
+        page.get_by_role('dialog',name='Task drafts').get_by_role('button',name=title,exact=True).tap()
         expect(field).to_have_value(title)
         expect(description).to_have_value("description with files")
         page.set_viewport_size({"width":320,"height":620})

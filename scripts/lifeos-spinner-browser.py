@@ -136,8 +136,7 @@ async def scenario(browser, name, mobile, reduced=False):
 
     async def open_composer():
         if mobile:
-            await press(page.locator(".header").get_by_role("button", name="Add record", exact=True))
-            await press(page.get_by_role("dialog", name="Add record", exact=True).get_by_text("Task", exact=True))
+            await press(page.get_by_role("button",name="Quick add task",exact=True))
         else:
             await page.locator("body").click(position={"x": 1, "y": 1})
             await page.keyboard.press("q")

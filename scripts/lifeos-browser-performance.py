@@ -85,11 +85,12 @@ with sync_playwright() as playwright:
         while not held_events and time.monotonic() < deadline:
             page.wait_for_timeout(20)
         assert len(held_events) == 1, f"Expected one held Event read, got {len(held_events)}"
-        expect(refresh).to_be_disabled()
+        today_options=page.get_by_role("button",name="Page options",exact=True)
+        expect(today_options).to_have_attribute("aria-busy","true")
         held_events.pop().continue_()
         page.unroute("**/api/lifeos/v1/list", intercept_events)
         expect(page.locator(".today-page")).to_be_visible()
-        expect(refresh).to_be_enabled()
+        expect(today_options).not_to_have_attribute("aria-busy","true")
         phase("today", start, offset)
 
         # Keep the refresh in flight until the previously confirmed Overview

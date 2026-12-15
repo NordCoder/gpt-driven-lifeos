@@ -685,8 +685,8 @@ export function App() {
                         });
                       }
                     }}
-                    onCreateKind={(kind) => {
-                      if (!editor && !palette && !addMenu) void add(kind);
+                    onDrafts={() => {
+                      if (!editor && !palette && !addMenu) setAddMenu({ drafts: true });
                     }}
                     query={query}
                     onQueryChange={setQuery}
@@ -786,6 +786,15 @@ export function App() {
                           }}
                           addMenu={addMenu}
                           onCloseAdd={() => setAddMenu(false)}
+                          onResume={(draft) => {
+                            setAddMenu(false);
+                            setEditor({
+                              origin: active,
+                              kind: 'Task',
+                              record: null,
+                              defaults: { ...draft.defaults, draftId: draft.id },
+                            });
+                          }}
                           onAdd={add}
                         />
                       </>

@@ -258,14 +258,14 @@ export function PopoverActionMenu({
                   disabled={unavailable}
                   aria-pressed={typeof selected === 'boolean' ? selected : undefined}
                   className={item.separatorBefore ? 'system-menu-separated' : undefined}
-                  onClick={() => {
+                  onClick={(event) => {
                     if (children) {
                       setPath((current) => [...current, title]);
                       return;
                     }
                     close();
                     trigger.current?.focus({ preventScroll: true });
-                    onSelect?.(trigger.current);
+                    onSelect?.(trigger.current, event);
                   }}
                 >
                   {Icon && <Icon size={17} aria-hidden="true" />}

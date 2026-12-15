@@ -1,7 +1,20 @@
 import { localDate } from '../../../config.mjs';
 
 export const draftCache = new Map();
+// Closed drafts are never inferred from the current route. File objects stay in this tab.
+export const closedTaskDrafts = new Map();
+let nextId = 0;
+export function shelveTask(defaults, snapshot) {
+  const id = defaults.draftId ?? ++nextId;
+  closedTaskDrafts.delete(id);
+  if (!snapshot.title.trim() && !snapshot.description.trim() && !snapshot.files?.length) return;
+  const scope = { ...defaults };
+  delete scope.inlineScope;
+  delete scope.draftId;
+  closedTaskDrafts.set(id, { id, defaults: scope, snapshot });
+}
 export function clearTaskDraft(record, defaults = {}) {
+  if (!record) closedTaskDrafts.delete(defaults.draftId);
   draftCache.delete(getDraftKey(record, defaults));
   if (record?.id) {
     for (const key of draftCache.keys())

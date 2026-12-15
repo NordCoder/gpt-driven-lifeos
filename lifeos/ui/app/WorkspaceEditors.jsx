@@ -2,6 +2,7 @@ import React from 'react';
 import { EditorBoundary } from '../features/record-editor/EditorBoundary.jsx';
 import { RecordEditor } from '../features/record-editor/RecordEditor.jsx';
 import { TaskEditorBridge } from '../features/task-editor/TaskEditorBridge.jsx';
+import { TaskDrafts } from '../features/task-editor/TaskDrafts.jsx';
 import { AddMenu } from '../features/record-editor/AddMenu.jsx';
 
 export function WorkspaceEditors({
@@ -19,6 +20,7 @@ export function WorkspaceEditors({
   retries,
   addMenu,
   onCloseAdd,
+  onResume,
   onAdd,
 }) {
   const { records, sections, schema } = workspace;
@@ -63,15 +65,19 @@ export function WorkspaceEditors({
           )}
         </EditorBoundary>
       )}
-      {addMenu && (
-        <AddMenu
-          openingPointer={addMenu.pointer}
-          onClose={onCloseAdd}
-          onSelect={(kind) => {
-            onCloseAdd();
-            onAdd(kind);
-          }}
-        />
+      {addMenu?.drafts ? (
+        <TaskDrafts onResume={onResume} onClose={onCloseAdd} />
+      ) : (
+        addMenu && (
+          <AddMenu
+            openingPointer={addMenu.pointer}
+            onClose={onCloseAdd}
+            onSelect={(kind) => {
+              onCloseAdd();
+              onAdd(kind);
+            }}
+          />
+        )
       )}
     </>
   );

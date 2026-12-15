@@ -16,7 +16,7 @@ export function AppShell({
   onNavigate,
   onSearch,
   onAdd,
-  onCreateKind,
+  onDrafts,
   query,
   onQueryChange,
   notice,
@@ -76,7 +76,7 @@ export function AppShell({
             onNavigate={onNavigate}
             onSearch={onSearch}
             onAdd={onAdd}
-            onCreateKind={onCreateKind}
+            onDrafts={onDrafts}
             query={query}
             onQueryChange={onQueryChange}
             onRefresh={onRefresh}

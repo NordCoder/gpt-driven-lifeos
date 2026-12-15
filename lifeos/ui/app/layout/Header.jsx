@@ -1,8 +1,7 @@
 import React from 'react';
-import { NativeActionMenu, usesNativeActionMenu } from '../../shared/ui/NativeActionMenu.jsx';
-import { createRecordOptions } from '../../features/record-editor/AddMenu.jsx';
 import {
   ListPlus,
+  Files,
   PanelsTopLeft,
   ChevronRight,
   FileText,
@@ -27,7 +26,7 @@ export function Header({
   onNavigate,
   onSearch,
   onAdd,
-  onCreateKind,
+  onDrafts,
   query,
   onQueryChange,
   onRefresh,
@@ -60,7 +59,16 @@ export function Header({
           },
         ]
       : [];
-  const pageMenu = sectionMenu || favorite?.record || onOpenNotes;
+  const pageMenu =
+    sectionMenu ||
+    favorite?.record ||
+    onOpenNotes ||
+    active.includes(':') ||
+    ['today', 'week', 'tasks', 'browse'].includes(active);
+  const creationActions = [
+    { label: 'Task drafts', icon: Files, onSelect: onDrafts },
+    { label: 'Add record', icon: ListPlus, onSelect: (_, event) => onAdd(event) },
+  ];
   const savingFavorite = favorite?.phase === 'saving';
   return (
     <header
@@ -113,10 +121,15 @@ export function Header({
           onClick={onSearch}
         />
         {active === 'home' && !pageMenu && (
-          <ActionMenu label="Overview options" variant="system" actions={overviewActions} />
+          <ActionMenu
+            label="Overview options"
+            variant="system"
+            actions={[...overviewActions, ...creationActions]}
+          />
         )}
         {active === 'inbox' ? (
           <InboxMenu
+            creationActions={creationActions}
             sort={inboxSort}
             onSortChange={onInboxSortChange}
             sortDisabled={inboxSortDisabled}
@@ -129,6 +142,7 @@ export function Header({
           <TaskViewMenu
             label="Project options"
             {...projectMenu}
+            creationActions={creationActions}
             favoriteActions={favoriteActions}
             onOpenNotes={onOpenNotes}
             savingFavorite={savingFavorite}
@@ -139,7 +153,7 @@ export function Header({
           />
         ) : pageMenu ? (
           <ActionMenu
-            label={sectionMenu?.label || 'Page options'}
+            label={sectionMenu?.label || (active === 'home' ? 'Overview options' : 'Page options')}
             variant="system"
             busy={refreshing || savingFavorite}
             disabled={savingFavorite}
@@ -157,6 +171,7 @@ export function Header({
                     },
                   ]
                 : []),
+              ...creationActions,
               {
                 label: 'Refresh workspace',
                 icon: RefreshCw,
@@ -181,28 +196,6 @@ export function Header({
             onClick={onRefresh}
             className="workspace-refresh"
           />
-        )}
-        <IconButton icon="plus" label="Add record" onClick={onAdd} />
-        {onCreateKind && usesNativeActionMenu() ? (
-          <NativeActionMenu
-            className="mobile-add"
-            label="Add record"
-            triggerIcon={<ListPlus size={21} aria-hidden="true" />}
-            actions={createRecordOptions.map(([kind, label]) => ({
-              label,
-              onSelect: () => onCreateKind(kind),
-            }))}
-          />
-        ) : (
-          <button
-            type="button"
-            className="mobile-add"
-            aria-label="Add record"
-            title="Add record"
-            onClick={onAdd}
-          >
-            <ListPlus size={21} aria-hidden="true" />
-          </button>
         )}
       </div>
       {active === 'week' && weekNavigation && <WeekNavigation navigation={weekNavigation} />}

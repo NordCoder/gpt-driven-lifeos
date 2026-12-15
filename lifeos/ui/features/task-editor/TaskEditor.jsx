@@ -27,7 +27,7 @@ import {
 } from './model/temporal-draft.mjs';
 import { IntentHighlight, SmartIntentPreview } from './ui/SmartIntentPreview.jsx';
 import { TemporalPicker } from './temporal-picker/TemporalPicker.jsx';
-import { draftCache, getDraftKey } from './model/draft-store.mjs';
+import { draftCache, getDraftKey, closedTaskDrafts, shelveTask } from './model/draft-store.mjs';
 import { statusOptions, priorities } from './model/options.mjs';
 import { dueLabel, dueTone } from '../../entities/task/dates.mjs';
 import { labelColor } from '../../entities/task/presentation.mjs';
@@ -98,7 +98,11 @@ export default function TaskEditor({
 }) {
   const initial = record?.data || defaults.data || EMPTY_INITIAL;
   const draftKey = getDraftKey(record, defaults);
-  const cached = mobileField ? null : draftCache.get(draftKey);
+  const cached = mobileField
+    ? null
+    : record || inline
+      ? draftCache.get(draftKey)
+      : closedTaskDrafts.get(defaults.draftId)?.snapshot;
   const instanceId = useId();
   const prefix = inline ? 'quick-add-' + instanceId : 'quick-add';
   const titleId = inline ? prefix + '-title' : 'task-editor-title';
@@ -427,8 +431,9 @@ export default function TaskEditor({
 
   function close() {
     if (busy || onRetry) return;
+    if (!record) shelveTask(defaults, snapshot());
     if (inline) draftCache.delete(draftKey);
-    else if (!mobileField) draftCache.set(draftKey, snapshot());
+    else if (record && !mobileField) draftCache.set(draftKey, snapshot());
     onClose?.();
   }
 
@@ -565,7 +570,7 @@ export default function TaskEditor({
         ? { section: null }
         : {}),
     };
-    if (!mobileField) draftCache.set(draftKey, snapshot());
+    if (!mobileField && (inline || record)) draftCache.set(draftKey, snapshot());
     setSelectedOption(null);
     onSubmit?.(
       {

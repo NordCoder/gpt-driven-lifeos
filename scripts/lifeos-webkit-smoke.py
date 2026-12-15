@@ -77,25 +77,25 @@ with sync_playwright() as playwright:
         assert "style-src 'self'" in csp and "'unsafe-inline'" not in csp
         expect(page.locator(".inbox-unified")).to_be_visible()
         nav = page.locator(".mobile-nav")
-        add = page.locator(".header").get_by_role("combobox", name="Add record", exact=True)
+        add = page.locator(".header").get_by_role("combobox", name="Inbox options", exact=True)
         expect(add).to_be_visible()
-        expect(add.locator("option").filter(has_text="Task")).to_have_count(1)
-        expect(add.locator("option").filter(has_text="Project")).to_have_count(1)
+        expect(add.locator("option").filter(has_text="Task drafts")).to_have_count(1)
+        expect(add.locator("option").filter(has_text="Add record")).to_have_count(1)
 
         # The native plus and Browse must have independent touch targets.
         browse_trigger = nav.get_by_role("button", name="Browse", exact=True)
         browse = page.locator(".browse-page")
-        native_add = page.locator(".header").locator(".mobile-add select")
+        native_add = page.locator(".header").locator(".native-action-menu select")
         for width in (320, 390, 430):
             page.set_viewport_size({"width":width,"height":844})
             assert nav.evaluate("""el => {
                 const b=[...el.querySelectorAll('button')].find(b=>b.textContent.trim()==='Browse').getBoundingClientRect();
-                const a=document.querySelector('.header .mobile-add select').getBoundingClientRect();
+                const a=document.querySelector('.header .native-action-menu select').getBoundingClientRect();
                 return a.bottom<=b.top && a.width>=44 &&
                     [...el.querySelectorAll('button')].find(b=>b.textContent.trim()==='Browse').contains(
                         document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)) &&
                     document.elementFromPoint(a.x+a.width/2,a.y+a.height/2)===
-                        document.querySelector('.header .mobile-add select');
+                        document.querySelector('.header .native-action-menu select');
             }""")
             # Exercise the case where the previously used native command
             # control retained focus before the user tapped Browse.
@@ -112,7 +112,7 @@ with sync_playwright() as playwright:
             nav.get_by_role("button",name="Inbox",exact=True).tap()
             expect(page.locator(".inbox-unified")).to_be_visible()
             expect(browse).to_have_count(0)
-            expect(native_add).to_have_value("")
+            expect(native_add).to_be_enabled()
             check_width()
         page.set_viewport_size({"width":390,"height":844})
         browse_trigger.tap()
@@ -130,13 +130,14 @@ with sync_playwright() as playwright:
         assert_clean_application("Browse layout, creation, persistence and reload")
         print("PASS WEBKIT Browse card layout and isolated native create touch targets",flush=True)
 
-        add.select_option(label="Project")
+        native_add.select_option(label="Add record")
+        page.get_by_role("dialog",name="Add record").get_by_text("Project",exact=True).tap()
         editor = page.get_by_role("dialog", name="Create projects", exact=True)
         expect(editor.get_by_label("Title", exact=True)).to_be_focused()
         editor.get_by_label("Title", exact=True).fill("WebKit mobile project")
         editor.get_by_role("button", name="Create", exact=True).tap()
         expect(editor).to_have_count(0)
-        expect(add).to_have_value("")
+        expect(native_add).to_be_enabled()
         project = find("Project", "WebKit mobile project")
         nav.get_by_role("button", name="Browse", exact=True).tap()
         browse = page.locator(".browse-page")
@@ -229,7 +230,7 @@ with sync_playwright() as playwright:
         expect(page.locator('.task-section[data-section-key="' + destination["id"] + '"]')).to_be_visible()
         previous.close()
         nav = page.locator(".mobile-nav")
-        add = page.locator(".header").get_by_role("combobox", name="Add record", exact=True)
+        native_add = page.locator(".header .native-action-menu select")
         inspector = page.get_by_role("combobox", name="Task actions", exact=True)
         lane.get_by_role("button",name=task["title"],exact=True).tap()
         expect(inspector.locator("option").filter(has_text="Move to WebKit destination section")).to_be_enabled()
@@ -321,7 +322,7 @@ with sync_playwright() as playwright:
         expect(page.locator(".project-view")).to_be_visible()
         print("PASS WEBKIT native Week schedule and unschedule")
 
-        add.select_option(label="Task")
+        page.get_by_role("button",name="Quick add task",exact=True).tap()
         editor = page.get_by_role("dialog", name="Create task", exact=True)
         title = editor.get_by_role("textbox", name="Task name", exact=True)
         expect(title).to_be_focused()
@@ -340,12 +341,16 @@ with sync_playwright() as playwright:
         page.set_viewport_size({"width":390,"height":844})
         editor.get_by_role("button", name="Close quick add", exact=True).tap()
         expect(editor).to_have_count(0)
-        expect(add).to_have_value("")
-        add.select_option(label="Task")
+        expect(native_add).to_be_enabled()
+        page.get_by_role("button",name="Quick add task",exact=True).tap()
+        expect(title).to_have_value("")
+        editor.get_by_role("button",name="Close quick add",exact=True).tap()
+        native_add.select_option(label="Task drafts")
+        page.get_by_role("dialog",name="Task drafts").get_by_role("button",name="WebKit unsaved draft",exact=True).tap()
         expect(title).to_have_value("WebKit unsaved draft")
         editor.get_by_role("button", name="Close quick add", exact=True).tap()
         expect(editor).to_have_count(0)
-        expect(add).to_have_value("")
+        expect(native_add).to_be_enabled()
         assert not any(item["title"] == "WebKit unsaved draft" for item in core("list", {"kind":"Task","full":True,"limit":50})["items"])
         assert page.evaluate("!document.querySelector('.app-shell > main').inert")
         print("PASS WEBKIT SHEET-002/004/005/009/010 emulated resize and draft")

@@ -59,18 +59,6 @@
     background: var(--color-surface-hover);
   }
 
-  .header-actions .mobile-add {
-    flex: none;
-    display: grid;
-    place-items: center;
-    position: relative;
-    background: transparent;
-    color: var(--color-text-secondary);
-    width: var(--control-touch);
-    height: var(--control-touch);
-    padding: 0;
-    border: 0;
-  }
   .mobile-sheet-heading {
     display: flex;
     align-items: center;
