@@ -141,6 +141,7 @@
 .week-view-empty > svg {
   flex: none;
   width: 32px;
+  height: 32px;
   padding: 8px;
   box-sizing: border-box;
 }
@@ -207,14 +208,31 @@
     height: var(--control-touch);
     width: var(--control-touch);
   }
-  .week-view-empty {
-    min-height: var(--control-touch);
-    gap: var(--space-1);
+  .week-view-day,
+  .week-preview-day {
+    position: relative;
   }
-
-  .week-view-empty > svg {
+  .week-view-day-head {
+    min-height: var(--control-touch);
+    align-items: center;
+    padding: 0 var(--control-touch) 0 0;
+  }
+  .week-view-day-tasks:has(> .week-view-empty:only-child) {
+    min-height: 0;
+  }
+  .week-view-empty {
+    position: absolute;
+    inset: 0 0 auto auto;
     width: var(--control-touch);
-    padding: 14px;
+    height: var(--control-touch);
+    justify-content: center;
+    gap: 0;
+    font-size: 0;
+  }
+  .week-view-empty > svg {
+    width: 18px;
+    height: 18px;
+    padding: 0;
   }
 }
 
