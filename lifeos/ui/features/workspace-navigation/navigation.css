@@ -121,42 +121,16 @@
 }
 .task-list-filter .toolbar-actions label,
 .workspace-filters label {
-  --filter-height: var(--control-height);
-  position: relative;
   display: grid;
   min-width: 0;
   gap: var(--space-1);
-  color: var(--color-text-muted);
-  font-size: var(--type-caption);
-}
-
-.task-list-filter .toolbar-actions label::after,
-.workspace-filters label::after {
-  content: '';
-  position: absolute;
-  right: var(--space-3);
-  bottom: calc(var(--filter-height) / 2);
-  width: 6px;
-  height: 6px;
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
-  pointer-events: none;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-600);
 }
 .task-list-filter .toolbar-actions select,
 .workspace-filters select {
-  appearance: none;
   width: 100%;
-  min-width: 0;
-  text-overflow: ellipsis;
-  min-height: var(--control-height);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-7);
-  padding: var(--space-2);
-  padding-right: var(--space-8);
-  background: var(--color-surface-control);
-  color: var(--color-text-primary);
-  font-size: var(--font-size-14);
 }
 
 .space-links {
@@ -247,13 +221,7 @@
 }
 
 @media (max-width: 760px) {
-  .task-list-filter .toolbar-actions label,
-  .workspace-filters label {
-    --filter-height: var(--control-touch);
-  }
-  .task-list-filter .toolbar-actions select,
-  .workspace-filters button,
-  .workspace-filters select {
+  .workspace-filters button {
     font-size: var(--font-size-16);
     min-height: var(--control-touch);
   }

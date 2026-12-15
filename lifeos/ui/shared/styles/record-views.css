@@ -18,18 +18,6 @@
   gap: 9px;
 }
 
-.toolbar-actions select,
-.field-label select,
-.field-label input,
-.field-label textarea {
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-control);
-  color: var(--color-text-secondary);
-  border-radius: var(--radius-9);
-  padding: var(--space-2-5) 11px;
-  outline: 0;
-}
-
 .records-table {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-15);
@@ -268,17 +256,16 @@
 
 .field-label {
   display: grid;
-  gap: 7px;
-  color: var(--palette-neutral-8b8b95);
-  font-size: var(--font-size-11);
-  margin-bottom: var(--space-3-5);
-}
-
-.field-label input,
-.field-label textarea,
-.field-label select {
-  width: 100%;
+  align-content: start;
+  min-width: 0;
+  gap: var(--space-1);
+  color: var(--color-text-secondary);
   font-size: var(--font-size-13);
+  font-weight: var(--font-weight-600);
+  margin-bottom: var(--space-3);
+}
+.field-label :is(input:not([type='checkbox']), textarea, select) {
+  width: 100%;
 }
 
 .field-label textarea {

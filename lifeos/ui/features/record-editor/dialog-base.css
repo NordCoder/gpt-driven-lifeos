@@ -216,25 +216,7 @@
 }
 
 .project-editor-fields .field-label {
-  min-width: 0;
-  gap: var(--space-1);
   margin: 0;
-  font-size: var(--font-size-13);
-}
-
-.project-editor-fields .field-label :is(input, select, textarea) {
-  min-width: 0;
-  color: var(--color-text-primary);
-  background: var(--color-surface-panel);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-7);
-}
-
-.project-editor-fields .field-label :is(input, select, textarea):focus-visible {
-  border-color: var(--color-text-muted);
-  outline: 1px solid var(--color-text-muted);
-  outline-offset: -1px;
-  box-shadow: none;
 }
 
 .project-editor-fields .field-label textarea {

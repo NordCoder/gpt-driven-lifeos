@@ -45,15 +45,97 @@ button:disabled {
   outline-offset: 2px;
 }
 
-/* Text controls use one inset contour. Composite inputs own their focus ring. */
-:where(
-  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']),
-  select,
-  textarea
-) {
-  border-radius: var(--radius-7);
+/* The label stays visible above the value. Titles and search boxes have their own surface. */
+:root {
+  --field-size: var(--control-touch);
+  --field-font: var(--font-size-16);
+  --field-border: color-mix(in srgb, var(--color-editor-text) 14%, var(--color-surface-control));
 }
-
+@media (min-width: 761px) and (pointer: fine) {
+  :root {
+    --field-size: var(--control-height);
+    --field-font: var(--font-size-14);
+  }
+}
+:where(input, textarea) {
+  caret-color: var(--color-editor-accent);
+}
+:where(input, textarea)::placeholder {
+  color: var(--color-editor-muted);
+  opacity: 1;
+}
+:where(
+    .field-label:not(.composer-title),
+    .layout-editor,
+    .quick-add-menu-label,
+    .quick-add-custom-status,
+    .quick-add-inline-add,
+    .calendar-move-form,
+    .saved-filter-form,
+    .workspace-filters,
+    .week-unscheduled,
+    .week-pool-sheet,
+    .toolbar-actions,
+    [data-notes-workspace] form,
+    details.warning
+  )
+  :is(
+    input:not(
+      :where([type='checkbox'], [type='radio'], [type='file'], [type='color'], [type='range'])
+    ),
+    textarea,
+    select
+  ) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--field-size);
+  margin: 0;
+  padding: var(--space-1-5) var(--space-2-5);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-7);
+  background: var(--color-surface-control);
+  color: var(--color-editor-text);
+  font-size: var(--field-font);
+  font-weight: var(--font-weight-400);
+  line-height: 1.4;
+  scroll-margin-block: var(--space-2);
+  transition: border-color var(--motion-fast) ease;
+}
+/* Keep the OS picker while using the same trailing chevron on iOS and desktop. */
+:where(
+    .field-label,
+    .workspace-filters,
+    .toolbar-actions,
+    .layout-editor,
+    .quick-add-menu-label,
+    [data-notes-workspace] form,
+    .week-unscheduled,
+    .week-pool-sheet
+  )
+  select:not([multiple]) {
+  appearance: none;
+  padding-right: var(--space-8);
+  text-overflow: ellipsis;
+  background-image:
+    linear-gradient(45deg, transparent 40%, var(--color-text-secondary) 40% 60%, transparent 60%),
+    linear-gradient(-45deg, transparent 40%, var(--color-text-secondary) 40% 60%, transparent 60%);
+  background-position:
+    right 16px center,
+    right 11px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+@media (forced-colors: active) {
+  select:not([multiple]) {
+    appearance: auto;
+    background-image: none;
+  }
+}
+@media (hover: hover) {
+  :where(input, textarea, select):enabled:hover {
+    border-color: color-mix(in srgb, var(--color-focus) 50%, var(--field-border));
+  }
+}
 :is(
   input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']),
   select,
@@ -62,6 +144,17 @@ button:disabled {
   outline: 1px solid var(--color-focus);
   outline-offset: -1px;
   box-shadow: none;
+}
+:is(input, textarea, select)[aria-invalid='true'] {
+  border-color: var(--color-danger-text);
+  outline-color: var(--color-danger-text);
+}
+:where(
+  input[type='date'],
+  input[type='datetime-local'],
+  input[type='time']
+)::-webkit-date-and-time-value {
+  text-align: left;
 }
 
 .icon {

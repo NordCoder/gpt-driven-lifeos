@@ -236,12 +236,6 @@
 .saved-filter-form input {
   flex: 1;
   min-width: 120px;
-  min-height: var(--control-height);
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-7);
-  background: var(--color-surface-control);
-  color: var(--color-text-primary);
 }
 
 .saved-filter-list {

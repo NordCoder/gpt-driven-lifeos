@@ -1,30 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronRight, Star } from 'lucide-react';
 import { AppearancePicker } from './AppearancePicker.jsx';
-import { RecordField } from './RecordField.jsx';
-
-function ScopeSelect({ label, empty, unavailable, value, options, onChange }) {
-  return (
-    <label className="field-label">
-      {label}
-      <select
-        aria-label={label}
-        value={value || ''}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        <option value="">{empty}</option>
-        {value && !options.some((item) => item.id === value) && (
-          <option value={value}>{unavailable}</option>
-        )}
-        {options.map((item) => (
-          <option key={item.id} value={item.id}>
-            {item.title}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
+import { RecordField, ScopeSelect } from './RecordField.jsx';
 
 // Presentation only: the owning RecordEditor retains the draft, original
 // revision, validation and the single frozen request used for retries.
@@ -70,22 +47,24 @@ export function ProjectEditor({
       ) : (
         name
       )}
-      <ScopeSelect
-        label="Area"
-        empty="No area"
-        unavailable="Current area (unavailable)"
-        value={areaId}
-        options={areas}
-        onChange={onAreaChange}
-      />
-      <ScopeSelect
-        label="Parent project"
-        empty="No parent"
-        unavailable="Current project (unavailable)"
-        value={projectId}
-        options={projectOptions}
-        onChange={onParentChange}
-      />
+      <div className="scope-fields">
+        <ScopeSelect
+          label="Area"
+          empty="No area"
+          unavailable="Current area (unavailable)"
+          value={areaId}
+          options={areas}
+          onChange={onAreaChange}
+        />
+        <ScopeSelect
+          label="Parent project"
+          empty="No parent"
+          unavailable="Current project (unavailable)"
+          value={projectId}
+          options={projectOptions}
+          onChange={onParentChange}
+        />
+      </div>
       {definition.description && (
         <label className="field-label">
           Description

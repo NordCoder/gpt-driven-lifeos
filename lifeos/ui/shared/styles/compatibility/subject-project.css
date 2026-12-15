@@ -190,12 +190,6 @@
   resize: vertical;
 }
 
-.field-label input,
-.field-label textarea,
-.field-label select {
-  min-height: 44px;
-}
-
 .intent-suggestions {
   display: flex;
   align-items: center;

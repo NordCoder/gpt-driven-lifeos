@@ -82,6 +82,29 @@ function RelationField({ label, target, value, onChange, multiple = false }) {
   );
 }
 
+export function ScopeSelect({ label, empty, unavailable, value, options, onChange }) {
+  return (
+    <label className="field-label">
+      {label}
+      <select
+        aria-label={label}
+        value={value || ''}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        <option value="">{empty}</option>
+        {value && !options.some((item) => item.id === value) && (
+          <option value={value}>{unavailable}</option>
+        )}
+        {options.map((item) => (
+          <option key={item.id} value={item.id}>
+            {item.title}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 export function RecordField({ name, definition, value, onChange, custom = false }) {
   const label = definition.label || labels[name] || name.replaceAll('_', ' ');
   const type = definition.type;

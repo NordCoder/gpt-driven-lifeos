@@ -28,7 +28,7 @@ export function SearchField({ value, onChange, onSubmit, ...props }) {
             clear();
           } else if (event.key === 'Enter' && onSubmit) {
             event.preventDefault();
-            onSubmit();
+            onSubmit(event.currentTarget);
           }
         }}
       />

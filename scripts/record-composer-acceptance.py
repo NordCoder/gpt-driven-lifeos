@@ -57,6 +57,18 @@ def exercise(page, engine, touch):
       return style.backgroundColor==='rgb(201, 73, 70)' && style.color==='rgb(255, 255, 255)';
     }''')
     folder.fill('Composer/Regression')
+    expect(folder).to_be_focused()
+    assert folder.evaluate('''el=>{
+      const style=getComputedStyle(el);
+      return style.borderTopWidth==='1px' && style.outlineWidth==='1px' &&
+        style.outlineOffset==='-1px' && style.backgroundColor!=='transparent' &&
+        style.backgroundColor!=='rgba(0, 0, 0, 0)';
+    }''')
+    if touch:
+        assert dialog.locator('input:not([type=checkbox]), textarea, select').evaluate_all('''fields=>
+          fields.filter(el=>el.getClientRects().length).every(el=>
+            parseFloat(getComputedStyle(el).fontSize)>=16 && el.getBoundingClientRect().height>=44)
+        ''')
     check_sizes(page,dialog,title,draft,sizes)
     folder.scroll_into_view_if_needed()
     geometry(dialog)

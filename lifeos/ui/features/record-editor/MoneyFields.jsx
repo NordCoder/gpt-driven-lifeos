@@ -17,7 +17,7 @@ export function MoneyFields({ definition, initial, data, setField, editing }) {
   const monthly = isMonthly(data.plan_type);
   const dateLabel = plan ? (monthly ? 'First payment date' : 'Due date (optional)') : 'Date';
   return (
-    <div className="editor-fields">
+    <div className="editor-fields money-fields">
       {plan && (
         <label className="field-label">
           Type
@@ -35,7 +35,7 @@ export function MoneyFields({ definition, initial, data, setField, editing }) {
           </select>
         </label>
       )}
-      <label className="field-label">
+      <label className="field-label money-amount">
         Amount
         <input
           inputMode="decimal"
@@ -47,7 +47,7 @@ export function MoneyFields({ definition, initial, data, setField, editing }) {
           onChange={(event) => setField('amount_minor', event.target.value)}
         />
       </label>
-      <label className="field-label">
+      <label className="field-label money-currency">
         Currency
         <input
           value={data.currency || ''}

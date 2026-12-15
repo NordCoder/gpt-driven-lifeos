@@ -109,6 +109,7 @@ export function NewNoteForm({
       <label>
         Folder
         <input
+          placeholder="No folder"
           value={path}
           onChange={(e) => setPath(e.target.value)}
           maxLength={240}
@@ -118,6 +119,7 @@ export function NewNoteForm({
       <label>
         Tags
         <input
+          placeholder="Separate with commas"
           value={tags}
           onChange={(e) => setTags(e.target.value)}
           maxLength={500}

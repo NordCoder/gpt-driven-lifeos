@@ -10,7 +10,7 @@ import { LayoutEditor } from '../dynamic-workspace/LayoutEditor.jsx';
 import { validateLayout, majorToMinor, minorToMajorInput } from '../../config.mjs';
 import { parseTaskIntent } from '../../task-intent.mjs';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
-import { RecordField as Field } from './RecordField.jsx';
+import { RecordField as Field, ScopeSelect } from './RecordField.jsx';
 import { CollectionFieldsEditor } from './CollectionFieldsEditor.jsx';
 import { checkedFields } from '../../pages/collections/collection-model.mjs';
 import { readOnlyRecordKinds } from '../../shared/config/record-kinds.mjs';
@@ -650,46 +650,28 @@ export function RecordEditor({
                   editing={Boolean(record)}
                 />
               )}
-              {hasArea && (!isMoney || detailsOpen || initialArea) && (
-                <label className="field-label">
-                  Area
-                  <select
-                    aria-label="Area"
+              <div className="scope-fields">
+                {hasArea && (!isMoney || detailsOpen || initialArea) && (
+                  <ScopeSelect
+                    label="Area"
+                    empty="No area"
+                    unavailable="Current area"
                     value={areaId}
-                    onChange={(event) => setAreaId(event.target.value)}
-                  >
-                    <option value="">No area</option>
-                    {areaId && !(catalog?.Area || []).some((area) => area.id === areaId) && (
-                      <option value={areaId}>Current area</option>
-                    )}
-                    {(catalog?.Area || []).map((area) => (
-                      <option key={area.id} value={area.id}>
-                        {area.title}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              {hasProject && (!isMoney || detailsOpen || initialProject) && (
-                <label className="field-label">
-                  Project
-                  <select
-                    aria-label="Project"
+                    onChange={setAreaId}
+                    options={catalog?.Area || []}
+                  />
+                )}
+                {hasProject && (!isMoney || detailsOpen || initialProject) && (
+                  <ScopeSelect
+                    label="Project"
+                    empty="No project"
+                    unavailable="Current project (unavailable)"
                     value={projectId}
-                    onChange={(event) => setProjectId(event.target.value)}
-                  >
-                    <option value="">No project</option>
-                    {projectId && !projectOptions.some((item) => item.id === projectId) && (
-                      <option value={projectId}>Current project (unavailable)</option>
-                    )}
-                    {projectOptions.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.title}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+                    onChange={setProjectId}
+                    options={projectOptions}
+                  />
+                )}
+              </div>
               {kind === 'Collection' && (
                 <CollectionFieldsEditor
                   value={fieldsText}

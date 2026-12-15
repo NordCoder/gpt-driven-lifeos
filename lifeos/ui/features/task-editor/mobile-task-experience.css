@@ -72,7 +72,7 @@
   overflow: hidden;
   color: var(--color-text-primary);
   -webkit-text-fill-color: currentColor;
-  caret-color: currentColor;
+  caret-color: var(--color-editor-accent);
 }
 
 .mobile-task-composer .quick-add-title-wrap textarea::placeholder {
@@ -108,6 +108,10 @@
   line-height: 1.45;
 }
 
+.mobile-inline-description textarea:focus {
+  outline: none;
+  box-shadow: inset 0 -1px var(--color-focus);
+}
 .mobile-description-toggle {
   display: inline-flex;
   align-items: center;
@@ -370,28 +374,6 @@
   display: grid;
   gap: 7px;
   min-width: 0;
-}
-
-.mobile-task-choice-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 0 10px;
-  border-radius: 10px;
-  background: var(--color-surface-control);
-  color: var(--color-text-muted);
-}
-
-.mobile-task-composer .mobile-task-choice-search input {
-  flex: 1;
-  min-width: 0;
-  width: 100%;
-  border: 0;
-  background: transparent;
-  outline-offset: -2px;
-  color: var(--color-text-primary);
-  font-size: 16px;
 }
 
 .mobile-task-choice-list {

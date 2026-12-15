@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Check, Search } from 'lucide-react';
+import { Check } from 'lucide-react';
+import { SearchField } from '../../../shared/ui/SearchField.jsx';
 
 // Native desktop select remains unchanged; compact sheets use direct, searchable choices.
 export function TaskChoiceSelect({ mobile, value, onValueChange, children, 'aria-label': label }) {
@@ -25,18 +26,13 @@ export function TaskChoiceSelect({ mobile, value, onValueChange, children, 'aria
   );
   return (
     <div className="mobile-task-choice">
-      <div className="mobile-task-choice-search">
-        <Search size={16} aria-hidden="true" />
-        <input
-          aria-label={'Search ' + label.toLowerCase()}
-          placeholder={'Search ' + label.toLowerCase()}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') event.preventDefault();
-          }}
-        />
-      </div>
+      <SearchField
+        aria-label={'Search ' + label.toLowerCase()}
+        placeholder={'Search ' + label.toLowerCase()}
+        value={query}
+        onChange={setQuery}
+        onSubmit={(input) => input.blur()}
+      />
       <div role="listbox" aria-label={label} className="mobile-task-choice-list">
         {visible.map((item) => (
           <button

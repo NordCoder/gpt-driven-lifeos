@@ -295,17 +295,8 @@
   overflow-wrap: anywhere;
 }
 
-.layout-editor input,
-.layout-editor select,
-.layout-editor textarea {
-  min-width: 0;
+.layout-editor :is(input:not([type='checkbox']), select, textarea) {
   width: 100%;
-  min-height: var(--control-height);
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-5);
-  background: var(--color-surface-control);
-  color: var(--color-text-primary);
 }
 
 .layout-editor-add select {
