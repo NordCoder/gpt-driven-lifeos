@@ -89,3 +89,24 @@ def verify_finance(page, visit, activate, create, created, prefix):
     expect(group("Recurring expenses").get_by_text(local["title"], exact=True)).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     print("PASS six finance groups, plan dates, exact amount, debt settlement and area scope",flush=True)
+    # Preview a local statement before sending only selected operations to Core.
+    activate(page.get_by_role("button",name="Import",exact=True))
+    importer=page.get_by_role("dialog",name="Import operations")
+    filename=prefix+" statement"
+    content="Дата операции;Описание;Сумма;Валюта;ID\n04.03.2026;"+filename+";-110,50;RUB;"+local["id"]
+    with page.expect_file_chooser() as picker:
+        activate(importer.get_by_role("button",name="Choose statement"))
+    picker.value.set_files({"name":"statement.csv","mimeType":"text/csv","buffer":content.encode()})
+    expect(importer.get_by_text(filename,exact=True)).to_be_visible()
+    assert importer.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    with page.expect_response("**/api/lifeos/v1/create") as imported:
+        activate(importer.get_by_role("button",name="Import 1"))
+    transaction=imported.value.json()["record"]
+    created.append(transaction["id"])
+    assert transaction["area_id"]==area["id"] and transaction["data"]["amount_minor"]==11050
+    expect(importer).to_have_count(0)
+    activate(page.get_by_role("button",name="History",exact=True))
+    history=page.get_by_role("region",name="Operation history")
+    expect(history.get_by_text(filename,exact=True)).to_be_visible()
+    expect(history.get_by_text(local["title"],exact=True)).to_have_count(0)
+    print("PASS statement preview, amount, history and area scope",flush=True)

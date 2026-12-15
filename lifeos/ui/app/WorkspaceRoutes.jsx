@@ -222,6 +222,7 @@ function WorkspaceContent({
         subjectLoading={subjectLoading}
         subjectErrors={workspace.subjectErrors}
         onRefresh={() => void refresh()}
+        bankHistory={workspace.schema?.bank_history}
       />
     );
   }
@@ -359,7 +360,13 @@ function WorkspaceContent({
     case 'collections':
       return <CollectionsPage collections={collections} onOpen={open} onAdd={add} />;
     case 'finance':
-      return <FinancePage {...common} />;
+      return (
+        <FinancePage
+          {...common}
+          bankHistory={workspace.schema?.bank_history}
+          onRefresh={() => void refresh({ background: true })}
+        />
+      );
     case 'integrations':
       return (
         <MultiKindView

@@ -1,0 +1,30 @@
+# Personal transaction history
+
+Finance → Import opens a preview. The global view saves unscoped operations. Import from a finance area to attach the selected operations to that area. History includes actual income and expenses, including manual entries. Recurring plans and debts do not post money automatically.
+
+## Statements
+
+The Sberbank, Alfa-Bank, BSPB and Other CSV options use the same column reader. The choice separates identifiers across banks. These are generic statement profiles. A bank may require conversion to CSV first. No bank-specific export has been verified against a personal account.
+
+Use UTF-8 or Windows-1251 and semicolon, comma or tab separators. For example, a synthetic statement could contain
+
+```csv
+Дата операции;Описание;Сумма;Валюта;ID
+16.12.2026;Пример;-150,50;RUB;demo-1
+```
+
+Negative amounts are expenses. Positive amounts are income. Separate debit and credit columns also work. A missing currency defaults to RUB. Check the preview for transfers, reversed signs and possible duplicates. The file stays in browser memory. Only the selected records and hashed mutation keys are sent to LifeOS. Limits are 2 MiB per file and 500 accepted rows per preview.
+
+## Optional Zenmoney provider
+
+There is no direct bank login in LifeOS. [Bank of Russia Open APIs](https://www.cbr.ru/fintech/api/) describe consent-based exchange between participants. Access to all three personal accounts through a single public developer API has not been established.
+
+The owner must first verify bank support in their own Zenmoney account. The existing private Site can optionally use an owner-authorized [Zenmoney OAuth token](https://github.com/zenmoney/ZenPlugins/wiki/ZenMoney-API) as a server secret named `LIFEOS_ZENMONEY_TOKEN`. Never enter the token in LifeOS, chat or the repository. No token is provisioned by this change. Revoking the token and removing the secret disables access.
+
+Only the web owner can initiate a preview. Each request fetches an initial [diff](https://github.com/zenmoney/ZenPlugins/wiki/ZenMoney-API#diff) without sending any mutations or local records. The server receives the full response, capped at 8 MiB and 15 seconds, filters the date range locally and discards the raw payload. A shorter period helps with the 500-row preview limit but cannot reduce the full response size. Transfers with both sides populated, deleted entries and holds are excluded. There is no background polling, token renewal or write-back.
+
+## Reconciliation
+
+Review before confirming. Repeated imports use the standard create receipt keyed by source and transaction ID. For missing IDs the fallback combines day, direction, currency, amount, description and occurrence number. Identical transactions across accounts can be ambiguous. Prefer unique IDs. Switching providers, changing the statement format or an incomplete local history can hide duplicates. A reimport does not reconcile edits or deletions.
+
+Each confirmed operation is atomic individually. A batch is sequential. After an interrupted import, retry in the open dialog resumes at the first unconfirmed row. If the dialog was closed, refresh history and preview the same statement again.

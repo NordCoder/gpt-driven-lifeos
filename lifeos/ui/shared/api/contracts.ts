@@ -159,6 +159,7 @@ export interface FieldDefinition {
 }
 
 export interface SchemaInfo {
+  bank_history?: boolean;
   version: string;
   system: Record<string, Record<string, FieldDefinition>>;
   custom_types: string[];
@@ -171,6 +172,13 @@ export interface SchemaInfo {
 }
 
 export interface ApiOperations {
+  bank_history: {
+    args: { from: string; to: string };
+    result: {
+      items: { reference: string; kind: 'Income' | 'Expense'; title: string; data: RecordData }[];
+      skipped: number;
+    };
+  };
   folder_lock: {
     args: {
       action: 'set' | 'unlock' | 'lock' | 'remove' | 'change';

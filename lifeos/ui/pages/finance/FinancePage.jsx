@@ -1,5 +1,6 @@
 import React, { useId, useState } from 'react';
-import { ChevronRight, Plus } from 'lucide-react';
+import { BankImport } from './BankImport.jsx';
+import { ChevronRight, Plus, Download } from 'lucide-react';
 import { calendarBounds } from '../../config.mjs';
 import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
 import { financeGroups } from './finance-model.mjs';
@@ -67,13 +68,90 @@ function FinanceGroup({ group, onAdd, onOpen }) {
   );
 }
 
-export function FinancePage({ records, partial, query, onAdd, onOpen }) {
+export function FinancePage({
+  records,
+  partial,
+  query,
+  onAdd,
+  onOpen,
+  areaId,
+  bankHistory,
+  onRefresh,
+}) {
+  const [history, setHistory] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [visible, setVisible] = useState(30);
   const groups = financeGroups(records, partial, query, calendarBounds().today);
+  const transactions = history
+    ? groups
+        .filter((group) => !group.type)
+        .flatMap((group) => group.items)
+        .sort(
+          (a, b) =>
+            b.due.localeCompare(a.due) || b.record.created_at.localeCompare(a.record.created_at),
+        )
+    : [];
   return (
     <div className={'data-view ' + styles.finance}>
-      {groups.map((group) => (
-        <FinanceGroup key={group.type || group.kind} group={group} onAdd={onAdd} onOpen={onOpen} />
-      ))}
+      <div className={styles.navigation}>
+        <button type="button" aria-pressed={!history} onClick={() => setHistory(false)}>
+          Overview
+        </button>
+        <button type="button" aria-pressed={history} onClick={() => setHistory(true)}>
+          History
+        </button>
+        <button type="button" onClick={() => setImporting(true)}>
+          <Download size={16} aria-hidden="true" /> Import
+        </button>
+      </div>
+      {importing && (
+        <BankImport
+          connected={bankHistory}
+          areaId={areaId}
+          records={records}
+          onClose={() => setImporting(false)}
+          onRefresh={() => {
+            setHistory(true);
+            onRefresh?.();
+          }}
+        />
+      )}
+      {history ? (
+        <section aria-label="Operation history">
+          {transactions.slice(0, visible).map(({ record, detail, amount }) => (
+            <button
+              type="button"
+              key={record.id}
+              className={styles.row}
+              onClick={() => onOpen(record.kind, record)}
+            >
+              <span className={styles.text}>
+                <span>{record.title}</span>
+                <small>{detail}</small>
+              </span>
+              <span className={styles.amount}>
+                {record.kind === 'Income' ? '+' : '−'}
+                {amount}
+              </span>
+            </button>
+          ))}
+          {!transactions.length && <p className="planning-empty">No matching transactions.</p>}
+          {transactions.length > visible && (
+            <button type="button" className="ghost-button" onClick={() => setVisible(visible + 30)}>
+              Show more
+            </button>
+          )}
+        </section>
+      ) : (
+        groups.map((group) => (
+          <FinanceGroup
+            key={group.type || group.kind}
+            group={group}
+            onAdd={onAdd}
+            onOpen={onOpen}
+          />
+        ))
+      )}
     </div>
   );
 }

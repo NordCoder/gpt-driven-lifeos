@@ -81,3 +81,45 @@
     background: var(--color-surface-hover);
   }
 }
+.navigation {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  flex-wrap: wrap;
+}
+.navigation button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  min-height: var(--control-touch);
+  border: none;
+  background: none;
+  color: var(--color-editor-muted);
+  font-size: var(--font-size-14);
+  cursor: pointer;
+}
+.navigation button[aria-pressed='true'] {
+  color: var(--color-editor-text);
+  box-shadow: inset 0 -2px var(--color-editor-accent);
+}
+.navigation button:last-child {
+  margin-left: auto;
+}
+.importPanel .row,
+button.row {
+  width: 100%;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.importPanel .row input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--color-editor-accent);
+}
+.importPanel p {
+  color: var(--color-editor-muted);
+  font-size: var(--font-size-14);
+  line-height: 1.45;
+}

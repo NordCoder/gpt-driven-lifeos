@@ -33,6 +33,7 @@ export function AreaPage({
   subjectLoading,
   subjectErrors,
   onRefresh,
+  bankHistory,
 }) {
   if (!area) return <p>Area unavailable</p>;
   const space = organizeArea(area.id, catalog?.records);
@@ -135,6 +136,9 @@ export function AreaPage({
       )}
       {mode === 'finance' && (
         <FinancePage
+          bankHistory={bankHistory}
+          areaId={area.id}
+          onRefresh={onRefresh}
           records={records}
           onOpen={onOpen}
           onAdd={(kind, defaults) => onAdd(kind, { ...defaults, area_id: area.id })}
