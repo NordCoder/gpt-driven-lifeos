@@ -2446,7 +2446,7 @@ with sync_playwright() as playwright:
             linked_records.append(table)
             visit("collection:" + table["id"], ".collection-detail")
             expect(page.get_by_text("This table is empty", exact=True)).to_be_visible()
-            activate(page.locator(".collection-detail").get_by_role("button", name="Create record", exact=False))
+            activate(page.get_by_role("button", name="Quick add row",exact=True) if touch else page.locator(".collection-detail").get_by_role("button", name="+ New row", exact=True))
             expect(create_menu).to_have_count(0)
             form = page.get_by_role("dialog", name="Create rows", exact=True)
             row_title = prefix + " row"
