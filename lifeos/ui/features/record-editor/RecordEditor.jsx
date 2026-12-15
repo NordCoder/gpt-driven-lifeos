@@ -572,6 +572,7 @@ export function RecordEditor({
               <label className="field-label composer-title">
                 <span className="sr-only">Title</span>
                 <TitleField
+                  aria-label="Title"
                   {...(TitleField === 'textarea' && { rows: 1, enterKeyHint: 'done' })}
                   value={title}
                   onChange={(event) =>
