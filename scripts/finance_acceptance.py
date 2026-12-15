@@ -5,10 +5,10 @@ from playwright.sync_api import expect
 def verify_finance(page, visit, activate, create, created, prefix):
     visit("finance", ".data-view")
     groups = [
-        ("Monthly income", "monthly income", "FinancePlan", "monthly_income"),
+        ("Recurring income", "recurring income", "FinancePlan", "monthly_income"),
         ("Expenses", "expense", "Expense", None),
         ("Income", "income", "Income", None),
-        ("Monthly expenses", "monthly expense", "FinancePlan", "monthly_expense"),
+        ("Recurring expenses", "recurring expense", "FinancePlan", "monthly_expense"),
         ("I owe", "debt I owe", "FinancePlan", "i_owe"),
         ("Owed to me", "debt owed to me", "FinancePlan", "owed_to_me"),
     ]
@@ -71,6 +71,6 @@ def verify_finance(page, visit, activate, create, created, prefix):
     assert local["area_id"] == area["id"]
     expect(page.locator(".header .ui-spinner")).to_have_count(0)
     page.reload()
-    expect(group("Monthly expenses").get_by_text(local["title"], exact=True)).to_be_visible()
+    expect(group("Recurring expenses").get_by_text(local["title"], exact=True)).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     print("PASS six finance groups, plan dates, exact amount, debt settlement and area scope",flush=True)

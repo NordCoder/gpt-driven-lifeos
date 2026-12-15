@@ -1,14 +1,17 @@
 import { isMonthly, nextMonthlyDate } from '../../../domain/finance.mjs';
+import { firstOccurrence } from '../../../domain/recurrence.mjs';
+import { recurrenceLabel } from '../../entities/task/recurrence-label.mjs';
+import { makeClock, wallInstants } from '../../entities/task/intent/calendar.mjs';
 import { matchesRecord } from '../../entities/task/query.mjs';
 import { moneyFormat } from '../../config.mjs';
 import { shortDateLabel } from '../../shared/lib/planning-dates.mjs';
 import { planLabels } from '../../shared/config/record-labels.mjs';
 
 const sections = [
-  { type: 'monthly_income', add: 'monthly income' },
+  { type: 'monthly_income', add: 'recurring income' },
   { kind: 'Expense', label: 'Expenses', add: 'expense' },
   { kind: 'Income', label: 'Income', add: 'income' },
-  { type: 'monthly_expense', add: 'monthly expense' },
+  { type: 'monthly_expense', add: 'recurring expense' },
   { type: 'i_owe', add: 'debt I owe' },
   { type: 'owed_to_me', add: 'debt owed to me' },
 ];
@@ -23,21 +26,37 @@ function dateText(date, today) {
 function financeRow(record, today) {
   const { date, plan_type, closed, category, currency, amount_minor } = record.data;
   const monthly = isMonthly(plan_type);
-  const due = monthly && !closed ? nextMonthlyDate(date, today) : date;
+  const rule = record.data.recurrence;
+  let due = monthly && !closed ? nextMonthlyDate(date, today) : date;
+  let ended = false;
+  if (rule && !closed) {
+    const clock = makeClock({ now: today + 'T12:00:00Z', zone: rule.zone });
+    const [start] = wallInstants(today, '00:00', clock);
+    const occurrence = firstOccurrence(rule, start || clock.instant.toISOString());
+    due = occurrence.day;
+    ended = occurrence.status === 'exhausted';
+  }
   const label = dateText(due, today);
   const status = closed
     ? monthly
       ? 'Stopped'
       : 'Settled'
     : monthly
-      ? 'Next · ' + label
+      ? ended
+        ? 'Ended'
+        : due
+          ? 'Next · ' + label
+          : 'Check schedule'
       : plan_type && due
         ? 'Due · ' + label
         : label;
   return {
     record,
     due,
-    detail: [status, category].filter(Boolean).join(' · '),
+    ended,
+    detail: [status, monthly && (rule ? recurrenceLabel(rule) : 'Monthly'), category]
+      .filter(Boolean)
+      .join(' · '),
     amount: moneyFormat(amount_minor, currency),
     overdue: Boolean(plan_type && !closed && due && due < today),
   };
@@ -47,8 +66,12 @@ function totalsByCurrency(items) {
   const totals = new Map();
   for (const {
     record: { data },
+    ended,
   } of items) {
-    if (data.closed) continue;
+    if (data.closed || ended) continue;
+    // A weekly amount cannot be added to monthly amounts as a monthly total.
+    if (data.recurrence && (data.recurrence.unit !== 'month' || data.recurrence.interval !== 1))
+      return [];
     totals.set(data.currency, (totals.get(data.currency) || 0) + data.amount_minor);
   }
   return [...totals]

@@ -10,9 +10,19 @@ export const primaryMoneyFields = new Set([
   'currency',
   'date',
   'closed',
+  'recurrence',
 ]);
 
-export function MoneyFields({ definition, initial, data, setField, editing }) {
+export function MoneyFields({
+  definition,
+  initial,
+  data,
+  setField,
+  editing,
+  phrase,
+  setPhrase,
+  issue,
+}) {
   const plan = definition.plan_type;
   const monthly = isMonthly(data.plan_type);
   const dateLabel = plan ? (monthly ? 'First payment date' : 'Due date (optional)') : 'Date';
@@ -62,6 +72,17 @@ export function MoneyFields({ definition, initial, data, setField, editing }) {
         value={data.date}
         onChange={(value) => setField('date', value)}
       />
+      {monthly && (
+        <label className="field-label">
+          Repeat
+          <input
+            value={phrase ?? ''}
+            onChange={(event) => setPhrase(event.target.value || null)}
+            placeholder="Every month"
+          />
+        </label>
+      )}
+      {issue && <small>{issue}</small>}
       {plan && editing && (
         <RecordField
           name="closed"

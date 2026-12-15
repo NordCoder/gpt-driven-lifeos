@@ -85,8 +85,8 @@ export const kindLabels = {
   AutomationRun: 'Automation runs',
 };
 export const planLabels = {
-  monthly_income: 'Monthly income',
-  monthly_expense: 'Monthly expenses',
+  monthly_income: 'Recurring income',
+  monthly_expense: 'Recurring expenses',
   i_owe: 'I owe',
   owed_to_me: 'Owed to me',
 };

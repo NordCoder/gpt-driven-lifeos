@@ -8,6 +8,8 @@ import { api, mutationKey, isUnknownOutcome } from '../../shared/api/client.mjs'
 import { kindLabels, moneyKinds } from '../../shared/config/record-labels.mjs';
 import { LayoutEditor } from '../dynamic-workspace/LayoutEditor.jsx';
 import { validateLayout, majorToMinor, minorToMajorInput } from '../../config.mjs';
+import { financeDraft } from '../../pages/finance/finance-intent.mjs';
+import { intentReference } from '../task-editor/model/temporal-draft.mjs';
 import { parseTaskIntent } from '../../task-intent.mjs';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { RecordField as Field, ScopeSelect } from './RecordField.jsx';
@@ -74,8 +76,27 @@ export function RecordEditor({
       ? projectParentOptions(catalog?.Project || [], record?.id)
       : (catalog?.Project || []).filter((item) => !item.archived_at);
   const [title, setTitle] = useState(record?.title || '');
-  const [data, setData] = useState({ ...initial });
+  const [rawData, setData] = useState({ ...initial });
   const isMoney = moneyKinds.has(kind);
+  const [reference] = useState(() => (isMoney ? intentReference() : null));
+  const [phrase, setPhrase] = useState(null);
+  const [manual, setManual] = useState({});
+  const finance = useMemo(
+    () =>
+      isMoney
+        ? financeDraft({
+            title: record?.title === title ? '' : title,
+            data: rawData,
+            initial,
+            editing: Boolean(record),
+            manual,
+            phrase,
+            reference,
+          })
+        : null,
+    [title, rawData, manual, phrase, reference, isMoney, initial, record],
+  );
+  const data = finance?.values ?? rawData;
   const monthly = kind === 'FinancePlan' && isMonthly(data.plan_type);
   const [fieldsText, setFieldsText] = useState(
     JSON.stringify(initial.fields || [{ key: 'name', label: 'Name', type: 'text' }], null, 2),
@@ -176,7 +197,10 @@ export function RecordEditor({
       !(isMoney && primaryMoneyFields.has(key)) &&
       !(kind === 'JournalEntry' && key === 'body'),
   );
-  const setField = (key, value) => setData((current) => ({ ...current, [key]: value }));
+  const setField = (key, value) => {
+    if (isMoney) setManual((previous) => ({ ...previous, [key]: true }));
+    setData((current) => ({ ...current, [key]: value }));
+  };
   const save = () => {
     if (inFlight.current) return;
     if (pending.current?.op === 'capture_transfer') {
@@ -231,6 +255,13 @@ export function RecordEditor({
       if (intent.labels && !payload.labels) payload.labels = intent.labels;
       if (intent.status && !payload.status) payload.status = intent.status;
     }
+    if (finance?.issue) {
+      setError(finance.issue);
+      return;
+    }
+    if (finance && title !== record?.title)
+      intent.title =
+        finance.name || (kind === 'Income' ? 'Income' : kind === 'Expense' ? 'Expense' : 'Payment');
     if (kind === 'FinancePlan' && !data.plan_type) {
       setError('Select a plan type.');
       return;
@@ -643,6 +674,9 @@ export function RecordEditor({
               )}
               {isMoney && (
                 <MoneyFields
+                  phrase={phrase}
+                  setPhrase={setPhrase}
+                  issue={finance.issue}
                   definition={definition}
                   initial={initial}
                   data={data}

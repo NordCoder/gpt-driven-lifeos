@@ -99,3 +99,47 @@ test('finance keeps area ownership through discovery, Quick Add, archive and sea
     assert.equal(defaults.data.date,plan_type.startsWith('monthly')?today:undefined);
   }
 });
+
+import {financeDraft, financeIntent} from './ui/pages/finance/finance-intent.mjs';
+
+const reference={now:'2026-02-01T10:00:00Z',zone:'Europe/Moscow'};
+test('money input extracts one price, separates intervals and leaves unrelated numbers untouched',()=>{
+  for (const [text,title,price,code] of [
+    ['Кофе 250','Кофе','250',undefined],['Подписка $9.99','Подписка','9.99','USD'],
+    ['Билет 1 200,50 ₽','Билет','1200,50','RUB'],['25 евро такси','такси','25','EUR'],
+    ['Кофе 250 каждую пятницу','Кофе','250',undefined],['Связь раз в 2 недели 200','Связь','200',undefined],
+    ['Отель 25.04.2026','Отель 25.04.2026',undefined,undefined],['iPhone 16 за 700 USD','iPhone 16 за','700','USD'],
+    ['Два 5 и 3','Два 5 и 3',undefined,undefined],['Квартплата каждые 2 недели','Квартплата',undefined,undefined],
+  ]) {
+    const parsed=financeIntent(text,reference,true);
+    assert.deepEqual([parsed.title,parsed.amount,parsed.currency],[title,price,code],text);
+  }
+  const input={title:'Клуб 30 EUR каждые 2 недели',data:{currency:'RUB',date:'2026-02-01',plan_type:'monthly_expense'},initial:{},manual:{},reference,phrase:null};
+  const {values}=financeDraft(input);
+  assert.equal(values.recurrence.interval,2);
+  assert.equal(values.recurrence.unit,'week');
+  assert.equal(values.currency,'EUR');
+  const override=financeDraft({...input,manual:{currency:true,amount_minor:true,date:true},data:{...input.data,date:'2026-02-05',amount_minor:'15'},phrase:'every year'});
+  assert.equal(override.values.amount_minor,'15');
+  assert.equal(override.values.currency,'RUB');
+  assert.equal(override.values.recurrence.anchor,'2026-02-05');
+  assert.equal(override.values.recurrence.unit,'year');
+  assert.ok(financeDraft({...input,phrase:'every potato'}).issue);
+});
+
+test('both recurring directions use the task calendar, never add incompatible amounts or create actuals',()=>{
+  for (const plan_type of ['monthly_income','monthly_expense']) {
+    const {rule}=financeIntent('Обед 500 каждый понедельник',reference,true);
+    const data={...amount,plan_type,date:rule.anchor,recurrence:rule};
+    validateData('FinancePlan',data);
+    for(const bad of [{plan_type:'i_owe'},{date:'2026-05-01'},{recurrence:{...rule,basis:'completion'}},{recurrence:{...rule,interval:0}}])
+      assert.throws(()=>validateData('FinancePlan',{...data,...bad}),{field:'recurrence'});
+    const groups=financeGroups({FinancePlan:[{title:'Lunch',data}]},{},'','2026-02-03');
+    const group=groups.find(g=>g.type===plan_type);
+    assert.equal(group.items[0].due,'2026-02-09');
+    assert.deepEqual(group.totals,[]);
+    assert.equal(groups.flatMap(g=>g.items).length,1);
+    const expired=financeGroups({FinancePlan:[{title:'Lunch',data:{...data,recurrence:{...rule,until:'2026-02-02'}}}]},{},'','2026-02-03');
+    assert.match(expired.find(g=>g.type===plan_type).items[0].detail,/Ended/);
+  }
+});
