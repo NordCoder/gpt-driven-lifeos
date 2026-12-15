@@ -1,5 +1,5 @@
-import React from 'react';
-import { CalendarDays, Plus } from 'lucide-react';
+import React, { useState } from 'react';
+import { CalendarDays, ChevronDown, Plus } from 'lucide-react';
 import { matchesRecord } from '../../entities/task/query.mjs';
 import { localDate } from '../../config.mjs';
 import { overviewTasks } from '../../overview.mjs';
@@ -10,7 +10,7 @@ import { useTaskSourceCatalog } from '../../entities/task/useTaskSourceCatalog.m
 import { childTaskDefaults } from '../../entities/task/tree.mjs';
 import {
   clockLabel,
-  dayLabel,
+  shortDateLabel,
   eventDaySegment,
   localNoon,
 } from '../../shared/lib/planning-dates.mjs';
@@ -37,7 +37,9 @@ export function TodayPage({
     .map((record) => ({ record, segment: eventDaySegment(record, today) }))
     .filter(({ segment }) => segment)
     .sort((a, b) => Date.parse(a.record.data.start) - Date.parse(b.record.data.start));
-  const add = () => onAdd('Task');
+  const [collapsed, setCollapsed] = useState(false);
+  const weekday = new Date(localNoon(today)).toLocaleDateString('en-US', { weekday: 'long' });
+  const count = overdue.length + due.length;
   const row = (task) => (
     <TaskRow
       key={task.id}
@@ -50,25 +52,34 @@ export function TodayPage({
   );
   return (
     <section className="today-page">
-      <div className="planning-toolbar">
-        <div>
-          <h2 className="planning-title">{dayLabel(today)}</h2>
-        </div>
-        <button className="ghost-button" onClick={add}>
-          <Plus size={16} aria-hidden="true" /> Add task
-        </button>
-      </div>
       {(partial.Task || partial.Event) && (
         <p className="warning">Today data is partial (250 records per type).</p>
       )}
       {overdue.length > 0 && (
         <section className="today-group today-overdue">
-          <h3>Overdue</h3>
-          {overdue.map(row)}
+          <h3>
+            <button
+              type="button"
+              aria-expanded={!collapsed}
+              onClick={() => setCollapsed(!collapsed)}
+            >
+              Overdue <span>{overdue.length}</span>
+              <ChevronDown size={18} aria-hidden="true" />
+            </button>
+          </h3>
+          {!collapsed && overdue.map(row)}
         </section>
       )}
       <section className="today-group">
-        <h3>Tasks</h3>
+        <h3 aria-label="Tasks">
+          <time dateTime={today}>
+            {shortDateLabel(today)} · {weekday}
+          </time>
+          <span>
+            {count} {count === 1 ? 'task' : 'tasks'}
+            {partial.Task ? ' loaded' : ''}
+          </span>
+        </h3>
         {due.length ? (
           due.map(row)
         ) : (
@@ -80,9 +91,9 @@ export function TodayPage({
                 : 'Nothing scheduled or due today.'}
           </p>
         )}
-        <InlineTaskAdd slot="today" onAdd={onAdd} />
+        <InlineTaskAdd className="section-add page-task-add" slot="today" onAdd={onAdd} />
       </section>
-      <section className="today-group">
+      <section className="today-group today-events">
         <div className="planning-toolbar">
           <h3>Events</h3>
           <button
@@ -115,7 +126,7 @@ export function TodayPage({
                 ? 'No matching events in loaded records.'
                 : query
                   ? 'No matching events.'
-                  : 'No events today.'}
+                  : null}
           </p>
         )}
       </section>

@@ -55,8 +55,62 @@
   font-weight: var(--font-weight-600);
 }
 
+.today-group:first-child {
+  margin-top: 0;
+}
+.today-group h3 > span,
+.today-overdue h3 span {
+  font-weight: var(--font-weight-400);
+  font-size: var(--font-size-13);
+  color: var(--color-text-muted);
+}
+.today-group h3 > span {
+  margin-left: auto;
+}
 .today-overdue h3 {
-  color: var(--color-danger-text);
+  padding-bottom: 0;
+}
+.today-overdue h3 button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-touch);
+  font: inherit;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.today-overdue h3 svg {
+  margin-left: auto;
+  color: var(--color-editor-muted);
+}
+.today-overdue h3 [aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+.today-events .planning-empty:empty {
+  display: none;
+}
+.today-events .planning-toolbar {
+  margin-bottom: 0;
+}
+@media (max-width: 760px) {
+  .today-group h3 {
+    font-size: var(--font-size-16);
+    color: var(--color-text-primary);
+  }
+  .today-group + .today-group {
+    margin-top: var(--space-6);
+  }
+  .today-events:not(:has(.today-event)) .planning-toolbar h3 {
+    display: none;
+  }
+  .today-events:not(:has(.today-event)) .ghost-button {
+    padding-inline: 0;
+    color: var(--color-editor-muted);
+  }
 }
 
 .today-event {

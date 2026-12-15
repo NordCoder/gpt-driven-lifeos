@@ -35,9 +35,7 @@
   :global(.main-scroll):has(.button[data-page-add='Quick add task']) :global(.page-task-add),
   :global(.main-scroll):has(.button[data-page-add='Quick add row']) :global(.page-row-add),
   :global(.main-scroll):has(.button[data-page-add='Quick add subject']) :global(.page-subject-add),
-  :global(.goal-page):has(~ .button) > :global(.space-links .browse-group-add),
-  :global(.today-page):has(~ .button) > :global(.planning-toolbar) > button,
-  :global(.today-page):has(~ .button) > :global(.today-group) > :global(.section-add) {
+  :global(.goal-page):has(~ .button) > :global(.space-links .browse-group-add) {
     display: none;
   }
 }

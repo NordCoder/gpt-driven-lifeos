@@ -3362,7 +3362,7 @@ with sync_playwright() as playwright:
             # complemented by actual task creation from each remaining surface.
             for route,selector,source,kind,expected_area,planned in (
                 ("inbox",".inbox-unified","inbox","inline",None,False),
-                ("today",".today-page","today","dialog",None,True),
+                ("today",".today-page","today","inline",None,True),
                 ("week",".week-view","week","inline",None,True),
                 ("calendar",".calendar-view","calendar","dialog",None,True),
                 ("area:"+linked_area["id"],".area-detail","area","inline",linked_area["id"],False),
@@ -3373,7 +3373,7 @@ with sync_playwright() as playwright:
                         opener=page.get_by_role("button",name="Quick add task",exact=True)
                         expect(page.locator(".today-page").get_by_role("button",name="Add task",exact=True)).to_have_count(0)
                     else:
-                        opener=page.locator(".today-page .planning-toolbar").get_by_role("button",name="Add task",exact=True)
+                        opener=page.locator(".today-page").get_by_role("button",name="Add task",exact=True)
                 elif source=="week":
                     if touch:
                         activate(page.get_by_role("button",name="Jump to "+today,exact=True))
