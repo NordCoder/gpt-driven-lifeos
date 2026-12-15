@@ -222,6 +222,7 @@ function WorkspaceContent({
         subjectLoading={subjectLoading}
         subjectErrors={workspace.subjectErrors}
         onRefresh={() => void refresh()}
+        historyCursors={workspace.historyCursors}
         bankHistory={workspace.schema?.bank_history}
       />
     );
@@ -363,6 +364,7 @@ function WorkspaceContent({
       return (
         <FinancePage
           {...common}
+          historyCursors={workspace.historyCursors}
           bankHistory={workspace.schema?.bank_history}
           onRefresh={() => void refresh({ background: true })}
         />

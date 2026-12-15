@@ -57,6 +57,16 @@ test('pagination preserves filters, respects the bounded view size and reports p
   });
   assert.equal(result.items.length, VIEW_RECORD_LIMIT);
   assert.equal(result.partial, true);
+  assert.equal(result.next_cursor, 'cursor-250');
+  const more = await readAll({ kind:'Task', project_id:'synthetic-project' }, {
+    cursor: result.next_cursor,
+    list: async (args) => {
+      assert.equal(args.cursor, 'cursor-250');
+      assert.equal(args.project_id, 'synthetic-project');
+      return {items:[{id:'251'}],next_cursor:null};
+    }
+  });
+  assert.deepEqual(more, { items:[{id:'251'}], partial:false });
   assert.equal(calls.length, Math.ceil(VIEW_RECORD_LIMIT / PAGE_SIZE));
   assert.equal(calls[0].cursor, null);
   assert.equal(calls[1].cursor, 'cursor-50');

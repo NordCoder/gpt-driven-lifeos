@@ -360,6 +360,7 @@ export function useWorkspaceData({ onNotice }) {
     records: state.records,
     dashboard: state.dashboard,
     homeChoice: state.homeChoice,
+    historyCursors: state.historyCursors,
     partial: state.partial,
     pendingKinds: state.pendingKinds || [],
     readCatalog: prefetch.readCatalog,

@@ -33,6 +33,7 @@ export function AreaPage({
   subjectLoading,
   subjectErrors,
   onRefresh,
+  historyCursors,
   bankHistory,
 }) {
   if (!area) return <p>Area unavailable</p>;
@@ -136,6 +137,7 @@ export function AreaPage({
       )}
       {mode === 'finance' && (
         <FinancePage
+          historyCursors={historyCursors}
           bankHistory={bankHistory}
           areaId={area.id}
           onRefresh={onRefresh}

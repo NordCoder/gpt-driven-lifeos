@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react';
+import { useHistoryPages } from './useHistoryPages.mjs';
 import { BankImport } from './BankImport.jsx';
 import { ChevronRight, Plus, Download } from 'lucide-react';
 import { calendarBounds } from '../../config.mjs';
@@ -75,13 +76,20 @@ export function FinancePage({
   onAdd,
   onOpen,
   areaId,
+  historyCursors,
   bankHistory,
   onRefresh,
 }) {
   const [history, setHistory] = useState(false);
   const [importing, setImporting] = useState(false);
   const [visible, setVisible] = useState(30);
-  const groups = financeGroups(records, partial, query, calendarBounds().today);
+  const pages = useHistoryPages(records, historyCursors, areaId);
+  const groups = financeGroups(
+    history ? pages.records : records,
+    partial,
+    query,
+    calendarBounds().today,
+  );
   const transactions = history
     ? groups
         .filter((group) => !group.type)
@@ -108,7 +116,7 @@ export function FinancePage({
         <BankImport
           connected={bankHistory}
           areaId={areaId}
-          records={records}
+          records={pages.records}
           onClose={() => setImporting(false)}
           onRefresh={() => {
             setHistory(true);
@@ -135,6 +143,17 @@ export function FinancePage({
               </span>
             </button>
           ))}
+          {pages.error && <p role="alert">Could not load additional operations. Try again.</p>}
+          {pages.more && (
+            <button
+              type="button"
+              className="ghost-button"
+              disabled={pages.busy}
+              onClick={pages.load}
+            >
+              {pages.busy ? 'Loading…' : 'Load more history'}
+            </button>
+          )}
           {!transactions.length && <p className="planning-empty">No matching transactions.</p>}
           {transactions.length > visible && (
             <button type="button" className="ghost-button" onClick={() => setVisible(visible + 30)}>

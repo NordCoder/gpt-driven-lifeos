@@ -7,17 +7,20 @@ export const VIEW_RECORD_LIMIT = 250;
  * Preserve the existing UI cap and expose truncation explicitly.
  * The caller may inject a list request for deterministic tests.
  * @param {import('./contracts.ts').ListSource} source
- * @param {{ list?: (args: import('./contracts.ts').ApiArgs<'list'>) =>
+ * @param {{ cursor?: string | null, list?: (args: import('./contracts.ts').ApiArgs<'list'>) =>
  *   Promise<import('./contracts.ts').Page<import('./contracts.ts').LifeOSRecord>> }} [options]
  * @returns {Promise<import('./contracts.ts').BoundedList<import('./contracts.ts').LifeOSRecord>>}
  */
-export async function readAll(source, { list = (args) => api('list', args) } = {}) {
+export async function readAll(
+  source,
+  { cursor: start = null, list = (args) => api('list', args) } = {},
+) {
   /** @type {import('./contracts.ts').LifeOSRecord[]} */
   const items = [];
   /** @type {string | null} */
-  let cursor = null;
+  let cursor = start;
   let locks;
-  const seen = new Set();
+  const seen = new Set(start ? [start] : []);
 
   do {
     /** @type {import('./contracts.ts').Page<import('./contracts.ts').LifeOSRecord>} */
@@ -42,5 +45,10 @@ export async function readAll(source, { list = (args) => api('list', args) } = {
     if (cursor) seen.add(cursor);
   } while (cursor && items.length < VIEW_RECORD_LIMIT);
 
-  return { items, partial: Boolean(cursor), ...(locks && { folder_locks: locks }) };
+  return {
+    items,
+    partial: Boolean(cursor),
+    ...(cursor && { next_cursor: cursor }),
+    ...(locks && { folder_locks: locks }),
+  };
 }

@@ -93,6 +93,7 @@ export interface Page<T> {
 }
 
 export interface BoundedList<T> {
+  next_cursor?: string;
   folder_locks?: FolderLock[];
   items: T[];
   partial: boolean;

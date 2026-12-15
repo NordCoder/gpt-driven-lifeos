@@ -55,7 +55,15 @@ export async function querySubject(subjectId, list = readAll) {
 
 async function queryKinds(kinds, filters, list) {
   const results = await Promise.all(kinds.map((kind) => list({ kind, ...filters })));
+  const cursors = Object.fromEntries(
+    kinds.flatMap((kind, i) =>
+      ['Expense', 'Income'].includes(kind) && results[i].next_cursor
+        ? [[kind, results[i].next_cursor]]
+        : [],
+    ),
+  );
   return {
+    ...(Object.keys(cursors).length && { historyCursors: cursors }),
     records: Object.fromEntries(kinds.map((kind, index) => [kind, results[index].items])),
     partial: Object.fromEntries(kinds.map((kind, index) => [kind, results[index].partial])),
   };
@@ -139,6 +147,7 @@ async function queryArea(areaId, expandedSubjects, request, list) {
   return {
     area,
     collection,
+    ...(finance.historyCursors && { historyCursors: finance.historyCursors }),
     areaMode: choice.mode,
     areaIssue: choice.issue || subjectRowsError,
     subjectErrors,
