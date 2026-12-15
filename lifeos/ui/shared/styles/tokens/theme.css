@@ -18,7 +18,8 @@
   --color-editor-highlight: var(--palette-red-e25d56);
   --color-editor-hover: var(--palette-neutral-262629);
   --color-editor-muted: var(--palette-neutral-92929b);
-  --color-editor-surface: var(--palette-neutral-1b1b1e);
+  --color-editor-surface: var(--palette-neutral-202020);
+  --color-editor-send: var(--palette-red-e34146);
   --color-editor-text: var(--palette-neutral-f5f5f5);
   --color-focus: var(--palette-neutral-92929b);
   --color-date-overdue: var(--palette-red-ff7878);

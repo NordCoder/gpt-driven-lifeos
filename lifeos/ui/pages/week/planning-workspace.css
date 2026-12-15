@@ -308,10 +308,6 @@
   color: var(--color-action-text);
 }
 
-.week-unscheduled select {
-  border-radius: var(--radius-7);
-}
-
 @media (max-width: 760px) {
   .modal-backdrop.week-pool-backdrop {
     display: grid;

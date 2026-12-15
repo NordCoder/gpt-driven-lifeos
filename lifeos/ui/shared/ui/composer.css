@@ -12,7 +12,7 @@
   background: var(--color-editor-surface);
   color: var(--color-editor-text);
   border: 1px solid var(--color-editor-border);
-  border-radius: var(--radius-9);
+  border-radius: var(--radius-20);
   box-shadow: var(--shadow-editor);
   padding: var(--space-3);
 }
@@ -71,7 +71,7 @@
   background: transparent;
   border: 0;
   border-radius: 0;
-  font-size: var(--font-size-19);
+  font-size: var(--font-size-20);
   font-weight: var(--font-weight-600);
   color: var(--color-editor-text);
   min-height: var(--control-touch);
@@ -150,7 +150,7 @@
   .command-palette,
   [data-notes-workspace] dialog,
   [data-notes-workspace] form {
-    border-radius: var(--radius-18);
+    border-radius: var(--radius-sheet);
   }
   .command-palette {
     width: calc(100% - 16px);
@@ -167,7 +167,7 @@
     box-shadow: var(--shadow-editor);
   }
   .command-palette .workspace-search-field input {
-    font-size: var(--font-size-16);
+    font-size: var(--font-size-18);
     min-height: var(--control-touch);
   }
 }
@@ -190,11 +190,13 @@
 
 /* Quick Add owns the accent. Keep navigation actions independent. */
 :is([role='dialog'], dialog, form, .section-form, .modal-backdrop, .saved-filters) .add {
+  border-radius: var(--radius-pill);
   --color-action-bg: var(--color-editor-submit);
   --color-action-hover: var(--color-editor-submit-hover);
   --color-action-text: var(--color-white);
 }
 :is(.modal-footer, .section-form, [data-notes-workspace] form) .cancel {
+  border-radius: var(--radius-pill);
   background: transparent;
   border-color: transparent;
   color: var(--color-editor-muted);
@@ -230,12 +232,8 @@
 }
 .composer-title input::placeholder,
 .section-form input::placeholder {
-  font-weight: var(--font-weight-500);
-}
-.record-composer .composer-title:focus-within :is(input, textarea)::placeholder,
-[data-notes-workspace] form label.composer-title input:focus::placeholder,
-.section-form input:focus::placeholder {
-  color: var(--color-text-secondary);
+  font-weight: inherit;
+  color: var(--color-editor-muted);
 }
 .record-composer .editor-details-toggle {
   color: var(--color-editor-muted);

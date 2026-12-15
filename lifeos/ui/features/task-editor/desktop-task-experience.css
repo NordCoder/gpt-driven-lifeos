@@ -21,8 +21,8 @@
   overflow: visible;
   padding: 14px 16px 10px;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
-  background: var(--color-surface-panel);
+  border-radius: var(--radius-20);
+  background: var(--color-editor-surface);
   box-shadow: var(--shadow-editor);
 }
 
@@ -91,7 +91,7 @@
   .quick-add-title-wrap
   textarea,
 .desktop-task-composer:not(.unified-composer):not(.embedded-task-editor) .quick-add-highlight {
-  font-size: 19px;
+  font-size: var(--font-size-20);
 }
 
 .desktop-task-composer .mobile-inline-description {
@@ -140,11 +140,11 @@
   flex-wrap: nowrap;
   gap: 5px;
   padding: 0 8px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-size: 12px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-pill);
+  background: var(--field-surface);
+  color: var(--color-editor-text);
+  font-size: var(--font-size-13);
 }
 
 .desktop-task-composer .quick-add-tool:hover,
@@ -199,7 +199,7 @@
   min-height: 32px;
   padding: 0 12px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-pill);
   background: var(--color-accent);
   color: var(--color-white);
   font-size: 13px;

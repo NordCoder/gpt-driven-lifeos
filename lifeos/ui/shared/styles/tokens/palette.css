@@ -1,5 +1,7 @@
 /* Exact pre-refactor color values. Prefer semantic aliases in component styles. */
 :root {
+  --palette-neutral-202020: #202020;
+  --palette-red-e34146: #e34146;
   --palette-green-45df88: #45df88;
   --palette-warm-ffa342: #ffa342;
   --palette-violet-b38aff: #b38aff;

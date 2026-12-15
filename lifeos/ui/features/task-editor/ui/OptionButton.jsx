@@ -9,6 +9,7 @@ export function OptionButton({
   prefix = 'quick-add',
   label,
   value,
+  tone,
   icon: Icon,
   activeOption,
   setActiveOption,
@@ -140,7 +141,7 @@ export function OptionButton({
   );
 
   return (
-    <div className="quick-add-option" data-task-option={id}>
+    <div className="quick-add-option" data-task-option={id} data-tone={tone}>
       <button
         ref={anchor}
         type="button"

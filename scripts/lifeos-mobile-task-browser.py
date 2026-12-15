@@ -65,12 +65,15 @@ with sync_playwright() as pw:
             button=footer.get_by_role("button",name=action,exact=True)
             expect(button).to_be_visible()
             if destination is not None:
-                expect(footer.locator(":scope > span")).to_have_text(destination)
+                if action=="Add task":
+                    expect(footer.get_by_role("button",name="Project",exact=True).locator(".quick-add-tool-value")).to_have_text(destination)
+                else:
+                    expect(footer.locator(":scope > span")).to_have_text(destination)
             geometry=footer.evaluate("""(el, action) => {
                 const f=el.getBoundingClientRect();
                 const b=el.querySelector('button[aria-label="'+action+'"]').getBoundingClientRect();
                 const sheet=el.closest('.mobile-task-composer').getBoundingClientRect();
-                const label=el.querySelector(':scope > span');
+                const label=el.querySelector(':scope > span, .mobile-create-tools');
                 const l=label.getBoundingClientRect();
                 const visible=getComputedStyle(label).display!=='none';
                 return {
@@ -555,11 +558,16 @@ with sync_playwright() as pw:
                 assert tools.evaluate("""el => {
                     const r=el.getBoundingClientRect();
                     const buttons=[...el.querySelectorAll('.quick-add-tool')];
-                    return el.scrollWidth<=el.clientWidth+1 &&
+                    const form=el.closest('form');
+                    const plus=form.querySelector('.description-switch').getBoundingClientRect();
+                    const send=form.querySelector('[type=submit]').getBoundingClientRect();
+                    return el.scrollWidth>el.clientWidth && getComputedStyle(el).overflowX==='auto' &&
+                      plus.width>=44 && plus.height>=44 && plus.right<=r.left && r.right<=send.left &&
                       buttons.every(b=>{
                         const t=b.getBoundingClientRect();
-                        return t.left>=r.left-1 && t.right<=r.right+1 && t.height>=44;
-                      }) && new Set(buttons.map(b=>b.getBoundingClientRect().top)).size>1;
+                        return t.width<=r.width+1 && t.height>=44 &&
+                          Math.abs(t.top-send.top)<=1 && Math.abs(t.top-plus.top)<=1;
+                      }) && new Set(buttons.map(b=>b.getBoundingClientRect().top)).size===1;
                 }""")
                 assert_compact_footer(form,"Add task",project["title"])
                 check_width()
@@ -574,13 +582,17 @@ with sync_playwright() as pw:
                 viewport(285,14)
                 expect(form).to_have_attribute("data-viewport-occluded","")
                 assert tools.evaluate(toolbar_layout)==before_keyboard
-                assert tools.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+                assert tools.evaluate("el=>el.scrollWidth>el.clientWidth")
                 repeat=tools.get_by_role("button",name="Repeat",exact=True)
                 repeat.scroll_into_view_if_needed()
                 expect(repeat).to_be_in_viewport(ratio=0.95)
                 expect(form.get_by_role("button",name="Add task",exact=True)).to_be_in_viewport()
             expect(form).not_to_have_attribute("data-viewport-occluded","")
-            assert tools.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+            assert tools.evaluate("el=>el.scrollWidth>el.clientWidth && el.scrollLeft>0")
+            for option in ("Scheduled","Priority","Labels","Deadline","Project","Section","Status","Repeat"):
+                target=tools.get_by_role("button", name=option, exact=True)
+                target.scroll_into_view_if_needed()
+                expect(target).to_be_in_viewport(ratio=0.95)
             # Open an advanced property before typing anything and return to the draft.
             tools.get_by_role("button",name="Status",exact=True).tap()
             status_panel=form.get_by_role("group",name="Status",exact=True)
@@ -626,7 +638,13 @@ with sync_playwright() as pw:
             expect(title).to_have_value(raw_title)
             expect(form.locator(".quick-add-highlight mark")).to_have_count(5)
             form.get_by_role("button",name="Description",exact=True).tap()
-            form.get_by_role("textbox",name="Description",exact=True).fill("Quick add description")
+            description=form.get_by_role("textbox",name="Description",exact=True)
+            expect(description).to_be_focused()
+            description.fill("Quick add description")
+            form.get_by_role("button",name="Hide description",exact=True).tap()
+            expect(title).to_be_focused()
+            form.get_by_role("button",name="Description",exact=True).tap()
+            expect(description).to_have_value("Quick add description")
             form.get_by_role("button",name="Project",exact=True).tap()
             project_panel=form.get_by_role("group",name="Project",exact=True)
             expect(project_panel).to_be_visible()

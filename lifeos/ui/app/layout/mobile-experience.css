@@ -282,7 +282,7 @@
     display: none;
   }
 
-  .quick-add-footer button {
+  .quick-add-footer > button {
     width: 100%;
     min-height: 48px;
     font-size: var(--font-size-14);

@@ -57,8 +57,8 @@
   padding: 8px 0;
   border: 0;
   font: inherit;
-  font-size: 17px;
-  font-weight: 600;
+  font-size: var(--font-size-20);
+  font-weight: var(--font-weight-600);
   line-height: 1.4;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -110,7 +110,7 @@
 
 .mobile-inline-description textarea:focus {
   outline: none;
-  box-shadow: inset 0 -1px var(--color-focus);
+  box-shadow: none;
 }
 .mobile-description-toggle {
   display: inline-flex;
@@ -126,29 +126,67 @@
   cursor: pointer;
 }
 
+/* Keep the editor, optional description and horizontal actions independent
+   of keyboard visibility. Only the properties scroll under the thumb. */
+.mobile-quick-create .mobile-create-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mobile-create-tools .description-switch {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  width: var(--control-touch);
+  height: var(--control-touch);
+  border-radius: var(--radius-round);
+  color: var(--color-editor-text);
+}
+
+.mobile-tools-host {
+  flex: 1;
+  min-width: 0;
+}
+
 .mobile-quick-create .quick-add-toolbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    var(--color-black) 6px,
+    var(--color-black) calc(100% - 6px),
+    transparent
+  );
+  gap: var(--space-2);
   min-width: 0;
-  padding: 5px 0 6px;
+  padding: 0;
   border: 0;
 }
 
 .mobile-quick-create .quick-add-option {
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: none;
   max-width: 100%;
 }
 
 .mobile-quick-create .quick-add-option[data-task-option='schedule'] {
   order: -4;
 }
-.mobile-quick-create .quick-add-option[data-task-option='project'] {
+.mobile-quick-create .quick-add-option[data-task-option='priority'] {
   order: -3;
 }
-.mobile-quick-create .quick-add-option[data-task-option='priority'] {
+.mobile-quick-create .quick-add-option[data-task-option='labels'] {
   order: -2;
 }
 .mobile-quick-create .quick-add-option[data-task-option='date'] {
@@ -161,13 +199,14 @@
   width: auto;
   min-height: 38px;
   max-width: 220px;
-  padding: 0 10px;
-  gap: 6px;
-  border-radius: 8px;
-  border: 1px solid var(--color-border-strong);
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-size: 13px;
+  padding: 0 var(--space-3);
+  gap: var(--space-1-5);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--field-border);
+  background: var(--field-surface);
+  color: var(--color-editor-text);
+  font-size: var(--font-size-13);
+  font-weight: var(--font-weight-600);
   white-space: nowrap;
 }
 
@@ -181,6 +220,21 @@
 .mobile-task-composer.mobile-quick-create .quick-add-tool {
   min-height: var(--control-touch);
   max-width: 100%;
+}
+
+/* The visible chips are 36px tall inside a full 44px touch target. */
+.mobile-quick-create .quick-add-toolbar .quick-add-tool,
+.mobile-create-tools .description-switch {
+  border: 4px solid transparent;
+  background: var(--field-surface) padding-box;
+  box-shadow: inset 0 0 0 1px var(--field-border);
+}
+.mobile-quick-create .quick-add-toolbar .quick-add-tool {
+  border-inline-width: 0;
+}
+.mobile-quick-create .quick-add-toolbar .quick-add-tool:active,
+.mobile-create-tools .description-switch:active {
+  background-color: var(--color-editor-hover);
 }
 
 .mobile-task-composer.mobile-quick-create .quick-add-tool-value {
@@ -227,8 +281,7 @@
   align-items: center;
   justify-content: space-between;
   min-height: 46px;
-  background: var(--color-surface-panel);
-  border-bottom: 1px solid var(--color-border-subtle);
+  background: var(--color-editor-surface);
   margin-bottom: 5px;
 }
 
@@ -296,7 +349,7 @@
   margin-top: 2px;
   /* The floating sheet backdrop already accounts for the safe area. */
   padding: 4px 0 0;
-  background: var(--color-surface-panel);
+  background: var(--color-editor-surface);
   border-top: 1px solid var(--color-border-subtle);
 }
 
@@ -311,7 +364,7 @@
   font-size: 13px;
 }
 
-.mobile-task-composer .quick-add-footer button {
+.mobile-task-composer .quick-add-footer > button {
   flex: none;
   width: auto;
   min-width: var(--control-touch);
@@ -324,7 +377,7 @@
   font-size: 15px;
 }
 
-.mobile-task-composer .quick-add-footer button[type='submit']:has(.mobile-visually-hidden) {
+.mobile-task-composer .quick-add-footer > button[type='submit']:has(.mobile-visually-hidden) {
   display: grid;
   place-items: center;
   padding: 0;
@@ -827,7 +880,43 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background: var(--color-editor-surface);
   padding: 0 12px 4px;
+}
+
+.task-editor.quick-add.mobile-quick-create {
+  border-radius: var(--radius-sheet);
+  padding: 0 var(--space-4) var(--space-2-5);
+  border-color: transparent;
+}
+
+.mobile-task-composer.mobile-quick-create .quick-add-footer {
+  border: 0;
+  background: transparent;
+  gap: var(--space-1);
+  padding: 0;
+  margin: var(--space-2) -4px 0;
+}
+
+.mobile-quick-create .quick-add-footer > button[type='submit']:has(.mobile-visually-hidden) {
+  background: var(--color-editor-send) padding-box;
+  border: 4px solid transparent;
+}
+
+.mobile-quick-create .quick-add-footer > button[type='submit']:disabled:not([aria-busy='true']) {
+  opacity: 0.82;
+}
+
+.mobile-quick-create:not(.mobile-option-open) .mobile-task-grabber-area {
+  height: 24px;
+}
+.mobile-quick-create .quick-add-toolbar .quick-add-tool:focus-visible {
+  outline-offset: -2px;
+}
+
+.mobile-quick-create .quick-add-priority-list button {
+  font-size: var(--font-size-16);
+  padding-inline: var(--space-3);
 }
 
 .mobile-task-composer > .composer-fields {

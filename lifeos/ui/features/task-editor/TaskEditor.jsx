@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal, flushSync } from 'react-dom';
 import { taskLists } from '../../../domain/task-lists.mjs';
 import { Spinner, BusyContent } from '../../shared/ui/Spinner.jsx';
 import {
@@ -6,13 +7,15 @@ import {
   ArrowUp,
   CalendarDays,
   CircleDot,
-  Clock,
   Flag,
   FolderKanban,
   GitBranch,
   ListTree,
+  Minus,
+  Plus,
   Repeat2,
   Tags,
+  Target,
   X,
 } from 'lucide-react';
 import {
@@ -25,6 +28,7 @@ import { IntentHighlight, SmartIntentPreview } from './ui/SmartIntentPreview.jsx
 import { TemporalPicker } from './temporal-picker/TemporalPicker.jsx';
 import { draftCache, getDraftKey } from './model/draft-store.mjs';
 import { statusOptions, priorities } from './model/options.mjs';
+import { dueLabel, dueTone } from '../../entities/task/dates.mjs';
 import { labelColor } from '../../entities/task/presentation.mjs';
 import { literalRanges } from '../../entities/task/intent/one-off.mjs';
 import { scopeSuggestions } from './model/scope-intent.mjs';
@@ -51,6 +55,14 @@ function syncTitleScroll(field, highlight) {
   if (!field || !highlight) return;
   if (highlight.scrollTop !== field.scrollTop) highlight.scrollTop = field.scrollTop;
   if (highlight.scrollLeft !== field.scrollLeft) highlight.scrollLeft = field.scrollLeft;
+}
+
+// On mobile the scrolling tools share the fixed submit row. Keep the option
+// components in their provider so their panels still open in the sheet body.
+function TaskToolbar({ mobile, host, children }) {
+  const toolbar = <div className="quick-add-toolbar">{children}</div>;
+  if (!mobile) return toolbar;
+  return host && createPortal(toolbar, host);
 }
 
 export default function TaskEditor({
@@ -129,6 +141,7 @@ export default function TaskEditor({
   const [sectionManual, setSectionManual] = useState(cached?.sectionManual ?? false);
   const [moveDescendants, setMoveDescendants] = useState(cached?.moveDescendants ?? false);
   const [selectedOption, setSelectedOption] = useState(null);
+  const [toolbarHost, setToolbarHost] = useState(null);
   const [optionHost, setOptionHost] = useState(null);
   const [descriptionOpen, setDescriptionOpen] = useState(
     Boolean(cached?.description || initial.description),
@@ -667,6 +680,12 @@ export default function TaskEditor({
     </div>
   );
 
+  const scheduleTone = dueTone(scheduledDay);
+  const scheduleLabel = ['today', 'tomorrow'].includes(scheduleTone)
+    ? dueLabel(scheduledDay)
+    : scheduledDay
+      ? shortDateLabel(scheduledDay)
+      : '';
   const form = (
     <form
       ref={editorRef}
@@ -909,7 +928,7 @@ export default function TaskEditor({
             diagnostics={temporal.diagnostics}
             onChoose={chooseIntent}
           />
-          {inlineDescription && (
+          {inlineDescription && (!compactCreate || descriptionOpen) && (
             <div className="mobile-inline-description">
               {descriptionOpen ? (
                 <textarea
@@ -938,13 +957,13 @@ export default function TaskEditor({
               )}
             </div>
           )}
-          <div className="quick-add-toolbar">
+          <TaskToolbar mobile={compactCreate} host={toolbarHost}>
             <OptionButton
               id="date"
               customHeading
               label="Deadline"
               value={dateValue}
-              icon={CalendarDays}
+              icon={Target}
               prefix={prefix}
               activeOption={activeOption}
               setActiveOption={setActiveOption}
@@ -965,12 +984,11 @@ export default function TaskEditor({
               id="schedule"
               customHeading
               label="Scheduled"
+              tone={scheduleTone}
               value={
-                scheduledDay
-                  ? shortDateLabel(scheduledDay) + (hasTime ? ' ' + clockLabel(scheduledAt) : '')
-                  : ''
+                scheduledDay ? scheduleLabel + (hasTime ? ' ' + clockLabel(scheduledAt) : '') : ''
               }
-              icon={Clock}
+              icon={CalendarDays}
               prefix={prefix}
               activeOption={activeOption}
               setActiveOption={setActiveOption}
@@ -990,6 +1008,7 @@ export default function TaskEditor({
             <OptionButton
               id="priority"
               label="Priority"
+              tone={priorityValue || undefined}
               value={priorityValue}
               icon={Flag}
               prefix={prefix}
@@ -1019,7 +1038,11 @@ export default function TaskEditor({
               id="project"
               label="Project"
               value={
-                selectedProject || selectedArea || selectedSubject || desktopComposer
+                selectedProject ||
+                selectedArea ||
+                selectedSubject ||
+                desktopComposer ||
+                compactCreate
                   ? destinationName
                   : ''
               }
@@ -1310,7 +1333,7 @@ export default function TaskEditor({
                 </label>
               </OptionButton>
             )}
-          </div>
+          </TaskToolbar>
           {(compact || desktopField) && <div className="mobile-option-host" ref={setOptionHost} />}
           {scopeChanged && (
             <div className="task-editor-fields">
@@ -1348,7 +1371,34 @@ export default function TaskEditor({
           'quick-add-footer' + (temporalField && !onRetry ? ' temporal-footer-hidden' : '')
         }
       >
-        <span>{destinationName}</span>
+        {compactCreate && !onRetry ? (
+          <fieldset className="mobile-create-tools" disabled={busy}>
+            <button
+              type="button"
+              className="description-switch"
+              aria-expanded={descriptionOpen}
+              aria-label={descriptionOpen ? 'Hide description' : 'Description'}
+              onClick={() => {
+                flushSync(() => setDescriptionOpen(!descriptionOpen));
+                const field = descriptionOpen
+                  ? titleField.current
+                  : editorRef.current?.querySelector('.mobile-inline-description textarea');
+                field?.focus();
+              }}
+            >
+              {descriptionOpen ? (
+                <Minus size={22} />
+              ) : description ? (
+                <AlignLeft size={19} />
+              ) : (
+                <Plus size={23} />
+              )}
+            </button>
+            <div className="mobile-tools-host" ref={setToolbarHost} />
+          </fieldset>
+        ) : (
+          <span>{destinationName}</span>
+        )}
         {onArchive && (
           <button
             className="composer-cancel task-archive-action"

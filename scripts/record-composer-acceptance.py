@@ -51,7 +51,8 @@ def exercise(page, engine, touch):
     title.fill(draft)
     assert title.evaluate('''el=>{
       const style=getComputedStyle(el);
-      return style.borderTopWidth==='0px' && style.outlineStyle==='none';
+      return style.borderTopWidth==='0px' && style.outlineStyle==='none' &&
+        style.backgroundColor==='rgba(0, 0, 0, 0)' && parseFloat(style.fontSize)>=19;
     }''')
     assert dialog.locator('.modal-footer .add').evaluate('''el=>{
       const style=getComputedStyle(el);
@@ -62,6 +63,7 @@ def exercise(page, engine, touch):
     assert folder.evaluate('''el=>{
       const style=getComputedStyle(el);
       return style.borderTopWidth==='1px' && style.outlineWidth==='1px' &&
+        parseFloat(style.borderRadius)>=el.clientHeight/2 &&
         style.outlineOffset==='-1px' && style.backgroundColor!=='transparent' &&
         style.backgroundColor!=='rgba(0, 0, 0, 0)';
     }''')

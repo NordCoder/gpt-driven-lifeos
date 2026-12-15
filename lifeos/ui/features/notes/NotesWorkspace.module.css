@@ -153,8 +153,8 @@
 }
 .search {
   padding: var(--space-2);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-9);
+  border: 1px solid var(--field-border);
+  border-radius: var(--field-radius);
   color: var(--color-text-muted);
 }
 .search input {
@@ -723,9 +723,8 @@
 }
 .explorerFilters .search {
   grid-column: 1 / -1;
-  background: var(--color-surface-control);
-  border-color: var(--field-border);
-  padding: 0 var(--space-2);
+  background: var(--field-surface);
+  padding: 0 var(--space-3-5);
   min-height: var(--control-touch);
 }
 .explorerFilters .search:focus-within {
