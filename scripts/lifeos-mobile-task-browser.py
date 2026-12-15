@@ -13,7 +13,7 @@ from project_editor_acceptance import verify_project_editor
 from calendar_dot_acceptance import assert_calendar_dot
 from elapsed_schedule_acceptance import verify_elapsed_schedule
 from task_title_caret_acceptance import verify_title_caret
-from editing_viewport_acceptance import verify_task_keyboard_geometry
+from editing_viewport_acceptance import verify_task_keyboard_geometry, viewport_geometry
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -565,6 +565,21 @@ with sync_playwright() as pw:
                 check_width()
             page.set_viewport_size({"width":390,"height":844})
             print("PASS compact mobile task footer in create and edit "+engine,flush=True)
+            with viewport_geometry(page) as viewport:
+                viewport(285,14)
+                expect(form).to_have_attribute("data-viewport-occluded","")
+                assert tools.evaluate("""el=>{
+                    const buttons=[...el.querySelectorAll('.quick-add-tool')];
+                    return el.scrollWidth>el.clientWidth && getComputedStyle(el).overflowX==='auto' &&
+                        new Set(buttons.map(b=>b.getBoundingClientRect().top)).size===1 &&
+                        buttons.every(b=>b.getBoundingClientRect().height>=44);
+                }""")
+                repeat=tools.get_by_role("button",name="Repeat",exact=True)
+                repeat.scroll_into_view_if_needed()
+                expect(repeat).to_be_in_viewport(ratio=0.95)
+                expect(form.get_by_role("button",name="Add task",exact=True)).to_be_in_viewport()
+            expect(form).not_to_have_attribute("data-viewport-occluded","")
+            assert tools.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
             # Open an advanced property before typing anything and return to the draft.
             tools.get_by_role("button",name="Status",exact=True).tap()
             status_panel=form.get_by_role("group",name="Status",exact=True)

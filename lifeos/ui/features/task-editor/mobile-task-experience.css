@@ -985,10 +985,23 @@
 
 /* The visible viewport already excludes the keyboard and native accessory.
    Do not reserve the covered home-indicator area a second time. */
-.task-editor-backdrop:has(.mobile-task-composer[data-viewport-occluded]) {
+.task-editor-backdrop:has(.mobile-task-composer[data-viewport-occluded]),
+.modal-backdrop.section-sheet-backdrop:has(.section-mobile-sheet[data-viewport-occluded]) {
+  padding-bottom: 0;
   padding-top: max(0px, calc(env(safe-area-inset-top, 0px) - var(--editing-viewport-top, 0px)));
 }
 
 .task-editor.quick-add.mobile-task-composer[data-viewport-occluded] {
   padding-bottom: 10px;
+}
+
+/* Keep every property reachable without additional rows above the keyboard. */
+.mobile-quick-create[data-viewport-occluded] .quick-add-toolbar {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.mobile-quick-create[data-viewport-occluded] .quick-add-option {
+  flex: none;
 }

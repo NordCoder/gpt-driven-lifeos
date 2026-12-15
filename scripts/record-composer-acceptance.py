@@ -2,6 +2,7 @@
 import sys
 import uuid
 from playwright.sync_api import sync_playwright, expect
+from editing_viewport_acceptance import viewport_geometry
 from notes_document_acceptance import document_option, note_row, note_entry, choose_document_mode, expect_document_mode, back_to_notes
 
 
@@ -69,6 +70,24 @@ def exercise(page, engine, touch):
           fields.filter(el=>el.getClientRects().length).every(el=>
             parseFloat(getComputedStyle(el).fontSize)>=16 && el.getBoundingClientRect().height>=44)
         ''')
+        # Shrink the available height after focus, as on iPhone with a keyboard accessory.
+        folder.evaluate("el=>el.setSelectionRange(3,3)")
+        with viewport_geometry(page) as viewport:
+            for height in (365,265):
+                viewport(height,14)
+                expect(dialog).to_have_attribute("data-viewport-occluded","")
+                expect(folder).to_be_focused()
+                assert folder.evaluate("""el=>{
+                    const dialog=el.closest('[role=dialog]'), field=el.getBoundingClientRect();
+                    const pane=dialog.querySelector('.record-composer-scroll').getBoundingClientRect();
+                    const footer=dialog.querySelector('.modal-footer').getBoundingClientRect();
+                    return field.top>=pane.top-1 && field.bottom<=pane.bottom+1 &&
+                      pane.bottom<=footer.top+1 && footer.bottom<=visualViewport.height+15 &&
+                      el.selectionStart===3 && el.selectionEnd===3;
+                }""")
+            viewport(265,14,1.5)
+            expect(dialog).not_to_have_attribute("data-viewport-occluded","")
+        expect(folder).to_have_value('Composer/Regression')
     check_sizes(page,dialog,title,draft,sizes)
     folder.scroll_into_view_if_needed()
     geometry(dialog)

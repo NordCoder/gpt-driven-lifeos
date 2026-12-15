@@ -515,6 +515,41 @@
   .record-composer > .modal-close {
     top: 30px;
   }
+
+  /* VisualViewport already excludes the keyboard, accessory and home indicator. */
+  .modal-backdrop:has(> .record-composer[data-viewport-occluded]) {
+    padding-top: max(0px, calc(env(safe-area-inset-top, 0px) - var(--editing-viewport-top, 0px)));
+    padding-bottom: 0;
+  }
+  .modal-backdrop .editor-modal.record-composer[data-viewport-occluded] {
+    max-height: min(100%, var(--project-viewport-max-height, 100%));
+    padding-block: 0 var(--space-1);
+    border-radius: var(--radius-18) var(--radius-18) 0 0;
+  }
+  .record-composer[data-viewport-occluded] > .mobile-task-grabber-area {
+    position: absolute;
+    top: 0;
+    left: 36%;
+    width: 28%;
+    height: var(--control-touch);
+  }
+  .record-composer[data-viewport-occluded] > .modal-close {
+    top: 0;
+  }
+  .modal-backdrop .editor-modal.record-composer[data-viewport-occluded] > h2 {
+    display: flex;
+    align-items: center;
+    width: 34%;
+    height: var(--control-touch);
+    margin: 0;
+    padding: 0;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .editor-modal.record-composer[data-viewport-occluded] > .modal-footer {
+    margin-top: var(--space-1);
+    padding-top: var(--space-1);
+  }
 }
 
 @media (min-width: 761px) {

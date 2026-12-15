@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { editingViewportSnapshot } from './editing-viewport.mjs';
+import { editingViewportSnapshot, revealEditingField } from './editing-viewport.mjs';
 
 const media = '(max-width: 760px)';
 const focusable =
@@ -53,26 +53,29 @@ export function useMobileSheet(
     // Project geometry belongs to its mobile CSS breakpoint. A viewport event
     // or React media-query update can arrive after the browser has rotated.
     const project = node.classList.contains('record-composer');
-    const taskComposer = node.classList.contains('mobile-task-composer');
+    const editing = project || node.matches('.mobile-task-composer, .section-mobile-sheet');
     const backdropProperties = project
       ? ['--project-viewport-top', '--project-viewport-height']
       : ['top', 'bottom', 'height'];
-    if (taskComposer) backdropProperties.push('--editing-viewport-top');
+    if (editing) backdropProperties.push('--editing-viewport-top');
     const panelProperty = project ? '--project-viewport-max-height' : 'max-height';
     const fitsViewport =
       backdrop?.matches('.modal-backdrop, .task-editor-backdrop, .mobile-browse-backdrop') &&
       viewport;
     const restoreBackdrop = fitsViewport ? preserveProperties(backdrop, backdropProperties) : null;
     const restorePanel = fitsViewport ? preserveProperties(node, [panelProperty]) : null;
-    const fit = () => {
+    const reveal = () => {
+      if (node.hasAttribute('data-viewport-occluded')) revealEditingField(node);
+    };
+    const fit = (event) => {
       if (!fitsViewport) return;
-      const geometry = taskComposer
+      const geometry = editing
         ? editingViewportSnapshot(
             viewport,
             Math.max(document.documentElement.clientHeight, window.innerHeight),
           )
         : null;
-      if (taskComposer && !geometry) {
+      if (editing && !geometry) {
         restoreBackdrop?.();
         restorePanel?.();
         node.removeAttribute('data-viewport-occluded');
@@ -80,20 +83,20 @@ export function useMobileSheet(
       }
       const top = geometry?.top ?? viewport.offsetTop;
       const height = geometry?.height ?? viewport.height;
-      if (taskComposer) {
+      if (editing) {
         node.toggleAttribute('data-viewport-occluded', geometry.occluded);
         backdrop.style.setProperty('--editing-viewport-top', top + 'px');
       }
       if (project) {
-        backdrop.style.setProperty('--project-viewport-top', viewport.offsetTop + 'px');
-        backdrop.style.setProperty('--project-viewport-height', viewport.height + 'px');
+        backdrop.style.setProperty('--project-viewport-top', top + 'px');
+        backdrop.style.setProperty('--project-viewport-height', height + 'px');
       } else {
         Object.assign(backdrop.style, {
           top: top + 'px',
           bottom: 'auto',
           // WebKit can paint a smaller layout viewport before delivering
           // visualViewport.resize. Keep the footer inside that first frame.
-          height: taskComposer ? `min(${height}px, 100dvh - ${top}px)` : height + 'px',
+          height: editing ? `min(${height}px, 100dvh - ${top}px)` : height + 'px',
         });
       }
       const ratio = geometry?.occluded
@@ -109,20 +112,25 @@ export function useMobileSheet(
       const verticalPadding =
         parseFloat(style.paddingTop || '0') + parseFloat(style.paddingBottom || '0');
       const limit = Math.max(1, Math.min(height * ratio, height - verticalPadding - 2)) + 'px';
-      node.style.setProperty(panelProperty, taskComposer ? `min(100%, ${limit})` : limit);
+      node.style.setProperty(panelProperty, editing ? `min(100%, ${limit})` : limit);
+      if (geometry?.occluded && event?.type !== 'scroll') revealEditingField(node);
     };
     if (fitsViewport) {
       fit();
       viewport.addEventListener('resize', fit);
       viewport.addEventListener('scroll', fit);
-      if (taskComposer) window.addEventListener('resize', fit);
+      if (editing) {
+        window.addEventListener('resize', fit);
+        node.addEventListener('focusin', reveal);
+      }
     }
     return () => {
       if (fitsViewport) {
         viewport.removeEventListener('resize', fit);
         viewport.removeEventListener('scroll', fit);
-        if (taskComposer) {
+        if (editing) {
           window.removeEventListener('resize', fit);
+          node.removeEventListener('focusin', reveal);
           node.removeAttribute('data-viewport-occluded');
         }
         restoreBackdrop?.();

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import {
   editingViewportSnapshot,
+  revealEditingField,
   visibleEditingHeight,
 } from '../../shared/ui/editing-viewport.mjs';
 
@@ -21,8 +22,10 @@ export function useNotesViewport(root) {
         node.style.removeProperty('--notes-visible-height');
         node.removeAttribute('data-viewport-occluded');
       } else {
+        const resized = node.style.getPropertyValue('--notes-visible-height') !== height + 'px';
         node.style.setProperty('--notes-visible-height', height + 'px');
         node.setAttribute('data-viewport-occluded', 'true');
+        if (resized) revealEditingField(node);
       }
     }
     function schedule() {

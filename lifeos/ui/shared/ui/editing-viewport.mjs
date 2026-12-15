@@ -32,3 +32,25 @@ export function editingViewportSnapshot(viewport, layoutHeight) {
     scale: viewport.scale,
   });
 }
+
+// Keyboard resizing can clip a field that was visible when it received focus.
+// Move only the nearest scrollable panel, leaving the page and selection alone.
+export function revealEditingField(root) {
+  const field = root.ownerDocument.activeElement;
+  if (!root.contains(field) || !field.matches('input, textarea, select')) return;
+  for (let panel = field.parentElement; panel; panel = panel.parentElement) {
+    if (
+      panel.scrollHeight > panel.clientHeight &&
+      ['auto', 'scroll'].includes(getComputedStyle(panel).overflowY)
+    ) {
+      const bounds = panel.getBoundingClientRect();
+      const rect = field.getBoundingClientRect();
+      const inset = Math.min(8, Math.max(0, (bounds.height - rect.height) / 2));
+      if (rect.height > bounds.height) return;
+      if (rect.bottom > bounds.bottom - inset)
+        panel.scrollTop += rect.bottom - bounds.bottom + inset;
+      else if (rect.top < bounds.top + inset) panel.scrollTop -= bounds.top - rect.top + inset;
+    }
+    if (panel === root) break;
+  }
+}
