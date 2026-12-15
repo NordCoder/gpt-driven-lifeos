@@ -25,7 +25,7 @@ export function CollectionPage({ collection, rows, onOpen, onAdd, onEdit, query,
           `${rows.length}${partial ? '+' : ''} rows · ${fields.length} fields`
         }
         actions={
-          <Button onClick={() => onAdd('CollectionRecord')}>
+          <Button className="page-row-add" onClick={() => onAdd('CollectionRecord')}>
             <span>+</span> New row
           </Button>
         }
@@ -115,7 +115,6 @@ export function CollectionPage({ collection, rows, onOpen, onAdd, onEdit, query,
               ? 'Clear the filter or refresh the table.'
               : 'Add the first row to start using your collection.'
           }
-          onAdd={() => onAdd('CollectionRecord')}
         />
       )}
     </section>

@@ -13,7 +13,10 @@ export function SubjectPage({ subject, records, onOpen, onAdd, onComplete, query
         record={subject}
         onEdit={onEdit}
         actions={
-          <Button onClick={() => onAdd('Task', { data: { subject_id: subject.id } })}>
+          <Button
+            className="page-task-add"
+            onClick={() => onAdd('Task', { data: { subject_id: subject.id } })}
+          >
             <span>+</span> New task
           </Button>
         }

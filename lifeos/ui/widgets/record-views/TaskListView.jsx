@@ -482,6 +482,7 @@ export function TaskListView({
                   {!isCollapsed && (
                     <InlineTaskAdd
                       slot={unsectioned ? 'list' : 'section:' + section.key}
+                      className={unsectioned ? 'section-add page-task-add' : 'section-add'}
                       label={unsectioned ? 'New task' : 'Add task'}
                       defaults={{
                         data: section.record

@@ -2112,7 +2112,7 @@ with sync_playwright() as playwright:
             # Existing synthetic study subject is intentionally accessed through its direct route.
             subject = core_call("list", {"kind":"CollectionRecord","collection_id":subject_table["id"],"full":True,"limit":50})["items"][0]
             visit("subject:" + subject["id"], ".subject-view")
-            activate(page.locator(".subject-view .space-header-actions").get_by_role("button", name="+ New task", exact=True))
+            activate(page.get_by_role("button",name="Quick add task",exact=True) if touch else page.locator(".subject-view .space-header-actions").get_by_role("button", name="+ New task", exact=True))
             expect(create_menu).to_have_count(0)
             form = page.get_by_role("dialog", name="Create task", exact=True)
             subject_task_title = prefix + " subject task"
@@ -3382,7 +3382,10 @@ with sync_playwright() as playwright:
                     opener=page.locator(".calendar-agenda-actions").get_by_role("button",name="Task",exact=True)
                 else:
                     surface=page.locator(".area-task-list" if source=="area" else selector)
-                    opener=surface.get_by_role("button",name="New task",exact=True)
+                    local=surface.get_by_role("button",name="New task",exact=True)
+                    if touch:
+                        expect(local).to_have_count(0)
+                    opener=page.get_by_role("button",name="Quick add task",exact=True) if touch else local
                 activate(opener)
                 creation=page.get_by_role("form",name="Quick add task",exact=True) if kind=="inline" and not touch else page.get_by_role("dialog",name="Create task",exact=True)
                 # Route names are fixture identifiers, not natural-language dates.

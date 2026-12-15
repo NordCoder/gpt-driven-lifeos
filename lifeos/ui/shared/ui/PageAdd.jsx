@@ -7,6 +7,7 @@ export function PageAdd({ label, onClick }) {
     <button
       type="button"
       className={styles.button}
+      data-page-add={label}
       aria-label={label}
       title={label}
       onClick={onClick}

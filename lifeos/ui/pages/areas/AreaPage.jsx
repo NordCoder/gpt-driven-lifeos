@@ -98,7 +98,7 @@ export function AreaPage({
           <div className="space-links-heading study-section-heading">
             <h3>Subjects</h3>
             <button
-              className="ghost-button"
+              className="ghost-button page-subject-add"
               type="button"
               disabled={Boolean(issue)}
               onClick={() => onAdd('CollectionRecord', { subjectCreation: true })}
