@@ -565,15 +565,16 @@ with sync_playwright() as pw:
                 check_width()
             page.set_viewport_size({"width":390,"height":844})
             print("PASS compact mobile task footer in create and edit "+engine,flush=True)
+            toolbar_layout = """el=>[...el.querySelectorAll('.quick-add-tool')].map(button=>{
+                const rect=button.getBoundingClientRect();
+                return [rect.left,rect.top-el.getBoundingClientRect().top,rect.width,rect.height];
+            })"""
+            before_keyboard=tools.evaluate(toolbar_layout)
             with viewport_geometry(page) as viewport:
                 viewport(285,14)
                 expect(form).to_have_attribute("data-viewport-occluded","")
-                assert tools.evaluate("""el=>{
-                    const buttons=[...el.querySelectorAll('.quick-add-tool')];
-                    return el.scrollWidth>el.clientWidth && getComputedStyle(el).overflowX==='auto' &&
-                        new Set(buttons.map(b=>b.getBoundingClientRect().top)).size===1 &&
-                        buttons.every(b=>b.getBoundingClientRect().height>=44);
-                }""")
+                assert tools.evaluate(toolbar_layout)==before_keyboard
+                assert tools.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
                 repeat=tools.get_by_role("button",name="Repeat",exact=True)
                 repeat.scroll_into_view_if_needed()
                 expect(repeat).to_be_in_viewport(ratio=0.95)

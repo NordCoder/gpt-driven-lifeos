@@ -53,11 +53,12 @@ export function useMobileSheet(
     // Project geometry belongs to its mobile CSS breakpoint. A viewport event
     // or React media-query update can arrive after the browser has rotated.
     const project = node.classList.contains('record-composer');
-    const editing = project || node.matches('.mobile-task-composer, .section-mobile-sheet');
+    const taskComposer = node.classList.contains('mobile-task-composer');
+    const editing = project || taskComposer || node.classList.contains('section-mobile-sheet');
     const backdropProperties = project
       ? ['--project-viewport-top', '--project-viewport-height']
       : ['top', 'bottom', 'height'];
-    if (editing) backdropProperties.push('--editing-viewport-top');
+    if (taskComposer) backdropProperties.push('--editing-viewport-top');
     const panelProperty = project ? '--project-viewport-max-height' : 'max-height';
     const fitsViewport =
       backdrop?.matches('.modal-backdrop, .task-editor-backdrop, .mobile-browse-backdrop') &&
@@ -85,7 +86,7 @@ export function useMobileSheet(
       const height = geometry?.height ?? viewport.height;
       if (editing) {
         node.toggleAttribute('data-viewport-occluded', geometry.occluded);
-        backdrop.style.setProperty('--editing-viewport-top', top + 'px');
+        if (taskComposer) backdrop.style.setProperty('--editing-viewport-top', top + 'px');
       }
       if (project) {
         backdrop.style.setProperty('--project-viewport-top', top + 'px');

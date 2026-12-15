@@ -72,10 +72,16 @@ def exercise(page, engine, touch):
         ''')
         # Shrink the available height after focus, as on iPhone with a keyboard accessory.
         folder.evaluate("el=>el.setSelectionRange(3,3)")
+        form_spacing = """el=>[el,el.querySelector('h2'),el.querySelector('.modal-footer')].map(node=>{
+            const style=getComputedStyle(node);
+            return [style.paddingBlock,style.marginBlock,style.fontSize,node.clientWidth];
+        })"""
+        before_keyboard=dialog.evaluate(form_spacing)
         with viewport_geometry(page) as viewport:
             for height in (365,265):
                 viewport(height,14)
                 expect(dialog).to_have_attribute("data-viewport-occluded","")
+                assert dialog.evaluate(form_spacing)==before_keyboard
                 expect(folder).to_be_focused()
                 assert folder.evaluate("""el=>{
                     const dialog=el.closest('[role=dialog]'), field=el.getBoundingClientRect();
