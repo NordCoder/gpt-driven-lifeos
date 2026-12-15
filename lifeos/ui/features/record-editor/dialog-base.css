@@ -191,16 +191,6 @@
   display: none;
 }
 
-/* A fieldset has special anonymous-box layout in Chromium. Give scrolling
-   to a normal wrapper so focusing a field cannot scroll the dialog footer. */
-.project-editor-modal > .project-editor-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  min-width: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-
 .project-editor-scroll > .project-editor-fields {
   display: flex;
   flex-direction: column;
@@ -463,13 +453,19 @@
   width: 44px;
   height: 44px;
 }
+/* Keep scrolling on the wrapper, outside the fieldset and above the footer. */
 .record-composer > .record-composer-scroll,
 .record-composer > .project-editor-scroll {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: none contain;
+}
+/* WebKit can include the full option text in the parent scroll width. */
+.record-editor-fields select:not([multiple]) {
+  overflow: hidden;
 }
 .record-composer > .form-error {
   flex: none;

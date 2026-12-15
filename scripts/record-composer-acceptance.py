@@ -15,6 +15,8 @@ def geometry(dialog):
         return r.left>=-1 && r.right<=innerWidth+1 && r.top>=-1 && r.bottom<=innerHeight+1 &&
             f.top>=r.top-1 && f.bottom<=r.bottom+1 && el.scrollTop===0 &&
             el.scrollWidth<=el.clientWidth+1 && s &&
+            s.scrollWidth===s.clientWidth && s.scrollLeft===0 &&
+            getComputedStyle(s).overflowX==='hidden' &&
             getComputedStyle(s).overflowY==='auto' && s.clientHeight>0;
     }"""), dialog.bounding_box()
     assert dialog.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
@@ -207,6 +209,28 @@ def exercise(page, engine, touch):
         text='Discard '+option+' '+suffix
         field.fill(text)
         check_sizes(page,form,field,text,sizes)
+        if touch and option=='Expense':
+            form.get_by_label('Amount',exact=True).fill('1234.56')
+            form.locator('.editor-details-toggle[aria-expanded=false]').click()
+            page.set_viewport_size({"width":320,"height":440})
+            project=form.get_by_label('Project',exact=True)
+            project.select_option(label='Synthetic project')
+            expect(project.locator('option:checked')).to_have_text('Synthetic project')
+            notes=form.get_by_label('Notes',exact=True)
+            notes.fill('Expense details')
+            notes.scroll_into_view_if_needed()
+            expect(notes).to_be_in_viewport()
+            assert form.locator('.record-composer-scroll').evaluate("""panel=>{
+                panel.scrollLeft=20;
+                const bounds=panel.getBoundingClientRect();
+                return panel.scrollTop>0 && panel.scrollLeft===0 &&
+                  [...panel.querySelectorAll('input, select, textarea')].every(field=>{
+                    const rect=field.getBoundingClientRect();
+                    return rect.left>=bounds.left-1 && rect.right<=bounds.right+1;
+                  });
+            }""")
+            geometry(form)
+            page.set_viewport_size({"width":start[0],"height":start[1]})
         form.get_by_role('button',name='Cancel',exact=True).click()
         expect(form).to_have_count(0)
         assert page.evaluate("!document.querySelector('.app-shell > main').inert")
