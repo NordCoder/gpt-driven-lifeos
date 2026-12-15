@@ -95,8 +95,10 @@ function RelationField({ label, target, value, onChange, multiple = false }) {
 
 export function ScopeSelect({ label, empty, unavailable, value, options, onChange }) {
   return (
-    <label className="field-label">
-      <FieldCaption icon={label === 'Area' ? Layers : FolderKanban}>{label}</FieldCaption>
+    <label className="field-label scope-choice">
+      <FieldCaption icon={label === 'Area' ? Layers : FolderKanban}>
+        {options.find((item) => item.id === value)?.title || (value ? unavailable : label)}
+      </FieldCaption>
       <select
         aria-label={label}
         value={value || ''}

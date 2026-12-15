@@ -87,7 +87,7 @@ export function FieldCaption({ icon: Icon, children }) {
   return (
     <span className={styles.caption}>
       <Icon size={15} aria-hidden="true" />
-      {children}
+      <span>{children}</span>
     </span>
   );
 }
