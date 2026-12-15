@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createMutationMarkers} from './ui/shared/api/mutation-markers.mjs';
 import {api,isUnknownOutcome} from './ui/shared/api/client.mjs';
-import {draftCache,getDraftKey,clearTaskDraft} from './ui/features/task-editor/model/draft-store.mjs';
+import {draftCache,getDraftKey,clearTaskDraft,closedTaskDrafts,shelveTask} from './ui/features/task-editor/model/draft-store.mjs';
 import {fixture,expectError,count} from './test-fixture.mjs';
 import {callLifeOSTool} from './mcp.mjs';
 
@@ -92,4 +92,31 @@ test('MCP create, web edit and MCP archive/restore share the exact same record a
  assert.equal(restored.record.revision,record.revision+3);
  assert.deepEqual((await f.call('get',{id:record.id})).record,restored.record);
  assert.equal(count(f,'lifeos_changes'),4);
+});
+
+test('closed task drafts are explicit, independent and retain their original scope and files',()=>{
+ const defaults={area_id:'area',project_id:'project',data:{section_id:'section'},inlineScope:'project:task'};
+ const file=new File(['synthetic'],'fixture.txt');
+ const first={title:'One',description:'',files:[file]};
+ const second={title:'',description:'Description only'};
+ try {
+  shelveTask(defaults,{title:'  ',description:''});
+  assert.equal(closedTaskDrafts.size,0);
+  shelveTask(defaults,first);
+  shelveTask(defaults,second);
+  assert.equal(closedTaskDrafts.size,2);
+  assert.equal(draftCache.get(getDraftKey(null,defaults)),undefined);
+  const [a,b]=[...closedTaskDrafts.values()];
+  assert.equal(a.snapshot.files[0],file);
+  assert.deepEqual(a.defaults,{area_id:'area',project_id:'project',data:{section_id:'section'}});
+  shelveTask({...a.defaults,draftId:a.id},{...first,title:'Revised'});
+  assert.equal(closedTaskDrafts.size,2);
+  assert.equal(closedTaskDrafts.get(a.id).snapshot.title,'Revised');
+  clearTaskDraft(null,{...a.defaults,draftId:a.id});
+  assert.deepEqual([...closedTaskDrafts.values()],[b]);
+  shelveTask({...b.defaults,draftId:b.id},{title:'',description:''});
+  assert.equal(closedTaskDrafts.size,0);
+ } finally {
+  closedTaskDrafts.clear();
+ }
 });
