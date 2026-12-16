@@ -1,5 +1,10 @@
-/* Exact pre-refactor color values. Prefer semantic aliases in component styles. */
+/* Use semantic aliases in component styles. */
 :root {
+  --palette-neutral-101012: #101012;
+  --palette-neutral-171719: #171719;
+  --palette-neutral-1f1f22: #1f1f22;
+  --palette-neutral-a4a4ac: #a4a4ac;
+  --palette-red-ff786d: #ff786d;
   --palette-neutral-202020: #202020;
   --palette-red-e34146: #e34146;
   --palette-green-45df88: #45df88;

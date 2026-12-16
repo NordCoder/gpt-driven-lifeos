@@ -1,24 +1,24 @@
 /* Semantic theme roles and component-specific roles. */
 :root {
-  --color-accent: var(--palette-red-e25d56);
+  --color-accent: var(--palette-red-ff786d);
   --color-accent-hover: var(--palette-red-f07870);
   --color-black: var(--palette-neutral-000000);
-  --color-border: var(--palette-neutral-303034);
+  --color-border: color-mix(in srgb, var(--color-white) 14%, transparent);
   --color-border-strong: var(--palette-neutral-303034);
-  --color-border-subtle: var(--palette-neutral-262629);
-  --color-canvas: var(--palette-neutral-0d0d0f);
-  --color-canvas-raised: var(--palette-neutral-0d0d0f);
+  --color-border-subtle: color-mix(in srgb, var(--color-white) 9%, transparent);
+  --color-canvas: var(--palette-neutral-101012);
+  --color-canvas-raised: var(--palette-neutral-101012);
   --color-danger-text: var(--palette-red-ed7771);
-  --color-editor-accent: var(--palette-red-e25d56);
+  --color-editor-accent: var(--color-accent);
   --color-editor-accent-hover: var(--palette-red-f07870);
   --color-editor-submit: var(--palette-red-c94946);
   --color-editor-submit-hover: var(--palette-red-a7504d);
   --color-editor-border: var(--palette-neutral-303034);
   --color-editor-control-border: var(--palette-neutral-303034);
-  --color-editor-highlight: var(--palette-red-e25d56);
+  --color-editor-highlight: var(--palette-red-ff786d);
   --color-editor-hover: var(--palette-neutral-262629);
-  --color-editor-muted: var(--palette-neutral-92929b);
-  --color-editor-surface: var(--palette-neutral-202020);
+  --color-editor-muted: var(--palette-neutral-a4a4ac);
+  --color-editor-surface: var(--palette-neutral-1f1f22);
   --color-editor-send: var(--palette-red-e34146);
   --color-editor-text: var(--palette-neutral-f5f5f5);
   --color-focus: var(--palette-neutral-92929b);
@@ -28,7 +28,7 @@
   --color-date-upcoming: var(--palette-violet-b38aff);
   --color-info-text: var(--palette-violet-b49af1);
   --color-priority-high: var(--palette-warm-e9a15b);
-  --color-priority-low: var(--palette-neutral-92929b);
+  --color-priority-low: var(--palette-neutral-a4a4ac);
   --color-priority-normal: var(--palette-blue-83b1f2);
   --color-study-danger-bg: var(--palette-red-3a2425);
   --color-study-danger-text: var(--palette-red-f3a3a1);
@@ -42,22 +42,22 @@
   --color-study-warning-text: var(--palette-warm-f0cb7f);
   --color-success-indicator: var(--palette-green-7dd8ac);
   --color-success-text: var(--palette-green-81c6a0);
-  --color-surface-card: var(--palette-neutral-1b1b1e);
-  --color-surface-control: var(--palette-neutral-141416);
+  --color-surface-card: var(--palette-neutral-1f1f22);
+  --color-surface-control: var(--palette-neutral-171719);
   --color-surface-hover: var(--palette-neutral-262629);
-  --color-surface-panel: var(--palette-neutral-1b1b1e);
-  --color-surface-rail: var(--palette-neutral-141416);
+  --color-surface-panel: var(--palette-neutral-1f1f22);
+  --color-surface-rail: var(--palette-neutral-171719);
   --color-text-high: var(--palette-neutral-f5f5f5);
-  --color-text-muted: var(--palette-neutral-92929b);
+  --color-text-muted: var(--palette-neutral-a4a4ac);
   --color-text-primary: var(--palette-neutral-f5f5f5);
   --color-text-secondary: var(--palette-neutral-b5b5bd);
-  --color-text-subtle: var(--palette-neutral-92929b);
+  --color-text-subtle: var(--palette-neutral-a4a4ac);
   --color-warning-text: var(--palette-warm-f2c37b);
   --color-week-border: var(--palette-neutral-303034);
-  --color-week-card: var(--palette-neutral-1b1b1e);
+  --color-week-card: var(--palette-neutral-1f1f22);
   --color-week-drop-bg: var(--palette-neutral-2a1c1d);
   --color-week-drop-border: var(--palette-red-de665e);
-  --color-week-surface: var(--palette-neutral-141416);
+  --color-week-surface: var(--palette-neutral-171719);
   --color-week-text: var(--palette-neutral-f5f5f5);
   --color-week-today-bg: var(--palette-neutral-1d1718);
   --color-week-today-border: var(--palette-red-a7504d);
@@ -73,4 +73,25 @@
   --color-label-yellow: var(--palette-warm-ffcf47);
   --color-label-cyan: var(--palette-cyan-39d6e0);
   --color-label-neutral: var(--color-text-muted);
+
+  --color-navigation: var(--color-surface-panel);
+  --color-navigation-mark: color-mix(in srgb, var(--color-white) 12%, transparent);
+  --color-selection: color-mix(in srgb, var(--color-accent) 13%, var(--color-surface-rail));
+  --color-positive: var(--color-success-indicator);
+  --color-sheet: var(--color-surface-panel);
+  --navigation-blur: none;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --color-navigation: color-mix(in srgb, var(--color-surface-panel) 84%, transparent);
+    --navigation-blur: saturate(155%) blur(22px);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --color-navigation: var(--color-surface-panel);
+    --navigation-blur: none;
+    --color-border-subtle: var(--color-border-strong);
+    --color-text-muted: var(--color-text-secondary);
+  }
 }

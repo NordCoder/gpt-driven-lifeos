@@ -1,4 +1,8 @@
 :root {
+  --shadow-navigation:
+    inset 0 0 0 1px var(--color-border), inset 0 1px 0 var(--color-border-subtle),
+    0 6px 22px var(--palette-alpha-00000088);
+  --shadow-floating: inset 0 1px 0 var(--color-border), 0 4px 14px var(--palette-alpha-00000088);
   --shadow-accent-glow: 0 0 16px var(--color-accent);
   --shadow-button-light: 0 5px 25px var(--palette-alpha-ffffff22);
   --shadow-card: 0 8px 28px var(--palette-violet-100b1f);
