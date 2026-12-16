@@ -1,14 +1,39 @@
 import React, { useId, useState } from 'react';
 import { useHistoryPages } from './useHistoryPages.mjs';
 import { BankImport } from './BankImport.jsx';
-import { ChevronRight, Plus, Download } from 'lucide-react';
+import { SegmentedControl } from '../../shared/ui/SegmentedControl.jsx';
+import {
+  ChevronRight,
+  Plus,
+  Download,
+  ArrowUpRight,
+  ArrowDownLeft,
+  CalendarPlus,
+  CalendarMinus,
+  HandCoins,
+  Wallet,
+} from 'lucide-react';
 import { calendarBounds } from '../../config.mjs';
 import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
 import { financeGroups } from './finance-model.mjs';
 import styles from './FinancePage.module.css';
 
+const views = [
+  [false, 'Overview'],
+  [true, 'History'],
+];
+const groupIcons = {
+  Expense: ArrowUpRight,
+  Income: ArrowDownLeft,
+  monthly_expense: CalendarMinus,
+  monthly_income: CalendarPlus,
+  i_owe: Wallet,
+  owed_to_me: HandCoins,
+};
+
 function FinanceGroup({ group, onAdd, onOpen }) {
   const { kind, type, label, add, items, totals } = group;
+  const Glyph = groupIcons[type || kind];
   const [collapsed, setCollapsed] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const id = useId();
@@ -28,10 +53,13 @@ function FinanceGroup({ group, onAdd, onOpen }) {
           aria-controls={items.length ? id : undefined}
           onClick={items.length ? () => setCollapsed(!collapsed) : create}
         >
-          <ChevronRight className={styles.chevron} size={16} aria-hidden="true" />
+          <Glyph className={styles.symbol} size={19} aria-hidden="true" />
           <span>{label}</span>
           {totals.length > 0 && (!open || items.length > 1) && (
             <span className={styles.total}>{totals.join(' · ')}</span>
+          )}
+          {items.length > 0 && (
+            <ChevronRight className={styles.chevron} size={15} aria-hidden="true" />
           )}
         </button>
         <button type="button" className="ghost-button" aria-label={'Add ' + add} onClick={create}>
@@ -102,12 +130,12 @@ export function FinancePage({
   return (
     <div className={'data-view ' + styles.finance}>
       <div className={styles.navigation}>
-        <button type="button" aria-pressed={!history} onClick={() => setHistory(false)}>
-          Overview
-        </button>
-        <button type="button" aria-pressed={history} onClick={() => setHistory(true)}>
-          History
-        </button>
+        <SegmentedControl
+          label="Finance view"
+          value={history}
+          options={views}
+          onChange={setHistory}
+        />
         <button type="button" onClick={() => setImporting(true)}>
           <Download size={16} aria-hidden="true" /> Import
         </button>
@@ -125,7 +153,7 @@ export function FinancePage({
         />
       )}
       {history ? (
-        <section aria-label="Operation history">
+        <section className={styles.history} aria-label="Operation history">
           {transactions.slice(0, visible).map(({ record, detail, amount }) => (
             <button
               type="button"
@@ -137,7 +165,7 @@ export function FinancePage({
                 <span>{record.title}</span>
                 <small>{detail}</small>
               </span>
-              <span className={styles.amount}>
+              <span className={styles.amount} data-kind={record.kind}>
                 {record.kind === 'Income' ? '+' : '−'}
                 {amount}
               </span>

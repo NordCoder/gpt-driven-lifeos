@@ -1,8 +1,38 @@
 .finance {
   font-variant-numeric: tabular-nums;
+  min-width: 0;
 }
 .group {
+  background: var(--color-surface-rail);
+  padding-inline: var(--space-4) var(--space-1);
+}
+.group:first-of-type {
+  border-radius: var(--radius-20) var(--radius-20) 0 0;
+}
+.group:last-of-type {
+  border-radius: 0 0 var(--radius-20) var(--radius-20);
+}
+.group + .group .heading {
+  box-shadow: inset 0 1px 0 var(--color-border-subtle);
+}
+.symbol {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+.history .row {
+  padding-inline: var(--space-1);
   border-bottom: 1px solid var(--color-border-subtle);
+}
+.amount[data-kind='Income'] {
+  color: var(--color-positive);
+}
+.amount {
+  font-weight: var(--font-weight-600);
+}
+.group .heading > :global(.ghost-button) {
+  padding: 0;
+  border-radius: var(--radius-pill);
+  color: var(--color-accent);
 }
 .heading,
 .toggle,
@@ -32,20 +62,20 @@
 }
 .toggle {
   font-weight: var(--font-weight-600);
+  min-height: 54px;
+  gap: var(--space-3);
 }
 .chevron {
   flex: none;
   color: var(--color-text-muted);
-}
-.toggle:not([aria-expanded]) .chevron {
-  visibility: hidden;
+  transition: transform var(--motion-normal) var(--motion-ease);
 }
 .toggle[aria-expanded='true'] .chevron {
   transform: rotate(90deg);
 }
 .row {
   width: 100%;
-  padding-inline: var(--space-6) var(--space-2);
+  padding-inline: var(--space-8) var(--space-3);
   border-radius: var(--radius-7);
 }
 .text {
@@ -85,10 +115,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--space-4);
   flex-wrap: wrap;
 }
-.navigation button {
+.navigation > button {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -96,22 +126,22 @@
   min-height: var(--control-touch);
   border: none;
   background: none;
-  color: var(--color-editor-muted);
+  color: var(--color-text-secondary);
   font-size: var(--font-size-14);
   cursor: pointer;
+  margin-inline-start: auto;
+  border-radius: var(--radius-pill);
 }
-.navigation button[aria-pressed='true'] {
-  color: var(--color-editor-text);
-  box-shadow: inset 0 -2px var(--color-editor-accent);
-}
-.navigation button:last-child {
-  margin-left: auto;
+@media (hover: hover) {
+  .navigation > button:hover {
+    background: var(--color-surface-hover);
+  }
 }
 .importPanel > h2 {
   padding-bottom: var(--space-4);
 }
-.importPanel .row,
-button.row {
+.importPanel .row {
+  padding-inline: 0;
   width: 100%;
   border-bottom: 1px solid var(--color-border-subtle);
 }
