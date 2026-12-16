@@ -18,7 +18,9 @@ try {
     for(const statement of sql.split(';').filter(s=>s.trim()))await db.prepare(statement).run()
   }
   const admin=(route,method='GET',body)=>mf.dispatchFetch('https://local.invalid/admin'+route,{method,headers:{'oai-authenticated-user-id':'synthetic-owner',...(method!=='GET'&&{'origin':'https://local.invalid','content-type':'application/json','x-telegram-admin':'1','sec-fetch-site':'same-origin'})},...(method!=='GET'&&{body:JSON.stringify(body)})})
-  assert.equal((await admin('')).status,200)
+  const adminPage=await admin('')
+  assert.equal(adminPage.status,200)
+  assert.match(await adminPage.text(), /id="recover"/)
   const init=await (await admin('/api/policy')).json();assert.equal(init.policy.enabled,false);assert.equal(init.policy.revision,1)
   const migrated=await (await admin('/api/migrate','POST',{revision:1})).json();assert.equal(migrated.policy.migrated_from_static,true)
   const changed=await (await admin('/api/policy','PUT',{revision:migrated.policy.revision,mode:'denylist',categories:{private:'deny'},confirm:true})).json();assert.equal(changed.categories.private,'deny');assert.equal(changed.policy.enabled,false)
@@ -31,8 +33,8 @@ try {
   const cold=performance.now()-started
   const original={ping:{},echo:{message:'ok'},get_test_messages:{limit:1},runtime_info:{},runtime_probe:{},telegram_transport_probe:{},batch_probe:{operations:[{delay_ms:0}]}}
   for(const [name,args] of Object.entries(original)){assert.ok(list.result.tools.some(t=>t.name===name));const r=await(await post('tools/call',{name,arguments:args})).json();assert.ok(r.result.content.length && !r.result.isError,name)}
-  assert.deepEqual(list.result.tools.slice(-6).map(t=>t.name),['telegram_status','telegram_capabilities','mtproto_probe','telegram_query','telegram_attachment','telegram_media_probe'])
-  for(const name of list.result.tools.slice(-6).map(t=>t.name)){
+  assert.deepEqual(list.result.tools.slice(-7).map(t=>t.name),['telegram_status','telegram_capabilities','mtproto_probe','telegram_query','telegram_attachment','telegram_media_probe','telegram_recover_coordinator'])
+  for(const name of list.result.tools.slice(-7).map(t=>t.name)){
     const denial=await (await post('tools/call',{name,arguments:{}},'wrong-owner')).json()
     assert.equal(denial.result.structuredContent.terminal_error.code,'AUTH_REQUIRED')
   }
@@ -69,6 +71,24 @@ try {
   assert.equal(win.length,1)
   assert.ok(results.filter(x=>x.status==='rejected').every(x=>x.reason.code==='BUSY'))
   await win[0].value.release()
+
+  await db.prepare("UPDATE telegram_access_state SET document=json_set(document,'$.enabled',json('true'))").run()
+  const policyBeforeRecovery=await db.prepare('SELECT * FROM telegram_access_state').first()
+  const staleLease=await gate().acquire()
+  const recoveryArgs={confirm_no_active_requests:true,policy_revision:policyBeforeRecovery.revision}
+  const recoveryPath='/api/coordinator/recover'
+  assert.equal((await admin(recoveryPath,'POST',{...recoveryArgs,confirm_no_active_requests:false})).status,400)
+  assert.equal((await admin(recoveryPath,'POST',{...recoveryArgs,policy_revision:recoveryArgs.policy_revision+1})).status,409)
+  const recovered=await admin(recoveryPath,'POST',recoveryArgs)
+  assert.equal(recovered.status,200)
+  assert.deepEqual(await recovered.json(),{status:'ok',generation:2})
+  assert.deepEqual(await db.prepare('SELECT * FROM telegram_access_state').first(),policyBeforeRecovery)
+  await assert.rejects(staleLease.release(),{code:'UNSAFE_SESSION_STATE'})
+
+  const next=await coordinator({TELEGRAM_MODE:'coordinated',TELEGRAM_GENERATION:2,TELEGRAM_COORDINATOR:db}).acquire()
+  const mismatched=await post('tools/call',{name:'telegram_recover_coordinator',arguments:recoveryArgs},'synthetic-owner')
+  assert.equal((await mismatched.json()).result.structuredContent.terminal_error.code,'BUSY')
+  await next.release()
   const sizes={}
   for(const name of files) sizes[name]=(await stat(path.join(root,name))).size
   console.log(JSON.stringify({emulator_boot_and_first_discovery_ms:Math.round(cold),warm_status_ms:Math.round(elapsed),status_response_bytes:Buffer.byteLength(s),sizes},null,2))
