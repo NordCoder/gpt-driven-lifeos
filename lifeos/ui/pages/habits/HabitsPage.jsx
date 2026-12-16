@@ -3,7 +3,14 @@ import { Check, ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react';
 import { calendarBounds, localDate } from '../../config.mjs';
 import { monthDays, monthLabel, weekRangeLabel } from '../../shared/lib/planning-dates.mjs';
 import { habitDay, newHabit } from '../../../domain/habit.mjs';
+import { SegmentedControl } from '../../shared/ui/SegmentedControl.jsx';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
+
+const periods = [
+  [false, 'Week'],
+  [true, 'Month'],
+];
+const weekdays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
 function shift(day, offset, monthly) {
   const date = new Date(day + 'T12:00:00');
@@ -34,8 +41,31 @@ export function HabitsPage({ records, onOpen, onAdd, tracker }) {
     : Array.from({ length: 7 }, (_, i) => shift(first, i, false));
   const habits = (records.Routine || []).filter((row) => row.data.habit && !row.archived_at);
   const current = days.includes(today);
+  const create = () => onAdd('Routine', { data: { habit: newHabit(today) } });
+
   return (
     <section className="browse-list habits">
+      <div className="habit-toolbar">
+        <SegmentedControl
+          label="Habit period"
+          value={monthly}
+          options={periods}
+          onChange={(next) => {
+            if (current) setAnchor(null);
+            setMonthly(next);
+          }}
+        />
+        {habits.length > 0 && (
+          <button
+            type="button"
+            className="browse-group-add"
+            aria-label="New habit"
+            onClick={create}
+          >
+            <Plus size={20} aria-hidden="true" />
+          </button>
+        )}
+      </div>
       <div className="browse-group-heading">
         <button
           className="browse-group-add"
@@ -61,25 +91,14 @@ export function HabitsPage({ records, onOpen, onAdd, tracker }) {
         >
           <ChevronRight size={16} />
         </button>
-        <button
-          className="ghost-button"
-          onClick={() => {
-            setMonthly(!monthly);
-            if (current) setAnchor(null);
-          }}
-        >
-          {monthly ? 'Week' : 'Month'}
-        </button>
-        <button
-          className="browse-group-add"
-          aria-label="New habit"
-          onClick={() => onAdd('Routine', { data: { habit: newHabit(today) } })}
-        >
-          <Plus size={19} />
-        </button>
       </div>
       <div className="browse-card">
-        {!habits.length && <p className="browse-empty">Use + to add your first habit.</p>}
+        {!habits.length && (
+          <button className="habit-create" type="button" aria-label="New habit" onClick={create}>
+            <Plus size={18} aria-hidden="true" />
+            Add your first habit
+          </button>
+        )}
         {habits.map((row) => {
           const operation = tracker.operations.get(row.id);
           const habit =
@@ -150,6 +169,11 @@ export function HabitsPage({ records, onOpen, onAdd, tracker }) {
                 )}
               </div>
               <div className="habit-grid">
+                {weekdays.map((day) => (
+                  <span key={day} aria-hidden="true">
+                    {day}
+                  </span>
+                ))}
                 {cells.map(({ day, count, planned, done, target }, index) => (
                   <button
                     key={day}
