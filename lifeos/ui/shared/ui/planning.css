@@ -69,6 +69,7 @@
 }
 .today-overdue h3 {
   padding-bottom: 0;
+  color: var(--color-date-overdue);
 }
 .today-overdue h3 button {
   width: 100%;
@@ -99,10 +100,9 @@
 @media (max-width: 760px) {
   .today-group h3 {
     font-size: var(--font-size-16);
-    color: var(--color-text-primary);
   }
   .today-group + .today-group {
-    margin-top: var(--space-6);
+    margin-top: var(--space-4);
   }
   .today-events:not(:has(.today-event)) .planning-toolbar h3 {
     display: none;

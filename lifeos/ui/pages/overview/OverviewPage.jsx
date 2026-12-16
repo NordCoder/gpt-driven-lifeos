@@ -39,6 +39,7 @@ export function OverviewPage({ records, onAdd, onOpen, onComplete, partial }) {
           <p className="overview-empty">Nothing scheduled for today.</p>
         )}
         <InlineTaskAdd
+          className="section-add page-task-add"
           slot="overview"
           defaults={{ data: { scheduled_at: localNoon(today) } }}
           onAdd={onAdd}

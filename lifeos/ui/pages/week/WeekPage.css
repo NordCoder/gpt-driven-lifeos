@@ -198,7 +198,7 @@
 
   .week-view-grid,
   .week-preview-grid {
-    gap: var(--space-4);
+    gap: var(--space-2);
   }
 
   .week-view-task-main {
@@ -215,14 +215,23 @@
   .week-view-day-head {
     min-height: var(--control-touch);
     align-items: center;
-    padding: 0 var(--control-touch) 0 0;
+    padding: 0;
+  }
+  /* The day action sits on the checkbox axis, away from the floating
+     quick-add control at every scroll offset. */
+  :is(.week-view-day, .week-preview-day):has(.week-view-empty) .week-view-day-head {
+    padding-inline-start: var(--space-12);
+  }
+  .week-view-day-label {
+    font-size: var(--font-size-15);
+    gap: var(--space-1);
   }
   .week-view-day-tasks:has(> .week-view-empty:only-child) {
     min-height: 0;
   }
   .week-view-empty {
     position: absolute;
-    inset: 0 0 auto auto;
+    inset: 0 auto auto 0;
     width: var(--control-touch);
     height: var(--control-touch);
     justify-content: center;
@@ -230,6 +239,7 @@
     font-size: 0;
   }
   .week-view-empty > svg {
+    margin-inline-end: var(--space-4);
     width: 18px;
     height: 18px;
     padding: 0;
@@ -253,8 +263,8 @@
   min-width: 0;
   padding: var(--space-3);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-8);
-  background: var(--color-surface-panel);
+  border-radius: var(--radius-18);
+  background: var(--color-surface-rail);
 }
 
 .week-unscheduled.is-over {
@@ -287,8 +297,8 @@
   cursor: grabbing;
   padding: var(--space-2);
   border: 1px solid var(--color-focus);
-  border-radius: var(--radius-8);
-  background: var(--color-surface-panel);
+  border-radius: var(--radius-18);
+  background: var(--color-surface-rail);
   box-shadow: var(--shadow-menu);
   pointer-events: none;
 }

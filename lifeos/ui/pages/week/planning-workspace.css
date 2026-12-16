@@ -257,6 +257,24 @@
   cursor: pointer;
 }
 
+.week-pool-trigger[aria-expanded='true'] > svg:last-child {
+  transform: rotate(90deg);
+}
+@media (min-width: 761px) {
+  .week-pool-trigger {
+    width: auto;
+    padding-inline: var(--space-3);
+    background: var(--color-surface-panel);
+    min-height: var(--control-height);
+    border: 0;
+    border-radius: var(--radius-pill);
+    font-size: var(--font-size-14);
+  }
+  .week-pool-trigger:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
 .week-pool-trigger small {
   color: var(--color-text-muted);
 }
