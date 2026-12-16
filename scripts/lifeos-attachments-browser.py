@@ -291,7 +291,17 @@ def verify_quick_files(page, mobile):
         dialog=page.get_by_role('dialog',name='Create task',exact=True)
         expect(dialog).to_be_visible()
         return dialog
-    expect(page.locator('.inbox-unified')).to_be_visible()
+    try:
+        expect(page.locator('.inbox-unified')).to_be_visible()
+    except AssertionError:
+        print("Quick Add startup diagnostics",json.dumps(page.evaluate("""()=>({
+            hash:location.hash,
+            readyState:document.readyState,
+            main:document.querySelector('.app-shell > main')?.innerText.slice(0,1500),
+            heading:document.querySelector('h1')?.innerText,
+            alerts:[...document.querySelectorAll('[role=alert]')].map(node=>node.innerText)
+        })"""),ensure_ascii=False),flush=True)
+        raise
     dialog=open_form()
     field=dialog.get_by_role("textbox",name="Task name",exact=True)
     field.fill(title)

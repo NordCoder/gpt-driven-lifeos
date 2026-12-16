@@ -187,6 +187,9 @@ export function useWorkspaceData({ onNotice }) {
       switchView(view);
     };
     addEventListener('hashchange', onHash);
+    // The browser may have changed the hash after the initial render but
+    // before this effect subscribed. Reconcile the current URL immediately.
+    onHash();
     return () => removeEventListener('hashchange', onHash);
   }, [switchView]);
 

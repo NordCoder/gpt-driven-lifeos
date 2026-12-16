@@ -20,8 +20,8 @@ const nextDate=date=>{
   return localDate(value.toISOString());
 };
 
-test('Calendar paints immediately, caches loaded data, rejects stale fetches, and week move preserves deadline',async t=>{
-  const dom=new JSDOM('<!doctype html><div id="page"></div>',{url:'https://lifeos.test/lifeos#home',pretendToBeVisual:true,runScripts:'outside-only'});
+test('Startup reconciles a missed hash change; Calendar caches data, rejects stale fetches, and week move preserves deadline',async t=>{
+  const dom=new JSDOM('<!doctype html><div id="page"></div>',{url:'https://lifeos.test/lifeos#journal',pretendToBeVisual:true,runScripts:'outside-only'});
   const {window}=dom;
   const names=['window','document','navigator','location','history','addEventListener','removeEventListener','requestAnimationFrame','cancelAnimationFrame','fetch'];
   const originalGlobals=new Map(names.map(name=>[name,Object.getOwnPropertyDescriptor(globalThis,name)]));
@@ -64,6 +64,19 @@ test('Calendar paints immediately, caches loaded data, rejects stale fetches, an
     requestAnimationFrame:window.requestAnimationFrame.bind(window),cancelAnimationFrame:window.cancelAnimationFrame.bind(window),fetch:mockFetch
   }))Object.defineProperty(globalThis,name,{configurable:true,value});
   window.fetch=mockFetch;
+  // Model a fragment navigation delivered before the workspace's passive
+  // effect subscribes. replaceState changes the URL without dispatching
+  // another hashchange, so a missed event cannot accidentally rescue the test.
+  const subscribe=window.addEventListener.bind(window);
+  let missedStartupHash=false;
+  window.addEventListener=(type,listener,options)=>{
+    if(type==='hashchange'&&!missedStartupHash){
+      missedStartupHash=true;
+      window.history.replaceState(null,'','#home');
+    }
+    return subscribe(type,listener,options);
+  };
+  Object.defineProperty(globalThis,'addEventListener',{configurable:true,value:window.addEventListener});
   const resolvePending=(kind)=>{
     const item=pending.find(entry=>entry.args.kind===kind);
     assert.ok(item,`a pending ${kind} request exists`);
@@ -79,6 +92,8 @@ test('Calendar paints immediately, caches loaded data, rejects stale fetches, an
   try{
     window.eval(bundle);
     await waitFor(()=>window.document.querySelector('.overview-greeting')||window.document.querySelector('.hero'));
+    assert.equal(missedStartupHash,true,'the hash changed before the workspace subscribed');
+    assert.equal(window.location.hash,'#home');
     const navButton=label=>[...window.document.querySelectorAll('nav button')].find(button=>button.textContent.trim()===label);
     delayCalendar=true;
     navButton('Calendar').click();
