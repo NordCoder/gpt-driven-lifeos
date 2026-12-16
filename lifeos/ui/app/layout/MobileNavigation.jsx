@@ -1,6 +1,5 @@
 import React from 'react';
 import { Icon } from '../../shared/ui/Icon.jsx';
-import { Star } from 'lucide-react';
 import { mobileNavigation } from '../navigation.mjs';
 import { projectNavigationPath } from '../../features/workspace-navigation/project-tree.mjs';
 import { readExpandedAreas, writeExpandedAreas } from './sidebar-preference.mjs';
@@ -24,44 +23,22 @@ export function MobileNavigation({ active, catalog, onNavigate }) {
     }
     onNavigate('browse');
   };
+  const selected = mobileNavigation.findIndex(([id]) => id === active);
+  const position = selected < 0 ? mobileNavigation.length - 1 : selected;
   return (
-    <nav className="mobile-nav" aria-label="Primary navigation">
-      {mobileNavigation.map(([id, label, icon]) => (
+    <nav className="mobile-nav" aria-label="Primary navigation" data-position={position}>
+      {mobileNavigation.map(([id, label, icon], index) => (
         <button
           key={id}
           type="button"
-          className={active === id ? 'active' : ''}
-          aria-current={active === id ? 'page' : undefined}
-          onClick={() => onNavigate(id)}
+          className={index === position ? 'active' : ''}
+          aria-current={active === id ? 'page' : index === position ? 'location' : undefined}
+          onClick={id === 'browse' ? openBrowse : () => onNavigate(id)}
         >
           <Icon name={icon} />
           <small>{label}</small>
         </button>
       ))}
-      <button
-        type="button"
-        className={active === 'favorites' ? 'active' : ''}
-        aria-current={active === 'favorites' ? 'page' : undefined}
-        onClick={() => onNavigate('favorites')}
-      >
-        <Star
-          size={19}
-          aria-hidden="true"
-          fill={active === 'favorites' ? 'currentColor' : 'none'}
-        />
-        <small>Favorites</small>
-      </button>
-      <button
-        type="button"
-        className={
-          active !== 'favorites' && !mobileNavigation.some(([id]) => id === active) ? 'active' : ''
-        }
-        aria-current={active === 'browse' ? 'page' : undefined}
-        onClick={openBrowse}
-      >
-        <Icon name="more" />
-        <small>Browse</small>
-      </button>
     </nav>
   );
 }

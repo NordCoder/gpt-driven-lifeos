@@ -10,7 +10,7 @@ export const primaryNavigation = [
   ['tasks', 'Filters & Labels', 'tags'],
   ['home', 'Overview', 'home'],
   ['finance', 'Finance', 'finance'],
-  ['habits', 'Habits', 'today'],
+  ['habits', 'Habits', 'habits'],
   ['areas', 'Areas', 'areas'],
   ['goals', 'Goals', 'goals'],
   ['projects', 'Projects', 'projects'],
@@ -48,9 +48,11 @@ const legacyNavigation = [
   ['automations', 'Automations', 'automations'],
 ];
 
-export const mobileNavigation = ['inbox', 'week', 'today'].map((route) =>
-  primaryNavigation.find(([id]) => id === route),
-);
+export const mobileNavigation = [
+  ...['inbox', 'week', 'today'].map((route) => primaryNavigation.find(([id]) => id === route)),
+  ['favorites', 'Favorites', 'favorites'],
+  ['browse', 'Browse', 'browse'],
+];
 
 const routeTitles = new Map(
   [...primaryNavigation, ...secondaryNavigation, ...legacyNavigation].map(([id, title]) => [

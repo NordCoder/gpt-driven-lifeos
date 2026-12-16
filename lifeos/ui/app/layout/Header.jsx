@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import { IconButton } from '../../shared/ui/Button.jsx';
-import { getRouteTitle } from '../navigation.mjs';
+import { getRouteTitle, mobileNavigation } from '../navigation.mjs';
 import { InboxMenu } from '../../pages/inbox/InboxMenu.jsx';
 import { TaskViewMenu } from '../../features/task-sections/TaskViewMenu.jsx';
 import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
@@ -74,6 +74,7 @@ export function Header({
     <header
       className={
         'header' +
+        (mobileNavigation.some(([id]) => id === active) ? ' is-tab-root' : '') +
         (active === 'today' ? ' today-header' : '') +
         (active === 'inbox' ? ' inbox-header' : '') +
         (active === 'browse' ? ' browse-header' : '') +
