@@ -100,10 +100,6 @@
   border-bottom: 1px solid var(--color-editor-border);
   padding-bottom: var(--space-1);
 }
-.command-palette .command-categories button[aria-pressed='true'] {
-  color: var(--color-text-primary);
-  background: var(--color-editor-hover);
-}
 .workspace-search-result mark {
   background: transparent;
   color: var(--color-study-warning-text);

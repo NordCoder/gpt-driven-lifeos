@@ -47,16 +47,14 @@
   display: none;
 }
 
-.command-modes,
-.command-categories {
+.command-modes {
   display: flex;
   flex: none;
   flex-wrap: wrap;
   gap: var(--space-1);
 }
 
-.command-modes button,
-.command-categories button {
+.command-modes button {
   min-height: 32px;
   padding: var(--space-1) var(--space-2);
   border: 0;
@@ -64,12 +62,6 @@
   background: transparent;
   color: var(--color-text-secondary);
   font-size: var(--font-size-13);
-}
-
-.command-modes button[aria-pressed='true'],
-.command-categories button[aria-pressed='true'] {
-  background: var(--color-surface-hover);
-  color: var(--color-text-primary);
 }
 
 .command-results {
@@ -95,7 +87,7 @@
   margin: 0;
   padding: var(--space-2);
   border: 0;
-  border-radius: var(--radius-7);
+  border-radius: var(--radius-12);
   text-align: left;
 }
 
@@ -110,7 +102,7 @@
 }
 
 .command-palette .command-search-row:focus-within > label {
-  border-color: var(--color-text-muted);
+  border-color: var(--color-focus);
   color: var(--color-editor-accent);
 }
 .command-search-row input {
@@ -187,11 +179,15 @@
 
 @media (max-width: 760px) {
   .command-palette {
+    --search-inset: max(8px, env(safe-area-inset-top, 0px));
     position: fixed;
-    inset: calc(var(--search-viewport-top, 0px) + 8px) 8px auto;
+    inset: calc(var(--search-viewport-top, 0px) + var(--search-inset)) 8px auto;
     width: auto;
     margin: 0;
-    max-height: calc(var(--search-viewport-height, 100dvh) - 16px);
+    max-height: calc(
+      var(--search-viewport-height, 100dvh) - var(--search-inset) -
+        max(8px, env(safe-area-inset-bottom, 0px))
+    );
     padding: var(--space-2);
   }
 
@@ -209,7 +205,6 @@
   }
 
   .command-modes button,
-  .command-categories button,
   .command-close {
     min-height: var(--control-touch);
   }

@@ -10,7 +10,7 @@
 }
 .group button {
   min-width: 0;
-  flex: 1 1 0;
+  flex: 1 1 auto;
   white-space: nowrap;
   min-height: 32px;
   padding: 0 var(--space-3);

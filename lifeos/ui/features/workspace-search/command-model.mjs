@@ -83,7 +83,7 @@ export function commandResults(query, catalog = {}, index = null, options = {}) 
   };
   const routes = [...primaryNavigation, ...secondaryNavigation]
     .filter(([route]) => route !== 'search')
-    .map(([route, title]) => ({ id: 'route:' + route, title, detail: 'Go to', route }));
+    .map(([route, title, icon]) => ({ id: 'route:' + route, title, detail: 'Go to', route, icon }));
   const records = options.sources || mergeSearchSources(catalog, options.loaded, index);
   const category = options.category || 'all';
   const hits = searchRecords(records, query)

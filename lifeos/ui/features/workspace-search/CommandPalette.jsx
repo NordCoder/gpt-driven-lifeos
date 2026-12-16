@@ -1,4 +1,6 @@
 import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { SegmentedControl } from '../../shared/ui/SegmentedControl.jsx';
+import { Icon } from '../../shared/ui/Icon.jsx';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { Circle, FileText, ArrowRight, Plus, Search, X } from 'lucide-react';
 import { SearchMatch, SearchExcerpt } from './SearchMatch.jsx';
@@ -222,7 +224,7 @@ export function CommandPalette({
             enterKeyHint="search"
             aria-label={showResults ? 'Search all records' : 'Filter this view'}
             placeholder={
-              showResults ? 'Search your workspace…' : 'Filter ' + (viewTitle || 'this view') + '…'
+              showResults ? 'Search workspace…' : 'Filter ' + (viewTitle || 'this view') + '…'
             }
             value={showResults ? query : localQuery}
             disabled={locked}
@@ -308,22 +310,16 @@ export function CommandPalette({
       )}
       {showResults ? (
         <>
-          <div className="command-categories" role="group" aria-label="Search category">
-            {searchCategories.map(([id, label]) => (
-              <button
-                type="button"
-                key={id}
-                aria-pressed={category === id}
-                disabled={locked}
-                onClick={() => {
-                  setCategory(id);
-                  setSelectedId(null);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label="Search category"
+            options={searchCategories}
+            value={category}
+            disabled={locked}
+            onChange={(id) => {
+              setCategory(id);
+              setSelectedId(null);
+            }}
+          />
           <div className="command-results">
             {recentResults.length > 0 && <p className="command-section-label">Recent</p>}
             {results.map((entry, position) => {
@@ -350,7 +346,9 @@ export function CommandPalette({
                     onMouseEnter={() => setSelectedId(entry.id)}
                     onClick={() => void choose(entry)}
                   >
-                    {supportsAppearance(entry.record?.kind) ? (
+                    {entry.icon ? (
+                      <Icon name={entry.icon} />
+                    ) : supportsAppearance(entry.record?.kind) ? (
                       <RecordAppearance
                         record={entry.record}
                         fallback={entry.record.kind === 'Area' ? 'areas' : 'projects'}
