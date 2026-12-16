@@ -6,7 +6,7 @@
   --color-border: color-mix(in srgb, var(--color-white) 14%, transparent);
   --color-border-strong: var(--palette-neutral-303034);
   --color-border-subtle: color-mix(in srgb, var(--color-white) 9%, transparent);
-  --color-canvas: var(--palette-neutral-101012);
+  --color-canvas: var(--palette-neutral-0d0d0f);
   --color-canvas-raised: var(--palette-neutral-101012);
   --color-danger-text: var(--palette-red-ed7771);
   --color-editor-accent: var(--color-accent);
