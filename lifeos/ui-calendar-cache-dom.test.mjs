@@ -20,8 +20,8 @@ const nextDate=date=>{
   return localDate(value.toISOString());
 };
 
-test('Startup reconciles a missed hash change; Calendar caches data, rejects stale fetches, and week move preserves deadline',async t=>{
-  const dom=new JSDOM('<!doctype html><div id="page"></div>',{url:'https://lifeos.test/lifeos#journal',pretendToBeVisual:true,runScripts:'outside-only'});
+async function exerciseWorkspace(t,{startupRace=false}={}){
+  const dom=new JSDOM('<!doctype html><div id="page"></div>',{url:'https://lifeos.test/lifeos#'+(startupRace?'journal':'home'),pretendToBeVisual:true,runScripts:'outside-only'});
   const {window}=dom;
   const names=['window','document','navigator','location','history','addEventListener','removeEventListener','requestAnimationFrame','cancelAnimationFrame','fetch'];
   const originalGlobals=new Map(names.map(name=>[name,Object.getOwnPropertyDescriptor(globalThis,name)]));
@@ -67,16 +67,18 @@ test('Startup reconciles a missed hash change; Calendar caches data, rejects sta
   // Model a fragment navigation delivered before the workspace's passive
   // effect subscribes. replaceState changes the URL without dispatching
   // another hashchange, so a missed event cannot accidentally rescue the test.
-  const subscribe=window.addEventListener.bind(window);
   let missedStartupHash=false;
-  window.addEventListener=(type,listener,options)=>{
-    if(type==='hashchange'&&!missedStartupHash){
-      missedStartupHash=true;
-      window.history.replaceState(null,'','#home');
-    }
-    return subscribe(type,listener,options);
-  };
-  Object.defineProperty(globalThis,'addEventListener',{configurable:true,value:window.addEventListener});
+  if(startupRace){
+    const subscribe=window.addEventListener.bind(window);
+    window.addEventListener=(type,listener,options)=>{
+      if(type==='hashchange'&&!missedStartupHash){
+        missedStartupHash=true;
+        window.history.replaceState(null,'','#inbox');
+      }
+      return subscribe(type,listener,options);
+    };
+    Object.defineProperty(globalThis,'addEventListener',{configurable:true,value:window.addEventListener});
+  }
   const resolvePending=(kind)=>{
     const item=pending.find(entry=>entry.args.kind===kind);
     assert.ok(item,`a pending ${kind} request exists`);
@@ -91,9 +93,16 @@ test('Startup reconciles a missed hash change; Calendar caches data, rejects sta
 
   try{
     window.eval(bundle);
+    if(startupRace){
+      await waitFor(()=>window.document.querySelector('.inbox-unified')?.textContent.includes('Calendar task'));
+      assert.equal(missedStartupHash,true,'the hash changed before the workspace subscribed');
+      assert.equal(window.location.hash,'#inbox');
+      assert.equal(requests.filter(request=>request.op==='schema').length,1,'only the committed startup route starts loading metadata');
+      assert.ok(!requests.some(request=>request.op==='list'&&request.args.kind==='JournalEntry'),'the obsolete Notes route never loads its records');
+      assert.deepEqual(errors,[]);
+      return;
+    }
     await waitFor(()=>window.document.querySelector('.overview-greeting')||window.document.querySelector('.hero'));
-    assert.equal(missedStartupHash,true,'the hash changed before the workspace subscribed');
-    assert.equal(window.location.hash,'#home');
     const navButton=label=>[...window.document.querySelectorAll('nav button')].find(button=>button.textContent.trim()===label);
     delayCalendar=true;
     navButton('Calendar').click();
@@ -141,4 +150,12 @@ test('Startup reconciles a missed hash change; Calendar caches data, rejects sta
   }finally{
     window.document.body.replaceChildren();
   }
+}
+
+test('Startup reconciles a missed Notes-to-Inbox hash change without duplicate foreground loads',async t=>{
+  await exerciseWorkspace(t,{startupRace:true});
+});
+
+test('Calendar paints immediately, caches loaded data, rejects stale fetches, and week move preserves deadline',async t=>{
+  await exerciseWorkspace(t);
 });

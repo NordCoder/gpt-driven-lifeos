@@ -198,6 +198,9 @@ export function useWorkspaceData({ onNotice }) {
   }, []);
 
   useEffect(() => {
+    // A hash reconciliation can advance activeRef before this render's
+    // effect runs. Only the committed route should start a foreground load.
+    if (activeRef.current !== active) return;
     void load({ background: loadedViewRef.current === active });
     return invalidateLoad;
   }, [active, load, invalidateLoad]);
