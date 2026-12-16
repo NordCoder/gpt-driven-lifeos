@@ -287,22 +287,66 @@
     padding-inline: var(--space-2);
   }
 
+  .calendar-view > .planning-toolbar {
+    margin-bottom: var(--space-2);
+    gap: var(--space-1);
+  }
+  .calendar-view .planning-navigation {
+    gap: 0;
+    margin-inline-start: auto;
+  }
+  .calendar-view .planning-navigation .cancel {
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-pill);
+    min-height: var(--control-touch);
+  }
+  .month-grid {
+    border: 0;
+    gap: 0;
+    background: transparent;
+  }
   .month-grid > strong {
     padding: var(--space-1) 0;
     text-align: center;
-    font-size: var(--font-size-11);
+    font-size: var(--font-size-12);
+    background: transparent;
   }
 
-  .month-day {
+  .month-day,
+  .month-day.outside,
+  .month-day.selected {
     min-height: 48px;
     padding: 0;
+    background: transparent;
+    border-top: 1px solid var(--color-border-subtle);
+  }
+  .month-day.outside time {
+    color: var(--color-text-muted);
+  }
+  .month-day.current:not(.selected) time {
+    background: transparent;
+    color: var(--color-accent);
+  }
+  .month-day.selected time {
+    color: var(--color-white);
+    background: var(--color-editor-submit);
+    font-weight: var(--font-weight-650);
+  }
+  .calendar-day-select time {
+    width: 31px;
+    height: 31px;
+  }
+  .calendar-day-select:focus-visible {
+    outline-offset: -2px;
   }
 
   .calendar-day-select {
+    font-size: var(--font-size-16);
+    min-height: 48px;
+    color: var(--color-text-primary);
     flex-direction: column;
     justify-content: center;
     gap: var(--space-0-5);
-    min-height: var(--control-touch);
     padding: 0;
   }
 
@@ -342,30 +386,6 @@
 .calendar-controls .calendar-layers {
   margin-bottom: 0;
   gap: var(--space-1);
-}
-
-.calendar-modes {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--radius-8);
-  background: var(--color-surface-control);
-}
-
-.calendar-modes button {
-  min-height: 30px;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-5);
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-12);
-  cursor: pointer;
-}
-
-.calendar-modes button[aria-pressed='true'] {
-  background: var(--color-surface-hover);
-  color: var(--color-text-primary);
 }
 
 .calendar-timeline-scroll {
@@ -526,10 +546,39 @@
 
 @media (max-width: 760px) {
   .calendar-controls {
-    justify-content: flex-start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+    margin-bottom: var(--space-1);
+  }
+  .calendar-controls .calendar-layers {
+    justify-content: space-evenly;
+    gap: 0;
+  }
+  .calendar-layer {
+    justify-content: center;
+    padding-inline: var(--space-1);
+    gap: var(--space-1);
+    flex: 1;
+    font-weight: var(--font-weight-500);
+  }
+  .calendar-layer[aria-pressed='true'] {
+    background: transparent;
+    border-color: transparent;
+    font-weight: var(--font-weight-650);
+  }
+  .calendar-layer[aria-pressed='true'] svg {
+    stroke-width: 2.5;
+  }
+  .calendar-agenda-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .calendar-agenda-actions .ghost-button {
+    padding-inline: var(--space-1);
+    min-height: var(--control-touch);
   }
 
-  .calendar-modes button,
   .timeline-day-heading,
   .timeline-add {
     min-height: var(--control-touch);

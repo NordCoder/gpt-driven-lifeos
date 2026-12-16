@@ -1,3 +1,4 @@
+import { SegmentedControl } from '../../shared/ui/SegmentedControl.jsx';
 import { PageAdd } from '../../shared/ui/PageAdd.jsx';
 import React, { useState } from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
@@ -41,7 +42,11 @@ const quickActions = {
   deadlines: 'Quick add deadline',
 };
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const modes = ['month', 'week', 'day'];
+const modes = [
+  ['month', 'Month'],
+  ['week', 'Week'],
+  ['day', 'Day'],
+];
 const collision = (args) =>
   args.pointerCoordinates ? pointerWithin(args) : rectIntersection(args);
 
@@ -133,18 +138,13 @@ export function CalendarPage({
         />
       </div>
       <div className="calendar-controls">
-        <div className="calendar-modes" role="group" aria-label="Calendar period">
-          {modes.map((item) => (
-            <button
-              key={item}
-              type="button"
-              aria-pressed={mode === item}
-              onClick={() => setMode(item)}
-            >
-              {item[0].toUpperCase() + item.slice(1)}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          className="calendar-modes"
+          label="Calendar period"
+          value={mode}
+          options={modes}
+          onChange={setMode}
+        />
         <div className="calendar-layers" role="group" aria-label="Calendar view">
           {calendarLayers.map(([key, label]) => {
             const Glyph = layerIcons[key];
