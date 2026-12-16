@@ -27,6 +27,8 @@
   color: var(--color-positive);
 }
 .amount {
+  flex: none;
+  max-width: 100%;
   font-weight: var(--font-weight-600);
 }
 .group .heading > :global(.ghost-button) {
@@ -74,11 +76,13 @@
   transform: rotate(90deg);
 }
 .row {
+  flex-wrap: wrap;
   width: 100%;
   padding-inline: var(--space-8) var(--space-3);
   border-radius: var(--radius-7);
 }
 .text {
+  flex: 1 1 6rem;
   display: grid;
   min-width: 0;
   gap: var(--space-1);
@@ -93,10 +97,12 @@
   font-size: var(--type-caption);
   color: var(--color-text-secondary);
 }
+.total {
+  max-width: 50%;
+}
 .amount,
 .total {
   margin-left: auto;
-  max-width: 50%;
   text-align: right;
   overflow-wrap: anywhere;
 }
