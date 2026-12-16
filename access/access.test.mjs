@@ -39,3 +39,16 @@ test('admin auth, CSRF, bounded body, no raw hashes, XSS is data, no administrat
 test('status ignores stale legacy configuration and never exposes owner/account identifiers or session',async()=>{const {env}=setup();await activate(env);env.TELEGRAM_ALLOWLIST='invalid stale config';const s=await telegramStatus(env);assert.equal(s.policy_mode,'denylist');assert.equal(s.telegram_query_ready,true);assert.equal(s.policy_state,'enabled');const str=JSON.stringify(s);assert.ok(!str.includes('owner-fixture')&&!str.includes('synthetic-fixture-only')&&!str.includes('account_id'))})
 test('RPC guard rejects all writes, wrappers, extra arguments, invalid hashes and unscoped methods',()=>{for(const r of [{_:'messages.sendMessage'},{_:'messages.readHistory'},{_:'messages.getMessagesViews',increment:true},{_:'messages.getMessages'},{_:'invokeWithLayer',query:{_:'messages.sendMessage'}},{_:'help.getConfig'},{_:'messages.getDialogs',folderId:0,excludePinned:false,offsetId:0,offsetDate:0,offsetPeer:{_:'inputPeerEmpty'},limit:100,hash:0},{_:'messages.getPeerDialogs',peers:[{_:'inputDialogPeer',peer:{_:'inputPeerUserFromMessage'}}]},{_:'messages.getChats',id:[-1]}])assert.throws(()=>assertReadRpc(r),err('UNSUPPORTED_OPERATION'));assert.doesNotThrow(()=>assertReadRpc({_:'help.getConfig'},true));assert.throws(()=>assertReadRpc({_:'help.getConfig',query:{_:'messages.sendMessage'}},true),err('UNSUPPORTED_OPERATION'))})
 test('inaccessible migrated predecessor does not block unrelated groups but inherited supergroups remain closed',async()=>{const {env}=setup();let s=await activate(env);s=await updateChat(env,{revision:s.policy.revision,chat_id:'group:7',decision:'deny'});const c=clientFixture({main:[group(1),channel(8,'Super',{megagroup:true,broadcast:false})],onRpc:async r=>{if(r._==='messages.getChats')throw Object.assign(Error(),{code:'CHAT_NOT_FOUND'})}});const r=await queryTelegram(args('list_chats'),null,env,c.factory);assert.equal(r.status,'ok');assert.deepEqual(r.results[0].chats.map(x=>x.chat_id),['group:1'])})
+
+test('cancelled MCP query releases confirmed closed session and a subsequent query succeeds',async()=>{
+ const {env,sqlite}=setup();await activate(env)
+ const abort=new AbortController();let entered,finish
+ const started=new Promise(r=>entered=r),pending=new Promise(r=>finish=r),retained=[]
+ const c=clientFixture({main:[group(1)],onRpc:async r=>{if(r._==='messages.getHistory'){entered();await pending}}})
+ const work=queryTelegram(args('get_messages','group:1'),abort.signal,env,c.factory,{waitUntil:p=>retained.push(p)})
+ await started;abort.abort();const result=await work;finish();await Promise.all(retained)
+ assert.equal(result.status,'error');assert.equal(result.connection_closed,true);assert.equal(result.session_quarantined,undefined);assert.equal(result.messages,undefined)
+ assert.equal(sqlite.prepare('SELECT owner FROM telegram_gate').get().owner,null)
+ assert.deepEqual(c.events,['open','close']);assert.ok(retained.length>0)
+ assert.equal((await queryTelegram(args('list_chats'),null,env,clientFixture({main:[group(1)]}).factory)).status,'ok')
+})

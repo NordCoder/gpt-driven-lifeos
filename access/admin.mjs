@@ -23,7 +23,7 @@ async function body(request){
  try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}catch{throw failure('INVALID_ARGUMENT')}
 }
 const statusFor=code=>({AUTH_REQUIRED:401,ACCESS_DENIED:403,BUSY:409,NOT_CONFIGURED:409,UNSAFE_SESSION_STATE:409,RESPONSE_LIMIT:413,FLOOD_WAIT:429,INTERNAL_ERROR:500,RPC_TIMEOUT:504,CONNECTION_TIMEOUT:504}[code]??400)
-export function createAdminHandler(createSessionClient,sessionAccountId){return async function adminFetch(request,env){
+export function createAdminHandler(createSessionClient,sessionAccountId){return async function adminFetch(request,env,ctx){
  const url=new URL(request.url),path=url.pathname
  if(path!=='/admin'&&!path.startsWith('/admin/'))return null
  try{
@@ -35,7 +35,7 @@ export function createAdminHandler(createSessionClient,sessionAccountId){return 
   if(path==='/admin/api/status'&&request.method==='GET')return json(await telegramStatus(env))
   if(path==='/admin/api/policy'&&request.method==='GET')return json(await readPolicy(env))
   if(path==='/admin/api/chats'&&request.method==='GET'){
-   const result=await readCatalogForOwner(env,request.signal,createSessionClient)
+   const result=await readCatalogForOwner(env,request.signal,createSessionClient,ctx)
    if(result.status!=='ok')return json(result,statusFor(result.terminal_error.code))
    const state=await readPolicy(env)
    if(state.policy.revision!==result.policy_revision)throw failure('BUSY')

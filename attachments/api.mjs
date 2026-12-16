@@ -28,13 +28,13 @@ export function nativeResult(output,blocks){if(blocks.length)native.set(output,b
 export function nativeBlocks(output){return native.get(output)??[]}
 const sha=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('')
 const failResult=(r,code)=>({status:'error',terminal_error:typeof code==='string'?{code}:code,connection_closed:r?.connection_closed??false,...(r?.session_quarantined&&{session_quarantined:true})})
-export async function attachmentTelegram(args,requestSignal,env,createSessionClient){
+export async function attachmentTelegram(args,requestSignal,env,createSessionClient,ctx){
  if(env.TELEGRAM_MODE!=='coordinated'||!applicationReady(env)||!env.TELEGRAM_SESSION)throw failure('NOT_CONFIGURED')
  const op=validateAttachmentArgs(args),policy=await readPolicy(env),revision=policy.policy.revision
  if(!policy.policy.migrated_from_static||!policy.policy.enabled)throw failure('NOT_CONFIGURED')
  if(policy.permissions[op.chat_id]==='deny')throw failure('CHAT_NOT_ALLOWED')
  const checkPolicy=async()=>{const p=await readPolicy(env);if(p.policy.revision!==revision||!p.policy.enabled||!p.policy.migrated_from_static)throw failure('CHAT_NOT_ALLOWED')}
- const r=await runSession({gate:coordinator(env),create:()=>createSessionClient(env),requestSignal,budgetMs:LIMITS.execution_ms,execute:async(client,signal)=>{
+ const r=await runSession({gate:coordinator(env),create:()=>createSessionClient(env),requestSignal,budgetMs:LIMITS.execution_ms,ctx,execute:async(client,signal)=>{
   if(String(client.selfId)!==policy.policy.account_id)throw failure('CHAT_NOT_ALLOWED')
   await checkPolicy();let total=0
   const rpc=async req=>{signal.throwIfAborted();if(++total>LIMITS.application_rpcs)throw failure('RESPONSE_LIMIT');assertReadRpc(req);return client.rpc(req,signal)}

@@ -32,11 +32,13 @@ test('independent coordinators compete for one owner, stale release cannot clear
   await assert.rejects(gate().acquire(),{code:'BUSY'})
   await second.release()
 })
-test('lost acquire result and abandoned lease fail closed',async()=>{
+test('lost acquire result compensates its own unused claim; abandoned active lease fails closed',async()=>{
   const {gate,lose}=setup()
   lose()
   await assert.rejects(gate().acquire(),{code:'UNSAFE_SESSION_STATE'})
+  const active=await gate().acquire()
   await assert.rejects(gate().acquire(),{code:'BUSY'})
+  await active.release()
 })
 test('lost release result cannot unlock subsequent owner',async()=>{
   const {gate,lose}=setup()
@@ -80,7 +82,7 @@ for(const scenario of ['normal','exception','duplicate','uncertain close','timeo
       }})
     assert.deepEqual(events,['open','execute','close'])
     assert.equal(result.connection_closed,scenario!=='uncertain close')
-    if(['duplicate','uncertain close','timeout','cancel'].includes(scenario)) {
+    if(['duplicate','uncertain close'].includes(scenario)) {
       assert.equal(result.session_quarantined,true)
       await assert.rejects(gate().acquire(),{code:'BUSY'})
     } else await (await gate().acquire()).release()

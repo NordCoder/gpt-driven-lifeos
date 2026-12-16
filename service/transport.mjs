@@ -13,7 +13,7 @@ export function extendWorker(legacy) {
   return {...legacy, async fetch(request,env,ctx) {
     const setup=ownerSetup(request,env)
     if(setup)return setup
-    const admin=await adminFetch(request,env)
+    const admin=await adminFetch(request,env,ctx)
     if(admin)return admin
     return dispatch(request,env,ctx,(req,e,c)=>legacy.fetch(req,e,c))
   }}

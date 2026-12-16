@@ -73,7 +73,7 @@ export function createMcpRouter({tools,callTool,mapError,nativeBlocks}) {
         authorize(request,env)
         output=await recoverCoordinator(env,args)
       } else {
-        output=await callTool(msg.params.name,args,request,env)
+        output=await callTool(msg.params.name,args,request,env,ctx)
       }
     }
     catch(error) {output={status:'error',terminal_error:mapError(error)}}

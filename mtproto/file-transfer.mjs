@@ -5,7 +5,13 @@ import {failure} from '../service/errors.mjs'
 // This helper is not exposed as MCP or as a generic raw RPC API.
 export function fileTransfer({primary,primaryDc,selfId,createFileHandle}){
  let used=false,sealed=false,child
- async function close(){sealed=true;const a=await primary.close();const b=child?await child.close():true;return a===true&&b===true}
+ async function close(){
+  sealed=true
+  // Seal both existing dial boundaries before yielding. Once sealed, a
+  // suspended transfer cannot create a new child after our close receipt.
+  const [a,b]=await Promise.all([primary.close(),child?child.close():true])
+  return a===true&&b===true
+ }
  async function transfer(resolved,window,{signal,checkPolicy}){
   assertResolved(resolved)
   if(used||sealed)throw failure('UNSAFE_SESSION_STATE');used=true
@@ -20,6 +26,8 @@ export function fileTransfer({primary,primaryDc,selfId,createFileHandle}){
     await ensure()
     if(await primary.close()!==true)throw failure('UNSAFE_SESSION_STATE')
     await ensure()
+    // ensure() itself yields; close or abort may win before we resume.
+    if(sealed||signal?.aborted)throw failure('RPC_TIMEOUT')
     child=createFileHandle(resolved.dcId);handle=child
     await child.open(signal);await ensure()
     const result=await child.callRaw({_:'auth.importAuthorization',id:auth.id,bytes:auth.bytes},signal)

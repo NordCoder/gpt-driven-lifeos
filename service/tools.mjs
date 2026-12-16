@@ -20,14 +20,14 @@ const definitions=[
  ['telegram_media_probe','Owner-only synthetic compatibility test: returns a synthetic image or document as native MCP content (default), or tests the installed server extractor with delivery=extract; no Telegram session or network. Use to determine whether the host exposes the actual contents to the model.',probeSchema]
 ]
 export const tools=definitions.map(([name,description,inputSchema])=>({name,description,inputSchema,annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:false,openWorldHint:name==='mtproto_probe'||name==='telegram_query'||name==='telegram_attachment'}}))
-export async function callTool(name,args,request,env){
+export async function callTool(name,args,request,env,ctx){
  authorize(request,env)
  if(!['telegram_query','telegram_attachment','telegram_media_probe'].includes(name)&&(!args||typeof args!=='object'||Array.isArray(args)||Object.keys(args).length))throw failure('INVALID_ARGUMENT')
  if(name==='telegram_status')return telegramStatus(env)
  if(name==='telegram_capabilities')return {build_id:buildId,limits:{...LIMITS,catalog_rpcs:MAX_CATALOG_RPCS},policy:'dynamic_owner_controlled',supported_chat_types:['group','supergroup','channel','private','bot','saved'],attachments:{tool:'telegram_attachment',formats:'unrestricted download; extraction depends on format',server_extractors:['plain_text','docx','xlsx','pptx','odf','zip_inventory',...(pdfParserAvailable?['pdf']:[])],pdf_server_extraction:pdfParserAvailable,native_image:true,native_resources:true,host_interpretation:'requires acceptance tests',max_read_bytes:MAX_READ_BYTES,max_native_bytes:MAX_NATIVE_BYTES,chunk_alignment:CHUNK_BYTES},write_access:false,content_trust:'untrusted',global_serialization:env.TELEGRAM_MODE==='coordinated'&&Boolean(env.TELEGRAM_COORDINATOR),usage:'Batch reads. Do not retry unknown outcomes. Obtain explicit content-specific permissions. Secret chats, protected content and cross-chat discussion retrieval are unsupported.'}
  if(name==='mtproto_probe')return mtprotoProbe({TELEGRAM_API_ID:env.TELEGRAM_API_ID,TELEGRAM_API_HASH:env.TELEGRAM_API_HASH},request.signal)
- if(name==='telegram_attachment')return attachmentTelegram(args,request.signal,env,createSessionClient)
+ if(name==='telegram_attachment')return attachmentTelegram(args,request.signal,env,createSessionClient,ctx)
  if(name==='telegram_media_probe')return mediaProbe(args)
- if(name==='telegram_query')return queryTelegram(args,request.signal,env,createSessionClient)
+ if(name==='telegram_query')return queryTelegram(args,request.signal,env,createSessionClient,ctx)
  throw failure('UNSUPPORTED_OPERATION')
 }

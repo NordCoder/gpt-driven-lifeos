@@ -8,10 +8,10 @@ import {assertReadRpc} from '../mtproto/rpc-guard.mjs'
 import {applicationReady} from './status.mjs'
 function ready(env){if(env.TELEGRAM_MODE!=='coordinated'||!applicationReady(env)||!env.TELEGRAM_SESSION)throw failure('NOT_CONFIGURED')}
 function errorResult(result,code,executionId){return {status:'error',...(executionId&&{execution_id:executionId}),terminal_error:typeof code==='string'?{code}:code,connection_closed:result?.connection_closed??false,...(result?.session_quarantined&&{session_quarantined:true})}}
-export async function readCatalogForOwner(env,requestSignal,createSessionClient){
+export async function readCatalogForOwner(env,requestSignal,createSessionClient,ctx){
  ready(env)
  const policy=await readPolicy(env)
- const result=await runSession({gate:coordinator(env),create:()=>createSessionClient(env),requestSignal,budgetMs:30000,
+ const result=await runSession({gate:coordinator(env),create:()=>createSessionClient(env),requestSignal,budgetMs:30000,ctx,
   execute:async(client,signal)=>{
    if(policy.policy.account_id!==null&&policy.policy.account_id!==String(client.selfId))throw failure('CHAT_NOT_ALLOWED')
    const call=r=>{assertReadRpc(r);return client.rpc(r,signal)}
@@ -22,14 +22,14 @@ export async function readCatalogForOwner(env,requestSignal,createSessionClient)
  // The catalog contains no message content; use the current policy on the admin response.
  return result
 }
-export async function queryTelegram(args,requestSignal,env,createSessionClient){
+export async function queryTelegram(args,requestSignal,env,createSessionClient,ctx){
  ready(env)
  // Reject malformed arguments before any Telegram connection is attempted.
  const preplan=prepareQuery(args,null),policy=await readPolicy(env)
  if(!policy.policy.migrated_from_static||!policy.policy.enabled)throw failure('NOT_CONFIGURED')
  for(const op of preplan.operations)if(op.chat_id&&policy.permissions[op.chat_id]==='deny')throw failure('CHAT_NOT_ALLOWED')
  const revision=policy.policy.revision,executionId=crypto.randomUUID()
- const result=await runSession({gate:coordinator(env),create:()=>createSessionClient(env),requestSignal,budgetMs:preplan.execution_budget_ms,
+ const result=await runSession({gate:coordinator(env),create:()=>createSessionClient(env),requestSignal,budgetMs:preplan.execution_budget_ms,ctx,
   execute:async(client,signal)=>{
    if(policy.policy.account_id!==String(client.selfId)||(await readPolicy(env)).policy.revision!==revision)throw failure('CHAT_NOT_ALLOWED')
    let total=0

@@ -52,3 +52,12 @@ test('synthetic extraction probe exercises deployed parser, not metadata',async(
 test('unknown 9 MiB original remains downloadable in parts, read limit is technical',()=>{const data=new Uint8Array(9*1024*1024),r=resolve(data);assert.throws(()=>byteWindow(r,'read'),rejectCode('ATTACHMENT_TOO_LARGE'));assert.equal(byteWindow(r,'download',8*1024*1024).length,1024*1024)})
 test('wrong account on file DC and uncertain child close cannot expose file bytes',async()=>{const data=bytes('unknown.xyz'),r=resolve(data,4),p={close:async()=>true,callRaw:async()=>({_:'auth.exportedAuthorization',id,bytes:Uint8Array.of(1)})};let downloaded=false;const f=fileTransfer({primary:p,primaryDc:2,selfId:99,createFileHandle:()=>({open:async()=>{},close:async()=>false,callRaw:async q=>{if(q._==='auth.importAuthorization')return {_:'auth.authorization',user:{_:'user',id:100}};downloaded=true;return {_:'upload.file',bytes:data}}})});await assert.rejects(f.transfer(r,byteWindow(r,'read'),transferOpts),rejectCode('UNSAFE_SESSION_STATE'));assert.equal(downloaded,false);assert.equal(await f.close(),false)})
 test('policy D1 failure during attachment download withholds content',async()=>{const {env}=setup();await activate(env);const original=env.TELEGRAM_COORDINATOR;const c=fixtureFile(bytes('unknown.xyz'),2,{during:async()=>{env.TELEGRAM_COORDINATOR={prepare(sql){if(sql.includes('telegram_access_state'))throw Error('fixture D1 unavailable');return original.prepare(sql)}}}});await assert.rejects(attachmentTelegram(a,null,env,c.factory));assert.equal(c.events.at(-1),'close')})
+
+test('closing between the final policy check and cross-DC dial prevents a late child',async()=>{
+ const r=resolve(bytes('unknown.xyz'),4),auth=Uint8Array.of(1,2,3)
+ let checks=0,closing,created=0
+ const f=fileTransfer({primary:{close:async()=>true,callRaw:async()=>({_:'auth.exportedAuthorization',id,bytes:auth})},primaryDc:2,selfId:99,createFileHandle:()=>{created++;return {open:async()=>{},close:async()=>true,callRaw:async()=>({_:'auth.authorization',user:{_:'user',id:99}})}}})
+ const transfer=f.transfer(r,byteWindow(r,'read'),{...transferOpts,checkPolicy:()=>++checks===3?{then(resolve){resolve();queueMicrotask(()=>{closing=f.close()})}}:Promise.resolve()})
+ await assert.rejects(transfer,rejectCode('RPC_TIMEOUT'))
+ assert.equal(await closing,true);assert.equal(created,0);assert.deepEqual(auth,Uint8Array.of(0,0,0))
+})

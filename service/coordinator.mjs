@@ -18,9 +18,27 @@ export function coordinator(env) {
       throw failure('NOT_CONFIGURED')
     return { async acquire() {
       const owner = crypto.randomUUID()
-      if (!await changed(env.TELEGRAM_COORDINATOR,claim,[owner,generation])) throw failure('BUSY')
+      const db = env.TELEGRAM_COORDINATOR
+      const clearOwn = () => changed(db,release,[generation,owner])
+      let claimed
+      try { claimed = await changed(db,claim,[owner,generation]) }
+      catch (error) {
+        // No client can be created without the acquire receipt. Compensate
+        // only this unique claim; never clear another owner or generation.
+        try { await clearOwn() } catch {}
+        throw error
+      }
+      if (!claimed) throw failure('BUSY')
       return {async release() {
-        if (!await changed(env.TELEGRAM_COORDINATOR,release,[generation,owner])) throw failure('UNSAFE_SESSION_STATE')
+        let released
+        try { released = await clearOwn() }
+        catch (error) {
+          // A lost response may precede or follow the commit. Repeating the
+          // same CAS is safe; keep the original error and withhold content.
+          try { await clearOwn() } catch {}
+          throw error
+        }
+        if (!released) throw failure('UNSAFE_SESSION_STATE')
       }}
     }}
   }
