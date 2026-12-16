@@ -664,7 +664,7 @@ export function MobileTaskView({
             <aside className="desktop-task-properties" aria-label="Task properties">
               {propertyRows.map((item) => (
                 <div className="desktop-task-property-slot" key={item.field}>
-                  <div className="desktop-task-property-label">{item.label}</div>
+                  {item.value && <div className="desktop-task-property-label">{item.label}</div>}
                   {propertyButton(item)}
                   {editingField === item.field && (
                     <DesktopPropertyPopover>{editorContent}</DesktopPropertyPopover>

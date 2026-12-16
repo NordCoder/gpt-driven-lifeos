@@ -639,7 +639,7 @@
 
 .mobile-task-properties {
   display: grid;
-  margin: 5px 0 8px;
+  margin: var(--space-1) 0;
 }
 
 .mobile-task-property {
@@ -653,6 +653,9 @@
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
+.mobile-task-properties .mobile-task-property:last-child {
+  border-bottom: 0;
+}
 .mobile-task-property span {
   flex: 1;
   min-width: 0;
@@ -880,7 +883,7 @@
   min-height: 0;
   max-height: min(82dvh, 100%);
   border: 1px solid var(--color-border);
-  border-radius: 18px;
+  border-radius: var(--radius-sheet);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -954,7 +957,7 @@
 .mobile-task-view:not(.desktop-task-view) .mobile-task-view-scroll {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 12px 12px 16px;
+  padding: var(--space-2) var(--space-4) var(--space-4);
   overflow-wrap: anywhere;
 }
 

@@ -254,11 +254,12 @@
 
 .desktop-task-view {
   width: min(100%, 920px);
-  height: min(78dvh, 690px);
+  height: min(76dvh, 620px);
   min-height: min(390px, 85dvh);
   max-height: calc(100dvh - 36px);
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--radius-22);
+  box-shadow: var(--shadow-editor);
   animation: none;
 }
 
@@ -377,21 +378,21 @@
 }
 
 .desktop-task-property-slot {
-  padding: 9px 0 8px;
+  padding: var(--space-1) 0;
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .desktop-task-property-label {
-  margin: 0 0 2px 6px;
+  margin: var(--space-1) 0 0 var(--space-1-5);
   font-size: 12px;
   font-weight: 600;
   color: var(--color-text-secondary);
 }
 
 .desktop-task-properties .mobile-task-property {
-  min-height: 33px;
-  padding: 6px;
-  gap: 8px;
+  min-height: var(--control-height);
+  padding: var(--space-1-5);
+  gap: var(--space-2);
   border: 0;
   border-radius: 6px;
   font-size: 13px;
