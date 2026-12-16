@@ -1,5 +1,5 @@
 .workspace {
-  --notes-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --notes-font: var(--font-family-ui);
   --notes-drawer-width: min(84%, 360px, calc(100% - 56px));
   --notes-control-size: 44px;
   --notes-header-inset: 12px;
@@ -221,6 +221,17 @@
   }
   .workspaceHeader button {
     min-height: var(--control-touch);
+  }
+  .workspaceHeader[data-has-document='false'] {
+    position: relative;
+  }
+  .workspaceHeader[data-has-document='false'] .owner {
+    text-align: center;
+    padding-inline: var(--space-6);
+  }
+  .workspaceHeader[data-has-document='false'] > :global(.ui-spinner) {
+    position: absolute;
+    inset-inline-end: calc(var(--control-touch) + var(--space-4));
   }
   .list:global(.browse-list) {
     flex: 1;
@@ -834,6 +845,19 @@
     opacity: 0;
   }
 }
+.reader > .empty:only-child,
+.treeRoot:empty + :global(.browse-empty):last-child {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  min-height: min(48dvh, 360px);
+  font-size: var(--type-body);
+  color: var(--color-text-muted);
+}
+.reader > .empty:only-child {
+  min-height: 100%;
+  margin: 0;
+}
 .explorerFooter {
   flex: none;
   display: grid;
@@ -850,14 +874,23 @@
   min-height: var(--control-touch);
   color: var(--color-text-secondary);
 }
+.explorerCommands button:first-child:enabled {
+  color: var(--color-accent);
+}
 .explorerCommands button[data-active='true'],
 .explorerCommands button[aria-expanded='true'] {
   background: var(--color-surface-hover);
   color: var(--color-text-primary);
 }
 @media (max-width: 760px) {
+  .explorerCommands {
+    background: var(--color-surface-panel);
+    border-radius: var(--radius-pill);
+    padding: var(--space-1-5);
+    box-shadow: var(--shadow-floating);
+  }
   .explorerCommands button {
-    min-height: var(--control-touch);
+    border-radius: var(--radius-round);
   }
 }
 @container (max-width: 300px) {
