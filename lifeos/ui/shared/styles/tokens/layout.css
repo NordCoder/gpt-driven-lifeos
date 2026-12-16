@@ -1,5 +1,5 @@
 :root {
-  --layout-sidebar: 248px;
+  --layout-sidebar: 240px;
   --tab-inset: max(10px, env(safe-area-inset-bottom, 0px));
   --tab-height: 62px;
   --tab-clearance: calc(var(--tab-height) + var(--tab-inset) + var(--space-3));
