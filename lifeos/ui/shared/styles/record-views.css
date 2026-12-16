@@ -539,13 +539,9 @@ button.day.selected {
   display: block;
 }
 
-.directory-list select {
-  max-width: 46%;
-  min-height: var(--control-touch);
-  border: 0;
-  background: transparent;
+.directory-list .browse-group-heading select {
+  max-width: min(52%, 180px);
   color: var(--color-text-secondary);
-  font: inherit;
 }
 
 .directory-list .browse-row small {

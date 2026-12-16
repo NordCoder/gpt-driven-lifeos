@@ -71,6 +71,7 @@ export function DirectoryList({
   const projects = kind === 'Project';
   const plural = kindLabels[kind] || 'Records';
   const label = plural.replace(/s$/, '').toLowerCase();
+  const count = String(items.length) + (partial ? '+' : '');
   const indexed = kind === 'Area' || kind === 'Collection';
   const byId = new Map(items.map((item) => [item.id, item]));
   // Navigation hides closed projects. The directory must keep them accessible.
@@ -118,8 +119,9 @@ export function DirectoryList({
     >
       <header className="browse-group-heading">
         <h3>
-          {title || plural} · {items.length}
-          {partial ? '+' : ''}
+          {title || !plural.endsWith('s')
+            ? (title || plural) + ' · ' + count
+            : count + ' ' + (count === '1' ? label : plural.toLowerCase())}
         </h3>
         {statuses.length > 0 && (
           <select

@@ -88,6 +88,7 @@ button:disabled {
     .calendar-move-form,
     .saved-filter-form,
     .workspace-filters,
+    .directory-list > .browse-group-heading,
     .week-unscheduled,
     .week-pool-sheet,
     .toolbar-actions,
@@ -124,6 +125,7 @@ select[multiple] {
 :where(
     .field-label,
     .workspace-filters,
+    .directory-list > .browse-group-heading,
     .toolbar-actions,
     .layout-editor,
     .quick-add-menu-label,

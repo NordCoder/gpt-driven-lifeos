@@ -1,5 +1,5 @@
 import React, { useContext, useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw, CalendarDays, Tags, FolderKanban, CircleDot, Flag } from 'lucide-react';
 import { SearchField } from '../../shared/ui/SearchField.jsx';
 import { FilterPreferences } from './useFilterPreferences.mjs';
 import { SavedFilters } from './SavedFilters.jsx';
@@ -55,7 +55,7 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
       />
       <div className="workspace-filters">
         <label>
-          Filter
+          <CalendarDays size={16} aria-hidden="true" />
           <select
             aria-label="Filter"
             value={mode}
@@ -72,7 +72,7 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
           </select>
         </label>
         <label>
-          Label
+          <Tags size={16} aria-hidden="true" />
           <select
             aria-label="Label"
             value={label}
@@ -88,7 +88,7 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
           </select>
         </label>
         <label>
-          Project
+          <FolderKanban size={16} aria-hidden="true" />
           <select
             aria-label="Project"
             value={project}
@@ -106,7 +106,7 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
           </select>
         </label>
         <label>
-          Status
+          <CircleDot size={16} aria-hidden="true" />
           <select
             aria-label="Task status"
             value={status}
@@ -125,7 +125,7 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
           </select>
         </label>
         <label>
-          Priority
+          <Flag size={16} aria-hidden="true" />
           <select
             aria-label="Task priority"
             value={priority}
