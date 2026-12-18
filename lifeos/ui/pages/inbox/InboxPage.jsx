@@ -6,6 +6,11 @@ export function InboxPage({ records, onOpen, onAdd, onComplete, query, partial, 
   const inbox = selectInbox(records, query, partial);
   return (
     <section className="inbox-page" aria-label="Inbox">
+      {!query && (
+        <div className="inbox-large-title" aria-hidden="true">
+          Inbox
+        </div>
+      )}
       {inbox.incomplete && (
         <p className="warning" role="status">
           Inbox data is partial (250 records). More tasks may exist.

@@ -12,7 +12,7 @@ const EMPTY_VIEW = { records: {}, partial: {} };
 export function useWorkspaceData({ onNotice }) {
   const [active, setActive] = useState(() => normalizeRoute(location.hash));
   const [schema, setSchema] = useState(null);
-  const [taskRevision, setTaskRevision] = useState(0);
+  const [reminderRevision, setReminderRevision] = useState(0);
   const [state, setState] = useState(EMPTY_VIEW);
   const [areas, setAreas] = useState([]);
   const [collections, setCollections] = useState([]);
@@ -138,7 +138,7 @@ export function useWorkspaceData({ onNotice }) {
           available && !available.pendingKinds.length
             ? available
             : { ...snapshot, syncedAt: Date.now() };
-        cache.current.set(view, confirmed);
+        if (view !== 'favorites') cache.current.set(view, confirmed);
         installView(view, confirmed);
         // Warm only missing shared sources after the foreground view is usable.
         // No per-area/project fan-out and no background retry loop.
@@ -294,8 +294,11 @@ export function useWorkspaceData({ onNotice }) {
     (confirmedItems) => {
       cache.current.clear();
       prefetch.invalidate(confirmedItems);
-      if (!confirmedItems || confirmedItems.some((item) => item?.kind === 'Task'))
-        setTaskRevision((previous) => previous + 1);
+      if (
+        !confirmedItems ||
+        confirmedItems.some((item) => item?.kind === 'Task' || item?.kind === 'Routine')
+      )
+        setReminderRevision((previous) => previous + 1);
       recordsVersion.current++;
       subjectMutationVersion.current++;
     },
@@ -379,7 +382,7 @@ export function useWorkspaceData({ onNotice }) {
     loadedView,
     loading,
     refreshing,
-    taskRevision,
+    reminderRevision,
     syncedAt: loadedView === active ? state.syncedAt : null,
     error,
     folderLocks: confirmedView ? state.folderLocks : undefined,

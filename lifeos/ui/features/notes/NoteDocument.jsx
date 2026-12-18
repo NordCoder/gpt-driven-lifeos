@@ -11,6 +11,7 @@ import {
   Search,
   Settings2,
   Trash2,
+  Star,
 } from 'lucide-react';
 import { api } from '../../shared/api/client.mjs';
 import { MarkdownPreview } from '../record-editor/JournalBody.jsx';
@@ -51,6 +52,7 @@ export function NoteDocument({
   onBack,
   onMetadata,
   onDelete,
+  onFavorite,
   wiki,
   attachments,
   controlsHost,
@@ -73,6 +75,7 @@ export function NoteDocument({
       onBack={onBack}
       onMetadata={onMetadata}
       onDelete={onDelete}
+      onFavorite={onFavorite}
       wiki={wiki}
       attachments={attachments}
       controlsHost={controlsHost}
@@ -88,6 +91,7 @@ function DocumentBody({
   onBack,
   onMetadata,
   onDelete,
+  onFavorite,
   wiki,
   attachments,
   controlsHost,
@@ -254,6 +258,15 @@ function DocumentBody({
                     icon: Settings2,
                     disabled: state.phase !== 'clean',
                     onSelect: onMetadata,
+                  },
+                  {
+                    label: record.data.favorite ? 'Remove from Favorites' : 'Add to Favorites',
+                    icon: Star,
+                    disabled:
+                      !onFavorite ||
+                      state.phase !== 'clean' ||
+                      ['sending', 'unknown'].includes(attachmentPhase),
+                    onSelect: onFavorite,
                   },
                   {
                     label: 'Delete note',

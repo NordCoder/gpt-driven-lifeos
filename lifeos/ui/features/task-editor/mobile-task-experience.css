@@ -1119,3 +1119,29 @@
   background: transparent;
   color: var(--color-editor-muted);
 }
+
+/* The destination sheet can contain several long lists. Scroll them together,
+   keeping the action alongside Cancel and clear of every selectable row. */
+.mobile-task-composer.mobile-task-field[data-mobile-field='project'] {
+  position: relative;
+}
+.mobile-task-composer[data-mobile-field='project'] > .quick-add-footer {
+  position: absolute;
+  inset: 28px 12px auto auto;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+}
+.mobile-task-composer[data-mobile-field='project'] > .quick-add-footer button {
+  background: transparent;
+  padding: 0 var(--space-1);
+  color: var(--color-accent);
+}
+.mobile-task-composer[data-mobile-field='project'] .mobile-task-choice-list {
+  max-height: none;
+  overflow: visible;
+}
+.mobile-task-composer[data-mobile-field='project'] .composer-fields {
+  scroll-padding-block: var(--space-3);
+}

@@ -108,7 +108,7 @@ async function showLocal(due, isCurrent) {
 
 // Local fallback only while this app is running. Wake at the next explicit
 // instant and re-read it before notifying, even after sleep or a remote edit.
-export function useReminders(active, syncedAt, taskRevision) {
+export function useReminders(active, syncedAt, reminderRevision) {
   const visible = active === listRoute(reminders);
   const supported = typeof Notification !== 'undefined' && window.isSecureContext;
   const [mode, setMode] = useState(preference);
@@ -120,7 +120,7 @@ export function useReminders(active, syncedAt, taskRevision) {
   const registration = useRef(null);
   const serverClock = useRef(null);
   const refresh = visible ? syncedAt : null;
-  const revision = mode === 'local' ? taskRevision : null;
+  const revision = mode === 'local' ? reminderRevision : null;
   useEffect(() => {
     const update = (event) => {
       if (event.key === key || event.key === null) setMode(preference());

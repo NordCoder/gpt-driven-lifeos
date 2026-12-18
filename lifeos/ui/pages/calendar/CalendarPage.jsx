@@ -1,3 +1,4 @@
+import { NativeParameter } from '../../features/record-editor/Parameters.jsx';
 import { SegmentedControl } from '../../shared/ui/SegmentedControl.jsx';
 import { PageAdd } from '../../shared/ui/PageAdd.jsx';
 import React, { useState } from 'react';
@@ -314,8 +315,11 @@ export function CalendarPage({
                           setMoveDraft((value) => (value === draft ? null : value));
                       }}
                     >
-                      <label>
-                        Move planned day
+                      <NativeParameter
+                        label="Destination day"
+                        icon={CalendarDays}
+                        value={moveDraft.day}
+                      >
                         <input
                           type="date"
                           aria-label="Destination day"
@@ -326,7 +330,7 @@ export function CalendarPage({
                             setMoveDraft((value) => ({ ...value, day: event.target.value }))
                           }
                         />
-                      </label>
+                      </NativeParameter>
                       <button type="button" className="cancel" onClick={() => setMoveDraft(null)}>
                         Cancel
                       </button>

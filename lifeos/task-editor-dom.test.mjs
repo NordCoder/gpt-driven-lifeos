@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {taskLists} from './domain/task-lists.mjs';
 import assert from 'node:assert/strict';
 import {buildDomBundle} from './test-ui-bundle.mjs';
 import {JSDOM} from 'jsdom';
@@ -319,6 +320,8 @@ test('task scope options preserve compatible sections and explicit independent r
   const select=async (element,value)=>{element.value=value;element.dispatchEvent(new window.Event('change',{bubbles:true}));await tick()};
   await tick();
   await click('Project');
+  document.querySelector('.task-preserve-links input').click();
+  await tick();
   const scopeSelects=document.querySelectorAll('#quick-add-project-popover select');
   await select(scopeSelects[0],'p2');
   await click('Section');
@@ -413,4 +416,32 @@ test('long pasted task titles are not truncated and smart parsing still preserve
   assert.equal(submitted[0].title,title);
   assert.equal(submitted[0].data.priority,'urgent');
   window.close();
+});
+
+test('explicit task destinations replace previous scope, including before the first list write', async () => {
+  for (const list of [...taskLists,{id:null,title:'Inbox'}]) {
+    const window=setup();
+    const document=window.document;
+    const submitted=[];
+    mount(window,{
+      record:{id:'scope-task',title:'Move',area_id:'a',project_id:'p',data:{subject_id:'subject',section_id:'section'}},
+      projects:[{id:'p',title:'Project'}],
+      sections:[{id:'section',data:{scope_type:'project',scope_id:'p'}}],
+      catalog:{Area:[{id:'a',title:'Home'}]},
+      onSubmit:value=>submitted.push(value)
+    });
+    await tick();
+    document.querySelector('button[aria-label="Project"]').click();
+    await tick();
+    assert.equal(document.querySelector('select[aria-label="Subject"]'),null);
+    const target=[...document.querySelectorAll('.task-destinations button')].find(button=>button.textContent===list.title);
+    target.click();
+    await tick();
+    assert.equal(target.getAttribute('aria-pressed'),'true');
+    document.querySelector('button[type="submit"]').click();
+    assert.equal(submitted[0].project_id,null);
+    assert.equal(submitted[0].area_id,list.id);
+    assert.equal(submitted[0].data.subject_id,null);
+    assert.equal(submitted[0].data.section_id,null);
+  }
 });

@@ -95,7 +95,7 @@ export function App() {
     invalidateViews,
     load,
   } = workspace;
-  const reminderSettings = useReminders(active, workspace.syncedAt, workspace.taskRevision);
+  const reminderSettings = useReminders(active, workspace.syncedAt, workspace.reminderRevision);
   const tracker = useHabitLog(mergeRecords, load, setNotice);
   const [noteDrafts] = useState(() =>
     createNoteDraftRegistry({ onConfirmed: (record) => mergeRecords([record]) }),
@@ -204,7 +204,9 @@ export function App() {
     onSaved: (record) => {
       mergeRecords([record]);
       void catalog.refresh();
-      void load({ background: true });
+      if (record.archived_at && normalizeRoute(location.hash) === 'project:' + record.id)
+        select('projects');
+      else void load({ background: true });
     },
   });
   const projects = useEditorProjects(editor);
@@ -312,7 +314,9 @@ export function App() {
   const activeTaskWrites = previewIds.length
     ? new Set([...mutationWrites, ...previewIds])
     : mutationWrites;
-  const select = (view) => {
+  const [initialFolderId, setInitialFolderId] = useState(null);
+  const select = (view, folderId = null) => {
+    setInitialFolderId(typeof folderId === 'string' ? folderId : null);
     if (isNotesRoute(view) && !isNotesRoute(active)) noteOrigin.current = { view, active };
     navigate(view);
     setQuery('');
@@ -597,6 +601,7 @@ export function App() {
       else void load({ background, discardSnapshot: !background });
     },
     navigate: select,
+    initialFolderId,
     exitNotes,
     search: () => {
       if (!editor && !addMenu) setPalette(true);

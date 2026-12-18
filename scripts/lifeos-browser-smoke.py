@@ -2186,6 +2186,10 @@ with sync_playwright() as playwright:
                 )
 
             def scope_field(panel, label, value):
+                if label in ("Project", "Area", "Subject"):
+                    links = panel.get_by_role("checkbox", name="Keep other links")
+                    if links.count():
+                        links.check()
                 target = choice(panel, label, value)
                 expect(target).to_have_count(1)
                 activate(target)
@@ -2235,7 +2239,7 @@ with sync_playwright() as playwright:
             assert moved["area_id"]==subject_table["area_id"] and moved["data"]["section_id"]==subject_section["id"]
             open_moving_task()
             panel = option("Project")
-            scope_field(panel, "Subject collection", subject_table["id"])
+            expect(panel.get_by_role("listbox",name="Subject collection",exact=True)).to_have_count(0)
             scope_field(panel, "Subject", second_subject["id"])
             expect(choice(panel, "Section", "")).to_have_attribute("aria-selected", "true")
             moved = save_move(panel)

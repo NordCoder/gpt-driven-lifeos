@@ -771,3 +771,23 @@
 .task-editor-error .ghost-button {
   min-height: var(--control-touch);
 }
+
+.task-destinations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-1) 0;
+}
+.task-destinations .ghost-button,
+.task-preserve-links {
+  min-height: var(--control-touch);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-13);
+  color: var(--color-text-secondary);
+}
+.task-destinations button[aria-pressed='true'] {
+  color: var(--color-accent);
+  background: var(--color-selection);
+}

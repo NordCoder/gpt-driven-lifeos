@@ -162,3 +162,10 @@
   font-size: var(--font-size-14);
   line-height: 1.45;
 }
+.history > :global(.parameter-strip) {
+  margin-top: var(--space-2);
+}
+.history div.row {
+  cursor: default;
+  background: transparent;
+}

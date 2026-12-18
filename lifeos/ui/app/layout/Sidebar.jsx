@@ -118,29 +118,27 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
       </div>
       <nav id="workspace-sidebar-navigation" aria-label="Workspace">
         {quickNavigation.map(([id, label, icon]) => entry(id, label, icon))}
-        {(tree.favorites.length > 0 || pinnedFilters.length > 0) && (
-          <div className="sidebar-group">
-            <div className="side-label">Favorites</div>
-            {tree.favorites.map(recordEntry)}
-            {pinnedFilters.map((filter) => (
-              <button
-                type="button"
-                key={filter.id}
-                className="nav-item"
-                title={filter.name}
-                aria-label={'Open filter ' + filter.name}
-                onClick={() => {
-                  setGroup(null);
-                  setMore(false);
-                  preferences.onApply(filter);
-                }}
-              >
-                <Icon name="tags" />
-                <span>{filter.name}</span>
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="sidebar-group">
+          {entry('favorites', 'Favorites', 'favorites')}
+          {tree.favorites.map(recordEntry)}
+          {pinnedFilters.map((filter) => (
+            <button
+              type="button"
+              key={filter.id}
+              className="nav-item"
+              title={filter.name}
+              aria-label={'Open filter ' + filter.name}
+              onClick={() => {
+                setGroup(null);
+                setMore(false);
+                preferences.onApply(filter);
+              }}
+            >
+              <Icon name="tags" />
+              <span>{filter.name}</span>
+            </button>
+          ))}
+        </div>
         <div className="sidebar-group">
           <div className="side-label">Workspace</div>
           {groupEntry(

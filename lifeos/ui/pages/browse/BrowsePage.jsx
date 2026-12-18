@@ -1,3 +1,5 @@
+import { vaultScopeOf } from '../../../domain/journal.mjs';
+import { documentRouteFor } from '../../features/notes/notes-routes.mjs';
 import React, { useContext, useState } from 'react';
 import { ChevronDown, ChevronRight, Plus, Star } from 'lucide-react';
 import {
@@ -90,9 +92,28 @@ function BrowseRow({ icon, record, children, onClick, href, label }) {
   );
 }
 
-export function BrowsePage({ favoritesOnly = false, catalog, onNavigate, onSearch, onAdd }) {
+export function BrowsePage({
+  favoritesOnly = false,
+  notes = {},
+  notesPending,
+  notesPartial,
+  notesFailed,
+  onRetry,
+  catalog,
+  onNavigate,
+  onSearch,
+  onAdd,
+}) {
   const tree = catalog?.tree || buildNavigationCatalog(catalog?.records);
   const favorites = tree.favorites;
+  const pins = [...(notes.NoteFolder || []), ...(notes.JournalEntry || [])].filter(
+    (item) => item.data.favorite && !item.archived_at,
+  );
+  function openPin(item) {
+    if (item.kind === 'JournalEntry') return onNavigate(documentRouteFor(item));
+    const space = vaultScopeOf(item);
+    onNavigate(space?.ownerId ? 'notes:' + space.type + ':' + space.ownerId : 'journal', item.id);
+  }
   const preferences = useContext(FilterPreferences);
   const pinnedFilters = (preferences?.filters || []).filter((filter) => filter.favorite);
   const [expanded, setExpanded] = useState(readExpandedAreas);
@@ -126,6 +147,15 @@ export function BrowsePage({ favoritesOnly = false, catalog, onNavigate, onSearc
   const favoriteRows = favoritesOnly && (
     <>
       {favorites.map(recordEntry)}
+      {pins.map((item) => (
+        <BrowseRow
+          key={item.id}
+          icon={item.kind === 'NoteFolder' ? 'projects' : 'journal'}
+          onClick={() => openPin(item)}
+        >
+          {item.kind === 'NoteFolder' ? item.data.folder : item.title}
+        </BrowseRow>
+      ))}
       {pinnedFilters.map((filter) => (
         <BrowseRow
           key={filter.id}
@@ -146,12 +176,24 @@ export function BrowsePage({ favoritesOnly = false, catalog, onNavigate, onSearc
           {ready &&
             !catalog?.error &&
             !catalog?.partial &&
+            !pins.length &&
+            !notesFailed &&
+            !notesPending &&
             !favorites.length &&
             !pinnedFilters.length && (
-              <p className="browse-empty">Pin a project, area, goal or filter to see it here.</p>
+              <p className="browse-empty">
+                Pin a note, folder, project, area, goal or filter to see it here.
+              </p>
             )}
         </div>
-        {catalog?.partial && <p className="planning-caption">Favorites may be incomplete.</p>}
+        {notesFailed && (
+          <button className="ghost-button" onClick={onRetry}>
+            Retry notes
+          </button>
+        )}
+        {(notesPartial || catalog?.partial) && (
+          <p className="planning-caption">Favorites may be incomplete.</p>
+        )}
         {catalog?.error && (
           <button className="ghost-button" onClick={() => void catalog.refresh()}>
             Retry favorites

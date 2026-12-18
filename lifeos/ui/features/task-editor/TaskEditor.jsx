@@ -32,7 +32,7 @@ import { statusOptions, priorities } from './model/options.mjs';
 import { dueLabel, dueTone } from '../../entities/task/dates.mjs';
 import { labelColor } from '../../entities/task/presentation.mjs';
 import { literalRanges } from '../../entities/task/intent/one-off.mjs';
-import { scopeSuggestions } from './model/scope-intent.mjs';
+import { projectCommandScope, scopeSuggestions } from './model/scope-intent.mjs';
 import { dateKey } from './model/date-utils.mjs';
 import { clockLabel, shortDateLabel } from '../../shared/lib/planning-dates.mjs';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
@@ -136,13 +136,14 @@ export default function TaskEditor({
   const [baseProject, setSelectedProject] = useState(
     cached?.selectedProject ?? record?.project_id ?? defaults.project_id ?? projectId ?? '',
   );
-  const [selectedArea, setSelectedArea] = useState(
+  const [baseArea, setSelectedArea] = useState(
     cached?.selectedArea ?? record?.area_id ?? defaults.area_id ?? '',
   );
-  const [selectedSubject, setSelectedSubject] = useState(
+  const [baseSubject, setSelectedSubject] = useState(
     cached?.selectedSubject ?? initial.subject_id ?? '',
   );
-  const [subjectTable, setSubjectTable] = useState('');
+  const [tableChoice, setSubjectTable] = useState('');
+  const [keepLinks, setKeepLinks] = useState(false);
   const [subjectRows, setSubjectRows] = useState(null);
   const [subjectAttempt, setSubjectAttempt] = useState(0);
   const [selectedParent, setSelectedParent] = useState(
@@ -192,25 +193,6 @@ export default function TaskEditor({
     if (titleHighlight.current) observer.observe(titleHighlight.current);
     return () => observer.disconnect();
   }, []);
-  const subjectTables = taskSubjectCollections(catalog);
-  useEffect(() => {
-    if (!subjectTable) return;
-    let active = true;
-    setSubjectRows(null);
-    readAll({ kind: 'CollectionRecord', collection_id: subjectTable }).then(
-      (result) => {
-        if (active) setSubjectRows({ table: subjectTable, ...result });
-      },
-      () => {
-        if (active) setSubjectRows({ table: subjectTable, error: true, items: [] });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [subjectTable, subjectAttempt]);
-  const currentSubjectRows = subjectRows?.table === subjectTable ? subjectRows : null;
-
   const knownLabels = useMemo(
     () => [
       ...new Set(
@@ -252,7 +234,7 @@ export default function TaskEditor({
       scopeOptions: {
         projects,
         sections,
-        scope: { project_id: baseProject, area_id: selectedArea, subject_id: selectedSubject },
+        scope: { project_id: baseProject, area_id: baseArea, subject_id: baseSubject },
         sectionId: baseSection,
         projectManual,
         sectionManual,
@@ -278,8 +260,8 @@ export default function TaskEditor({
       sections,
       baseProject,
       baseSection,
-      selectedArea,
-      selectedSubject,
+      baseArea,
+      baseSubject,
       selectedParent,
       projectManual,
       sectionManual,
@@ -299,12 +281,33 @@ export default function TaskEditor({
   } = temporal;
 
   const selectedProject = temporal.projectId;
+  const scope = projectCommandScope(temporalInput.scopeOptions.scope, selectedProject);
+  const { area_id: selectedArea = '', subject_id: selectedSubject = '' } = scope;
+  const subjectTables = taskSubjectCollections(catalog).filter(
+    (table) => selectedArea && table.area_id === selectedArea,
+  );
+  const subjectTable =
+    subjectTables.find((table) => table.id === tableChoice)?.id ||
+    (subjectTables.length === 1 ? subjectTables[0].id : '');
+  useEffect(() => {
+    if (!subjectTable || activeOption !== 'project') return;
+    let active = true;
+    setSubjectRows(null);
+    readAll({ kind: 'CollectionRecord', collection_id: subjectTable }).then(
+      (result) => {
+        if (active) setSubjectRows({ table: subjectTable, ...result });
+      },
+      () => {
+        if (active) setSubjectRows({ table: subjectTable, error: true, items: [] });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [subjectTable, subjectAttempt, activeOption]);
+  const currentSubjectRows = subjectRows?.table === subjectTable ? subjectRows : null;
+
   const selectedSection = temporal.sectionId;
-  const scope = {
-    project_id: selectedProject,
-    area_id: selectedArea,
-    subject_id: selectedSubject,
-  };
   const eligibleSections = sections.filter((section) => sectionMatchesTaskScope(section, scope));
   const scopeChanged = Boolean(
     record &&
@@ -315,12 +318,29 @@ export default function TaskEditor({
   );
   const canMoveTree = Boolean(record && !initial.parent_id && !selectedParent && scopeChanged);
   function changeScope(field, value) {
-    if (scope[field] === value) return;
-    const next = { ...scope, [field]: value };
+    const independent =
+      field !== 'destination' &&
+      keepLinks &&
+      !taskLists.some((list) => list.id === value || list.id === selectedArea);
+    const next = independent
+      ? { ...scope, [field]: value }
+      : {
+          project_id: field === 'project_id' ? value : '',
+          area_id:
+            field === 'subject_id'
+              ? selectedArea
+              : field === 'area_id' || field === 'destination'
+                ? value
+                : '',
+          subject_id: field === 'subject_id' ? value : '',
+        };
+    if (next.area_id !== selectedArea) setSubjectTable('');
+    if (!independent) setKeepLinks(false);
     setSelectedProject(next.project_id);
     setSelectedArea(next.area_id);
     setSelectedSubject(next.subject_id);
-    if (field === 'project_id') setProjectManual(true);
+    setProjectManual(true);
+    setSectionManual(true);
     setSelectedSection(sectionAfterScopeChange(selectedSection, sections, next));
   }
 
@@ -420,8 +440,8 @@ export default function TaskEditor({
       manualStatus,
       manualRepeat,
       selectedProject: baseProject,
-      selectedArea,
-      selectedSubject,
+      selectedArea: baseArea,
+      selectedSubject: baseSubject,
       selectedParent,
       selectedSection: baseSection,
       projectManual,
@@ -646,8 +666,10 @@ export default function TaskEditor({
   const areaName =
     (catalog.Area || []).find((area) => area.id === selectedArea)?.title ||
     taskLists.find((list) => list.id === selectedArea)?.title;
+  const subjectName = currentSubjectRows?.items.find((row) => row.id === selectedSubject)?.title;
   const destinationName =
     projectName ||
+    subjectName ||
     (selectedProject
       ? 'Project'
       : areaName || (selectedArea ? 'Area' : selectedSubject ? 'Subject' : 'Inbox'));
@@ -1115,6 +1137,19 @@ export default function TaskEditor({
               activeOption={activeOption}
               setActiveOption={setActiveOption}
             >
+              <div className="task-destinations">
+                {[{ id: '', title: 'Inbox' }, ...taskLists].map((list) => (
+                  <button
+                    type="button"
+                    className="ghost-button"
+                    key={list.id}
+                    aria-pressed={!selectedProject && !selectedSubject && selectedArea === list.id}
+                    onClick={() => changeScope('destination', list.id)}
+                  >
+                    {list.title}
+                  </button>
+                ))}
+              </div>
               <div className="quick-add-menu-label">
                 Project
                 <TaskChoiceSelect
@@ -1123,9 +1158,9 @@ export default function TaskEditor({
                   value={selectedProject}
                   onValueChange={(value) => changeScope('project_id', value)}
                 >
-                  <option value="">
-                    {selectedArea || selectedSubject ? 'No project' : 'Inbox'}
-                  </option>
+                  {(keepLinks || !(compact || desktopMode)) && (
+                    <option value="">{keepLinks ? 'No project' : 'Choose project'}</option>
+                  )}
                   {selectedProject &&
                     !projects.some((project) => project.id === selectedProject) && (
                       <option value={selectedProject}>Current project</option>
@@ -1142,16 +1177,22 @@ export default function TaskEditor({
                 <TaskChoiceSelect
                   mobile={compact || desktopMode}
                   aria-label="Area"
+                  searchable={(catalog.Area || []).length > 8}
                   value={selectedArea}
                   onValueChange={(value) => changeScope('area_id', value)}
                 >
-                  <option value="">No area</option>
+                  {(keepLinks || !(compact || desktopMode)) && (
+                    <option value="">{keepLinks ? 'No area' : 'Choose area'}</option>
+                  )}
                   {selectedArea &&
+                    !taskLists.some((list) => list.id === selectedArea) &&
                     !(catalog.Area || []).some((area) => area.id === selectedArea) && (
                       <option value={selectedArea}>{areaName || 'Current area'}</option>
                     )}
                   {(catalog.Area || [])
-                    .filter((area) => !area.archived_at)
+                    .filter(
+                      (area) => !area.archived_at && !taskLists.some((list) => list.id === area.id),
+                    )
                     .map((area) => (
                       <option value={area.id} key={area.id}>
                         {area.title}
@@ -1159,47 +1200,53 @@ export default function TaskEditor({
                     ))}
                 </TaskChoiceSelect>
               </div>
-              <div className="quick-add-menu-label">
-                Subject collection
-                <TaskChoiceSelect
-                  mobile={compact || desktopMode}
-                  aria-label="Subject collection"
-                  value={subjectTable}
-                  onValueChange={(value) => setSubjectTable(value)}
-                >
-                  <option value="">Choose subject collection</option>
-                  {subjectTables.map((table) => (
-                    <option value={table.id} key={table.id}>
-                      {table.title}
-                      {catalog.Area?.find((area) => area.id === table.area_id)?.title
-                        ? ' · ' + catalog.Area.find((area) => area.id === table.area_id).title
-                        : ''}
-                    </option>
-                  ))}
-                </TaskChoiceSelect>
-              </div>
-              <div className="quick-add-menu-label">
-                Subject
-                <TaskChoiceSelect
-                  mobile={compact || desktopMode}
-                  aria-label="Subject"
-                  value={selectedSubject}
-                  onValueChange={(value) => changeScope('subject_id', value)}
-                >
-                  <option value="">No subject</option>
-                  {selectedSubject &&
-                    !currentSubjectRows?.items.some((row) => row.id === selectedSubject) && (
-                      <option value={selectedSubject}>Current subject</option>
-                    )}
-                  {(currentSubjectRows?.items || [])
-                    .filter((row) => !row.archived_at)
-                    .map((row) => (
-                      <option value={row.id} key={row.id}>
-                        {row.title}
+              {subjectTables.length > 1 && (
+                <div className="quick-add-menu-label">
+                  Subject collection
+                  <TaskChoiceSelect
+                    mobile={compact || desktopMode}
+                    aria-label="Subject collection"
+                    searchable={subjectTables.length > 8}
+                    value={subjectTable}
+                    onValueChange={(value) => setSubjectTable(value)}
+                  >
+                    <option value="">Choose subject collection</option>
+                    {subjectTables.map((table) => (
+                      <option value={table.id} key={table.id}>
+                        {table.title}
+                        {catalog.Area?.find((area) => area.id === table.area_id)?.title
+                          ? ' · ' + catalog.Area.find((area) => area.id === table.area_id).title
+                          : ''}
                       </option>
                     ))}
-                </TaskChoiceSelect>
-              </div>
+                  </TaskChoiceSelect>
+                </div>
+              )}
+              {subjectTable && (
+                <div className="quick-add-menu-label">
+                  Subject
+                  <TaskChoiceSelect
+                    mobile={compact || desktopMode}
+                    aria-label="Subject"
+                    searchable={currentSubjectRows?.items.length > 8}
+                    value={selectedSubject}
+                    onValueChange={(value) => changeScope('subject_id', value)}
+                  >
+                    <option value="">No subject</option>
+                    {selectedSubject &&
+                      !currentSubjectRows?.items.some((row) => row.id === selectedSubject) && (
+                        <option value={selectedSubject}>Current subject</option>
+                      )}
+                    {(currentSubjectRows?.items || [])
+                      .filter((row) => !row.archived_at)
+                      .map((row) => (
+                        <option value={row.id} key={row.id}>
+                          {row.title}
+                        </option>
+                      ))}
+                  </TaskChoiceSelect>
+                </div>
+              )}
               {subjectTable && !currentSubjectRows && (
                 <div className="ui-local-loading">
                   <Spinner label="Loading subjects" />
@@ -1214,10 +1261,18 @@ export default function TaskEditor({
                 </button>
               )}
               {propertyEditor && mobileField === 'project' && sectionChoice}
-              <p className="planning-caption">
-                Project, area and subject are independent. Changing one keeps the others and clears
-                only an incompatible section.
-              </p>
+              {record &&
+                (record.area_id || record.project_id || initial.subject_id) &&
+                !taskLists.some((list) => list.id === selectedArea) && (
+                  <label className="task-preserve-links">
+                    <input
+                      type="checkbox"
+                      checked={keepLinks}
+                      onChange={(event) => setKeepLinks(event.target.checked)}
+                    />
+                    Keep other links
+                  </label>
+                )}
             </OptionButton>
             <OptionButton
               id="section"

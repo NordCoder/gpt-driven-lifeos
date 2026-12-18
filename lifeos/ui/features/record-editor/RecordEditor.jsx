@@ -1,3 +1,5 @@
+import { ChoiceParameter } from './Parameters.jsx';
+import { FolderKanban, ListChecks } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Attachments } from '../attachments/Attachments.jsx';
 import { isMonthly } from '../../../domain/finance.mjs';
@@ -104,22 +106,7 @@ export function RecordEditor({
   const [layoutText, setLayoutText] = useState(JSON.stringify(initial.layout || [], null, 2));
   const layoutKinds = useMemo(() => Object.keys(schema?.system || {}), [schema]);
   const [saving, setSaving] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(
-    (Boolean(record) && !isMoney) ||
-      [
-        'Event',
-        'WorkspacePage',
-        'Area',
-        'JournalEntry',
-        'CollectionRecord',
-        'Metric',
-        'Routine',
-        'DailyPlan',
-        'WeeklyPlan',
-        'Review',
-        'Decision',
-      ].includes(kind),
-  );
+  const [detailsOpen, setDetailsOpen] = useState(!isMoney);
   const [error, setError] = useState('');
   const [intentOpen, setIntentOpen] = useState(false);
   const [retry, setRetry] = useState(false);
@@ -195,7 +182,13 @@ export function RecordEditor({
     ([key]) =>
       (!supportsAppearance(kind) || !['icon', 'color'].includes(key)) &&
       !(isMoney && primaryMoneyFields.has(key)) &&
-      !(kind === 'JournalEntry' && key === 'body'),
+      !(kind === 'JournalEntry' && key === 'body') &&
+      !(
+        kind === 'Area' &&
+        key === 'subject_collection_id' &&
+        !data[key] &&
+        data.area_view !== 'study'
+      ),
   );
   const setField = (key, value) => {
     if (isMoney) setManual((previous) => ({ ...previous, [key]: true }));
@@ -476,6 +469,45 @@ export function RecordEditor({
   const saveBusy = saving && !archiveBusy && !transferBusy;
   const projectEditor = kind === 'Project';
   const TitleField = isMoney || kind === 'Task' ? 'textarea' : 'input';
+  const nameField = (
+    <label className="field-label composer-title project-name-field">
+      <span className="sr-only">Title</span>
+      <TitleField
+        aria-label="Title"
+        {...(TitleField === 'textarea' && { rows: 1, enterKeyHint: 'done' })}
+        value={title}
+        onChange={(event) =>
+          updateTitle(isMoney ? event.target.value.replace(/[\r\n]+/g, ' ') : event.target.value)
+        }
+        placeholder={
+          {
+            Task: 'Give this task a clear name',
+            JournalEntry: 'Note title',
+            Area: 'Area name',
+            Goal: 'Goal name',
+            Event: 'Event title',
+            Collection: 'Collection name',
+            WorkspacePage: 'Page title',
+            Expense: 'What did you spend on?',
+            Income: 'Income source',
+            FinancePlan: monthly ? 'Payment name' : 'Person or organization',
+            Routine: initial.habit ? 'Habit name' : 'Routine name',
+          }[kind] || 'Title'
+        }
+        onKeyDown={(event) => {
+          if (
+            kind !== 'WorkspacePage' &&
+            !event.nativeEvent?.isComposing &&
+            event.key === 'Enter' &&
+            !event.shiftKey
+          ) {
+            event.preventDefault();
+            save();
+          }
+        }}
+      />
+    </label>
+  );
   const dismiss = () => {
     if (!inFlight.current && !pending.current) onClose();
   };
@@ -569,51 +601,15 @@ export function RecordEditor({
         {!projectEditor && (!record?.archived_at || readOnly) && (
           <div className="record-composer-scroll">
             <fieldset className="record-editor-fields" disabled={saving || retry || readOnly}>
-              <label className="field-label composer-title">
-                <span className="sr-only">Title</span>
-                <TitleField
-                  aria-label="Title"
-                  {...(TitleField === 'textarea' && { rows: 1, enterKeyHint: 'done' })}
-                  value={title}
-                  onChange={(event) =>
-                    updateTitle(
-                      isMoney ? event.target.value.replace(/[\r\n]+/g, ' ') : event.target.value,
-                    )
-                  }
-                  placeholder={
-                    {
-                      Task: 'Give this task a clear name',
-                      JournalEntry: 'Note title',
-                      Area: 'Area name',
-                      Goal: 'Goal name',
-                      Event: 'Event title',
-                      Collection: 'Collection name',
-                      WorkspacePage: 'Page title',
-                      Expense: 'What did you spend on?',
-                      Income: 'Income source',
-                      FinancePlan: monthly ? 'Payment name' : 'Person or organization',
-                      Routine: initial.habit ? 'Habit name' : 'Routine name',
-                    }[kind] || 'Title'
-                  }
-                  onKeyDown={(event) => {
-                    if (
-                      kind !== 'WorkspacePage' &&
-                      !event.nativeEvent?.isComposing &&
-                      event.key === 'Enter' &&
-                      !event.shiftKey
-                    ) {
-                      event.preventDefault();
-                      save();
-                    }
-                  }}
-                />
-              </label>
-              {supportsAppearance(kind) && definition.icon && definition.color && (
+              {supportsAppearance(kind) && definition.icon && definition.color ? (
                 <AppearancePicker
                   kind={kind}
                   data={data}
                   onChange={(appearance) => setData((current) => ({ ...current, ...appearance }))}
+                  nameField={nameField}
                 />
+              ) : (
+                nameField
               )}
               {kind === 'Task' && intentOpen && (
                 <div className="intent-suggestions" role="listbox">
@@ -714,20 +710,16 @@ export function RecordEditor({
                   disabled={saving || retry}
                 />
               )}
-              <button
-                type="button"
-                className="editor-details-toggle"
-                aria-expanded={detailsOpen}
-                onClick={() => setDetailsOpen(!detailsOpen)}
-              >
-                {isMoney
-                  ? detailsOpen
-                    ? '− Hide project and area'
-                    : '+ Project and area'
-                  : detailsOpen
-                    ? '− Hide details'
-                    : '+ Add details'}
-              </button>
+              {isMoney && (
+                <button
+                  type="button"
+                  className="editor-details-toggle"
+                  aria-expanded={detailsOpen}
+                  onClick={() => setDetailsOpen(!detailsOpen)}
+                >
+                  <FolderKanban size={16} aria-hidden="true" /> Project and area
+                </button>
+              )}
               {detailsOpen && detailFields.length > 0 && (
                 <div className="editor-fields">
                   {detailFields.map(([key, definition]) =>
@@ -738,8 +730,7 @@ export function RecordEditor({
                         onChange={(value) => setField(key, value)}
                       />
                     ) : kind === 'Area' && key === 'area_view' ? (
-                      <label key={key} className="field-label">
-                        Area view
+                      <ChoiceParameter key={key} icon={ListChecks} label="Area view">
                         <select
                           aria-label="Area view"
                           value={data.area_view || ''}
@@ -750,11 +741,16 @@ export function RecordEditor({
                           <option value="study">Study</option>
                           <option value="finance">Finance</option>
                         </select>
-                      </label>
+                      </ChoiceParameter>
                     ) : kind === 'Area' &&
                       ['subject_collection_id', 'workspace_page_id'].includes(key) ? (
-                      <label key={key} className="field-label">
-                        {key === 'subject_collection_id' ? 'Subject collection' : 'Workspace page'}
+                      <ChoiceParameter
+                        key={key}
+                        icon={ListChecks}
+                        label={
+                          key === 'subject_collection_id' ? 'Subject collection' : 'Workspace page'
+                        }
+                      >
                         <select
                           aria-label={
                             key === 'subject_collection_id'
@@ -788,7 +784,7 @@ export function RecordEditor({
                               </option>
                             ))}
                         </select>
-                      </label>
+                      </ChoiceParameter>
                     ) : (
                       <Field
                         key={key}

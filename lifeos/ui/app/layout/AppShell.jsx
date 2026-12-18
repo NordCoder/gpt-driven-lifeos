@@ -90,7 +90,12 @@ export function AppShell({
             onOpenNotes={onOpenNotes}
           />
         )}
-        {(notice || retryInline || undo || retries.size > 0 || favorite?.phase === 'unknown') && (
+        {(notice ||
+          retryInline ||
+          undo ||
+          retries.size > 0 ||
+          favorite?.phase === 'unknown' ||
+          favorite?.archivePending) && (
           <div className="notice" role="status">
             <span>
               {notice ||
@@ -117,8 +122,10 @@ export function AppShell({
                 </BusyContent>
               </button>
             )}
-            {favorite?.phase === 'unknown' && (
-              <button onClick={favorite.retry}>Retry favorite change</button>
+            {(favorite?.phase === 'unknown' || favorite?.archivePending) && (
+              <button onClick={favorite.retry}>
+                {favorite.archivePending ? 'Retry project archive' : 'Retry favorite change'}
+              </button>
             )}
             {retryInline && <button onClick={retryInline}>Retry task creation</button>}
             {[...retries].map(([id, retry]) => (

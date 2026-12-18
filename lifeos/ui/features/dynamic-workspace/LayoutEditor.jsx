@@ -1,3 +1,5 @@
+import { ChoiceParameter, NativeParameter } from '../record-editor/Parameters.jsx';
+import { ListChecks, Coins, Type } from 'lucide-react';
 import React, { useState } from 'react';
 import { COMPONENTS } from '../../config.mjs';
 import { PRESETS, presetLayout } from '../../presets.mjs';
@@ -53,8 +55,7 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
       ) : (
         <>
           <div className="layout-editor-template">
-            <label>
-              Template
+            <ChoiceParameter icon={ListChecks} label="Template">
               <select value={template} onChange={(event) => setTemplate(event.target.value)}>
                 {Object.entries(PRESETS)
                   .filter(([key]) => key !== 'week' && key !== 'today')
@@ -64,21 +65,19 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
                     </option>
                   ))}
               </select>
-            </label>
+            </ChoiceParameter>
             {template === 'finance' && (
-              <label>
-                Currency
+              <NativeParameter icon={Coins} label="Currency" value={currency}>
                 <input
                   maxLength={3}
                   placeholder="RUB"
                   value={currency}
                   onChange={(event) => setCurrency(event.target.value.toUpperCase())}
                 />
-              </label>
+              </NativeParameter>
             )}
             {template === 'study' && (
-              <label>
-                Collection
+              <ChoiceParameter icon={ListChecks} label="Collection">
                 <select
                   value={collectionId}
                   onChange={(event) => setCollectionId(event.target.value)}
@@ -90,7 +89,7 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
                     </option>
                   ))}
                 </select>
-              </label>
+              </ChoiceParameter>
             )}
             <button
               type="button"
@@ -155,16 +154,14 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
                   (block, index) =>
                     block.key === selected?.key && (
                       <div className="layout-editor-block" key={block.key}>
-                        <label>
-                          Block title
+                        <NativeParameter icon={Type} label="Block title" value={block.title || ''}>
                           <input
                             maxLength={100}
                             value={block.title || ''}
                             onChange={(event) => patch(index, { title: event.target.value })}
                           />
-                        </label>
-                        <label>
-                          Width
+                        </NativeParameter>
+                        <ChoiceParameter icon={ListChecks} label="Width">
                           <select
                             aria-label="Width"
                             value={block.span || 2}
@@ -173,7 +170,7 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
                             <option value={1}>Half</option>
                             <option value={2}>Full</option>
                           </select>
-                        </label>
+                        </ChoiceParameter>
                         {block.type === 'text' ? (
                           <label>
                             Text
@@ -186,8 +183,7 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
                           </label>
                         ) : (
                           <>
-                            <label>
-                              Source
+                            <ChoiceParameter icon={ListChecks} label="Source">
                               <select
                                 aria-label="Source"
                                 value={block.source?.kind || ''}
@@ -210,10 +206,9 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
                                   </option>
                                 ))}
                               </select>
-                            </label>
+                            </ChoiceParameter>
                             {block.source?.kind === 'CollectionRecord' && (
-                              <label>
-                                Collection
+                              <ChoiceParameter icon={ListChecks} label="Collection">
                                 <select
                                   aria-label="Block collection"
                                   value={block.source.collection_id || ''}
@@ -241,7 +236,7 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
                                     </option>
                                   ))}
                                 </select>
-                              </label>
+                              </ChoiceParameter>
                             )}
                             {(block.type === 'board' || block.type === 'chart') && (
                               <FieldChoice
@@ -265,8 +260,7 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
                             )}
                             {['cards', 'chart'].includes(block.type) && (
                               <>
-                                <label>
-                                  Aggregation
+                                <ChoiceParameter icon={ListChecks} label="Aggregation">
                                   <select
                                     aria-label="Aggregation"
                                     value={block.aggregation || 'count'}
@@ -278,7 +272,7 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
                                     <option value="sum">Sum</option>
                                     <option value="avg">Average</option>
                                   </select>
-                                </label>
+                                </ChoiceParameter>
                                 {block.aggregation && block.aggregation !== 'count' && (
                                   <FieldChoice
                                     label="Value field"
@@ -290,8 +284,7 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
                               </>
                             )}
                             {block.type === 'chart' && (
-                              <label>
-                                Chart type
+                              <ChoiceParameter icon={ListChecks} label="Chart type">
                                 <select
                                   aria-label="Chart type"
                                   value={block.chart_type || 'bar'}
@@ -302,7 +295,7 @@ export function LayoutEditor({ value, onChange, kinds, schema, catalog, disabled
                                   <option value="bar">Bar</option>
                                   <option value="line">Line</option>
                                 </select>
-                              </label>
+                              </ChoiceParameter>
                             )}
                             <BlockDataSettings
                               block={block}

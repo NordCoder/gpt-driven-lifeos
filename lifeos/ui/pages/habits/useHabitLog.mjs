@@ -16,7 +16,7 @@ export function useHabitLog(applyRecords, refresh, notice) {
     publish(id, { args, saving: true });
     try {
       const result = await api('update', args);
-      applyRecords([result.record], 'habits');
+      applyRecords([result.record]);
       publish(id, null);
       void refresh({ background: true });
     } catch (error) {

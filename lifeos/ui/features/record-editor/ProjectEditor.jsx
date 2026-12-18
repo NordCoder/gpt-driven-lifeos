@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ChevronRight, Star } from 'lucide-react';
+import { NativeParameter } from './Parameters.jsx';
+import { ChevronRight, Star, AlignLeft } from 'lucide-react';
 import { AppearancePicker } from './AppearancePicker.jsx';
 import { RecordField, ScopeSelect } from './RecordField.jsx';
 
@@ -66,8 +67,7 @@ export function ProjectEditor({
         />
       </div>
       {definition.description && (
-        <label className="field-label">
-          Description
+        <NativeParameter label="Description" icon={AlignLeft} value={data.description}>
           <textarea
             aria-label="Description"
             rows={2}
@@ -75,7 +75,7 @@ export function ProjectEditor({
             value={data.description ?? ''}
             onChange={(event) => setField('description', event.target.value || null)}
           />
-        </label>
+        </NativeParameter>
       )}
       {definition.favorite && (
         <label className="project-favorite">

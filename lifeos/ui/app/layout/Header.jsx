@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import {
   ListPlus,
+  Archive,
   Files,
   PanelsTopLeft,
   ChevronRight,
@@ -47,6 +48,17 @@ export function Header({
           disabled: Boolean(favorite.phase),
           onSelect: favorite.toggle,
         },
+        ...(favorite.record.kind === 'Project'
+          ? [
+              {
+                label: 'Archive project',
+                icon: Archive,
+                disabled: Boolean(favorite.phase),
+                onSelect: favorite.archive,
+                nativeGroup: 'Workspace',
+              },
+            ]
+          : []),
       ]
     : [];
   const overviewActions =
@@ -69,9 +81,22 @@ export function Header({
     { label: 'Task drafts', icon: Files, onSelect: onDrafts },
     { label: 'Add record', icon: ListPlus, onSelect: (_, event) => onAdd(event) },
   ];
+  const header = useRef(null);
+  useLayoutEffect(() => {
+    if (active !== 'inbox' || !header.current) return;
+    const node = header.current;
+    const update = () => node.classList.toggle('is-condensed', window.scrollY > 34);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', update);
+      node.classList.remove('is-condensed');
+    };
+  }, [active]);
   const savingFavorite = favorite?.phase === 'saving';
   return (
     <header
+      ref={header}
       className={
         'header' +
         (mobileNavigation.some(([id]) => id === active) ? ' is-tab-root' : '') +

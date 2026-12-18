@@ -1,3 +1,5 @@
+import { ChoiceParameter, NativeParameter } from '../record-editor/Parameters.jsx';
+import { ListChecks, Type } from 'lucide-react';
 import React from 'react';
 import { FORMULAS } from '../../config.mjs';
 import { formulaInUse, nextFormula } from './formula-model.mjs';
@@ -6,8 +8,7 @@ function Operand({ label, value, options, onChange }) {
   const numeric = typeof value === 'number';
   return (
     <>
-      <label>
-        {label} type
+      <ChoiceParameter label={label + ' type'} icon={ListChecks}>
         <select
           aria-label={label + ' type'}
           value={numeric ? 'constant' : 'field'}
@@ -18,9 +19,8 @@ function Operand({ label, value, options, onChange }) {
           <option value="constant">Number</option>
           <option value="field">Record field</option>
         </select>
-      </label>
-      <label>
-        {label}
+      </ChoiceParameter>
+      <ChoiceParameter icon={ListChecks} label={label}>
         {numeric ? (
           <input
             type="number"
@@ -48,7 +48,7 @@ function Operand({ label, value, options, onChange }) {
             ))}
           </select>
         )}
-      </label>
+      </ChoiceParameter>
     </>
   );
 }
@@ -73,18 +73,16 @@ export function FormulaSettings({ block, options, onChange }) {
         const used = formulaInUse(block, formula.key);
         return (
           <div className="builder-setting-row" key={formula.key}>
-            <label>
-              Label
+            <NativeParameter icon={Type} label="Label" value={formula.label}>
               <input
                 aria-label={label + ' label'}
                 maxLength={100}
                 value={formula.label}
                 onChange={(event) => patch(formula.key, { label: event.target.value })}
               />
-            </label>
+            </NativeParameter>
             <small>{formula.key}</small>
-            <label>
-              Operation
+            <ChoiceParameter icon={ListChecks} label="Operation">
               <select
                 aria-label={label + ' operation'}
                 value={formula.op}
@@ -96,7 +94,7 @@ export function FormulaSettings({ block, options, onChange }) {
                   </option>
                 ))}
               </select>
-            </label>
+            </ChoiceParameter>
             <Operand
               label={label + ' left'}
               value={formula.left}

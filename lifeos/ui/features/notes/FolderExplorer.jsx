@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useState, useSyncExternalStore } from 'react';
+import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import {
   ChevronsDownUp,
   ChevronsUpDown,
@@ -11,8 +11,10 @@ import {
   LockOpen,
   Search,
   SquarePen,
+  Star,
   Trash2,
 } from 'lucide-react';
+import { NativeParameter } from '../record-editor/Parameters.jsx';
 import { DeleteFolder } from './DeleteFolder.jsx';
 import { FolderPrivacy, privacyActions } from './FolderPrivacy.jsx';
 import { pathWithin } from '../../../domain/journal.mjs';
@@ -62,7 +64,7 @@ export function FolderExplorer({
   const [command, setCommand] = useState(null);
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
-  const fieldLabel = useId();
+
   const dirtyIds = useSyncExternalStore(registry.subscribe, registry.getDirtyIds);
   const isDirty = registry.isDirty;
   const blocked = partial ? null : blockedFolderMoves(tree, isDirty);
@@ -216,6 +218,7 @@ export function FolderExplorer({
               lock?.locked || (lock && disabled)
                 ? [...privacy, remove]
                 : [
+                    pinAction(node.marker, node.path),
                     { label: 'New note', onSelect: () => onNewNote(node.path) },
                     { label: 'New folder', onSelect: () => begin('create', node.path) },
                     {
@@ -248,6 +251,21 @@ export function FolderExplorer({
       </li>
     );
   }
+  function pinAction(item, path) {
+    return {
+      icon: Star,
+      label: item?.data.favorite ? 'Remove from Favorites' : 'Add to Favorites',
+      disabled: item?.kind === 'JournalEntry' ? isDirty(item.id) : partial,
+      onSelect: () =>
+        item
+          ? mutate(item.kind === 'NoteFolder' ? 'favorite_folder' : 'favorite_note', {
+              id: item.id,
+              expected_revision: item.revision,
+              data: { favorite: !item.data.favorite },
+            })
+          : mutate('create', { data: { folder: path, favorite: true } }),
+    };
+  }
   function renderNote(note) {
     return (
       <li key={note.id} className={styles.treeRow} data-note-id={note.id}>
@@ -279,6 +297,7 @@ export function FolderExplorer({
           variant="system"
           disabled={disabled}
           actions={[
+            pinAction(note),
             {
               label: 'Move note',
               disabled: isDirty(note.id),
@@ -379,11 +398,9 @@ export function FolderExplorer({
                     : 'Move ' + (command.target.name || command.target.title)}
               </strong>
               {['move', 'move-folder'].includes(command.type) ? (
-                <label>
-                  <span id={fieldLabel}>Destination</span>
+                <NativeParameter icon={Folder} label="Destination" value={value || 'All documents'}>
                   <select
                     autoFocus
-                    aria-labelledby={fieldLabel}
                     value={value}
                     onChange={(event) => setValue(event.target.value)}
                   >
@@ -402,13 +419,13 @@ export function FolderExplorer({
                         </option>
                       ))}
                   </select>
-                </label>
+                </NativeParameter>
               ) : (
-                <label>
-                  <span id={fieldLabel}>Folder name</span>
+                <label className="composer-title">
+                  <span className="sr-only">Folder name</span>
                   <input
+                    placeholder="Folder name"
                     autoFocus
-                    aria-labelledby={fieldLabel}
                     required
                     maxLength={240}
                     value={value}

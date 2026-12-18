@@ -85,7 +85,7 @@ test('collection receipts cannot insert rows from another collection', () => {
 });
 
 
-test('Today fetches task and event records with independent coverage', async () => {
+test('Today fetches task, event and habit records with independent coverage', async () => {
   const calls = [];
   const snapshot = await queryView('today', {
     list: async (args) => {
@@ -93,8 +93,8 @@ test('Today fetches task and event records with independent coverage', async () 
       return result([], args.kind === 'Event');
     },
   });
-  assert.deepEqual(calls, [{kind:'Task'}, {kind:'Event'}]);
-  assert.deepEqual(snapshot.partial, {Task:false, Event:true});
+  assert.deepEqual(calls, [{kind:'Task'}, {kind:'Event'}, {kind:'Routine'}]);
+  assert.deepEqual(snapshot.partial, {Task:false, Event:true, Routine:false});
 });
 
 

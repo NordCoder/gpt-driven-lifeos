@@ -7,6 +7,14 @@ const normalize = (value) =>
 const sameSpan = (a, b) =>
   a.kind === b.kind && a.start === b.start && a.end === b.end && a.text === b.text;
 
+// A command can replace the project on an explicitly linked template.
+// Starting from a plain area or list instead moves the task out of it.
+export function projectCommandScope(scope, projectId) {
+  return projectId && !scope.project_id
+    ? { project_id: projectId }
+    : { ...scope, project_id: projectId };
+}
+
 export function resolveScopeCommands(
   candidates,
   {
@@ -52,7 +60,7 @@ export function resolveScopeCommands(
       kind === 'project'
         ? projects.filter((record) => !record.archived_at)
         : sections.filter((record) =>
-            sectionMatchesTaskScope(record, { ...scope, project_id: values.projectId }),
+            sectionMatchesTaskScope(record, projectCommandScope(scope, values.projectId)),
           );
     const matches = records.filter(
       (record) => normalize(record.title) === normalize(candidate.value),
@@ -71,7 +79,7 @@ export function resolveScopeCommands(
       continue;
     }
     if (kind === 'project' && values.projectId !== id) {
-      const nextScope = { ...scope, project_id: id };
+      const nextScope = projectCommandScope(scope, id);
       const currentSection = sections.find((record) => record.id === values.sectionId);
       if (values.sectionId && !sectionMatchesTaskScope(currentSection, nextScope)) {
         if (sectionManual) {

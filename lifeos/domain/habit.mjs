@@ -1,3 +1,50 @@
+import { makeClock, wallInstants, addDays } from '../ui/entities/task/intent/calendar.mjs';
+
+function validReminder(reminder) {
+  if (!shape(reminder,['time','zone']) || typeof reminder.time!=='string' ||
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(reminder.time) ||
+      typeof reminder.zone!=='string' || reminder.zone.length>100) return false;
+  try {
+    makeClock({now:'2026-01-01T00:00:00Z',zone:reminder.zone});
+    return true;
+  } catch {return false;}
+}
+
+// Use the original local time zone even when the owner travels. A repeated
+// local hour fires once. A missing wall time has no occurrence that day.
+export function habitReminderWindow(habits, now, { due, upcoming }) {
+  const clocks = new Map();
+  const occurrences = new Map();
+  const cutoff = now - 900;
+  for (const habit of habits) {
+    const { time, zone } = habit.reminder;
+    if (!clocks.has(zone)) {
+      const clock = makeClock({ now: now * 1000, zone });
+      // Only include yesterday when the catch-up interval crosses midnight.
+      const days = new Set([clock.local(new Date(cutoff * 1000)).day, clock.day, addDays(clock.day, 1)]);
+      clocks.set(zone, { clock, days });
+    }
+    const { clock, days } = clocks.get(zone);
+    for (const day of days) {
+      const state = habitDay(habit, day);
+      if (!state.planned || state.done) continue;
+      const key = zone + '/' + day + '/' + time;
+      if (!occurrences.has(key)) {
+        const [instant] = wallInstants(day, time, clock);
+        occurrences.set(key, instant ? Date.parse(instant) / 1000 : null);
+      }
+      const at = occurrences.get(key);
+      if (at === null || at <= cutoff) continue;
+      if (at <= now) due = Math.max(due ?? at, at);
+      else {
+        upcoming = Math.min(upcoming ?? at, at);
+        break;
+      }
+    }
+  }
+  return { now, due, upcoming };
+}
+
 const shape = (obj, keys) =>
   obj &&
   typeof obj === 'object' &&
@@ -7,7 +54,8 @@ const shape = (obj, keys) =>
 const positive = (value) => Number.isInteger(value) && value >= 1 && value <= 9999;
 export function validHabit(habit, validDate) {
   if (
-    !shape(habit, ['cue', 'rules', 'months']) ||
+    !shape(habit, ['cue', 'rules', 'months', ...(habit?.reminder ? ['reminder'] : [])]) ||
+    (habit.reminder && !validReminder(habit.reminder)) ||
     typeof habit.cue !== 'string' ||
     habit.cue.length > 240
   )

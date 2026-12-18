@@ -1,3 +1,5 @@
+import { ChoiceParameter, NativeParameter } from '../record-editor/Parameters.jsx';
+import { ListChecks, Hash, Search, Type } from 'lucide-react';
 import React from 'react';
 import { fieldOptions } from './builder-model.mjs';
 import { FormulaSettings } from './FormulaSettings.jsx';
@@ -21,8 +23,7 @@ const formats = ['plain', 'badge', 'percent', 'progress', 'money'];
 
 export function FieldChoice({ label, value, options, onChange, optional = false }) {
   return (
-    <label>
-      {label}
+    <ChoiceParameter icon={ListChecks} label={label}>
       <select
         aria-label={label}
         value={value || ''}
@@ -40,14 +41,13 @@ export function FieldChoice({ label, value, options, onChange, optional = false 
           </option>
         ))}
       </select>
-    </label>
+    </ChoiceParameter>
   );
 }
 
 function Scope({ label, value, records, onChange }) {
   return (
-    <label>
-      {label}
+    <ChoiceParameter icon={ListChecks} label={label}>
       <select
         aria-label={label}
         value={value || ''}
@@ -63,7 +63,7 @@ function Scope({ label, value, records, onChange }) {
           </option>
         ))}
       </select>
-    </label>
+    </ChoiceParameter>
   );
 }
 
@@ -79,8 +79,7 @@ function FilterValue({ filter, onChange, index }) {
           : 'text';
   return (
     <>
-      <label>
-        Value type
+      <ChoiceParameter icon={ListChecks} label="Value type">
         <select
           aria-label={'Filter ' + (index + 1) + ' value type'}
           value={type}
@@ -94,10 +93,9 @@ function FilterValue({ filter, onChange, index }) {
           <option value="boolean">Boolean</option>
           <option value="null">Null</option>
         </select>
-      </label>
+      </ChoiceParameter>
       {type === 'boolean' ? (
-        <label>
-          Value
+        <ChoiceParameter icon={ListChecks} label="Value">
           <select
             aria-label={'Filter ' + (index + 1) + ' value'}
             value={String(value)}
@@ -106,11 +104,10 @@ function FilterValue({ filter, onChange, index }) {
             <option value="true">True</option>
             <option value="false">False</option>
           </select>
-        </label>
+        </ChoiceParameter>
       ) : (
         type !== 'null' && (
-          <label>
-            Value
+          <NativeParameter icon={Hash} label="Value" value={value ?? ''}>
             <input
               aria-label={'Filter ' + (index + 1) + ' value'}
               type={type === 'number' ? 'number' : 'text'}
@@ -120,7 +117,7 @@ function FilterValue({ filter, onChange, index }) {
                 onChange(type === 'number' ? Number(event.target.value) : event.target.value)
               }
             />
-          </label>
+          </NativeParameter>
         )
       )}
     </>
@@ -151,8 +148,7 @@ export function BlockDataSettings({ block, schema, catalog, onChange }) {
       <details className="builder-settings-group" open>
         <summary>Source scope</summary>
         {source.kind === 'Task' && (
-          <label>
-            Plan
+          <ChoiceParameter icon={ListChecks} label="Plan">
             <select
               aria-label="Plan scope"
               value={source.plan_scope || ''}
@@ -173,7 +169,7 @@ export function BlockDataSettings({ block, schema, catalog, onChange }) {
               <option value="daily">Daily plan</option>
               <option value="weekly">Weekly plan</option>
             </select>
-          </label>
+          </ChoiceParameter>
         )}
         {!source.plan_scope && (
           <>
@@ -189,15 +185,14 @@ export function BlockDataSettings({ block, schema, catalog, onChange }) {
               records={catalog?.Project || []}
               onChange={(value) => scope('project_id', value)}
             />
-            <label>
-              Source search
+            <NativeParameter icon={Search} label="Source search" value={source.query || ''}>
               <input
                 aria-label="Source search"
                 maxLength={300}
                 value={source.query || ''}
                 onChange={(event) => scope('query', event.target.value)}
               />
-            </label>
+            </NativeParameter>
           </>
         )}
       </details>
@@ -212,8 +207,7 @@ export function BlockDataSettings({ block, schema, catalog, onChange }) {
               options={options}
               onChange={(value) => changeFilter(index, { field: value })}
             />
-            <label>
-              Operator
+            <ChoiceParameter icon={ListChecks} label="Operator">
               <select
                 aria-label={'Filter ' + (index + 1) + ' operator'}
                 value={filter.op}
@@ -233,7 +227,7 @@ export function BlockDataSettings({ block, schema, catalog, onChange }) {
                   </option>
                 ))}
               </select>
-            </label>
+            </ChoiceParameter>
             {takesValue(filter.op) && (
               <FilterValue
                 filter={filter}
@@ -276,8 +270,7 @@ export function BlockDataSettings({ block, schema, catalog, onChange }) {
           }
         />
         {block.sort && (
-          <label>
-            Direction
+          <ChoiceParameter icon={ListChecks} label="Direction">
             <select
               aria-label="Sort direction"
               value={block.sort.direction}
@@ -288,7 +281,7 @@ export function BlockDataSettings({ block, schema, catalog, onChange }) {
               <option value="asc">Ascending</option>
               <option value="desc">Descending</option>
             </select>
-          </label>
+          </ChoiceParameter>
         )}
       </details>
       {block.type === 'table' && (
@@ -307,8 +300,7 @@ export function BlockDataSettings({ block, schema, catalog, onChange }) {
                 )}
                 onChange={(value) => changeColumn(index, { field: value })}
               />
-              <label>
-                Column label
+              <NativeParameter icon={Type} label="Column label" value={column.label || ''}>
                 <input
                   aria-label={'Column ' + (index + 1) + ' label'}
                   maxLength={100}
@@ -317,9 +309,8 @@ export function BlockDataSettings({ block, schema, catalog, onChange }) {
                     changeColumn(index, { label: event.target.value || undefined })
                   }
                 />
-              </label>
-              <label>
-                Format
+              </NativeParameter>
+              <ChoiceParameter icon={ListChecks} label="Format">
                 <select
                   aria-label={'Column ' + (index + 1) + ' format'}
                   value={column.format || 'plain'}
@@ -331,7 +322,7 @@ export function BlockDataSettings({ block, schema, catalog, onChange }) {
                     </option>
                   ))}
                 </select>
-              </label>
+              </ChoiceParameter>
               <button
                 type="button"
                 className="ghost-button"

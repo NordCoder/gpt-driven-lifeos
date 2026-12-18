@@ -75,7 +75,11 @@ function checked(value) {
         ...defaults,
         kind: 'NoteFolder',
         title: args.data.folder.split('/').at(-1),
-        data: { ...defaults.data, folder: args.data.folder },
+        data: {
+          ...defaults.data,
+          folder: args.data.folder,
+          ...(args.data.favorite === true && { favorite: true }),
+        },
         mutation_key: args.mutation_key,
       },
     };
@@ -93,6 +97,11 @@ function checked(value) {
   };
   if (operation === 'archive' || operation === 'archive_note')
     return { scope, operation, args: base };
+  if (
+    ['favorite_note', 'favorite_folder'].includes(operation) &&
+    typeof args.data?.favorite === 'boolean'
+  )
+    return { scope, operation, args: { ...base, data: { favorite: args.data.favorite } } };
   if (operation !== 'update') return null;
   const path = args.data?.folder;
   if (path !== null && !validFolder(path)) return null;
@@ -150,7 +159,14 @@ export function createFolderMutations({
     try {
       // The queue distinguishes notes from folder markers for receipt validation.
       const deletingNote = intent.operation === 'archive_note';
-      const result = await request(deletingNote ? 'archive' : intent.operation, intent.args);
+      const result = await request(
+        deletingNote
+          ? 'archive'
+          : intent.operation.startsWith('favorite_')
+            ? 'update'
+            : intent.operation,
+        intent.args,
+      );
       if (state !== saving) throw new LifeOSApiError('OUTCOME_UNKNOWN');
       const archive = intent.operation === 'archive_note_folder';
       if (archive || intent.operation === 'move_note_folder') {
@@ -187,7 +203,11 @@ export function createFolderMutations({
       const scope = vaultScopeOf(record);
       const expected = parseNotesRoute(intent.scope);
       const { operation } = intent;
-      const folder = operation === 'create' || operation === 'archive' || args.title !== undefined;
+      const folder =
+        operation === 'favorite_folder' ||
+        operation === 'create' ||
+        operation === 'archive' ||
+        args.title !== undefined;
       if (
         !validId(record?.id) ||
         !Number.isSafeInteger(record.revision) ||
@@ -201,7 +221,10 @@ export function createFolderMutations({
         (operation === 'archive' || deletingNote
           ? !record.archived_at
           : Boolean(record.archived_at)) ||
-        (args.data && (record.data.folder ?? null) !== args.data.folder) ||
+        (args.data &&
+          Object.hasOwn(args.data, 'folder') &&
+          (record.data.folder ?? null) !== args.data.folder) ||
+        (args.data?.favorite !== undefined && record.data.favorite !== args.data.favorite) ||
         (args.title !== undefined && record.title !== args.title)
       )
         throw Object.assign(new Error('Invalid folder receipt'), { code: 'NETWORK_UNKNOWN' });

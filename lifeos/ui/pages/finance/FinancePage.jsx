@@ -1,5 +1,6 @@
 import React, { useId, useState } from 'react';
 import { useHistoryPages } from './useHistoryPages.mjs';
+import { BankHistory } from './BankHistory.jsx';
 import { BankImport } from './BankImport.jsx';
 import { SegmentedControl } from '../../shared/ui/SegmentedControl.jsx';
 import {
@@ -109,6 +110,7 @@ export function FinancePage({
   onRefresh,
 }) {
   const [history, setHistory] = useState(false);
+  const [bank, setBank] = useState(false);
   const [importing, setImporting] = useState(false);
   const [visible, setVisible] = useState(30);
   const pages = useHistoryPages(records, historyCursors, areaId);
@@ -147,48 +149,70 @@ export function FinancePage({
           records={pages.records}
           onClose={() => setImporting(false)}
           onRefresh={() => {
+            setBank(false);
             setHistory(true);
             onRefresh?.();
           }}
         />
       )}
       {history ? (
-        <section className={styles.history} aria-label="Operation history">
-          {transactions.slice(0, visible).map(({ record, detail, amount }) => (
-            <button
-              type="button"
-              key={record.id}
-              className={styles.row}
-              onClick={() => onOpen(record.kind, record)}
-            >
-              <span className={styles.text}>
-                <span>{record.title}</span>
-                <small>{detail}</small>
-              </span>
-              <span className={styles.amount} data-kind={record.kind}>
-                {record.kind === 'Income' ? '+' : '−'}
-                {amount}
-              </span>
-            </button>
-          ))}
-          {pages.error && <p role="alert">Could not load additional operations. Try again.</p>}
-          {pages.more && (
-            <button
-              type="button"
-              className="ghost-button"
-              disabled={pages.busy}
-              onClick={pages.load}
-            >
-              {pages.busy ? 'Loading…' : 'Load more history'}
-            </button>
+        <>
+          {bankHistory && (
+            <SegmentedControl
+              label="History source"
+              value={bank}
+              onChange={setBank}
+              options={[
+                [false, 'LifeOS'],
+                [true, 'Banks'],
+              ]}
+            />
           )}
-          {!transactions.length && <p className="planning-empty">No matching transactions.</p>}
-          {transactions.length > visible && (
-            <button type="button" className="ghost-button" onClick={() => setVisible(visible + 30)}>
-              Show more
-            </button>
+          {bankHistory && bank ? (
+            <BankHistory query={query} areaId={areaId} />
+          ) : (
+            <section className={styles.history} aria-label="Operation history">
+              {transactions.slice(0, visible).map(({ record, detail, amount }) => (
+                <button
+                  type="button"
+                  key={record.id}
+                  className={styles.row}
+                  onClick={() => onOpen(record.kind, record)}
+                >
+                  <span className={styles.text}>
+                    <span>{record.title}</span>
+                    <small>{detail}</small>
+                  </span>
+                  <span className={styles.amount} data-kind={record.kind}>
+                    {record.kind === 'Income' ? '+' : '−'}
+                    {amount}
+                  </span>
+                </button>
+              ))}
+              {pages.error && <p role="alert">Could not load additional operations. Try again.</p>}
+              {pages.more && (
+                <button
+                  type="button"
+                  className="ghost-button"
+                  disabled={pages.busy}
+                  onClick={pages.load}
+                >
+                  {pages.busy ? 'Loading…' : 'Load more history'}
+                </button>
+              )}
+              {!transactions.length && <p className="planning-empty">No matching transactions.</p>}
+              {transactions.length > visible && (
+                <button
+                  type="button"
+                  className="ghost-button"
+                  onClick={() => setVisible(visible + 30)}
+                >
+                  Show more
+                </button>
+              )}
+            </section>
           )}
-        </section>
+        </>
       ) : (
         groups.map((group) => (
           <FinanceGroup

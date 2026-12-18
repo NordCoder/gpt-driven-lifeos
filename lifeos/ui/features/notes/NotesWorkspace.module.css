@@ -453,8 +453,12 @@
   caret-color: var(--color-label-purple);
   overflow-wrap: anywhere;
 }
+/* Preserve Atomic's per-line nesting and hanging list indentation. */
 .editorHost :global(.cm-line) {
-  padding-inline: 0 !important;
+  padding-inline: 0;
+}
+.editorHost :global(.cm-atomic-list-marker) {
+  text-indent: 0;
 }
 .documentContent .markdown,
 .documentContent .markdown article {

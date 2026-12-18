@@ -28,3 +28,7 @@ Only the web owner can initiate a preview. Each request fetches an initial [diff
 Review before confirming. Repeated imports use the standard create receipt keyed by source and transaction ID. For missing IDs the fallback combines day, direction, currency, amount, description and occurrence number. Identical transactions across accounts can be ambiguous. Prefer unique IDs. Switching providers, changing the statement format or an incomplete local history can hide duplicates. A reimport does not reconcile edits or deletions.
 
 Each confirmed operation is atomic individually. A batch is sequential. After an interrupted import, retry in the open dialog resumes at the first unconfirmed row. If the dialog was closed, refresh history and preview the same statement again.
+
+## Viewing connected accounts
+
+With the server token configured, choose History → Banks on either a finance area or the global finance page. The first request covers the current month. Changing the date range or pressing Refresh reads the provider again. Search filters the current result locally. Closing the feed discards its in-memory rows. The feed covers all authorized accounts and cannot infer area membership. Only confirmed imports enter the editable LifeOS history or affect area totals. An unavailable provider leaves those entries intact.

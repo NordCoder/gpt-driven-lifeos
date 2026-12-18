@@ -9,7 +9,7 @@ const listSetup = new Map();
 
 // Opening a built-in list is read-only. Concurrent first writes share one
 // idempotent Area creation. Failed setup is retried only on a user action.
-/** @param {import('./contracts.ts').CreateArgs} args */
+/** @param {Pick<import('./contracts.ts').CreateArgs, 'kind'|'area_id'|'data'>} args */
 function ensureListArea(args) {
   const id =
     args.kind === 'Section' && args.data?.scope_type === 'area' ? args.data.scope_id : args.area_id;
@@ -61,6 +61,10 @@ export async function api(operation, args) {
       const setup = ensureListArea(input);
       if (setup) await setup;
     }
+  }
+  if ((operation === 'update' || operation === 'move_tree') && args && 'area_id' in args) {
+    const setup = ensureListArea({ kind: 'Task', area_id: args.area_id, data: {} });
+    if (setup) await setup;
   }
   const marker = beginMutation(operation, args);
   let payload;

@@ -77,6 +77,7 @@ export function NotesWorkspace({
   partial = false,
   scope,
   documentId,
+  initialFolderId,
   areaId,
   records,
   query = '',
@@ -88,7 +89,9 @@ export function NotesWorkspace({
 }) {
   const diary = scope === 'journal';
   const narrow = useNarrowWorkspace();
-  const [folder, setFolder] = useState('');
+  const [folder, setFolder] = useState(
+    () => folders.find((item) => item.id === initialFolderId)?.data.folder || '',
+  );
   const [tag, setTag] = useState('');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState(diary ? 'date' : 'name');
@@ -406,11 +409,13 @@ export function NotesWorkspace({
             onArchive={() => onNavigate('archive')}
             mutate={(operation, args) => {
               const paths = [args.source, args.destination, args.data?.folder];
-              const isPrivate = locks.some((lock) =>
-                paths.some(
-                  (path) => pathWithin(path, lock.path) || (path && pathWithin(lock.path, path)),
-                ),
-              );
+              const isPrivate =
+                operation.startsWith('favorite_') ||
+                locks.some((lock) =>
+                  paths.some(
+                    (path) => pathWithin(path, lock.path) || (path && pathWithin(lock.path, path)),
+                  ),
+                );
               void folderMutations.start(scope, operation, args, isPrivate);
             }}
             onNewNote={newNote}
@@ -469,6 +474,21 @@ export function NotesWorkspace({
               registry={registry}
               onBack={backToList}
               onMetadata={() => onEdit(selected)}
+              onFavorite={
+                mutationsBlocked
+                  ? null
+                  : () =>
+                      void folderMutations.start(
+                        scope,
+                        'favorite_note',
+                        {
+                          id: selected.id,
+                          expected_revision: selected.revision,
+                          data: { favorite: !selected.data.favorite },
+                        },
+                        true,
+                      )
+              }
               onDelete={mutationsBlocked ? null : () => deleteNote(selected)}
               wiki={wiki}
               attachments={attachments}

@@ -1,4 +1,6 @@
 import React, { useState, useSyncExternalStore } from 'react';
+import { CalendarDays, Folder, Tags } from 'lucide-react';
+import { NativeParameter } from '../record-editor/Parameters.jsx';
 import { resolveEditorContext } from '../record-editor/record-context.mjs';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { pathWithin, validFolder, validTags } from '../../../domain/journal.mjs';
@@ -81,7 +83,7 @@ export function NewNoteForm({
   }
   return (
     <form className={styles.createForm} aria-label="New document" onSubmit={submit}>
-      <h2>New note</h2>
+      <h2 className="sr-only">New note</h2>
       <label className="composer-title">
         <span className="sr-only">Title</span>
         <input
@@ -94,38 +96,38 @@ export function NewNoteForm({
           required
         />
       </label>
-      {diary && (
-        <label>
-          Date
+      <div className="parameter-strip">
+        {' '}
+        {diary && (
+          <NativeParameter icon={CalendarDays} label="Date" value={date}>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              disabled={locked}
+              required
+            />
+          </NativeParameter>
+        )}
+        <NativeParameter icon={Folder} label="Folder" value={path}>
           <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
+            placeholder="No folder"
+            value={path}
+            onChange={(e) => setPath(e.target.value)}
+            maxLength={240}
             disabled={locked}
-            required
           />
-        </label>
-      )}
-      <label>
-        Folder
-        <input
-          placeholder="No folder"
-          value={path}
-          onChange={(e) => setPath(e.target.value)}
-          maxLength={240}
-          disabled={locked}
-        />
-      </label>
-      <label>
-        Tags
-        <input
-          placeholder="Separate with commas"
-          value={tags}
-          onChange={(e) => setTags(e.target.value)}
-          maxLength={500}
-          disabled={locked}
-        />
-      </label>
+        </NativeParameter>
+        <NativeParameter icon={Tags} label="Tags" value={tags}>
+          <input
+            placeholder="Separate with commas"
+            value={tags}
+            onChange={(e) => setTags(e.target.value)}
+            maxLength={500}
+            disabled={locked}
+          />
+        </NativeParameter>
+      </div>{' '}
       {blocked && !locked && <p role="status">Resolve the folder change before creating a note.</p>}
       {(validation || (own && state.error)) && (
         <p role="alert">

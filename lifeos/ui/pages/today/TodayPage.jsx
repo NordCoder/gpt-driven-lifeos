@@ -1,3 +1,4 @@
+import { TodayHabits } from '../habits/HabitsPage.jsx';
 import React, { useState } from 'react';
 import { CalendarDays, ChevronDown, Plus } from 'lucide-react';
 import { matchesRecord } from '../../entities/task/query.mjs';
@@ -16,6 +17,7 @@ import {
 export function TodayPage({
   records,
   todayTasks,
+  tracker,
   partial,
   onOpen,
   onComplete,
@@ -88,6 +90,7 @@ export function TodayPage({
         )}
         <InlineTaskAdd className="section-add page-task-add" slot="today" onAdd={onAdd} />
       </section>
+      <TodayHabits {...{ records, tracker, today, onOpen, matches }} />
       <section className="today-group today-events">
         <div className="planning-toolbar">
           <h3>Events</h3>

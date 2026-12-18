@@ -112,62 +112,20 @@ export function HabitsPage({ records, onOpen, onAdd, tracker }) {
           const locked = Boolean(operation) || !active;
           return (
             <section className="habit-row" key={row.id}>
-              <div className="habit-heading">
-                <button
-                  className="browse-row"
-                  disabled={Boolean(operation)}
-                  onClick={() => onOpen('Routine', row)}
-                >
-                  <span className="browse-row-label">
-                    {row.title}
-                    {habit.cue && <small>{habit.cue}</small>}
-                  </span>
-                  <small>
-                    {active
-                      ? planned.filter((cell) => cell.done).length + ' / ' + planned.length
-                      : row.data.status}
-                  </small>
-                </button>
-                {operation?.saving ? (
-                  <Spinner label="Saving habit" />
-                ) : operation ? (
-                  <button className="ghost-button" onClick={() => tracker.retry(row.id)}>
-                    Retry
-                  </button>
-                ) : (
-                  active &&
-                  current &&
-                  state.planned && (
-                    <>
-                      {state.target > 1 && (
-                        <button
-                          className="browse-group-add"
-                          aria-label={'Decrease ' + row.title}
-                          disabled={!state.count}
-                          onClick={() => tracker.log(row, today, state.count - 1)}
-                        >
-                          <Minus size={14} />
-                        </button>
-                      )}
-                      <button
-                        className="browse-group-add habit-check"
-                        aria-label={'Log ' + row.title}
-                        aria-pressed={state.done}
-                        disabled={state.done && state.target > 1}
-                        onClick={() => tracker.log(row, today, state.done ? 0 : state.count + 1)}
-                      >
-                        {state.done ? (
-                          <Check size={18} />
-                        ) : state.target > 1 ? (
-                          state.count + '/' + state.target
-                        ) : (
-                          <Plus size={16} />
-                        )}
-                      </button>
-                    </>
-                  )
-                )}
-              </div>
+              <HabitHeading
+                {...{
+                  row,
+                  habit,
+                  operation,
+                  active,
+                  current,
+                  state,
+                  tracker,
+                  today,
+                  onOpen,
+                  planned,
+                }}
+              />
               <div className="habit-grid">
                 {weekdays.map((day) => (
                   <span key={day} aria-hidden="true">
@@ -202,4 +160,112 @@ export function HabitsPage({ records, onOpen, onAdd, tracker }) {
 }
 function dateFor(day) {
   return new Date(day + 'T12:00:00');
+}
+
+function HabitHeading({
+  row,
+  habit,
+  operation,
+  active,
+  current,
+  state,
+  tracker,
+  today,
+  onOpen,
+  planned,
+}) {
+  return (
+    <div className="habit-heading">
+      <button
+        className="browse-row"
+        disabled={Boolean(operation)}
+        onClick={() => onOpen('Routine', row)}
+      >
+        <span className="browse-row-label">
+          {row.title}
+          {(habit.reminder || habit.cue) && (
+            <small>{[habit.reminder?.time, habit.cue].filter(Boolean).join(' · ')}</small>
+          )}
+        </span>
+        {planned && (
+          <small>
+            {active
+              ? planned.filter((cell) => cell.done).length + ' / ' + planned.length
+              : row.data.status}
+          </small>
+        )}
+      </button>
+      {operation?.saving ? (
+        <Spinner label="Saving habit" />
+      ) : operation ? (
+        <button className="ghost-button" onClick={() => tracker.retry(row.id)}>
+          Retry
+        </button>
+      ) : (
+        active &&
+        current &&
+        state.planned && (
+          <>
+            {state.target > 1 && (
+              <button
+                className="browse-group-add"
+                aria-label={'Decrease ' + row.title}
+                disabled={!state.count}
+                onClick={() => tracker.log(row, today, state.count - 1)}
+              >
+                <Minus size={14} />
+              </button>
+            )}
+            <button
+              className="browse-group-add habit-check"
+              aria-label={'Log ' + row.title}
+              aria-pressed={state.done}
+              disabled={state.done && state.target > 1}
+              onClick={() => tracker.log(row, today, state.done ? 0 : state.count + 1)}
+            >
+              {state.done ? (
+                <Check size={18} />
+              ) : state.target > 1 ? (
+                state.count + '/' + state.target
+              ) : (
+                <Plus size={16} />
+              )}
+            </button>
+          </>
+        )
+      )}
+    </div>
+  );
+}
+export function TodayHabits({ records, tracker, today, onOpen, matches }) {
+  const rows = (records.Routine || []).filter(
+    (row) =>
+      !row.archived_at &&
+      row.data.status === 'active' &&
+      row.data.habit &&
+      matches(row) &&
+      habitDay(row.data.habit, today).planned,
+  );
+  if (!rows.length) return null;
+  return (
+    <section className="today-group today-habits">
+      <h3>Habits</h3>
+      {rows.map((row) => {
+        const operation = tracker.operations.get(row.id);
+        const habit =
+          operation?.saving && operation.args.expected_revision === row.revision
+            ? operation.args.data.habit
+            : row.data.habit;
+        return (
+          <HabitHeading
+            key={row.id}
+            {...{ row, habit, operation, tracker, today, onOpen }}
+            active
+            current
+            state={habitDay(habit, today)}
+          />
+        );
+      })}
+    </section>
+  );
 }

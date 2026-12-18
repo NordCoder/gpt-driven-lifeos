@@ -81,6 +81,7 @@ button:disabled {
 }
 :where(
     .field-label:not(.composer-title),
+    .native-parameter,
     .layout-editor,
     .quick-add-menu-label,
     .quick-add-custom-status,

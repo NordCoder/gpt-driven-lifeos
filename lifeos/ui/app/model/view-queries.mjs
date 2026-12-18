@@ -27,10 +27,10 @@ import { listForRoute } from '../../../domain/task-lists.mjs';
 
 const kindsByView = {
   browse: [],
-  favorites: [],
+  favorites: ['JournalEntry', 'NoteFolder'],
   habits: ['Routine'],
   home: ['Task', 'WorkspacePage'],
-  today: ['Task', 'Event'],
+  today: ['Task', 'Event', 'Routine'],
   inbox: ['Task'],
   calendar: ['Task', 'Event'],
   collections: ['Collection'],
@@ -349,7 +349,11 @@ export async function queryView(
       );
     return sources.get(key);
   };
-  const state = await queryKinds(kindsByView[view] || [recordKindByView[view] || 'Task'], {}, read);
+  const state = await queryKinds(
+    kindsByView[view] || [recordKindByView[view] || 'Task'],
+    view === 'favorites' ? { favorites_only: true } : {},
+    read,
+  );
   if (view === 'home') {
     const choice = chooseHomePage(state.records.WorkspacePage, state.partial.WorkspacePage);
     return {

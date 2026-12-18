@@ -1,3 +1,4 @@
+import { habitReminderWindow } from '../domain/habit.mjs';
 import { reminders } from '../domain/task-lists.mjs';
 import { all, binding, first, run } from '../persistence/d1.mjs';
 import { digest } from '../persistence/identity.mjs';
@@ -45,7 +46,7 @@ function checkEndpoint(value) {
   return url.origin;
 }
 
-// Only timed tasks in the reminders area qualify. A single generic alert covers
+// Timed tasks and habit schedules share one private alert. This covers
 // simultaneous reminders. Relative dates and deadlines do not imply a time.
 export async function reminderWindow(db, now = seconds()) {
   const row = await first(
@@ -61,7 +62,10 @@ export async function reminderWindow(db, now = seconds()) {
       AND EXISTS(SELECT 1 FROM lifeos_records WHERE id=? AND kind='Area' AND archived_at IS NULL))`,
     [now, now, reminders.id, now - 900, reminders.id],
   );
-  return { now, due: row.due, upcoming: row.upcoming };
+  const rows = await all(db, `SELECT json_extract(data_json,'$.habit') AS habit FROM lifeos_records
+    WHERE kind='Routine' AND archived_at IS NULL AND json_extract(data_json,'$.status')='active'
+    AND json_type(data_json,'$.habit.reminder')='object'`);
+  return habitReminderWindow(rows.map((item) => JSON.parse(item.habit)), now, row);
 }
 
 async function pushConfig(env) {

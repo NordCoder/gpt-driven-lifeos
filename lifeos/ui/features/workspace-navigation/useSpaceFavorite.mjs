@@ -30,24 +30,28 @@ export function useSpaceFavorite({ workspace, catalog, onSaved, onNotice }) {
     journal.current = { ...operation, saving: true };
     setPhase('saving');
     try {
-      const result = await api('update', operation.args);
+      const result = await api(operation.action || 'update', operation.args);
       journal.current = null;
       setPhase(null);
       setConfirmed(result.record);
       onSaved(result.record);
       onNotice(
-        operation.args.data.favorite ? 'Added to Favorites' : 'Removed from Favorites',
+        operation.action === 'archive'
+          ? 'Project archived'
+          : operation.args.data.favorite
+            ? 'Added to Favorites'
+            : 'Removed from Favorites',
         2200,
       );
     } catch (caught) {
       if (isUnknownOutcome(caught)) {
         journal.current = { ...operation, saving: false };
-        setPhase('unknown');
-        onNotice('Favorite change not confirmed. Retry the original request.');
+        setPhase(operation.action === 'archive' ? 'archive-unknown' : 'unknown');
+        onNotice('Change not confirmed. Retry the original request.');
       } else {
         journal.current = null;
         setPhase(null);
-        onNotice(caught.code || 'Could not change favorite');
+        onNotice(caught.code || 'Could not update workspace');
         void catalog.refresh();
         void workspace.load({ background: true });
       }
@@ -57,6 +61,7 @@ export function useSpaceFavorite({ workspace, catalog, onSaved, onNotice }) {
   return {
     record,
     phase,
+    archivePending: phase === 'archive-unknown',
     toggle: () => {
       if (!record || journal.current) return;
       void send({
@@ -66,6 +71,18 @@ export function useSpaceFavorite({ workspace, catalog, onSaved, onNotice }) {
           mutation_key: mutationKey(),
           data: { favorite: !record.data?.favorite },
         },
+      });
+    },
+    archive: () => {
+      if (
+        record?.kind !== 'Project' ||
+        journal.current ||
+        !window.confirm('Archive “' + record.title + '”? Related records are preserved.')
+      )
+        return;
+      void send({
+        action: 'archive',
+        args: { id: record.id, expected_revision: record.revision, mutation_key: mutationKey() },
       });
     },
     retry: () => {

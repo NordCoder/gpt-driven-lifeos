@@ -1,3 +1,5 @@
+import { ChoiceParameter, NativeParameter } from './Parameters.jsx';
+import { ListChecks, Braces, KeyRound, Type } from 'lucide-react';
 import React from 'react';
 import {
   addField,
@@ -22,26 +24,23 @@ export function CollectionFieldsEditor({ value, onChange, original = [], types, 
         const number = index + 1;
         return (
           <div className="collection-schema-field" key={index}>
-            <label className="field-label">
-              Label
+            <NativeParameter icon={Type} label="Label" value={field.label || ''}>
               <input
                 aria-label={'Field ' + number + ' label'}
                 value={field.label || ''}
                 maxLength={100}
                 onChange={(event) => patch(index, { label: event.target.value })}
               />
-            </label>
-            <label className="field-label">
-              Key
+            </NativeParameter>
+            <NativeParameter icon={KeyRound} label="Key" value={field.key || ''}>
               <input
                 aria-label={'Field ' + number + ' key'}
                 value={field.key || ''}
                 disabled={locked}
                 onChange={(event) => patch(index, { key: event.target.value })}
               />
-            </label>
-            <label className="field-label">
-              Type
+            </NativeParameter>
+            <ChoiceParameter icon={ListChecks} label="Type">
               <select
                 aria-label={'Field ' + number + ' type'}
                 value={field.type || ''}
@@ -60,20 +59,18 @@ export function CollectionFieldsEditor({ value, onChange, original = [], types, 
                   </option>
                 ))}
               </select>
-            </label>
+            </ChoiceParameter>
             {['select', 'status', 'multi_select'].includes(field.type) && (
-              <label className="field-label">
-                Options (one per line)
+              <NativeParameter icon={Type} label="Options (one per line)">
                 <textarea
                   aria-label={'Field ' + number + ' options'}
                   value={(Array.isArray(field.options) ? field.options : []).join('\n')}
                   onChange={(event) => patch(index, { options: event.target.value.split('\n') })}
                 />
-              </label>
+              </NativeParameter>
             )}
             {field.type === 'relation' && (
-              <label className="field-label">
-                Related record type
+              <ChoiceParameter icon={ListChecks} label="Related record type">
                 <select
                   aria-label={'Field ' + number + ' target'}
                   value={field.target || ''}
@@ -86,7 +83,7 @@ export function CollectionFieldsEditor({ value, onChange, original = [], types, 
                     </option>
                   ))}
                 </select>
-              </label>
+              </ChoiceParameter>
             )}
             <button
               type="button"
@@ -111,15 +108,14 @@ export function CollectionFieldsEditor({ value, onChange, original = [], types, 
       >
         + Add field
       </button>
-      <label className="field-label">
-        Field definitions
+      <NativeParameter icon={Braces} label="Field definitions">
         <textarea
           aria-label="Field definitions"
           value={value}
           onChange={(event) => onChange(event.target.value)}
           spellCheck={false}
         />
-      </label>
+      </NativeParameter>
       {!fields && <p className="form-error">Fix the JSON array to use the field editor.</p>}
     </section>
   );

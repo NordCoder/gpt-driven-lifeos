@@ -42,6 +42,11 @@ export function WorkspaceRoutes(props) {
       <BrowsePage
         key={active}
         favoritesOnly={active === 'favorites'}
+        notes={loadedView === active ? props.workspace.records : {}}
+        notesPending={loading || loadedView !== active}
+        notesFailed={error}
+        onRetry={() => props.workspace.load({ background: true })}
+        notesPartial={partial.NoteFolder || partial.JournalEntry}
         catalog={props.catalog}
         onNavigate={props.actions.navigate}
         onSearch={props.actions.search}
@@ -169,6 +174,7 @@ function WorkspaceContent({
         partial={Boolean(partial.NoteFolder || partial.JournalEntry)}
         scope={scope}
         documentId={documentId}
+        initialFolderId={actions.initialFolderId}
         areaId={workspace.noteAreaId}
         records={records.JournalEntry || []}
         query={query}
@@ -197,7 +203,7 @@ function WorkspaceContent({
     return (
       <>
         {taskList === reminders && <ReminderSettings settings={actions.reminderSettings} />}
-        <TaskListView key={active} {...common} />
+        <TaskListView key={active} {...common} hideSortControl hideStatusFilter />
       </>
     );
   }
@@ -314,6 +320,7 @@ function WorkspaceContent({
         <TodayPage
           {...common}
           todayTasks={todayTasks}
+          tracker={actions.tracker}
           catalog={catalog?.records}
           catalogReady={Boolean(catalog?.ready || catalog?.error)}
           sections={workspace.sections}

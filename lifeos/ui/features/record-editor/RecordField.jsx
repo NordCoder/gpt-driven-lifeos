@@ -6,10 +6,14 @@ import {
   Layers,
   ListFilter,
   Hash,
+  Star,
+  Tag,
+  Folder,
+  NotebookText,
   Link2,
   AlignLeft,
 } from 'lucide-react';
-import { FieldCaption } from './Parameters.jsx';
+import { FieldCaption, NativeParameter } from './Parameters.jsx';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { readAll } from '../../shared/api/pagination.mjs';
 import { datetimeInputValue, parseDatetimeInput } from '../../shared/lib/planning-dates.mjs';
@@ -38,11 +42,12 @@ function RelationField({ label, target, value, onChange, multiple = false }) {
   const selected = multiple && Array.isArray(value) ? value : [];
   return (
     <div className="field-label">
-      <label className="field-label">
-        <span className="ui-field-heading">
-          {label}
-          {!snapshot && <Spinner size="xs" label="Loading related records" />}
-        </span>
+      {!snapshot && <Spinner size="xs" label="Loading related records" />}
+      <NativeParameter
+        label={label}
+        icon={Link2}
+        value={!multiple && records.find((item) => item.id === value)?.title}
+      >
         <select
           aria-busy={!snapshot || undefined}
           aria-label={label}
@@ -66,7 +71,7 @@ function RelationField({ label, target, value, onChange, multiple = false }) {
               </option>
             ))}
         </select>
-      </label>
+      </NativeParameter>
       {multiple &&
         selected.map((id) => (
           <div className="relation-selected" key={id}>
@@ -122,6 +127,9 @@ export function RecordField({ name, definition, value, onChange, custom = false 
   const label = definition.label || labels[name] || name.replaceAll('_', ' ');
   const type = definition.type;
   const icon =
+    { favorite: Star, folder: Folder, tags: Tag, notes: NotebookText, description: AlignLeft }[
+      name
+    ] ||
     {
       date: CalendarDays,
       datetime: CalendarClock,
@@ -129,9 +137,23 @@ export function RecordField({ name, definition, value, onChange, custom = false 
       rating: Hash,
       integer: Hash,
       url: Link2,
+      relation: Link2,
       select: ListFilter,
       status: ListFilter,
-    }[type] || AlignLeft;
+    }[type] ||
+    AlignLeft;
+  const valueLabel = ['select', 'status'].includes(type)
+    ? value
+      ? statusText(value)
+      : label
+    : value == null
+      ? label
+      : String(value).replace('T00:00:00.000Z', '');
+  const chip = {
+    label,
+    icon,
+    value: type === 'datetime' && value ? datetimeInputValue(value).replace('T', ' ') : valueLabel,
+  };
   const caption = <FieldCaption icon={icon}>{label}</FieldCaption>;
   if (type === 'relation' && custom)
     return (
@@ -163,19 +185,17 @@ export function RecordField({ name, definition, value, onChange, custom = false 
   }
   if (type === 'url' && custom)
     return (
-      <label className="field-label">
-        {caption}
+      <NativeParameter {...chip}>
         <input
           type="url"
           value={value ?? ''}
           onChange={(event) => onChange(event.target.value || null)}
         />
-      </label>
+      </NativeParameter>
     );
   if (type === 'select' || type === 'status')
     return (
-      <label className="field-label">
-        {caption}
+      <NativeParameter {...chip}>
         <select
           aria-label={label}
           value={value ?? ''}
@@ -188,11 +208,11 @@ export function RecordField({ name, definition, value, onChange, custom = false 
             </option>
           ))}
         </select>
-      </label>
+      </NativeParameter>
     );
   if (type === 'checkbox')
     return (
-      <label className="checkbox-field">
+      <label className="checkbox-field parameter-toggle">
         <input
           type="checkbox"
           checked={Boolean(value)}
@@ -213,8 +233,7 @@ export function RecordField({ name, definition, value, onChange, custom = false 
     );
   if (type === 'rating' || type === 'number' || type === 'integer')
     return (
-      <label className="field-label">
-        {caption}
+      <NativeParameter {...chip}>
         <input
           type="number"
           min={type === 'rating' ? 1 : definition.min}
@@ -225,29 +244,52 @@ export function RecordField({ name, definition, value, onChange, custom = false 
             onChange(event.target.value === '' ? null : Number(event.target.value))
           }
         />
-      </label>
+      </NativeParameter>
     );
   if (type === 'date')
     return (
-      <label className="field-label">
-        {caption}
+      <NativeParameter {...chip}>
         <input
           type="date"
           value={value ?? ''}
           onChange={(event) => onChange(event.target.value || null)}
         />
-      </label>
+      </NativeParameter>
     );
   if (type === 'datetime')
     return (
-      <label className="field-label">
-        {caption}
+      <NativeParameter {...chip}>
         <input
           type="datetime-local"
           value={datetimeInputValue(value)}
           onChange={(event) => onChange(parseDatetimeInput(event.target.value))}
         />
-      </label>
+      </NativeParameter>
+    );
+  if (
+    (type === 'text' || !type) &&
+    !['labels', 'status'].includes(name) &&
+    (definition.max || 0) <= 1000
+  )
+    return (
+      <NativeParameter {...chip}>
+        <input
+          value={value ?? ''}
+          placeholder={label}
+          onChange={(event) => onChange(event.target.value || null)}
+        />
+      </NativeParameter>
+    );
+  if ((type === 'text' || !type) && (definition.max || 0) > 1000)
+    return (
+      <NativeParameter {...chip}>
+        <textarea
+          rows={2}
+          placeholder={label}
+          value={value ?? ''}
+          onChange={(event) => onChange(event.target.value || null)}
+        />
+      </NativeParameter>
     );
   if (type === 'text' || !type)
     return (
@@ -285,30 +327,16 @@ export function RecordField({ name, definition, value, onChange, custom = false 
               <option value="urgent" />
             </datalist>
           </>
-        ) : (definition.max || 0) > 1000 ? (
-          <textarea
-            aria-label={label}
-            value={value ?? ''}
-            onChange={(event) => onChange(event.target.value || null)}
-            placeholder="Add text…"
-          />
-        ) : (
-          <input
-            value={value ?? ''}
-            onChange={(event) => onChange(event.target.value || null)}
-            placeholder={name === 'repeat' ? 'Daily, weekly, каждый день, каждую пятницу…' : 'Add…'}
-          />
-        )}
+        ) : null}
       </label>
     );
   return (
-    <label className="field-label">
-      {caption}
+    <NativeParameter {...chip}>
       <input
         value={value ?? ''}
         onChange={(event) => onChange(event.target.value || null)}
-        placeholder={type}
+        placeholder={label}
       />
-    </label>
+    </NativeParameter>
   );
 }

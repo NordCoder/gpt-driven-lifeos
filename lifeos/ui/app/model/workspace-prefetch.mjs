@@ -18,7 +18,8 @@ export function createWorkspacePrefetch({ list, now = Date.now }) {
 
   function read(source, mode = 'foreground') {
     const { kind } = source;
-    if (!KINDS.includes(kind) || Object.keys(source).length !== 1) return list(source);
+    if ((!KINDS.includes(kind) && kind !== 'Routine') || Object.keys(source).length !== 1)
+      return list(source);
     const previous = pending.get(kind);
     // Explicit catalog refreshes keep their own generation. Foreground
     // navigation can join a pending speculative or catalog read.
@@ -52,6 +53,7 @@ export function createWorkspacePrefetch({ list, now = Date.now }) {
     const kinds = Object.hasOwn(ROUTES, view) ? ROUTES[view] : null;
     if (!kinds || !sources.has(kinds[0])) return null;
     const available = kinds.filter((kind) => sources.has(kind));
+    if (view === 'today' && sources.has('Routine')) available.push('Routine');
     const records = Object.fromEntries(available.map((kind) => [kind, sources.get(kind).items]));
     return {
       records,

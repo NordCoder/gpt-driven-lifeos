@@ -1,5 +1,6 @@
+import { ChoiceParameter, NativeParameter } from '../../features/record-editor/Parameters.jsx';
 import React, { useRef, useState } from 'react';
-import { FileUp, RefreshCw, X } from 'lucide-react';
+import { CalendarDays, ListChecks, FileUp, RefreshCw, X } from 'lucide-react';
 import { api } from '../../shared/api/client.mjs';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
@@ -115,8 +116,7 @@ export function BankImport({ connected, areaId, records, onClose, onRefresh }) {
         <div className="record-composer-scroll">
           {!preview ? (
             <fieldset className="record-editor-fields" disabled={busy}>
-              <label className="field-label">
-                Source
+              <ChoiceParameter icon={ListChecks} label="Source">
                 <select
                   value={source}
                   onChange={(event) => {
@@ -130,27 +130,27 @@ export function BankImport({ connected, areaId, records, onClose, onRefresh }) {
                   <option value="bspb">БСПБ · CSV</option>
                   <option value="csv">Other CSV</option>
                 </select>
-              </label>
+              </ChoiceParameter>
               {source === 'zenmoney' ? (
                 <>
-                  <label className="field-label">
-                    From
-                    <input
-                      type="date"
-                      value={from}
-                      max={to}
-                      onChange={(e) => setFrom(e.target.value)}
-                    />
-                  </label>
-                  <label className="field-label">
-                    To
-                    <input
-                      type="date"
-                      value={to}
-                      max={today}
-                      onChange={(e) => setTo(e.target.value)}
-                    />
-                  </label>
+                  <div className="parameter-strip">
+                    <NativeParameter label="From" value={from} icon={CalendarDays}>
+                      <input
+                        type="date"
+                        value={from}
+                        max={to}
+                        onChange={(e) => setFrom(e.target.value)}
+                      />
+                    </NativeParameter>
+                    <NativeParameter label="To" value={to} icon={CalendarDays}>
+                      <input
+                        type="date"
+                        value={to}
+                        max={today}
+                        onChange={(e) => setTo(e.target.value)}
+                      />
+                    </NativeParameter>
+                  </div>
                   <button
                     className="ghost-button"
                     type="button"

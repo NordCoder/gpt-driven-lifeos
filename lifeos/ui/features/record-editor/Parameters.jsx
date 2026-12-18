@@ -91,3 +91,46 @@ export function FieldCaption({ icon: Icon, children }) {
     </span>
   );
 }
+
+// Keep the real control mounted so native validation, VoiceOver and iOS
+// pickers stay attached to the same field while the chip is expanded.
+export function NativeParameter({ label, icon: Icon, value, children }) {
+  const multiline = children.type === 'textarea';
+  // Keep the row open after blur so a pointer-down on Save still lands on Save.
+  const [opened, setOpened] = useState(false);
+  const picker =
+    children.type === 'select' || ['date', 'datetime-local', 'time'].includes(children.props.type);
+  return (
+    <label
+      className={
+        'native-parameter' +
+        (picker ? ' is-picker' : multiline ? ' is-multiline' : '') +
+        (opened ? ' is-open' : '')
+      }
+      onFocus={multiline ? () => setOpened(true) : undefined}
+      title={label}
+    >
+      <span aria-hidden="true">
+        <Icon aria-hidden="true" size={16} />
+        <span>{value || label}</span>
+      </span>
+      {React.cloneElement(children, { 'aria-label': children.props['aria-label'] || label })}
+    </label>
+  );
+}
+
+// Resolve the displayed option from the same native select that owns
+// keyboard navigation and form submission.
+export function ChoiceParameter({ icon, children, label }) {
+  const field = children.props;
+  const selected = React.Children.toArray(field.children).find(
+    (option) => String(option.props?.value) === String(field.value),
+  );
+  const text = selected?.props.children;
+  const display = field.value && typeof text === 'string' ? text : label;
+  return (
+    <NativeParameter label={field['aria-label'] || label} icon={icon} value={display}>
+      {children}
+    </NativeParameter>
+  );
+}
