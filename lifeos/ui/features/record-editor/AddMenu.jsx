@@ -24,7 +24,7 @@ const icons = {
   Area: 'areas',
 };
 
-export function AddMenu({ onSelect, onClose, openingPointer }) {
+export function AddMenu({ onSelect, onClose, openingPointer, inArea }) {
   const panel = useRef(null);
   useMobileSheet(panel, { desktop: true, onEscape: onClose });
   return (
@@ -59,12 +59,14 @@ export function AddMenu({ onSelect, onClose, openingPointer }) {
         </button>
         <h2>Add record</h2>
         <div className="add-options">
-          {createRecordOptions.map(([kind, title]) => (
-            <button key={kind} onClick={() => onSelect(kind)}>
-              <Icon name={icons[kind]} />
-              <b>{title}</b>
-            </button>
-          ))}
+          {createRecordOptions
+            .filter(([kind]) => kind !== 'Goal' || inArea)
+            .map(([kind, title]) => (
+              <button key={kind} onClick={() => onSelect(kind)}>
+                <Icon name={icons[kind]} />
+                <b>{title}</b>
+              </button>
+            ))}
         </div>
       </div>
     </div>

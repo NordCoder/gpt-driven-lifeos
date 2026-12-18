@@ -141,7 +141,7 @@ Scope: this is foundation only. Task rendering, user-defined label metadata, tas
 
 ## UX 2.1 — Area and goal presentation
 
-Area pages use the common SpaceHeader and group projects under their persisted goal relationship. Independent projects remain separate. Completed goals remain visible inside their area; archive state is respected. Goal progress uses stored numeric values (including zero), or completed status when no estimate exists. Unknown progress stays unset. The Goals dashboard template uses the existing list-block contract and can be assigned as Overview or combined with other blocks. Study tasks reuse TaskRow, with lazy loading and partial-data states preserved. No schema migration is required.
+Area pages use the common SpaceHeader and group projects under their persisted goal relationship. Empty goal and project groups stay hidden. Create the first goal from the area’s Add record menu. Browse omits goals. Search and existing links still open legacy goals without an area. Independent projects remain separate. Completed goals remain visible inside their area; archive state is respected. Goal progress uses stored numeric values (including zero), or completed status when no estimate exists. Unknown progress stays unset. The Goals dashboard template uses the existing list-block contract and can be assigned as Overview or combined with other blocks. Study tasks reuse TaskRow, with lazy loading and partial-data states preserved. No schema migration is required.
 
 ## UX 2.1 — navigation read budget
 

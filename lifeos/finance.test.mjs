@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { financeKinds, planTypes, nextMonthlyDate } from './domain/finance.mjs';
 import { validateData } from './schema.mjs';
+import { balanceAmount, balanceEntry, balanceTitle } from './ui/pages/finance/balance.mjs';
 import { financeGroups } from './ui/pages/finance/finance-model.mjs';
 import { moneyFormat, majorToMinor, minorToMajorInput } from './ui/config.mjs';
 import { resolveEditorContext } from './ui/features/record-editor/record-context.mjs';
@@ -41,6 +42,32 @@ test('plan dates are required only for monthly payments and follow the existing 
   }
   for(const entry of [{plan_type:null},{plan_type:'other'},{amount_minor:0},{amount_minor:3.3},
     {date:'2026-02-29'},{currency:'eu'},{closed:'yes'}]) assert.throws(()=>check(entry));
+});
+
+test('estimated balance is a signed metric and is never inferred from transactions', async () => {
+  const metric = {kind:'Metric', id:'previous', title:balanceTitle, data:{unit:'RUB',value:-12.34}};
+  const scoped = {...metric, id:'local', area_id:'area', data:{unit:'JPY',value:0}};
+  const unrelated = {...metric, title:balanceTitle+' last year'};
+  const records = [scoped, unrelated, metric];
+  assert.equal(balanceEntry(records).label, moneyFormat(-1234,'RUB'));
+  assert.equal(balanceEntry(records,'area').label, moneyFormat(0,'JPY'));
+  assert.equal(balanceEntry(records,'other').label, '—');
+  assert.equal(balanceEntry([...records,{...metric,id:'duplicate'}]).conflict,true);
+  assert.equal(balanceEntry([{...metric,archived_at:today}]).createKey,'balance_previous');
+  assert.equal(balanceAmount('−1 200,01','USD').value,-1200.01);
+  assert.throws(()=>balanceAmount('1.01','JPY'));
+  assert.throws(()=>balanceAmount('','RUB'));
+  assert.throws(()=>balanceAmount('2.015','USD'));
+  const view = await queryView('finance',{list:async source => {
+    if(source.kind==='Metric') {
+      assert.equal(source.query,balanceTitle);
+      assert.equal(source.include_archived,true);
+      throw Error('unavailable');
+    }
+    return {items:[{kind:source.kind}],partial:false};
+  }});
+  assert.equal(view.records.Income.length,1);
+  assert.equal(balanceEntry(view.records.Metric),null);
 });
 
 test('actuals, monthly plans and both debt directions have independent totals per currency', () => {

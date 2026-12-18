@@ -70,6 +70,9 @@ export function WorkspaceEditors({
       ) : (
         addMenu && (
           <AddMenu
+            inArea={Boolean(
+              workspace.selectedArea && workspace.active === 'area:' + workspace.selectedArea.id,
+            )}
             openingPointer={addMenu.pointer}
             onClose={onCloseAdd}
             onSelect={(kind) => {

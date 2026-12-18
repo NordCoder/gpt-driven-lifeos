@@ -98,7 +98,7 @@ function RelationField({ label, target, value, onChange, multiple = false }) {
   );
 }
 
-export function ScopeSelect({ label, empty, unavailable, value, options, onChange }) {
+export function ScopeSelect({ label, empty, unavailable, value, options, onChange, required }) {
   return (
     <label className="field-label scope-choice">
       <FieldCaption icon={label === 'Area' ? Layers : FolderKanban}>
@@ -106,10 +106,13 @@ export function ScopeSelect({ label, empty, unavailable, value, options, onChang
       </FieldCaption>
       <select
         aria-label={label}
+        required={required}
         value={value || ''}
         onChange={(event) => onChange(event.target.value)}
       >
-        <option value="">{empty}</option>
+        <option value="" disabled={required}>
+          {empty}
+        </option>
         {value && !options.some((item) => item.id === value) && (
           <option value={value}>{unavailable}</option>
         )}

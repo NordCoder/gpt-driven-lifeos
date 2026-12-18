@@ -45,6 +45,27 @@ with sync_playwright() as pw:
             activate(locator)
         try:
             visit("collections",".collection-view")
+            # Exercise all restore variants with varying row heights and an unbroken title.
+            for kind,data in (("Task",{}), ("Section",{"scope_type":"global","position":0}), ("Area",{})):
+                item=create(kind,("long"*42 if kind=="Area" else kind),data)
+                assert core("archive",{"id":item["id"], "expected_revision":item["revision"],
+                    "mutation_key":uuid.uuid4().hex})["status"]=="ok"
+            visit("archive",".archive-page")
+            for selector in (".archive-task",".archive-section",".archive-record"):
+                expect(page.locator(selector+" .archive-restore").first).to_be_visible()
+            assert page.locator(".archive-page").evaluate("""root=>{
+                const buttons=[...root.querySelectorAll('.archive-restore')];
+                const right=buttons[0].getBoundingClientRect().right;
+                return root.scrollWidth<=root.clientWidth+1 && buttons.every(button=>{
+                    const b=button.getBoundingClientRect(), r=button.parentElement.getBoundingClientRect();
+                    const text=button.previousElementSibling.getBoundingClientRect();
+                    return Math.abs(b.right-right)<1 && Math.abs(b.top+b.height/2-r.top-r.height/2)<1 &&
+                        b.height>=44 && text.right<=b.left && b.right<=innerWidth &&
+                        button.scrollWidth<=button.clientWidth+1;
+                });
+            }""")
+            print("PASS archive restore alignment for tasks, sections and long record titles",device,flush=True)
+            visit("collections",".collection-view")
             area=create("Area","area",{})
             project=create("Project","project",{},area_id=area["id"])
             fields=[

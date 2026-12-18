@@ -2,6 +2,14 @@
 
 Finance → Import opens a preview. The global view saves unscoped operations. Import from a finance area to attach the selected operations to that area. History includes actual income and expenses, including manual entries. Recurring plans and debts do not post money automatically.
 
+## Estimated Balance
+
+Overview contains recurring plans and debts. Add one-off expenses and income in History. The balance above both views is an editable snapshot. Transactions never change it automatically.
+
+A scheduled agent can use the existing LifeOS MCP tools. Use \`lifeos_list\` with \`kind=Metric\`, \`query=Estimated Balance\`, \`include_archived=true\` and \`full=true\`. Follow cursors. Match the exact title, no project, and the intended area ID (null for the global view). The global list can also include area records. Use a three-letter uppercase currency in \`data.unit\`, the signed amount in **major units** in \`data.value\` (e.g. 123.45 RUB), and the as-of date in \`data.date\`. This is a Metric, separate from transaction amounts stored as integer minor units.
+
+Update one active match by ID with its current \`expected_revision\` and a fresh mutation key. On a conflict, reread and reconcile any manual change. Stop on duplicates or incomplete reads. For first creation use \`balance_global\` or \`balance_<area_id>\` as the mutation key. After archival, use \`balance_<last_archived_metric_id>\`. Retry uncertain writes with the exact same request. No schedule is installed by the UI.
+
 ## Statements
 
 The Sberbank, Alfa-Bank, BSPB and Other CSV options use the same column reader. The choice separates identifiers across banks. These are generic statement profiles. A bank may require conversion to CSV first. No bank-specific export has been verified against a personal account.

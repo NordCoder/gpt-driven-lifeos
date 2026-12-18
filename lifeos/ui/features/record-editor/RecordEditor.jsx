@@ -3,13 +3,14 @@ import { FolderKanban, ListChecks } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Attachments } from '../attachments/Attachments.jsx';
 import { isMonthly } from '../../../domain/finance.mjs';
-import { MoneyFields, primaryMoneyFields } from './MoneyFields.jsx';
+import { balanceTitle, balanceAmount, isBalance } from '../../pages/finance/balance.mjs';
+import { BalanceFields, MoneyFields, primaryMoneyFields } from './MoneyFields.jsx';
 import { HabitFields } from '../../pages/habits/HabitFields.jsx';
 import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import { api, mutationKey, isUnknownOutcome } from '../../shared/api/client.mjs';
 import { kindLabels, moneyKinds } from '../../shared/config/record-labels.mjs';
 import { LayoutEditor } from '../dynamic-workspace/LayoutEditor.jsx';
-import { validateLayout, majorToMinor, minorToMajorInput } from '../../config.mjs';
+import { calendarBounds, validateLayout, majorToMinor, minorToMajorInput } from '../../config.mjs';
 import { financeDraft } from '../../pages/finance/finance-intent.mjs';
 import { intentReference } from '../task-editor/model/temporal-draft.mjs';
 import { parseTaskIntent } from '../../task-intent.mjs';
@@ -22,6 +23,7 @@ import { isInvalidDatetimeDraft } from '../../shared/lib/planning-dates.mjs';
 import { projectParentOptions } from '../workspace-navigation/project-tree.mjs';
 import { AppearancePicker } from './AppearancePicker.jsx';
 import { supportsAppearance } from '../../../domain/appearance.mjs';
+import { listForRoute } from '../../../domain/task-lists.mjs';
 import { ProjectEditor } from './ProjectEditor.jsx';
 import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
 
@@ -57,7 +59,12 @@ export function RecordEditor({
         )
       : schema?.system?.[kind] || {};
   const initial = useMemo(() => record?.data ?? defaults.data ?? {}, [record, defaults.data]);
-  const editorLabel = kind === 'Routine' && initial.habit ? 'Habit' : kindLabels[kind] || kind;
+  const balance = kind === 'Metric' && (record ? isBalance(record) : Boolean(defaults.balanceKey));
+  const editorLabel = balance
+    ? balanceTitle
+    : kind === 'Routine' && initial.habit
+      ? 'Habit'
+      : kindLabels[kind] || kind;
   const readOnly = readOnlyRecordKinds.has(kind);
   const hasArea = [
     'Project',
@@ -77,7 +84,7 @@ export function RecordEditor({
     kind === 'Project'
       ? projectParentOptions(catalog?.Project || [], record?.id)
       : (catalog?.Project || []).filter((item) => !item.archived_at);
-  const [title, setTitle] = useState(record?.title || '');
+  const [title, setTitle] = useState(balance ? balanceTitle : record?.title || '');
   const [rawData, setData] = useState({ ...initial });
   const isMoney = moneyKinds.has(kind);
   const [reference] = useState(() => (isMoney ? intentReference() : null));
@@ -144,14 +151,17 @@ export function RecordEditor({
     } catch (error) {
       const uncertain = isUnknownOutcome(error);
       if (!uncertain) pending.current = null;
-      if (error.code === 'REVISION_CONFLICT') onRefresh?.();
+      if (error.code === 'REVISION_CONFLICT' || (balance && error.code === 'IDEMPOTENCY_CONFLICT'))
+        onRefresh?.();
       setRetry(uncertain);
       setError(
         uncertain
           ? 'Result unknown. Retry sends the same request.'
-          : error.code === 'REVISION_CONFLICT'
-            ? 'REVISION_CONFLICT: This record changed elsewhere. Review your draft, then reopen the latest revision.'
-            : (error.code ?? error.message),
+          : balance && error.code === 'IDEMPOTENCY_CONFLICT'
+            ? 'Balance already added. Close this form and open the latest balance.'
+            : error.code === 'REVISION_CONFLICT'
+              ? 'REVISION_CONFLICT: This record changed elsewhere. Review your draft, then reopen the latest revision.'
+              : (error.code ?? error.message),
       );
     } finally {
       inFlight.current = false;
@@ -206,6 +216,10 @@ export function RecordEditor({
       return;
     }
     if (readOnly || record?.archived_at) return;
+    if (kind === 'Goal' && (!areaId || listForRoute('area:' + areaId))) {
+      setError('Choose an area for this goal.');
+      return;
+    }
     if (!title.trim() && kind !== 'Capture') {
       setError('A title is required');
       return;
@@ -239,6 +253,15 @@ export function RecordEditor({
         (!record || JSON.stringify(initial[key]) !== JSON.stringify(data[key]))
       )
         payload[key] = data[key];
+    if (balance) {
+      try {
+        payload.value = balanceAmount(data.value, data.unit).value;
+        payload.date = calendarBounds().today;
+      } catch {
+        setError('Enter a valid balance and currency.');
+        return;
+      }
+    }
     // New notes open the actual document after confirmation. Preserve an
     // explicitly provided initial body; metadata edits never rewrite it.
     if (kind === 'JournalEntry' && !record && !Object.hasOwn(payload, 'body')) payload.body = '';
@@ -339,7 +362,7 @@ export function RecordEditor({
       : {
           kind,
           title: name,
-          mutation_key: mutationKey(),
+          mutation_key: balance ? defaults.balanceKey : mutationKey(),
           data: payload,
           ...(hasArea
             ? areaId
@@ -602,7 +625,9 @@ export function RecordEditor({
         {!projectEditor && (!record?.archived_at || readOnly) && (
           <div className="record-composer-scroll">
             <fieldset className="record-editor-fields" disabled={saving || retry || readOnly}>
-              {supportsAppearance(kind) && definition.icon && definition.color ? (
+              {balance ? (
+                <BalanceFields data={data} setField={setField} onSave={save} />
+              ) : supportsAppearance(kind) && definition.icon && definition.color ? (
                 <AppearancePicker
                   kind={kind}
                   data={data}
@@ -673,11 +698,15 @@ export function RecordEditor({
                 {hasArea && (!isMoney || detailsOpen || initialArea) && (
                   <ScopeSelect
                     label="Area"
-                    empty="No area"
+                    empty={kind === 'Goal' ? 'Choose an area' : 'No area'}
+                    required={kind === 'Goal'}
                     unavailable="Current area"
                     value={areaId}
                     onChange={setAreaId}
-                    options={catalog?.Area || []}
+                    options={(catalog?.Area || []).filter(
+                      (area) =>
+                        kind !== 'Goal' || (!area.archived_at && !listForRoute('area:' + area.id)),
+                    )}
                   />
                 )}
                 {hasProject && (!isMoney || detailsOpen || initialProject) && (
@@ -721,7 +750,7 @@ export function RecordEditor({
                   <FolderKanban size={16} aria-hidden="true" /> Project and area
                 </button>
               )}
-              {detailsOpen && detailFields.length > 0 && (
+              {!balance && detailsOpen && detailFields.length > 0 && (
                 <div className="editor-fields">
                   {detailFields.map(([key, definition]) =>
                     kind === 'Routine' && key === 'habit' ? (

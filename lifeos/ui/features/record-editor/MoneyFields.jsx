@@ -48,6 +48,72 @@ const repeats = [
   ['every year', 'Yearly'],
 ];
 
+function currencyParameter(currency, onChange) {
+  return {
+    label: 'Currency',
+    icon: DollarSign,
+    value: currency,
+    render: (close) => (
+      <>
+        <ChoiceList
+          options={currencies}
+          value={currency}
+          onSelect={(code) => {
+            onChange(code);
+            close();
+          }}
+        />
+        <input
+          aria-label="Currency"
+          placeholder="Currency code"
+          autoCapitalize="characters"
+          maxLength={3}
+          value={currency || ''}
+          onFocus={(event) => event.target.select()}
+          onChange={(event) => onChange(event.target.value.toUpperCase())}
+        />
+      </>
+    ),
+  };
+}
+
+export function BalanceFields({ data, setField, onSave }) {
+  const value = String(data.value ?? '');
+  return (
+    <>
+      <label className="field-label composer-title project-name-field">
+        <input
+          aria-label="Amount"
+          placeholder="0.00"
+          inputMode="decimal"
+          enterKeyHint="done"
+          value={value}
+          onChange={(event) => setField('value', event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              onSave();
+            }
+          }}
+        />
+      </label>
+      <div className="balance-tools">
+        <button
+          type="button"
+          className="ghost-button"
+          aria-label="Change sign"
+          onClick={() =>
+            setField('value', /^[-−]/.test(value) ? value.slice(1) : '-' + value.replace(/^\+/, ''))
+          }
+        >
+          ±
+        </button>
+        <Parameters items={[currencyParameter(data.unit, (code) => setField('unit', code))]} />
+      </div>
+    </>
+  );
+}
+
 export function MoneyFields({
   definition,
   initial,
@@ -81,32 +147,7 @@ export function MoneyFields({
         />
       ),
     },
-    {
-      label: 'Currency',
-      icon: DollarSign,
-      value: data.currency,
-      render: (close) => (
-        <>
-          <ChoiceList
-            options={currencies}
-            value={data.currency}
-            onSelect={(code) => {
-              setField('currency', code);
-              close();
-            }}
-          />
-          <input
-            aria-label="Currency"
-            placeholder="Currency code"
-            autoCapitalize="characters"
-            maxLength={3}
-            value={data.currency || ''}
-            onFocus={(event) => event.target.select()}
-            onChange={(event) => setField('currency', event.target.value.toUpperCase())}
-          />
-        </>
-      ),
-    },
+    currencyParameter(data.currency, (code) => setField('currency', code)),
     {
       label: dateLabel,
       icon: CalendarDays,

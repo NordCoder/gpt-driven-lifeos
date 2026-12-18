@@ -197,6 +197,7 @@ export function DashboardPage({
               {!preview &&
                 block.source &&
                 creatableKinds.has(block.source.kind) &&
+                (block.source.kind !== 'Goal' || block.source.area_id) &&
                 !block.source.plan_scope &&
                 !block.source.query &&
                 (block.source.kind !== 'CollectionRecord' || block.source.collection_id) &&

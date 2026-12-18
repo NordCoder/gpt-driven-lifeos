@@ -59,6 +59,22 @@
   display: contents;
 }
 
+.balance-tools {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  min-width: 0;
+}
+.balance-tools > .ghost-button {
+  flex: 0 0 var(--control-touch);
+  min-height: var(--control-touch);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-rail);
+}
+.balance-tools > div {
+  flex: 1;
+}
+
 .appearance-picker {
   min-width: 0;
   display: grid;

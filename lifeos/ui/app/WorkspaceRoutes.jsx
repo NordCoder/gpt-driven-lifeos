@@ -86,7 +86,7 @@ export function WorkspaceRoutes(props) {
         </p>
       )}
       <WorkspaceContent {...props} />
-      {/* Finance has an inline add action for each group, including expenses. */}
+      {/* Finance owns plan creation and manual transactions in History. */}
       {creation && creation[0] !== 'Expense' && (
         <PageAdd label={creation[1]} onClick={() => props.actions.add(creation[0], creation[2])} />
       )}
@@ -399,7 +399,7 @@ function WorkspaceContent({
           key={active}
           {...common}
           kind={kind}
-          onAdd={readOnlyRecordKinds.has(kind) ? undefined : add}
+          onAdd={kind === 'Goal' || readOnlyRecordKinds.has(kind) ? undefined : add}
         />
       );
     }

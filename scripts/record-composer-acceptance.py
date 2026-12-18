@@ -208,8 +208,14 @@ def exercise(page, engine, touch):
             page.goto(sys.argv[1]+'/lifeos#'+route)
             page.get_by_role('button',name='New '+option.lower(),exact=True).click()
         else:
-            page.goto(sys.argv[1]+'/lifeos#inbox')
-            page.get_by_role('button',name='Inbox options',exact=True).click()
+            if option=='Goal':
+                page.goto(sys.argv[1]+'/lifeos#areas')
+                page.locator('.collection-grid').get_by_role('button',name='Study',exact=False).first.click()
+                expect(page.locator('.area-detail')).to_be_visible()
+                page.get_by_role('button',name='Area options',exact=True).click()
+            else:
+                page.goto(sys.argv[1]+'/lifeos#inbox')
+                page.get_by_role('button',name='Inbox options',exact=True).click()
             add.click()
             expect(menu).to_be_visible()
             for legacy in ('Collection','Page'):

@@ -49,24 +49,3 @@
     border-bottom-color: transparent;
   }
 }
-
-.archive-task .task-row-inner {
-  align-items: center;
-}
-
-.archive-task .task-row-title {
-  cursor: default;
-}
-
-.archive-task .ghost-button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--font-size-12);
-}
-
-@media (max-width: 760px) {
-  .archive-task .ghost-button {
-    min-height: var(--control-touch);
-  }
-}

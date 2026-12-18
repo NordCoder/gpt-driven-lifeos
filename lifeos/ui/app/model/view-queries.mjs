@@ -22,6 +22,7 @@ import {
   noteSpaceRoute,
 } from '../../features/notes/notes-routes.mjs';
 
+import { balanceTitle } from '../../pages/finance/balance.mjs';
 import { financeKinds } from '../../../domain/finance.mjs';
 import { listForRoute } from '../../../domain/task-lists.mjs';
 
@@ -35,7 +36,6 @@ const kindsByView = {
   calendar: ['Task', 'Event'],
   collections: ['Collection'],
   areas: ['Area'],
-  finance: financeKinds,
   integrations: [
     'ContextDocument',
     'ExternalReference',
@@ -69,6 +69,17 @@ async function queryKinds(kinds, filters, list) {
   };
 }
 
+async function withBalance(state, list, scope = {}) {
+  const [view, metrics] = await Promise.all([
+    state,
+    list({ kind: 'Metric', query: balanceTitle, include_archived: true, ...scope }).catch(
+      () => null,
+    ),
+  ]);
+  if (!metrics || metrics.partial) return view;
+  return { ...view, records: { ...view.records, Metric: metrics.items } };
+}
+
 function requireRouteRecord(record, id, kind, code) {
   if (!record || record.id !== id || record.kind !== kind || record.archived_at)
     throw new LifeOSApiError(code);
@@ -99,11 +110,14 @@ async function queryArea(areaId, expandedSubjects, request, list) {
   }
   let choice = resolveAreaView(area, tables);
   // A finance view is discovered from actual scoped records, not its name.
-  const finance =
-    choice.mode === 'finance' || (!area.data?.area_view && choice.mode === 'tasks')
-      ? await queryKinds(financeKinds, scope, list)
-      : { records: {}, partial: {} };
-  choice = resolveAreaView(area, tables, finance.records);
+  let finance = { records: {}, partial: {} };
+  if (choice.mode === 'finance') {
+    finance = await withBalance(queryKinds(financeKinds, scope, list), list, scope);
+  } else if (!area.data?.area_view && choice.mode === 'tasks') {
+    finance = await queryKinds(financeKinds, scope, list);
+    choice = resolveAreaView(area, tables, finance.records);
+    if (choice.mode === 'finance') finance = await withBalance(finance, list, scope);
+  }
   const collection = choice.collection;
   let subjectRowsError = '';
   const rows = collection
@@ -349,6 +363,7 @@ export async function queryView(
       );
     return sources.get(key);
   };
+  if (view === 'finance') return withBalance(queryKinds(financeKinds, {}, read), read);
   const state = await queryKinds(
     kindsByView[view] || [recordKindByView[view] || 'Task'],
     view === 'favorites' ? { favorites_only: true } : {},

@@ -598,3 +598,29 @@ button.day.selected {
 .history-list .browse-card > .task-row {
   padding-inline: var(--browse-row-padding);
 }
+.archive-page .task.task-row {
+  --task-row-text-offset: var(--browse-row-padding);
+}
+.archive-page .task-row-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  column-gap: var(--space-2);
+  padding-block: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.archive-page .task-row-title {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  cursor: default;
+}
+.archive-page .archive-restore {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-touch);
+  padding-inline: var(--space-2);
+  font-size: var(--font-size-13);
+  white-space: nowrap;
+}

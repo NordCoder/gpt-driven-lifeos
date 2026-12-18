@@ -5,6 +5,7 @@ import { SpaceLinks } from '../../features/workspace-navigation/SpaceLinks.jsx';
 import { shortDateLabel } from '../../shared/lib/planning-dates.mjs';
 
 export function AreaGoals({ area, space, onOpen, onAdd }) {
+  if (!space.goals.length) return null;
   return (
     <section className="area-goals">
       <div className="space-links-heading">
@@ -37,16 +38,17 @@ export function AreaGoals({ area, space, onOpen, onAdd }) {
                 </time>
               )}
             </div>
-            <SpaceLinks
-              title="Projects"
-              records={projects}
-              onOpen={onOpen}
-              onAdd={() => onAdd('Project', { area_id: area.id, data: { goal_id: goal.id } })}
-            />
+            {projects.length > 0 && (
+              <SpaceLinks
+                title="Projects"
+                records={projects}
+                onOpen={onOpen}
+                onAdd={() => onAdd('Project', { area_id: area.id, data: { goal_id: goal.id } })}
+              />
+            )}
           </div>
         </details>
       ))}
-      {!space.goals.length && <p className="planning-empty">No goals in this area yet.</p>}
     </section>
   );
 }

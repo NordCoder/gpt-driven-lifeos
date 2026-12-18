@@ -186,23 +186,31 @@ with sync_playwright() as pw:
     title = header.locator("h1")
     large = page.locator(".inbox-large-title")
     expect(page.locator(".app-shell")).to_have_css("background-color", "rgb(0, 0, 0)")
-    assert abs(large.bounding_box()["y"]) < 1
-    expect(header.locator(".header-title")).to_have_css("opacity","0")
+    def assert_header():
+        assert abs(header.bounding_box()["y"]) < 1
+        assert header.evaluate("""node => {
+            const style=getComputedStyle(node);
+            const filter=style.backdropFilter || style.webkitBackdropFilter;
+            const background=style.backgroundColor;
+            return filter.includes('blur(16px)') && !['rgb(0, 0, 0)', 'rgba(0, 0, 0, 0)'].includes(background);
+        }""")
+    def assert_expanded():
+        assert_header()
+        assert abs(large.bounding_box()["y"] - header.bounding_box()["height"]) < 1
+        expect(header.locator(".header-title")).to_have_css("opacity","0")
+    assert_expanded()
     page.evaluate("window.scrollTo(0,24)")
-    page.wait_for_function("""() => {
-        const node=document.querySelector('.inbox-header');
-        const progress=Number(node.style.getPropertyValue('--inbox-blur'));
-        return progress>0 && progress<1 && !node.classList.contains('is-condensed');
-    }""")
-    page.evaluate("window.scrollTo(0,100)")
-    expect(header.locator(".header-title")).to_have_css("opacity","1")
-    assert header.evaluate("""node => {
-        const style=getComputedStyle(node);
-        return (style.backdropFilter || style.webkitBackdropFilter).includes('blur(');
-    }""")
-    assert abs(title.bounding_box()["x"] + title.bounding_box()["width"]/2 - page.viewport_size["width"]/2) < 1
-    page.evaluate("window.scrollTo(0,0)")
+    page.wait_for_function("window.scrollY===24")
     expect(header.locator(".header-title")).to_have_css("opacity","0")
-    assert abs(large.bounding_box()["y"]) < 1
+    assert_header()
+    for distance in (100,450):
+        page.evaluate("y => window.scrollTo(0,y)",distance)
+        page.wait_for_function("y => window.scrollY===y",arg=distance)
+        expect(header.locator(".header-title")).to_have_css("opacity","1")
+        assert_header()
+        assert abs(title.bounding_box()["x"] + title.bounding_box()["width"]/2 - page.viewport_size["width"]/2) < 1
+    page.evaluate("window.scrollTo(0,0)")
+    page.wait_for_function("window.scrollY===0")
+    assert_expanded()
     print("PASS Inbox large title, blurred header, centered title and reverse scroll")
     browser.close()

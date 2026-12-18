@@ -63,7 +63,9 @@ def assert_browse_cards(page):
 def assert_browse_creation(page):
     browse=page.locator(".browse-page")
     nav=page.locator(".mobile-nav")
-    for group,kind in (("Areas","area"),("Projects","project"),("Goals","goal")):
+    for label in ("Goals","Add goal","All goals","Synthetic goal"):
+        expect(browse.get_by_role("button",name=label,exact=True)).to_have_count(0)
+    for group,kind in (("Areas","area"),("Projects","project")):
         toggle=browse.get_by_role("button",name=group,exact=True)
         expect(toggle).to_have_attribute("aria-expanded","true")
         toggle.click()

@@ -1,5 +1,5 @@
 const KEY = 'lifeos.browse.groups';
-const GROUPS = ['favorites', 'areas', 'projects', 'goals', 'more'];
+const GROUPS = ['favorites', 'areas', 'projects', 'more'];
 
 export function readBrowseGroups(storage) {
   try {

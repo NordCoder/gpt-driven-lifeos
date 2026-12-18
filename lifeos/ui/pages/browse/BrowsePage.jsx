@@ -210,7 +210,7 @@ export function BrowsePage({
         </section>
         <BrowseGroup title="Areas" icon="areas" onAdd={() => onAdd('Area')}>
           {tree.areas.map((area) => {
-            const hasChildren = area.projects.length + area.goals.length > 0;
+            const hasChildren = area.projects.length > 0;
             const open = Boolean(expanded[area.id]);
             const id = 'browse-area-' + area.id;
             return (
@@ -232,7 +232,6 @@ export function BrowsePage({
                 </div>
                 {hasChildren && (
                   <AnimatedDisclosure open={open} id={id} className="browse-area-children">
-                    {area.goals.map(recordEntry)}
                     {projectEntries(area.projects)}
                   </AnimatedDisclosure>
                 )}
@@ -251,15 +250,6 @@ export function BrowsePage({
           )}
           <BrowseRow icon="projects" onClick={() => navigate('projects')}>
             All projects
-          </BrowseRow>
-        </BrowseGroup>
-        <BrowseGroup title="Goals" icon="goals" onAdd={() => onAdd('Goal')}>
-          {tree.standaloneGoals.map(recordEntry)}
-          {ready && !tree.standaloneGoals.length && (
-            <p className="browse-empty">No independent goals</p>
-          )}
-          <BrowseRow icon="goals" onClick={() => navigate('goals')}>
-            All goals
           </BrowseRow>
         </BrowseGroup>
         {!ready && (

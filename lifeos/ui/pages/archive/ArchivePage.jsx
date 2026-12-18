@@ -20,6 +20,23 @@ const legacyLabels = {
 };
 const archiveLabel = (kind) => legacyLabels[kind] || kindLabels[kind] || kind;
 
+function RestoreButton({ label, busy, disabled, onRestore }) {
+  return (
+    <button
+      type="button"
+      className="ghost-button archive-restore"
+      aria-label={label}
+      disabled={disabled || busy}
+      aria-busy={busy || undefined}
+      onClick={onRestore}
+    >
+      <BusyContent busy={busy}>
+        <ArchiveRestore size={16} aria-hidden="true" /> Restore
+      </BusyContent>
+    </button>
+  );
+}
+
 function ArchivedTask({ task, onRestore }) {
   const pending = useContext(PendingContext).has(task.id);
   const activeWrite = useContext(ActiveTaskWritesContext).has(task.id);
@@ -34,18 +51,12 @@ function ArchivedTask({ task, onRestore }) {
           <span className="task-row-title">{task.title}</span>
           <div className="task-row-meta">{new Date(task.archived_at).toLocaleDateString()}</div>
         </div>
-        <button
-          type="button"
-          className="ghost-button"
-          aria-label={'Restore ' + task.title}
+        <RestoreButton
+          label={'Restore ' + task.title}
           disabled={pending}
-          aria-busy={activeWrite || undefined}
-          onClick={() => onRestore(task)}
-        >
-          <BusyContent busy={activeWrite}>
-            <ArchiveRestore size={16} aria-hidden="true" /> Restore
-          </BusyContent>
-        </button>
+          busy={activeWrite}
+          onRestore={() => onRestore(task)}
+        />
       </div>
     </div>
   );
@@ -74,18 +85,7 @@ function ArchivedSection({ section }) {
           </div>
           {error && <p role="alert">{error}</p>}
         </div>
-        <button
-          type="button"
-          className="ghost-button"
-          aria-label={'Restore section ' + section.title}
-          disabled={busy}
-          aria-busy={busy || undefined}
-          onClick={restore}
-        >
-          <BusyContent busy={busy}>
-            <ArchiveRestore size={16} aria-hidden="true" /> Restore
-          </BusyContent>
-        </button>
+        <RestoreButton label={'Restore section ' + section.title} busy={busy} onRestore={restore} />
       </div>
     </div>
   );
@@ -165,14 +165,10 @@ export function ArchivePage({
                   {new Date(record.archived_at).toLocaleDateString()}
                 </div>
               </div>
-              <button
-                type="button"
-                className="ghost-button"
-                aria-label={'Restore ' + record.title}
-                onClick={() => onRestoreRecord(record)}
-              >
-                <ArchiveRestore size={16} aria-hidden="true" /> Restore
-              </button>
+              <RestoreButton
+                label={'Restore ' + record.title}
+                onRestore={() => onRestoreRecord(record)}
+              />
             </div>
           </div>
         ))}

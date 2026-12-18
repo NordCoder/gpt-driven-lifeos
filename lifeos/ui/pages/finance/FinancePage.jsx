@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { calendarBounds } from '../../config.mjs';
 import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
+import { balanceEntry, balanceTitle } from './balance.mjs';
 import { financeGroups } from './finance-model.mjs';
 import styles from './FinancePage.module.css';
 
@@ -24,8 +25,6 @@ const views = [
   [true, 'History'],
 ];
 const groupIcons = {
-  Expense: ArrowUpRight,
-  Income: ArrowDownLeft,
   monthly_expense: CalendarMinus,
   monthly_income: CalendarPlus,
   i_owe: Wallet,
@@ -34,7 +33,7 @@ const groupIcons = {
 
 function FinanceGroup({ group, onAdd, onOpen }) {
   const { kind, type, label, add, items, totals } = group;
-  const Glyph = groupIcons[type || kind];
+  const Glyph = groupIcons[type];
   const [collapsed, setCollapsed] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const id = useId();
@@ -42,7 +41,7 @@ function FinanceGroup({ group, onAdd, onOpen }) {
   const visible = showAll ? items : items.slice(0, 5);
   const create = () => {
     setCollapsed(false);
-    onAdd(kind, type ? { data: { plan_type: type } } : {});
+    onAdd(kind, { data: { plan_type: type } });
   };
   return (
     <section className={styles.group} aria-label={label}>
@@ -113,9 +112,12 @@ export function FinancePage({
   const [bank, setBank] = useState(false);
   const [importing, setImporting] = useState(false);
   const [visible, setVisible] = useState(30);
+  const balance = balanceEntry(records.Metric, areaId);
   const pages = useHistoryPages(records, historyCursors, areaId);
   const groups = financeGroups(
-    history ? pages.records : records,
+    history
+      ? { Expense: pages.records.Expense, Income: pages.records.Income }
+      : { FinancePlan: records.FinancePlan },
     partial,
     query,
     calendarBounds().today,
@@ -131,6 +133,19 @@ export function FinancePage({
     : [];
   return (
     <div className={'data-view ' + styles.finance}>
+      <button
+        type="button"
+        className={styles.balance}
+        disabled={balance?.conflict}
+        onClick={() => {
+          if (!balance) return onRefresh?.();
+          if (balance.record) return onOpen('Metric', balance.record);
+          onAdd('Metric', { balanceKey: balance.createKey, data: { unit: 'RUB' } });
+        }}
+      >
+        <span>{balanceTitle}</span>
+        <strong>{balance ? balance.label : 'Retry'}</strong>
+      </button>
       <div className={styles.navigation}>
         <SegmentedControl
           label="Finance view"
@@ -172,6 +187,24 @@ export function FinancePage({
             <BankHistory query={query} areaId={areaId} />
           ) : (
             <section className={styles.history} aria-label="Operation history">
+              <div className={styles.addOperations}>
+                <button
+                  type="button"
+                  className="ghost-button"
+                  aria-label="Add expense"
+                  onClick={() => onAdd('Expense', {})}
+                >
+                  <ArrowUpRight size={16} aria-hidden="true" /> Expense
+                </button>
+                <button
+                  type="button"
+                  className="ghost-button"
+                  aria-label="Add income"
+                  onClick={() => onAdd('Income', {})}
+                >
+                  <ArrowDownLeft size={16} aria-hidden="true" /> Income
+                </button>
+              </div>
               {transactions.slice(0, visible).map(({ record, detail, amount }) => (
                 <button
                   type="button"
@@ -214,14 +247,11 @@ export function FinancePage({
           )}
         </>
       ) : (
-        groups.map((group) => (
-          <FinanceGroup
-            key={group.type || group.kind}
-            group={group}
-            onAdd={onAdd}
-            onOpen={onOpen}
-          />
-        ))
+        groups
+          .filter((group) => group.type)
+          .map((group) => (
+            <FinanceGroup key={group.type} group={group} onAdd={onAdd} onOpen={onOpen} />
+          ))
       )}
     </div>
   );

@@ -25,6 +25,33 @@
   overflow-y: auto;
 }
 
+@media (min-width: 761px) and (forced-colors: none) {
+  :is(.sidebar, .sidebar-disclosure-content, .sidebar-more) {
+    --rail-thumb: color-mix(in srgb, var(--color-text-muted) 35%, transparent);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    :is(.sidebar, .sidebar-disclosure-content, .sidebar-more) {
+      scrollbar-width: thin;
+      scrollbar-color: var(--rail-thumb) transparent;
+    }
+  }
+  :is(.sidebar, .sidebar-disclosure-content, .sidebar-more)::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  :is(.sidebar, .sidebar-disclosure-content, .sidebar-more)::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  :is(.sidebar, .sidebar-disclosure-content, .sidebar-more)::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: var(--radius-pill);
+    background: var(--rail-thumb) padding-box;
+  }
+  :is(.sidebar, .sidebar-disclosure-content, .sidebar-more)::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-text-muted);
+  }
+}
+
 .brand {
   display: flex;
   align-items: center;

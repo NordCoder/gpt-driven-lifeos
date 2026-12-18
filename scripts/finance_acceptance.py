@@ -15,12 +15,20 @@ def verify_finance(page, visit, activate, create, created, prefix):
     def group(label):
         return page.get_by_role("region", name=label, exact=True)
 
+    def show(view):
+        button=page.get_by_role("group", name="Finance view").get_by_role("button", name=view, exact=True)
+        if button.get_attribute("aria-pressed") != "true":
+            activate(button)
+        expect(button).to_have_attribute("aria-pressed","true")
+
     def parameter(form,label):
         activate(form.get_by_role("button",name=label,exact=True))
         return form.get_by_role("group",name=label,exact=True)
     def add(details, title):
         label, action, kind, plan = details
-        activate(group(label).get_by_role("button", name="Add "+action, exact=True))
+        show("Overview" if plan else "History")
+        section = group(label if plan else "Operation history")
+        activate(section.get_by_role("button", name="Add "+action, exact=True))
         form = page.get_by_role("dialog")
         form.get_by_label("Title", exact=True).fill(title)
         parameter(form,"Amount").get_by_role("textbox",name="Amount").fill("12,34")
@@ -37,15 +45,44 @@ def verify_finance(page, visit, activate, create, created, prefix):
         assert record["data"]["currency"] == "USD" and record["data"]["amount_minor"] == 1234
         if plan and plan.startswith("monthly"):
             assert record["data"]["date"] == "2024-01-31"
-        expect(group(label).get_by_text(title, exact=True)).to_be_visible()
+        expect(section.get_by_text(title, exact=True)).to_be_visible()
         return record
 
+    balance = page.get_by_role("button").filter(has=page.get_by_text("Estimated Balance", exact=True))
+    def verify_balance(area_id=None):
+        expect(balance).to_contain_text("—")
+        activate(balance)
+        form = page.get_by_role("dialog")
+        form.get_by_label("Amount",exact=True).fill("12 345,67")
+        activate(form.get_by_role("button",name="Change sign"))
+        with page.expect_response("**/api/lifeos/v1/create") as sent:
+            activate(form.get_by_role("button", name="Create", exact=True))
+        metric = sent.value.json()["record"]
+        created.append(metric["id"])
+        assert metric.get("area_id") == area_id
+        assert metric["kind"]=="Metric" and metric["data"]["value"]==-12345.67 and metric["data"]["unit"]=="RUB"
+        expect(balance).to_contain_text("-12 345,67")
+        activate(balance)
+        form.get_by_label("Amount",exact=True).fill("0")
+        with page.expect_response("**/api/lifeos/v1/update") as sent:
+            activate(form.get_by_role("button",name="Save changes",exact=True))
+        updated_metric=sent.value.json()["record"]
+        assert updated_metric["id"]==metric["id"] and updated_metric["data"]["value"]==0 and updated_metric["revision"]==metric["revision"]+1
+        expect(balance).to_contain_text("0,00")
+
+    verify_balance()
+    for retired in ("Expenses", "Income"):
+        expect(group(retired)).to_have_count(0)
     for details in groups:
         add(details, prefix+" "+details[0])
     expect(page.get_by_role("button", name="Refresh workspace", exact=True)).to_be_enabled()
     page.reload()
-    for label, *_ in groups:
-        expect(group(label).get_by_text(prefix+" "+label, exact=True)).to_be_visible()
+    expect(balance).to_contain_text("0,00")
+    for label, _, _, plan in groups:
+        if plan:
+            expect(group(label).get_by_text(prefix+" "+label, exact=True)).to_be_visible()
+        else:
+            expect(page.get_by_text(prefix+" "+label,exact=True)).to_have_count(0)
     title = prefix+" I owe"
     activate(group("I owe").get_by_text(title, exact=True))
     editor = page.get_by_role("dialog")
@@ -53,7 +90,10 @@ def verify_finance(page, visit, activate, create, created, prefix):
     activate(editor.get_by_role("button", name="Save changes", exact=True))
     expect(group("I owe").get_by_role("button").filter(has=page.get_by_text(title,exact=True)).get_by_text("Settled", exact=True)).to_be_visible()
     # Changing only the currency must preserve the amount in major units.
-    income = group("Income").get_by_text(prefix+" Income", exact=True)
+    show("History")
+    history = group("Operation history")
+    expect(history.get_by_text(prefix+" Expenses", exact=True)).to_be_visible()
+    income = history.get_by_text(prefix+" Income", exact=True)
     activate(income)
     parameter(editor,"Amount").get_by_role("textbox",name="Amount").fill("42.00")
     activate(editor.get_by_role("button", name="Save changes", exact=True))
@@ -66,6 +106,7 @@ def verify_finance(page, visit, activate, create, created, prefix):
     data = updated.value.json()["record"]["data"]
     assert data["amount_minor"] == 42 and data["currency"] == "JPY"
     expect(editor).to_have_count(0)
+    show("Overview")
     activate(group("Recurring income").get_by_role("button",name="Add recurring income"))
     editor.get_by_label("Title",exact=True).fill("Урок 1 270,55 евро каждые 2 недели")
     expect(editor.get_by_role("button",name="Currency",exact=True)).to_contain_text("EUR")
@@ -82,13 +123,16 @@ def verify_finance(page, visit, activate, create, created, prefix):
     visit("area:"+area["id"], ".area-detail")
     expect(group("I owe")).to_be_visible()
     expect(group("I owe").get_by_text(title, exact=True)).to_have_count(0)
+    verify_balance(area["id"])
+    manual = add(groups[1], prefix+" local expense")
+    assert manual["area_id"] == area["id"]
     local = add(groups[3], prefix+" rent")
     assert local["area_id"] == area["id"]
     expect(page.locator(".header .ui-spinner")).to_have_count(0)
     page.reload()
     expect(group("Recurring expenses").get_by_text(local["title"], exact=True)).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    print("PASS six finance groups, plan dates, exact amount, debt settlement and area scope",flush=True)
+    print("PASS four plan groups, manual history, exact amount, debt settlement and area scope",flush=True)
     # Preview a local statement before sending only selected operations to Core.
     activate(page.get_by_role("button",name="Import",exact=True))
     importer=page.get_by_role("dialog",name="Import operations")

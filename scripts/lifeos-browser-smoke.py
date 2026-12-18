@@ -1247,12 +1247,13 @@ with sync_playwright() as playwright:
             for option, dialog_name in (
                 ("Task", "Create task"), ("Event", "Create events"),
                 ("Note", "Create note"), ("Project", "Create projects"),
-                ("Goal", "Create goals"), ("Expense", "Create expenses"),
+                ("Expense", "Create expenses"),
                 ("Income", "Create income"), ("Area", "Create areas"),
             ):
                 open_add()
                 expect(create_menu).to_be_visible()
                 expect(create_menu).to_have_attribute("aria-modal", "true")
+                expect(create_menu.get_by_text("Goal", exact=True)).to_have_count(0)
                 for retired in ("Collection", "Page"):
                     expect(create_menu.get_by_text(retired, exact=True)).to_have_count(0)
                 activate(create_menu.get_by_text(option, exact=True))
@@ -1445,22 +1446,24 @@ with sync_playwright() as playwright:
                 assert page.evaluate("!document.querySelector('.app-shell > main').inert")
                 print("PASS UX24 SHEET-012 task editor and deadline panel rotation touch")
 
-            # A goal without an Area must remain discoverable through navigation.
+            # Older records without an area must remain discoverable and restorable.
             goal_title = "UX24 " + device + " independent goal"
-            open_add()
-            activate(create_menu.get_by_text("Goal", exact=True))
-            goal_editor = page.get_by_role("dialog", name="Create goals", exact=True)
-            goal_editor.get_by_label("Title", exact=True).fill(goal_title)
-            activate(goal_editor.get_by_role("button", name="Create", exact=True))
-            expect(goal_editor).to_have_count(0)
-            goal_record = next(row for row in core_call("list", {"kind": "Goal", "full": True, "limit": 50})["items"] if row["title"] == goal_title)
+            goal_record = core_call("create", {"kind":"Goal", "title":goal_title,
+                "data":{}, "mutation_key":"legacy_goal_" + device})["record"]
             assert not goal_record.get("area_id")
+            page.reload()
+            expect(page.locator(".inbox-unified")).to_be_visible()
             def open_independent_goal():
                 if touch:
                     activate(page.locator(".mobile-nav").get_by_role("button", name="Browse", exact=True))
                     browse = page.locator(".browse-page")
-                    expect(browse.get_by_role("button",name="Goals",exact=True)).to_have_attribute("aria-expanded","true")
-                    activate(browse.get_by_role("button", name=goal_title, exact=True))
+                    expect(browse).to_be_visible()
+                    expect(browse.get_by_role("button",name="Goals",exact=True)).to_have_count(0)
+                    expect(browse.get_by_role("button",name=goal_title,exact=True)).to_have_count(0)
+                    activate(page.get_by_role("button", name="Search workspace", exact=True))
+                    palette = page.get_by_role("dialog", name="Command palette", exact=True)
+                    palette.get_by_role("textbox", name="Search all records", exact=True).fill(goal_title)
+                    activate(palette.locator(".command-result").filter(has_text=goal_title))
                     expect(browse).to_have_count(0)
                 else:
                     sidebar = page.locator(".sidebar")
@@ -1844,6 +1847,8 @@ with sync_playwright() as playwright:
                 form.get_by_label("Title", exact=True).fill(title)
                 if expected_area:
                     expect(form.get_by_label("Area", exact=True)).to_have_value(expected_area)
+                if kind=="Goal":
+                    expect(form.get_by_label("Area", exact=True).locator("option[value='']")).to_have_js_property("disabled", True)
                 activate(form.get_by_role("button", name="Create", exact=True))
                 expect(form).to_have_count(0)
                 record = next(row for row in core_call("list", {"kind":kind,"full":True,"limit":50})["items"] if row["title"] == title)
@@ -1877,10 +1882,12 @@ with sync_playwright() as playwright:
                 expect(page.locator(".header h1")).to_have_text(linked_area["title"])
 
             open_linked_area(False)
+            expect(page.locator(".area-detail .area-goals, .area-detail .space-links")).to_have_count(0)
             linked_goal = create_from_menu("Goal", "Create goals", prefix + " goal", "Goal", linked_area["id"])
             assert linked_goal["area_id"] == linked_area["id"]
             goal_group = page.locator(".area-goal").filter(has_text=linked_goal["title"])
             expect(goal_group).to_be_visible()
+            expect(page.locator(".area-detail .space-links")).to_have_count(0)
             activate(goal_group.get_by_role("button", name="Open goal", exact=False))
             expect(page.locator(".goal-page")).to_be_visible()
             linked_project = create_from_menu("Project", "Create projects", prefix + " project", "Project", linked_area["id"])

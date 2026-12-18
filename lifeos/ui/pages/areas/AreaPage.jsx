@@ -78,12 +78,14 @@ export function AreaPage({
       {catalog?.ready ? (
         <>
           <AreaGoals area={area} space={space} onOpen={onOpen} onAdd={onAdd} />
-          <SpaceLinks
-            title="Independent projects"
-            records={space.independentProjects}
-            onOpen={onOpen}
-            onAdd={() => onAdd('Project', { area_id: area.id })}
-          />
+          {space.independentProjects.length > 0 && (
+            <SpaceLinks
+              title="Independent projects"
+              records={space.independentProjects}
+              onOpen={onOpen}
+              onAdd={() => onAdd('Project', { area_id: area.id })}
+            />
+          )}
         </>
       ) : catalog?.error ? (
         <button className="ghost-button" type="button" onClick={() => void catalog.refresh()}>
