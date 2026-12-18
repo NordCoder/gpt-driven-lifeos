@@ -202,10 +202,19 @@ def exercise(page, engine, touch):
         ('Collection','Create collections'),('Page','Create page'),
         ('Note','Create note'),
     ):
-        page.get_by_role('button',name='Inbox options',exact=True).click()
-        add.click()
-        expect(menu).to_be_visible()
-        menu.get_by_text(option,exact=True).click()
+        # Keep coverage of stored layouts and tables through bookmarked directories.
+        if option in ('Collection','Page'):
+            route='collections' if option=='Collection' else 'pages'
+            page.goto(sys.argv[1]+'/lifeos#'+route)
+            page.get_by_role('button',name='New '+option.lower(),exact=True).click()
+        else:
+            page.goto(sys.argv[1]+'/lifeos#inbox')
+            page.get_by_role('button',name='Inbox options',exact=True).click()
+            add.click()
+            expect(menu).to_be_visible()
+            for legacy in ('Collection','Page'):
+                expect(menu.get_by_text(legacy,exact=True)).to_have_count(0)
+            menu.get_by_text(option,exact=True).click()
         form=page.get_by_role('dialog',name=label,exact=True)
         field=form.get_by_label('Title',exact=True)
         text='Discard '+option+' '+suffix

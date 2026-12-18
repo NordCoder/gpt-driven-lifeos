@@ -4,7 +4,7 @@ export const PAGE_SIZE = 50;
 export const VIEW_RECORD_LIMIT = 250;
 
 /**
- * Preserve the existing UI cap and expose truncation explicitly.
+ * Task trees and filters need all siblings. Other sources keep their bounded window.
  * The caller may inject a list request for deterministic tests.
  * @param {import('./contracts.ts').ListSource} source
  * @param {{ cursor?: string | null, list?: (args: import('./contracts.ts').ApiArgs<'list'>) =>
@@ -17,6 +17,7 @@ export async function readAll(
 ) {
   /** @type {import('./contracts.ts').LifeOSRecord[]} */
   const items = [];
+  const limit = source.kind === 'Task' ? Infinity : VIEW_RECORD_LIMIT;
   /** @type {string | null} */
   let cursor = start;
   let locks;
@@ -27,12 +28,13 @@ export async function readAll(
     const result = await list({
       ...source,
       full: true,
-      limit: Math.min(PAGE_SIZE, VIEW_RECORD_LIMIT - items.length),
+      limit: Math.min(PAGE_SIZE, limit - items.length),
       cursor,
     });
     if (
       !Array.isArray(result.items) ||
-      (result.next_cursor !== null && typeof result.next_cursor !== 'string')
+      (result.next_cursor !== null &&
+        (typeof result.next_cursor !== 'string' || !result.next_cursor))
     ) {
       throw new LifeOSApiError('INVALID_RESPONSE');
     }
@@ -43,7 +45,7 @@ export async function readAll(
       throw new LifeOSApiError('INVALID_RESPONSE');
     }
     if (cursor) seen.add(cursor);
-  } while (cursor && items.length < VIEW_RECORD_LIMIT);
+  } while (cursor && items.length < limit);
 
   return {
     items,

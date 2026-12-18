@@ -3,7 +3,6 @@ import {
   ListPlus,
   Archive,
   Files,
-  PanelsTopLeft,
   ChevronRight,
   FileText,
   Plus,
@@ -61,16 +60,6 @@ export function Header({
           : []),
       ]
     : [];
-  const overviewActions =
-    active === 'home'
-      ? [
-          {
-            label: 'Customize Overview',
-            icon: PanelsTopLeft,
-            onSelect: () => onNavigate('pages'),
-          },
-        ]
-      : [];
   const pageMenu =
     sectionMenu ||
     favorite?.record ||
@@ -83,16 +72,35 @@ export function Header({
   ];
   const header = useRef(null);
   useLayoutEffect(() => {
-    if (active !== 'inbox' || !header.current) return;
+    if (active !== 'inbox' || query || !header.current) return;
     const node = header.current;
-    const update = () => node.classList.toggle('is-condensed', window.scrollY > 34);
-    update();
+    let distance;
+    let previous;
+    const update = () => {
+      const progress = Math.min(1, Math.max(0, window.scrollY / distance));
+      if (progress === previous) return;
+      previous = progress;
+      node.style.setProperty('--inbox-blur', String(progress));
+      node.classList.toggle('is-condensed', progress === 1);
+    };
+    const measure = () => {
+      // The title shares the action row. The safe area above it never scrolls.
+      distance = Math.max(
+        1,
+        node.clientHeight - (parseFloat(window.getComputedStyle(node).paddingTop) || 0),
+      );
+      update();
+    };
+    measure();
+    window.addEventListener('resize', measure);
     window.addEventListener('scroll', update, { passive: true });
     return () => {
       window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', measure);
+      node.style.removeProperty('--inbox-blur');
       node.classList.remove('is-condensed');
     };
-  }, [active]);
+  }, [active, query]);
   const savingFavorite = favorite?.phase === 'saving';
   return (
     <header
@@ -149,11 +157,7 @@ export function Header({
           onClick={onSearch}
         />
         {active === 'home' && !pageMenu && (
-          <ActionMenu
-            label="Overview options"
-            variant="system"
-            actions={[...overviewActions, ...creationActions]}
-          />
+          <ActionMenu label="Overview options" variant="system" actions={creationActions} />
         )}
         {active === 'inbox' ? (
           <InboxMenu
@@ -186,7 +190,6 @@ export function Header({
             busy={refreshing || savingFavorite}
             disabled={savingFavorite}
             actions={[
-              ...overviewActions,
               ...favoriteActions,
               ...(onOpenNotes ? [{ label: 'Notes', icon: FileText, onSelect: onOpenNotes }] : []),
               ...(sectionMenu

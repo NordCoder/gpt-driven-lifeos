@@ -230,8 +230,10 @@ with sync_playwright() as pw:
         expect(page.get_by_text("Open Today", exact=False)).to_have_count(0)
         expect(page.get_by_text("Customize Overview", exact=True)).to_have_count(0)
         button("Overview options").click()
-        button("Customize Overview").click()
-        expect(page.locator(".pages-index")).to_be_visible()
+        expect(button("Customize Overview")).to_have_count(0)
+        expect(button("Add record")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(button("Add record")).to_have_count(0)
 
         held = []
 

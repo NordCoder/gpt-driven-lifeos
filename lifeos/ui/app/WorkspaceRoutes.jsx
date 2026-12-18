@@ -220,7 +220,6 @@ function WorkspaceContent({
         catalog={catalog}
         onEdit={actions.edit}
         subjects={records.CollectionRecord || []}
-        subjectCollection={selectedCollection}
         onEditSubject={editSubject}
         partial={partial}
         pending={pendingTasks}
@@ -271,10 +270,12 @@ function WorkspaceContent({
       return (
         <>
           {homeChoice?.conflict && (
-            <p className="warning">Multiple pages are assigned to Overview. Choose one in Pages.</p>
+            <p className="warning">
+              More than one layout is assigned. Showing the default Overview.
+            </p>
           )}
           {homeChoice?.partial && (
-            <p className="warning">Page list is partial. Showing the default Overview.</p>
+            <p className="warning">Some layouts are unavailable. Showing the default Overview.</p>
           )}
           <OverviewPage {...common} partial={partial} />
         </>
@@ -347,7 +348,6 @@ function WorkspaceContent({
           catalogReady={Boolean(catalog?.ready || catalog?.error)}
           sections={workspace.sections}
           pending={pendingTasks}
-          partial={partial.Task}
         />
       );
     case 'calendar':

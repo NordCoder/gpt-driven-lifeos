@@ -158,7 +158,7 @@ export function CommandPalette({
       } catch {
         if (selection.current !== token || !dialog.current?.isConnected) return;
         selection.current = null;
-        setError('Could not load the collection. Try again.');
+        setError('Could not load the record. Try again.');
         setLocked(false);
         return;
       }
@@ -268,7 +268,7 @@ export function CommandPalette({
           </button>
         )}
         {locked ? (
-          <Spinner label="Loading collection" />
+          <Spinner label="Loading record" />
         ) : showResults && started && !index ? (
           <Spinner label="Searching workspace" />
         ) : null}

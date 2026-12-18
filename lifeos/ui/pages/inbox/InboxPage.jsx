@@ -11,11 +11,6 @@ export function InboxPage({ records, onOpen, onAdd, onComplete, query, partial, 
           Inbox
         </div>
       )}
-      {inbox.incomplete && (
-        <p className="warning" role="status">
-          Inbox data is partial (250 records). More tasks may exist.
-        </p>
-      )}
       <TaskListView
         records={{ Task: inbox.tasks }}
         onOpen={onOpen}

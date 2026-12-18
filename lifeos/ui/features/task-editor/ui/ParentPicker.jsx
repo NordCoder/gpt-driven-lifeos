@@ -93,9 +93,6 @@ export function ParentPicker({ record, scope, knownRows, value, onChange, mobile
         </TaskChoiceSelect>
       </div>
       {!current && <p role="status">Loading parent tasks…</p>}
-      {current?.partial && (
-        <p role="status">Only the first 250 matching tasks are loaded. Refine the title search.</p>
-      )}
       {current?.error && <p role="alert">Could not load parents. Choose Find tasks to retry.</p>}
       {current && !current.error && !choices.length && <p role="status">No eligible parents.</p>}
       <p className="planning-caption">

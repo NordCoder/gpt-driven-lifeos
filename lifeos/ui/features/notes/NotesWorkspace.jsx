@@ -161,10 +161,8 @@ export function NotesWorkspace({
     return () => window.removeEventListener('keydown', escape);
   }, [drawerOpen]);
   const { tags, filter } = useMemo(() => prepareJournal(records), [records]);
-  const notes = useMemo(
-    () => filter(folder, tag, search || query),
-    [filter, folder, tag, search, query],
-  );
+  // The selected folder is a creation destination, never a filter on sibling branches.
+  const notes = useMemo(() => filter('', tag, search || query), [filter, tag, search, query]);
   const tree = useMemo(
     () => buildFolderTree(records, folders, sort, snapshotLocks, partial),
     [records, folders, sort, snapshotLocks, partial],
@@ -344,7 +342,6 @@ export function NotesWorkspace({
                   onClick={(event) => {
                     setSearch('');
                     setTag('');
-                    setFolder('');
                     event.currentTarget.parentElement.querySelector('input').focus();
                   }}
                 >
@@ -421,13 +418,13 @@ export function NotesWorkspace({
             onNewNote={newNote}
             search={search || query}
             filtersOpen={filtersOpen}
-            filtersActive={Boolean(search || tag || folder)}
+            filtersActive={Boolean(search || tag || query)}
             onToggleFilters={() => setFiltersOpen((value) => !value)}
             newNoteDisabled={Boolean(owner?.archived_at) || creationBlocked}
             emptyMessage={
               notes.length || (locks.some((lock) => !lock.archived) && !search && !query && !tag)
                 ? null
-                : folder || tag || search || query
+                : tag || search || query
                   ? 'No matching notes'
                   : 'No notes yet'
             }

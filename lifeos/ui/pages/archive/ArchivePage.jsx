@@ -12,6 +12,14 @@ import { EmptyState } from '../../shared/ui/EmptyState.jsx';
 import { archiveKinds } from './archive-model.mjs';
 import { kindLabels } from '../../shared/config/record-labels.mjs';
 
+// Existing archived data remains recoverable even for retired navigation entries.
+const legacyLabels = {
+  WorkspacePage: 'Saved layouts',
+  Collection: 'Tables',
+  CollectionRecord: 'Rows',
+};
+const archiveLabel = (kind) => legacyLabels[kind] || kindLabels[kind] || kind;
+
 function ArchivedTask({ task, onRestore }) {
   const pending = useContext(PendingContext).has(task.id);
   const activeWrite = useContext(ActiveTaskWritesContext).has(task.id);
@@ -119,17 +127,19 @@ export function ArchivePage({
           onChange={(event) => setKind(event.target.value)}
         >
           <option value="">All record types</option>
-          {archiveKinds.map((item) => (
-            <option key={item} value={item}>
-              {kindLabels[item] || item}
-            </option>
-          ))}
+          {archiveKinds
+            .filter((item) => !legacyLabels[item] || records[item]?.length)
+            .map((item) => (
+              <option key={item} value={item}>
+                {archiveLabel(item)}
+              </option>
+            ))}
         </select>
       </label>
-      {partial && <p className="warning">Archived results are partial (up to 250 per kind).</p>}
+      {partial && <p className="warning">Some archived records are missing from this view.</p>}
       {Object.keys(errors).length > 0 && (
         <div className="warning" role="status">
-          Could not load: {Object.keys(errors).join(', ')}.
+          Could not load: {Object.keys(errors).map(archiveLabel).join(', ')}.
           <button type="button" className="ghost-button" onClick={onRefresh}>
             Retry archive
           </button>
@@ -148,7 +158,7 @@ export function ArchivePage({
               <div className="task-row-content">
                 <span className="task-row-title">{record.title}</span>
                 <div className="task-row-meta">
-                  {kindLabels[record.kind] || record.kind} ·{' '}
+                  {archiveLabel(record.kind)} ·{' '}
                   {['JournalEntry', 'NoteFolder'].includes(record.kind) &&
                     record.data?.folder &&
                     record.data.folder + ' · '}

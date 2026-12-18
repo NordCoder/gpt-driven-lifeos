@@ -58,9 +58,11 @@ Scope: this is foundation only. Task rendering, user-defined label metadata, tas
 
 - Navigation offers Search (Ctrl/Cmd+K), Inbox, Today, Week, Calendar and Filters & Labels. The existing `#tasks` URL opens the filter view, not a separate ownership container.
 - Sidebar areas expand into goals and projects, including projects linked indirectly via a goal. Independent projects remain visible. Favorites use optional boolean `data.favorite` on Area, Goal and Project; these are ordinary revisioned records, editable through the UI and existing MCP update tool. No new kind or SQL migration.
-- Inbox combines unassigned tasks and Capture records. Existing area and subject links are preserved as context. Task ownership is a presentation convention: project_id or Inbox; no retroactive reparenting or enforced migration.
+- Inbox shows unassigned tasks. The title scrolls under a translucent action row and gives way to a centered title. Task lists load all cursor pages, including filtered, scoped and archived lists. Mutation size limits remain independent.
+- Folder disclosure changes only that branch. Selecting a folder chooses the destination for new notes. Search and tags filter the tree independently.
+- Pages and Collections are retired from navigation and creation menus. Existing bookmarks, assigned layouts, archived data and study subjects remain usable.
 - Goals have their own route; linked projects can be created from a goal and relationships can be edited by title. Area and project pages expose record editing. Existing project/goal area references are not rewritten.
-- Search reads up to 250 records per supported kind, includes title and existing scalar data (including labels), ranks title matches first and explicitly reports incomplete results. Filters can be combined by project, label and predefined mode. No full-text index, saved custom filters, manually assigned label colors or dynamic page renderer yet.
+- Search follows every task cursor and reads up to 250 records per other supported kind, includes title and existing scalar data (including labels), ranks title matches first and explicitly reports incomplete results. Filters can be combined by project, label and predefined mode. No full-text index, saved custom filters, manually assigned label colors or dynamic page renderer yet.
 - Catalog loading is separate from route loading and refreshes on navigation, focus and confirmed editor changes. User edits retain CAS and frozen retry args. No destructive changes to existing data.
 
 
@@ -110,7 +112,7 @@ Scope: this is foundation only. Task rendering, user-defined label metadata, tas
 - Direct Quick Add inherits the active context. Scoped confirmed task edits remove moved tasks immediately. Overview links to Today. Linked spaces align with task rows; parent area opens when navigating to a linked goal/project. Desktop-only and mobile-only controls are separated.
 - Generic route truncation is visible. All prior browser and runtime checks remain enabled; additional acceptance covers project progress, contextual quick add, neutral project header and mobile prefilled scheduling.
 - Release remains a candidate until both quality and runtime jobs succeed for the exact revision. Deployment uses the verified artifact from that run, retaining the existing private Site, D1 and all 23 tools. No data migration is required by this UX change. Never deploy from a failed run.
-- Outstanding limitations: bounded sources (250 records per source), 12 dashboard blocks, declarative two-column layout, no real-time push, mobile native device/keyboard/screen-reader testing not performed; task-tree completion is web-only. The task-owner policy is presentation-level and does not migrate legacy records.
+- Outstanding limitations: bounded non-task sources (250 records per source), 12 dashboard blocks, declarative two-column layout, no real-time push, mobile native device/keyboard/screen-reader testing not performed; task-tree completion is web-only. The task-owner policy is presentation-level and does not migrate legacy records.
 
 
 ## UX 2.1 — stage I: visual foundation and navigation

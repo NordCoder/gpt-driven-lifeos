@@ -5,12 +5,7 @@ const active = (record) =>
   !record.archived_at && !['completed', 'cancelled'].includes(record.data?.status);
 const sort = (items) => [...items].sort((a, b) => a.title.localeCompare(b.title));
 
-export function buildNavigationCatalog({
-  Area = [],
-  Goal = [],
-  Project = [],
-  WorkspacePage = [],
-} = {}) {
+export function buildNavigationCatalog({ Area = [], Goal = [], Project = [] } = {}) {
   const areas = sort(
     Area.filter((item) => active(item) && !taskLists.some((list) => list.id === item.id)),
   );
@@ -25,16 +20,14 @@ export function buildNavigationCatalog({
   for (const goal of goals) (groups.get(goal.area_id)?.goals ?? standaloneGoals).push(goal);
   for (const project of roots)
     (groups.get(areaFor(project))?.projects ?? standaloneProjects).push(project);
-  const pages = sort(WorkspacePage.filter(active));
   const favorites = sort(
-    [...areas, ...goals, ...projects, ...pages].filter((record) => record.data?.favorite),
+    [...areas, ...goals, ...projects].filter((record) => record.data?.favorite),
   );
   return {
     areas: [...groups.values()],
     standaloneGoals,
     standaloneProjects,
     favorites,
-    pages,
   };
 }
 

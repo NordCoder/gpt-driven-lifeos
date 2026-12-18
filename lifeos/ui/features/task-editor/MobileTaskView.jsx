@@ -639,11 +639,6 @@ export function MobileTaskView({
                         <ChevronRight size={16} aria-hidden="true" />
                       </div>
                     ))}
-                  {snapshot?.partial && (
-                    <p className="planning-caption">
-                      Task list is partial (up to 250 loaded). More subtasks may exist.
-                    </p>
-                  )}
                   {desktop && editingField === 'subtask' ? (
                     editorContent
                   ) : (

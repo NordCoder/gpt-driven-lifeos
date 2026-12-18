@@ -10,7 +10,7 @@ import { todayKey } from '../../shared/lib/dates.mjs';
 import { filterTasks, openTask } from './filter-model.mjs';
 import { isTaskCancelled } from '../../entities/task/status.mjs';
 
-export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
+export function FiltersPage({ records, catalog, onAdd, ...props }) {
   const [localSettings, setLocalSettings] = useState(defaultFilter);
   const preferences = useContext(FilterPreferences);
   const settings = preferences?.settings || localSettings;
@@ -154,11 +154,6 @@ export function FiltersPage({ records, catalog, partial, onAdd, ...props }) {
         </p>
       )}
       <SavedFilters />
-      {partial?.Task && (
-        <p className="warning" role="status">
-          Only the first 250 tasks are loaded. Results may be incomplete.
-        </p>
-      )}
       {active && (
         <p className="planning-caption">
           New tasks use normal creation defaults and may not match these filters. Clear the criteria

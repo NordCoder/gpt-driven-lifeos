@@ -22,7 +22,6 @@ export function OverviewPage({ records, onAdd, onOpen, onComplete, partial }) {
         <h2>{greeting()}</h2>
       </section>
       <section className="overview-tasks">
-        {partial.Task && <p className="warning">Only the first 250 tasks are shown.</p>}
         {overdue.length > 0 && (
           <>
             <h3 className="overview-overdue">Overdue</h3>

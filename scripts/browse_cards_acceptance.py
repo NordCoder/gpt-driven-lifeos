@@ -19,10 +19,15 @@ def assert_browse_cards(page):
     }"""), "Browse groups must fit, be rounded and align their touch rows"
     areas=browse.get_by_role("button",name="Areas",exact=True)
     expect(areas).to_have_attribute("aria-expanded","true")
-    areas.click()
-    expect(areas).to_have_attribute("aria-expanded","false")
-    areas.click()
-    expect(areas).to_have_attribute("aria-expanded","true")
+    for toggle in browse.locator(".browse-group-toggle").all():
+        initial=toggle.get_attribute("aria-expanded")
+        for state in ("false" if initial=="true" else "true",initial):
+            if page.evaluate("navigator.maxTouchPoints > 0"):
+                toggle.tap()
+            else:
+                toggle.click()
+            expect(toggle).to_have_attribute("aria-expanded",state)
+            expect(toggle).to_have_css("background-color","rgba(0, 0, 0, 0)")
     assert page.evaluate("!document.querySelector('.app-shell > main').inert")
     # Disclosure buttons must never paint their neighboring navigation rows,
     # including after a real tap on WebKit with sticky hover behavior.

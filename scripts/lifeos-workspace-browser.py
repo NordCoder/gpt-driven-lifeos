@@ -140,4 +140,69 @@ with sync_playwright() as pw:
     assert archive.value.ok and archive.value.json()["record"]["archived_at"]
     expect(page.locator(".project-view")).to_have_count(0)
     print("PASS project archive from project options")
+
+    def seed(kind, title, data, key):
+        response = page.evaluate("""async args => (await fetch('/api/lifeos/v1/create', {
+            method:'POST', headers:{'Content-Type':'application/json','X-LifeOS-Client':'1'},
+            body: JSON.stringify(args)
+        })).json()""", dict(kind=kind, title=title, data=data, mutation_key="workspace_seed_"+key))
+        assert response["status"] == "ok", response
+
+    for index, (title, folder) in enumerate([
+        ("Top note", ""), ("Parent note", "Tree"), ("Child note", "Tree/Branch"),
+        ("Sibling note", "Sibling"),
+    ]):
+        data = {"date":"2026-03-07","body":"Synthetic"}
+        if folder:
+            data["folder"] = folder
+        seed("JournalEntry", title, data, "note_"+str(index))
+    visit("journal")
+    page.reload()
+    expect(button("Top note")).to_be_visible()
+    button("Collapse all folders").tap()
+    button("Tree").tap()
+    expect(button("Top note")).to_be_visible()
+    expect(button("Sibling")).to_be_visible()
+    expect(button("Parent note")).to_be_visible()
+    expect(button("Child note")).to_have_count(0)
+    button("Tree/Branch").tap()
+    button("Sibling").tap()
+    for title in ("Top note", "Parent note", "Child note", "Sibling note"):
+        expect(button(title)).to_be_visible()
+    button("Tree").tap()
+    expect(button("Child note")).to_have_count(0)
+    expect(button("Sibling note")).to_be_visible()
+    expect(button("Top note")).to_be_visible()
+    button("Expand Tree").tap()
+    expect(button("Child note")).to_be_visible()
+    print("PASS nested note disclosure preserves siblings, parent and root")
+
+    for index in range(20):
+        seed("Task", "Inbox scroll "+str(index), {"status":"todo"}, "scroll_"+str(index))
+    visit("inbox")
+    page.reload()
+    expect(page.get_by_text("Inbox scroll 19",exact=True)).to_be_visible()
+    header = page.locator(".inbox-header")
+    title = header.locator("h1")
+    large = page.locator(".inbox-large-title")
+    expect(page.locator(".app-shell")).to_have_css("background-color", "rgb(0, 0, 0)")
+    assert abs(large.bounding_box()["y"]) < 1
+    expect(header.locator(".header-title")).to_have_css("opacity","0")
+    page.evaluate("window.scrollTo(0,24)")
+    page.wait_for_function("""() => {
+        const node=document.querySelector('.inbox-header');
+        const progress=Number(node.style.getPropertyValue('--inbox-blur'));
+        return progress>0 && progress<1 && !node.classList.contains('is-condensed');
+    }""")
+    page.evaluate("window.scrollTo(0,100)")
+    expect(header.locator(".header-title")).to_have_css("opacity","1")
+    assert header.evaluate("""node => {
+        const style=getComputedStyle(node);
+        return (style.backdropFilter || style.webkitBackdropFilter).includes('blur(');
+    }""")
+    assert abs(title.bounding_box()["x"] + title.bounding_box()["width"]/2 - page.viewport_size["width"]/2) < 1
+    page.evaluate("window.scrollTo(0,0)")
+    expect(header.locator(".header-title")).to_have_css("opacity","0")
+    assert abs(large.bounding_box()["y"]) < 1
+    print("PASS Inbox large title, blurred header, centered title and reverse scroll")
     browser.close()

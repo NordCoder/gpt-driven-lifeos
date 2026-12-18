@@ -20,7 +20,6 @@ export function CompletedPage({ tasks, onOpen, onComplete, partial, query }) {
           <h2>Completed tasks</h2>
         </div>
       </div>
-      {partial && <p className="warning">Only the first 250 tasks are shown.</p>}
       {days.length ? (
         days.map((day) => (
           <section className="completed-group" key={day || 'unknown'}>

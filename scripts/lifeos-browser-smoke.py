@@ -865,6 +865,10 @@ with sync_playwright() as playwright:
         area_id = page.url.split("#area:")[-1]
         tables = core_call("list", {"kind": "Collection", "area_id": area_id, "full": True, "limit": 50})
         subject_table = next(item for item in tables["items"] if item["title"] == "Предметы")
+        area_before=core_call("get", {"id": area_id})["record"]
+        linked=core_call("update", {"id": area_id, "expected_revision": area_before["revision"],
+            "mutation_key":"browser_link_existing_layout", "data":{"workspace_page_id":page_id}})
+        assert linked["status"]=="ok", linked
         def refresh_area():
             trigger=page.locator(".header").get_by_role("button",name="Area options",exact=True)
             trigger.click()
@@ -876,8 +880,9 @@ with sync_playwright() as playwright:
         expect(editor).to_be_visible()
         editor.get_by_label("Title", exact=True).fill("Renamed study workspace")
         editor.get_by_label("Area view", exact=True).select_option("study")
-        editor.get_by_label("Subject collection", exact=True).select_option(subject_table["id"])
-        editor.get_by_label("Workspace page", exact=True).select_option(page_id)
+        editor.get_by_label("Subject list", exact=True).select_option(subject_table["id"])
+        expect(editor.get_by_label("Workspace page", exact=True)).to_have_count(0)
+        expect(editor.get_by_label("Overview layout", exact=True)).to_have_value(page_id)
         editor.get_by_role("button", name="Save changes", exact=True).click()
         expect(editor).to_have_count(0)
         expect(page.locator(".header h1")).to_have_text("Renamed study workspace")
@@ -1172,13 +1177,11 @@ with sync_playwright() as playwright:
                 ("home", "Overview", ".overview-greeting", False),
                 ("tasks", "Filters & Labels", ".task-list-view", False),
                 ("journal", "Notes", ".journal-list", False),
-                ("pages", "Pages", ".pages-index", False),
                 ("archive", "Archive", ".archive-page", True),
                 ("completed", "Completed", ".view-toolbar", True),
                 ("activity", "Activity", ".view-toolbar", True),
                 ("finance", "Finance", ".data-view", False),
                 ("habits", "Habits", ".habits", False),
-                ("collections", "Collections", ".collection-view", True),
             ):
                 if touch:
                     activate(primary.get_by_role("button", name="Browse", exact=True))
@@ -1188,6 +1191,8 @@ with sync_playwright() as playwright:
                     surface = primary.locator(".sidebar-more")
                 else:
                     surface = primary
+                for retired in ("Pages", "Collections"):
+                    expect(surface.get_by_role("button", name=retired, exact=True)).to_have_count(0)
                 activate(surface.get_by_role("button", name=label, exact=True))
                 if route=="journal":
                     expect(page.locator(".journal-list header")).to_contain_text(label)
@@ -1244,11 +1249,12 @@ with sync_playwright() as playwright:
                 ("Note", "Create note"), ("Project", "Create projects"),
                 ("Goal", "Create goals"), ("Expense", "Create expenses"),
                 ("Income", "Create income"), ("Area", "Create areas"),
-                ("Collection", "Create collections"), ("Page", "Create page"),
             ):
                 open_add()
                 expect(create_menu).to_be_visible()
                 expect(create_menu).to_have_attribute("aria-modal", "true")
+                for retired in ("Collection", "Page"):
+                    expect(create_menu.get_by_text(retired, exact=True)).to_have_count(0)
                 activate(create_menu.get_by_text(option, exact=True))
                 editor = page.get_by_role("dialog", name=dialog_name, exact=True)
                 expect(editor).to_be_visible()
@@ -1258,7 +1264,6 @@ with sync_playwright() as playwright:
                     "Note": ("Date",),
                     "Expense": ("Amount", "Currency", "Date"),
                     "Income": ("Amount", "Currency", "Date"),
-                    "Collection": ("Field definitions",),
                 }.get(option, ())
                 for field in required:
                     expect(editor.get_by_label(field, exact=False).first).to_be_visible()
@@ -1832,6 +1837,8 @@ with sync_playwright() as playwright:
 
             def create_from_menu(option, dialog_name, title, kind, expected_area=None):
                 open_add()
+                for retired in ("Collection", "Page"):
+                    expect(create_menu.get_by_text(retired, exact=True)).to_have_count(0)
                 activate(create_menu.get_by_text(option, exact=True))
                 form = page.get_by_role("dialog", name=dialog_name, exact=True)
                 form.get_by_label("Title", exact=True).fill(title)
@@ -2510,7 +2517,7 @@ with sync_playwright() as playwright:
                     route.continue_()
             page.route("**/api/lifeos/v1/get", delay_collection_read)
             activate(hit)
-            expect(palette.get_by_role("status",name="Loading collection",exact=True)).to_be_visible()
+            expect(palette.get_by_role("status",name="Loading record",exact=True)).to_be_visible()
             expect(search).to_be_disabled()
             assert len(delayed) == 1
             activate(palette.get_by_role("button", name="Close command palette", exact=True))
@@ -2584,7 +2591,7 @@ with sync_playwright() as playwright:
                     expect(primary).not_to_be_visible()
                     for route, label, selector in (("today","Today",".today-page"),("week","Week",".week-view"),
                             ("calendar","Calendar",".calendar-view"),("tasks","Filters & Labels",".task-list-view"),
-                            ("home","Overview",".overview-greeting"),("pages","Pages",".pages-index"),
+                            ("home","Overview",".overview-greeting"),
                             ("finance","Finance",".data-view"),("habits","Habits",".habits"),
                             ("journal","Notes",".journal-list")):
                         activate(rail.get_by_role("button",name=label,exact=True))
@@ -2602,7 +2609,7 @@ with sync_playwright() as playwright:
                     assert area_button.evaluate("el => { const r=el.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth+1; }")
                     activate(area_button)
                     expect(page.locator(".area-detail")).to_be_visible()
-                    for route,label,selector in (("collections","Collections",".collection-view"),
+                    for route,label,selector in (
                             ("archive","Archive",".archive-page"),("completed","Completed",".view-toolbar"),
                             ("activity","Activity",".view-toolbar")):
                         more = rail.get_by_role("button",name="More",exact=True)
@@ -3545,8 +3552,8 @@ with sync_playwright() as playwright:
             expect(page.get_by_text("Some parent links form a cycle.",exact=False)).to_have_count(0)
             print("PASS UX24 SUB-012/SEC-018 imported-link fallback visibility (simulated read) "+device)
 
-            # Simulate the real bounded read, not a cosmetic warning: all five
-            # 50-record pages have a continuation cursor. Keep the two scopes
+            # Include the sixth page so filtering and ordering must use all 251 tasks.
+            # Keep the two scopes
             # separate: a cold project now also warms the GLOBAL Task source.
             # Feeding that unrelated read synthetic cursors and unroute()ing
             # on project readiness can leak a fake cursor into the real API.
@@ -3562,24 +3569,25 @@ with sync_playwright() as playwright:
                 offset=int(args["cursor"].split("_")[-1]) if args.get("cursor") else 0
                 partial_offsets.append(offset)
                 rows=[]
-                for index in range(offset,offset+50):
+                for index in range(offset,min(offset+50,251)):
                     record=dict(filter_due)
                     record.update({"id":"los_"+format(50000+index,"032x"),"title":"Partial fixture "+str(index),
                         "project_id":order_project["id"],"area_id":None,"data":{"status":"todo"}})
                     rows.append(record)
-                route.fulfill(status=200,json={"status":"ok","items":rows,"next_cursor":"partial_"+str(offset+50)})
+                route.fulfill(status=200,json={"status":"ok","items":rows,"next_cursor":"partial_"+str(offset+50) if offset<250 else None})
 
             # Navigate first, then start a fresh document under the scoped
-            # interception. The assertion proves the full 250-row read ended.
+            # interception. The assertion checks the last real row.
             visit("tasks",".filters-page")
             page.route("**/api/lifeos/v1/list",partial_tasks)
             page.reload()
-            expect(panel.get_by_text("Only the first 250 tasks are loaded. Results may be incomplete.",exact=True)).to_be_visible()
-            assert partial_offsets==[0,50,100,150,200],partial_offsets
             activate(clear_criteria)
-            text_field.fill("Not present in the loaded partial records")
-            expect(panel.get_by_text("No matching tasks in the loaded records. More may exist.",exact=True)).to_be_visible()
-            expect(panel.get_by_text("Only the first 250 tasks are loaded. Results may be incomplete.",exact=True)).to_be_visible()
+            text_field.fill("Partial fixture 250")
+            expect(panel.get_by_text("Partial fixture 250",exact=True)).to_be_visible()
+            assert partial_offsets==[0,50,100,150,200,250],partial_offsets
+            expect(panel.get_by_text("Only the first 250",exact=False)).to_have_count(0)
+            text_field.fill("Not present in the complete records")
+            expect(panel.get_by_text("No matching tasks.",exact=True)).to_be_visible()
             page.unroute("**/api/lifeos/v1/list",partial_tasks)
 
             visit("project:"+order_project["id"],".project-view")
@@ -3587,13 +3595,14 @@ with sync_playwright() as playwright:
             partial_offsets.clear()
             page.route("**/api/lifeos/v1/list",partial_tasks)
             page.reload()
-            expect(page.get_by_text("Ordering is unavailable with partial data.",exact=True)).to_be_visible()
-            assert partial_offsets==[0,50,100,150,200],partial_offsets
-            expect(page.locator(".project-view .task-order-handle")).to_have_count(0)
+            expect(page.locator(".project-view").get_by_text("Partial fixture 250",exact=True)).to_be_visible()
+            assert partial_offsets==[0,50,100,150,200,250],partial_offsets
+            expect(page.get_by_text("Ordering is unavailable with partial data.",exact=True)).to_have_count(0)
+            expect(page.locator(".project-view .task-row")).to_have_count(251)
             page.unroute("**/api/lifeos/v1/list",partial_tasks)
             page.reload()
             expect(section_lane(rank_a)).to_be_visible()
-            print("PASS UX24 FILTER-009/SEC-015 partial source does not imply empty or allow ranking "+device)
+            print("PASS UX24 FILTER-009/SEC-015 complete pagination for filters and project tasks "+device)
 
 
 

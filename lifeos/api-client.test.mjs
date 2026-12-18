@@ -48,7 +48,7 @@ test('API preserves the same-origin JSON protocol and never retries a write impl
 test('pagination preserves filters, respects the bounded view size and reports partial results', async () => {
   let total = 0;
   const calls = [];
-  const result = await readAll({ kind: 'Task', project_id: 'synthetic-project' }, {
+  const result = await readAll({ kind: 'Expense', project_id: 'synthetic-project' }, {
     list: async (args) => {
       calls.push(args);
       const items = Array.from({ length: args.limit }, () => ({ id: String(total++) }));
@@ -58,7 +58,7 @@ test('pagination preserves filters, respects the bounded view size and reports p
   assert.equal(result.items.length, VIEW_RECORD_LIMIT);
   assert.equal(result.partial, true);
   assert.equal(result.next_cursor, 'cursor-250');
-  const more = await readAll({ kind:'Task', project_id:'synthetic-project' }, {
+  const more = await readAll({ kind:'Expense', project_id:'synthetic-project' }, {
     cursor: result.next_cursor,
     list: async (args) => {
       assert.equal(args.cursor, 'cursor-250');
@@ -71,6 +71,38 @@ test('pagination preserves filters, respects the bounded view size and reports p
   assert.equal(calls[0].cursor, null);
   assert.equal(calls[1].cursor, 'cursor-50');
   assert.ok(calls.every((args) => args.full && args.project_id === 'synthetic-project' && args.limit <= PAGE_SIZE));
+});
+
+test('task pagination follows every cursor beyond the view window with its original scope', async () => {
+  const count = VIEW_RECORD_LIMIT * 2 + 1;
+  const source = { kind: 'Task', project_id: 'p', query: 'example', archived_only: true };
+  const result = await readAll(source, {
+    list: async (args) => {
+      const first = Number(args.cursor);
+      assert.deepEqual(args, { ...source, full: true, limit: PAGE_SIZE, cursor: first ? String(first) : null });
+      const end = Math.min(count, first + PAGE_SIZE);
+      return {
+        items: Array.from({ length: end - first }, (_, index) => ({ id: String(first + index) })),
+        next_cursor: end < count ? String(end) : null,
+      };
+    },
+  });
+  assert.equal(result.partial, false);
+  assert.equal(result.next_cursor, undefined);
+  assert.deepEqual(result.items.map(item => +item.id), Array.from({ length: count }, (_, i) => i));
+});
+
+test('task pagination rejects a failed continuation instead of caching an incomplete list', async () => {
+  const request = readAll({ kind: 'Task' }, {
+    list: async ({ cursor }) => {
+      if (cursor === 'next') throw new Error('offline');
+      return { items: [{ id: 'one' }], next_cursor: 'next' };
+    },
+  });
+  await assert.rejects(request, /offline/);
+  await assert.rejects(readAll({ kind: 'Task' }, {
+    list: async () => ({ items: [], next_cursor: '' }),
+  }), { code: 'INVALID_RESPONSE' });
 });
 
 test('pagination returns complete short lists and rejects a repeated cursor', async () => {

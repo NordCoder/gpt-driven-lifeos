@@ -183,6 +183,7 @@ export function RecordEditor({
       (!supportsAppearance(kind) || !['icon', 'color'].includes(key)) &&
       !(isMoney && primaryMoneyFields.has(key)) &&
       !(kind === 'JournalEntry' && key === 'body') &&
+      !(kind === 'Area' && key === 'workspace_page_id' && !record?.data?.workspace_page_id) &&
       !(
         kind === 'Area' &&
         key === 'subject_collection_id' &&
@@ -568,7 +569,7 @@ export function RecordEditor({
         {record?.archived_at && (
           <p className="planning-caption">
             Restore {record.title}. Its original links are preserved.
-            {!projectEditor && ' Restore an archived parent collection before restoring its rows.'}
+            {kind === 'CollectionRecord' && ' Restore its parent first.'}
           </p>
         )}
         {readOnly && (
@@ -742,42 +743,34 @@ export function RecordEditor({
                           <option value="finance">Finance</option>
                         </select>
                       </ChoiceParameter>
-                    ) : kind === 'Area' &&
-                      ['subject_collection_id', 'workspace_page_id'].includes(key) ? (
-                      <ChoiceParameter
-                        key={key}
-                        icon={ListChecks}
-                        label={
-                          key === 'subject_collection_id' ? 'Subject collection' : 'Workspace page'
-                        }
-                      >
+                    ) : kind === 'Area' && key === 'workspace_page_id' ? (
+                      <ChoiceParameter key={key} icon={ListChecks} label="Overview layout">
                         <select
-                          aria-label={
-                            key === 'subject_collection_id'
-                              ? 'Subject collection'
-                              : 'Workspace page'
-                          }
+                          aria-label="Overview layout"
                           value={data[key] || ''}
                           onChange={(event) => setField(key, event.target.value || null)}
                         >
-                          <option value="">
-                            {key === 'subject_collection_id'
-                              ? 'Discover existing subject table'
-                              : 'No linked page'}
-                          </option>
+                          <option value={record.data[key]}>Keep linked layout</option>
+                          <option value="">Unlink layout</option>
+                        </select>
+                      </ChoiceParameter>
+                    ) : kind === 'Area' && key === 'subject_collection_id' ? (
+                      <ChoiceParameter key={key} icon={ListChecks} label="Subject list">
+                        <select
+                          aria-label="Subject list"
+                          value={data[key] || ''}
+                          onChange={(event) => setField(key, event.target.value || null)}
+                        >
+                          <option value="">Automatic</option>
                           {data[key] &&
-                            !(catalog?.[definition.target] || []).some(
+                            !(catalog?.Collection || []).some(
                               (item) =>
                                 item.id === data[key] &&
                                 !item.archived_at &&
-                                (key !== 'subject_collection_id' || item.area_id === record?.id),
-                            ) && <option value={data[key]}>Current reference (unavailable)</option>}
-                          {(catalog?.[definition.target] || [])
-                            .filter(
-                              (item) =>
-                                !item.archived_at &&
-                                (key !== 'subject_collection_id' || item.area_id === record?.id),
-                            )
+                                item.area_id === record?.id,
+                            ) && <option value={data[key]}>Current list (unavailable)</option>}
+                          {(catalog?.Collection || [])
+                            .filter((item) => !item.archived_at && item.area_id === record?.id)
                             .map((item) => (
                               <option key={item.id} value={item.id}>
                                 {item.title}

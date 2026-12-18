@@ -168,9 +168,7 @@ export function CalendarPage({
           {timeError}
         </p>
       )}
-      {(partial.Event || partial.Task) && (
-        <p className="warning">Calendar data is partial (250 records per type).</p>
-      )}
+      {partial.Event && <p className="warning">Only the first 250 events are shown.</p>}
       <DndContext
         sensors={sensors}
         collisionDetection={collision}

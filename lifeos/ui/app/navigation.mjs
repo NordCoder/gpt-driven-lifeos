@@ -14,7 +14,6 @@ export const primaryNavigation = [
   ['areas', 'Areas', 'areas'],
   ['goals', 'Goals', 'goals'],
   ['projects', 'Projects', 'projects'],
-  ['pages', 'Pages', 'pages'],
   ...taskLists.map((list) => [listRoute(list), list.title, list.key]),
   ['journal', 'Notes', 'journal'],
 ];
@@ -26,18 +25,19 @@ export const quickNavigation = primaryNavigation.filter(([route]) =>
   ),
 );
 export const workspaceNavigation = primaryNavigation.filter(
-  ([route]) => ['pages', 'journal'].includes(route) || listForRoute(route),
+  ([route]) => route === 'journal' || listForRoute(route),
 );
 
 export const secondaryNavigation = [
   ['completed', 'Completed', 'completed'],
   ['archive', 'Archive', 'archive'],
   ['activity', 'Activity', 'activity'],
-  ['collections', 'Collections', 'collections'],
 ];
 
 // Preserve bookmarks and previously saved records outside the active navigation.
 const legacyNavigation = [
+  ['pages', 'Pages', 'pages'],
+  ['collections', 'Collections', 'collections'],
   ['routines', 'Routines', 'today'],
   ['metrics', 'Metrics', 'pages'],
   ['daily-plans', 'Daily plans', 'calendar'],

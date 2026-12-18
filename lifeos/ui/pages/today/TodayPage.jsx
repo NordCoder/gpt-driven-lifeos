@@ -53,9 +53,7 @@ export function TodayPage({
   );
   return (
     <section className="today-page">
-      {(partial.Task || partial.Event) && (
-        <p className="warning">Today data is partial (250 records per type).</p>
-      )}
+      {partial.Event && <p className="warning">Only the first 250 events are shown.</p>}
       {overdue.length > 0 && (
         <section className="today-group today-overdue">
           <h3>

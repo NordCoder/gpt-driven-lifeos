@@ -86,6 +86,7 @@ export function FolderExplorer({
   const archivedLocks = locks.filter((lock) => lock.archived);
   const allCollapsed = paths.length > 0 && paths.every((path) => collapsed.has(path));
   function toggleAll() {
+    if (!allCollapsed) setFolder('');
     setCollapsed(new Set(allCollapsed ? [] : paths));
   }
   function begin(type, target) {
@@ -147,7 +148,18 @@ export function FolderExplorer({
   }
   function renderNode(node) {
     if (revealMatches && !matches.has(node.path)) return null;
-    const open = revealMatches || !collapsed.has(node.path);
+    const open = !node.privacy?.locked && (revealMatches || !collapsed.has(node.path));
+    function toggleFolder() {
+      if (revealMatches) return;
+      if (!open) setFolder(node.path);
+      else if (pathWithin(folder, node.path)) setFolder(folderParent(node.path));
+      setCollapsed((previous) => {
+        const next = new Set(previous);
+        if (open) next.add(node.path);
+        else next.delete(node.path);
+        return next;
+      });
+    }
     const remove = { label: 'Delete folder', disabled, onSelect: () => begin('delete', node.path) };
     const lock = node.privacy;
     const containsLock = locks.some((item) => pathWithin(item.path, node.path));
@@ -168,14 +180,7 @@ export function FolderExplorer({
             aria-label={(open ? 'Collapse ' : 'Expand ') + node.path}
             aria-expanded={open}
             disabled={revealMatches || lock?.locked}
-            onClick={() =>
-              setCollapsed((previous) => {
-                const next = new Set(previous);
-                if (open) next.add(node.path);
-                else next.delete(node.path);
-                return next;
-              })
-            }
+            onClick={toggleFolder}
           >
             {open ? (
               <ChevronDown size={16} aria-hidden="true" />
@@ -190,19 +195,16 @@ export function FolderExplorer({
             className={'browse-row ' + styles.treeFolder}
             aria-label={node.path}
             data-folder-open=""
+            aria-expanded={open}
             aria-pressed={folder === node.path}
+            disabled={revealMatches && !lock?.locked}
             onClick={() => {
               if (lock?.locked) {
                 if (privacyBusy && !allowUnlock) return;
                 begin('privacy', { action: 'unlock', node });
                 return;
               }
-              setFolder(folder === node.path ? '' : node.path);
-              setCollapsed((previous) => {
-                const next = new Set(previous);
-                next.delete(node.path);
-                return next;
-              });
+              toggleFolder();
             }}
           >
             <span className="browse-icon">

@@ -41,7 +41,6 @@ function WeekPage({
   onRetryMove,
   moves,
   pending,
-  partial,
 }) {
   const [desktopBacklog, setDesktopBacklog] = useState(true);
   const [mobileBacklog, setMobileBacklog] = useState(false);
@@ -80,7 +79,7 @@ function WeekPage({
   const keys = dates.map((date) => date.key);
   const projected = useMemo(() => projectWeekTasks(tasks, moves), [tasks, moves]);
   const { grouped, unscheduled, otherDates } = groupWeekTasks(projected, keys);
-  // All three weeks are projections of the same confirmed bounded task list.
+  // All three weeks are projections of the same confirmed task list.
   // Never start additional network reads or freeze a second copy of records.
   const neighbors = useMemo(
     () =>
@@ -248,11 +247,6 @@ function WeekPage({
           <ChevronRight size={16} aria-hidden="true" />
         </button>
       </div>
-      {partial && (
-        <p className="warning">
-          Only the first 250 tasks are shown. Counts and empty days may be incomplete.
-        </p>
-      )}
       <nav
         ref={weekStrip}
         className="week-day-jump week-slide-viewport"

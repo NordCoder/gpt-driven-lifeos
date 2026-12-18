@@ -446,6 +446,7 @@
 }
 
 .browse-group-toggle {
+  -webkit-tap-highlight-color: transparent;
   width: 100%;
 }
 
@@ -466,8 +467,11 @@
   color: var(--color-text-secondary);
 }
 
-.browse-group-add:hover,
-.browse-group-toggle:hover {
+.browse-group-toggle:is(:active, :hover, :focus) {
+  background: transparent;
+}
+
+.browse-group-add:hover {
   background: var(--color-surface-hover);
 }
 

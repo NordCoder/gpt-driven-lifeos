@@ -376,7 +376,7 @@ export function App() {
           else
             setEditor({ origin: active, kind, record, collection, isStudySubject: studySubject });
         } catch {
-          setNotice('Could not load the collection');
+          setNotice('Could not load the record');
         }
       })();
       return;

@@ -11,8 +11,6 @@ export const createRecordOptions = [
   ['Expense', 'Expense'],
   ['Income', 'Income'],
   ['Area', 'Area'],
-  ['Collection', 'Collection'],
-  ['WorkspacePage', 'Page'],
 ];
 
 const icons = {
@@ -24,8 +22,6 @@ const icons = {
   Expense: 'finance',
   Income: 'finance',
   Area: 'areas',
-  Collection: 'collections',
-  WorkspacePage: 'pages',
 };
 
 export function AddMenu({ onSelect, onClose, openingPointer }) {

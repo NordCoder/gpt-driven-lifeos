@@ -19,7 +19,6 @@ export function AreaPage({
   catalog,
   onEdit,
   subjects,
-  subjectCollection,
   records,
   onOpen,
   onEditSubject,
@@ -53,7 +52,7 @@ export function AreaPage({
       </SpaceHeader>
       {dashboardError && (
         <p className="warning" role="alert">
-          Linked workspace unavailable: {dashboardError}. Edit the area to change its page.
+          Linked layout unavailable ({dashboardError}). You can unlink it in Edit area.
         </p>
       )}
       {dashboard && (
@@ -110,8 +109,7 @@ export function AreaPage({
           </div>
           {issue ? (
             <div className="warning" role="alert">
-              Subject collection requires attention: {issue}. Select the correct collection in Edit
-              area or refresh.
+              Could not load subjects ({issue}). Check the subject list in Edit area or refresh.
               <button type="button" className="ghost-button" onClick={onRefresh}>
                 Retry subjects
               </button>
@@ -148,14 +146,6 @@ export function AreaPage({
           partial={partial}
         />
       )}
-      <SpaceLinks
-        title="Collections"
-        records={(records.Collection || []).filter(
-          (collection) => collection.id !== subjectCollection?.id,
-        )}
-        onOpen={onOpen}
-        onAdd={() => onAdd('Collection', { area_id: area.id })}
-      />
       <div className="area-task-list">
         <h3>Area tasks</h3>
         <DataView
