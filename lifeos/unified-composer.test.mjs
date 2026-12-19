@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scheduleAtTime, scheduleAtDay } from './ui/shared/lib/planning-dates.mjs';
-import { placePopover } from './ui/features/task-editor/ui/popover-placement.mjs';
+import { placePopover } from './ui/shared/ui/popover-placement.mjs';
 import { taskDates } from './ui/entities/task/presentation.mjs';
 import { validateData } from './schema.mjs';
 import { resolveEditorContext } from './ui/features/record-editor/record-context.mjs';

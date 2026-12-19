@@ -37,49 +37,14 @@ import { isOpenTask, isTaskCancelled, isTaskDone } from '../../entities/task/sta
 import { taskDurationLabel, taskPriority } from '../../entities/task/presentation.mjs';
 import { useTaskRecordDates } from '../../entities/task/useTaskRecordDates.mjs';
 import { taskRepeatLabel } from '../../entities/task/recurrence-label.mjs';
-import { placePopover } from './ui/popover-placement.mjs';
+import { mountAnchoredPopover } from '../../shared/ui/anchored-popover.mjs';
 
 function DesktopPropertyPopover({ children }) {
   const panel = useRef(null);
   useLayoutEffect(() => {
     const node = panel.current;
     const anchor = node.parentElement.querySelector('.mobile-task-property');
-    let floating = false;
-    if (typeof node.showPopover === 'function') {
-      node.setAttribute('popover', 'manual');
-      try {
-        node.showPopover();
-        floating = true;
-      } catch {
-        node.removeAttribute('popover');
-      }
-    }
-    const position = () => {
-      const viewport = window.visualViewport;
-      const bounds = {
-        left: viewport?.offsetLeft || 0,
-        top: viewport?.offsetTop || 0,
-        width: viewport?.width || innerWidth,
-        height: viewport?.height || innerHeight,
-      };
-      node.style.maxWidth = Math.max(1, bounds.width - 16) + 'px';
-      const box = placePopover(
-        anchor.getBoundingClientRect(),
-        { width: node.offsetWidth, height: node.scrollHeight + 2 },
-        bounds,
-      );
-      Object.assign(node.style, {
-        left: box.left + 'px',
-        top: box.top + 'px',
-        maxHeight: box.maxHeight + 'px',
-      });
-    };
-    position();
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(position) : null;
-    observer?.observe(node);
-    window.addEventListener('resize', position);
-    window.addEventListener('scroll', position, true);
-    window.visualViewport?.addEventListener('resize', position);
+    const cleanup = mountAnchoredPopover(anchor, node);
     const frame = requestAnimationFrame(() => {
       if (!node.contains(document.activeElement)) {
         [...node.querySelectorAll('input, textarea, button:not(:disabled)')]
@@ -89,12 +54,7 @@ function DesktopPropertyPopover({ children }) {
     });
     return () => {
       cancelAnimationFrame(frame);
-      observer?.disconnect();
-      window.removeEventListener('resize', position);
-      window.removeEventListener('scroll', position, true);
-      window.visualViewport?.removeEventListener('resize', position);
-      if (floating && node.matches(':popover-open')) node.hidePopover();
-      node.removeAttribute('popover');
+      cleanup();
       if (anchor.isConnected)
         requestAnimationFrame(() => {
           if (!anchor.disabled) anchor.focus({ preventScroll: true });

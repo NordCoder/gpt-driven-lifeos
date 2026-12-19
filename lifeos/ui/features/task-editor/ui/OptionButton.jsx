@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { placePopover } from './popover-placement.mjs';
+import { mountAnchoredPopover } from '../../../shared/ui/anchored-popover.mjs';
 
 export const MobileTaskOptions = createContext(null);
 
@@ -36,74 +36,18 @@ export function OptionButton({
     const node = panel.current;
     const button = anchor.current;
     const media = window.matchMedia?.('(max-width: 760px)');
-    let floating = false;
-    const stopFloating = () => {
-      if (!floating) return;
-      const focused = document.activeElement;
-      if (node.matches(':popover-open')) node.hidePopover();
-      node.removeAttribute('popover');
-      node.classList.remove('is-floating');
-      node.removeAttribute('style');
-      floating = false;
-      if (node.contains(focused)) focused.focus({ preventScroll: true });
-    };
+    let cleanup;
     const update = () => {
-      if (media?.matches || typeof node.showPopover !== 'function') {
-        stopFloating();
-        return;
-      }
-      if (!floating) {
-        const focused = document.activeElement;
-        node.setAttribute('popover', 'manual');
-        node.classList.add('is-floating');
-        try {
-          node.showPopover();
-          floating = true;
-        } catch {
-          node.removeAttribute('popover');
-          node.classList.remove('is-floating');
-          return;
-        }
-        if (node.contains(focused)) focused.focus({ preventScroll: true });
-      }
-      const viewport = window.visualViewport;
-      const bounds = {
-        left: viewport?.offsetLeft || 0,
-        top: viewport?.offsetTop || 0,
-        width: viewport?.width || window.innerWidth,
-        height: viewport?.height || window.innerHeight,
-      };
-      node.style.maxWidth = Math.max(1, bounds.width - 16) + 'px';
-      const box = placePopover(
-        button.getBoundingClientRect(),
-        {
-          width: node.offsetWidth,
-          height: node.scrollHeight + 2,
-        },
-        bounds,
-      );
-      Object.assign(node.style, {
-        left: box.left + 'px',
-        top: box.top + 'px',
-        maxHeight: box.maxHeight + 'px',
-      });
+      cleanup?.();
+      cleanup = media?.matches
+        ? undefined
+        : mountAnchoredPopover(button, node, { inlineFallback: true });
     };
     update();
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
-    observer?.observe(node);
     media?.addEventListener?.('change', update);
-    window.addEventListener('resize', update);
-    window.addEventListener('scroll', update, true);
-    window.visualViewport?.addEventListener('resize', update);
-    window.visualViewport?.addEventListener('scroll', update);
     return () => {
-      observer?.disconnect();
       media?.removeEventListener?.('change', update);
-      window.removeEventListener('resize', update);
-      window.removeEventListener('scroll', update, true);
-      window.visualViewport?.removeEventListener('resize', update);
-      window.visualViewport?.removeEventListener('scroll', update);
-      stopFloating();
+      cleanup?.();
     };
   }, [open, mobileEnabled, host]);
 

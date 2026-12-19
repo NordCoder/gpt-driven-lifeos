@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronLeft, ChevronRight, Ellipsis } from 'lucide-react';
 import { Spinner } from './Spinner.jsx';
 import { NativeActionMenu, usesNativeActionMenu } from './NativeActionMenu.jsx';
-import { placePopover } from '../../features/task-editor/ui/popover-placement.mjs';
+import { mountAnchoredPopover } from './anchored-popover.mjs';
 
 // Flat actions remain compatible with existing task/section menus. A
 // submenu replaces the current panel instead of opening a second portal.
@@ -59,82 +59,13 @@ export function PopoverActionMenu({
 
   useLayoutEffect(() => {
     if (!visible || !panel.current) return;
-    const node = panel.current;
-    const button = trigger.current;
-    // The portal is also the fallback for browsers without the Popover API.
-    let topLayer = false;
-    if (typeof node.showPopover === 'function') {
-      node.setAttribute('popover', 'manual');
-      try {
-        node.showPopover();
-        topLayer = true;
-      } catch {
-        node.removeAttribute('popover');
-      }
-    }
-    const update = () => {
-      const viewport = window.visualViewport;
-      const bounds = {
-        left: viewport?.offsetLeft || 0,
-        top: viewport?.offsetTop || 0,
-        width: viewport?.width || window.innerWidth,
-        height: viewport?.height || window.innerHeight,
-      };
-      const anchor = button.getBoundingClientRect();
-      if (
-        !button.getClientRects().length ||
-        button.closest('[inert], [hidden], [aria-hidden="true"]') ||
-        anchor.bottom <= bounds.top ||
-        anchor.top >= bounds.top + bounds.height ||
-        anchor.right <= bounds.left ||
-        anchor.left >= bounds.left + bounds.width
-      ) {
+    return mountAnchoredPopover(trigger.current, panel.current, {
+      align: 'end',
+      onAnchorHidden() {
         setOpen(false);
         setPath([]);
-        return;
-      }
-      // Right-align to the trigger where possible; clamp/flip at viewport edges.
-      node.style.maxWidth = Math.max(1, bounds.width - 16) + 'px';
-      const box = placePopover(
-        { left: anchor.right - node.offsetWidth, top: anchor.top, bottom: anchor.bottom },
-        { width: node.offsetWidth, height: node.scrollHeight + 2 },
-        bounds,
-      );
-      node.toggleAttribute('data-above', box.top < anchor.top);
-      Object.assign(node.style, {
-        left: box.left + 'px',
-        top: box.top + 'px',
-        maxHeight: box.maxHeight + 'px',
-      });
-    };
-    update();
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
-    observer?.observe(node);
-    observer?.observe(button);
-    // A disclosure can become inert without changing its descendants' size.
-    // The portaled panel must close even when the anchor is still mounted.
-    const visibilityObserver =
-      typeof MutationObserver === 'function' ? new MutationObserver(update) : null;
-    for (let ancestor = button; ancestor; ancestor = ancestor.parentElement) {
-      visibilityObserver?.observe(ancestor, {
-        attributes: true,
-        attributeFilter: ['inert', 'hidden', 'aria-hidden'],
-      });
-    }
-    window.addEventListener('resize', update);
-    window.addEventListener('scroll', update, true);
-    window.visualViewport?.addEventListener('resize', update);
-    window.visualViewport?.addEventListener('scroll', update);
-    return () => {
-      observer?.disconnect();
-      visibilityObserver?.disconnect();
-      window.removeEventListener('resize', update);
-      window.removeEventListener('scroll', update, true);
-      window.visualViewport?.removeEventListener('resize', update);
-      window.visualViewport?.removeEventListener('scroll', update);
-      if (topLayer && node.matches(':popover-open')) node.hidePopover();
-      node.removeAttribute('popover');
-    };
+      },
+    });
   }, [visible]);
 
   useLayoutEffect(() => {

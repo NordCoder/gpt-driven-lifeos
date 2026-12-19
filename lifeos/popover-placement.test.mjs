@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placePopover } from './ui/features/task-editor/ui/popover-placement.mjs';
+import { placePopover } from './ui/shared/ui/popover-placement.mjs';
 
 test('popover flips and clamps at each viewport corner', () => {
   for (const viewport of [
