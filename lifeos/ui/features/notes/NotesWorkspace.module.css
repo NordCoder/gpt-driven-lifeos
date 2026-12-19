@@ -966,6 +966,35 @@
   flex: none;
   margin-inline: auto var(--space-3);
 }
+.previewTitle {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.previewTitle > :global(.ui-spinner) {
+  flex: none;
+  margin-top: var(--space-2);
+}
+.previewBody {
+  max-height: min(60dvh, 32em);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  mask-image: linear-gradient(black 72%, transparent);
+  color: var(--notes-body-ink);
+  line-height: 1.75;
+}
+/* Match the spacing of the live Markdown editor before it mounts. */
+.previewBody article > :is(h1, h2, h3, h4, p, ul, ol) {
+  margin-block: 0 28px;
+  line-height: 28px;
+}
+.previewBody article > h2 {
+  font-size: 1.2em;
+}
+.previewBody article > h3 {
+  font-size: 1.1em;
+}
 .loadingDocument {
   display: grid;
   place-items: center;

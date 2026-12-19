@@ -22,6 +22,7 @@ import {
   noteSpaceRoute,
 } from '../../features/notes/notes-routes.mjs';
 
+import { readDocument } from '../../features/notes/read-document.mjs';
 import { balanceTitle } from '../../pages/finance/balance.mjs';
 import { financeKinds } from '../../../domain/finance.mjs';
 import { listForRoute } from '../../../domain/task-lists.mjs';
@@ -190,43 +191,66 @@ async function queryArea(areaId, expandedSubjects, request, list, onHeading) {
   };
 }
 
+async function queryNoteIndex(type, ownerId, request, list) {
+  let noteOwner = null;
+  let noteAreaId = null;
+  if (ownerId) {
+    const expected = NOTE_SCOPE_FIELDS.find((entry) => entry.type === type).target;
+    const { record } = await request('get', { id: ownerId });
+    // Archived owners retain their notes; only new creation is disabled.
+    if (record?.id !== ownerId || record.kind !== expected)
+      throw new LifeOSApiError('NOTE_SPACE_UNAVAILABLE');
+    noteOwner = record;
+    noteAreaId = type === 'area' ? ownerId : record.area_id || null;
+    if (type === 'subject' && !noteAreaId && record.collection_id) {
+      const { record: collection } = await request('get', { id: record.collection_id });
+      if (collection?.kind === 'Collection' && collection.id === record.collection_id)
+        noteAreaId = collection.area_id || null;
+    }
+  }
+  const [notes, folders] = await Promise.all([
+    list(noteScopeSource(type, ownerId)),
+    list(noteFolderSource(type, ownerId)),
+  ]);
+  return { noteOwner, noteAreaId, notes, folders };
+}
+
 /**
  * A route query has no React state, cache writes or navigation side effects.
  * Dependencies are injectable so tests can model slow and failing requests.
  */
 export async function queryView(
   view,
-  { expandedSubjects = () => [], request = api, list = readAll, isCurrent, onHeading } = {},
+  {
+    expandedSubjects = () => [],
+    request = api,
+    list = readAll,
+    isCurrent,
+    onHeading,
+    onNotePreview,
+    cachedDocument,
+  } = {},
 ) {
   const documentId = parseDocumentRoute(view);
-  let document = null;
+  let opening = null;
   if (documentId) {
-    const { record } = await request('get', { id: documentId });
-    document = requireRouteRecord(record, documentId, 'JournalEntry', 'NOTE_UNAVAILABLE');
+    opening = await request('get', { id: documentId, note_window: true });
+    if (isCurrent && !isCurrent()) throw new LifeOSApiError('NOTE_UNAVAILABLE');
+    requireRouteRecord(opening.record, documentId, 'JournalEntry', 'NOTE_UNAVAILABLE');
   }
-  const spaceRoute = document ? noteSpaceRoute(document) : view;
+  const spaceRoute = opening ? noteSpaceRoute(opening.record) : view;
   const noteScope = parseNotesRoute(spaceRoute);
   if (noteScope) {
     const { type, ownerId } = noteScope;
-    let noteOwner = null;
-    let noteAreaId = null;
-    if (ownerId) {
-      const expected = NOTE_SCOPE_FIELDS.find((entry) => entry.type === type).target;
-      const { record } = await request('get', { id: ownerId });
-      // Archived owners retain their notes; only new creation is disabled.
-      if (record?.id !== ownerId || record.kind !== expected)
-        throw new LifeOSApiError('NOTE_SPACE_UNAVAILABLE');
-      noteOwner = record;
-      noteAreaId = type === 'area' ? ownerId : record.area_id || null;
-      if (type === 'subject' && !noteAreaId && record.collection_id) {
-        const { record: collection } = await request('get', { id: record.collection_id });
-        if (collection?.kind === 'Collection' && collection.id === record.collection_id)
-          noteAreaId = collection.area_id || null;
-      }
-    }
-    const [notes, folders] = await Promise.all([
-      list(noteScopeSource(type, ownerId)),
-      list(noteFolderSource(type, ownerId)),
+    const [{ noteOwner, noteAreaId, notes, folders }, document] = await Promise.all([
+      queryNoteIndex(type, ownerId, request, list),
+      opening &&
+        readDocument(opening, {
+          request,
+          isCurrent,
+          onPreview: onNotePreview,
+          previous: cachedDocument?.(opening.record, spaceRoute),
+        }),
     ]);
     // These reads run concurrently. A lock may have been set between the
     // document, listing and folder responses, even for a paginated index.

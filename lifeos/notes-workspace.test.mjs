@@ -8,7 +8,7 @@ import { resolveEditorContext } from './ui/features/record-editor/record-context
 
 const id = char => 'los_' + char.repeat(32);
 const project = { kind: 'Project', id: id('a'), title: 'Project', area_id: id('b') };
-const note = { id: id('c'), kind: 'JournalEntry', revision: 1, project_id: project.id, area_id: project.area_id, data: {} };
+const note = { id: id('c'), kind: 'JournalEntry', revision: 1, project_id: project.id, area_id: project.area_id, data: {body:''} };
 const route = notesRouteFor(project);
 
 test('contextual note routes use stable owner IDs and reject malformed input', () => {
@@ -121,7 +121,7 @@ test('notes shell routes and context exit are deterministic', () => {
 });
 
 test('locked paths win over stale note and marker snapshots, including partial direct links',async()=>{
-  const locked={...note,data:{folder:'Hidden/Child'}};
+  const locked={...note,data:{folder:'Hidden/Child',body:'hidden'}};
   const sibling={...note,id:id('d'),data:{folder:'Hidden2'}};
   const marker={...locked,kind:'NoteFolder',id:id('f')};
   const list=async source=>source.kind==='NoteFolder'

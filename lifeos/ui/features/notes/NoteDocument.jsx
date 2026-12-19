@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import {
   ArrowLeft,
@@ -60,7 +60,7 @@ export function NoteDocument({
   onSearch,
 }) {
   const [controller, setController] = useState(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     setController(registry.open(record, privateNote));
   }, [registry, record, privateNote]);
   useEffect(() => {

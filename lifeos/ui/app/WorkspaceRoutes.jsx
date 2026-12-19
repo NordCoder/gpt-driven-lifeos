@@ -139,7 +139,7 @@ function WorkspaceContent({
   if (!pendingNotes && (loading || loadedView !== active || error)) {
     if (notesMode)
       return (
-        <NotesFeedback onExit={exitNotes}>
+        <NotesFeedback onExit={exitNotes} preview={workspace.notePreview}>
           {error && !loading ? <ErrorState detail={error} onRetry={() => void refresh()} /> : null}
         </NotesFeedback>
       );
@@ -166,6 +166,7 @@ function WorkspaceContent({
       <NotesWorkspace
         key={scope}
         opening={Boolean(pendingNotes && documentId)}
+        preview={workspace.notePreview}
         onRefresh={() => void refresh({ background: true })}
         owner={workspace.selectedNoteOwner}
         registry={actions.noteDrafts}

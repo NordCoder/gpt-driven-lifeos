@@ -19,6 +19,7 @@ export function useWorkspaceData({ onNotice }) {
   const [collections, setCollections] = useState([]);
   const [sections, setSections] = useState([]);
   const [sectionPartial, setSectionPartial] = useState(false);
+  const [notePreview, setNotePreview] = useState(null);
   const [headingRecord, setHeadingRecord] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -53,6 +54,7 @@ export function useWorkspaceData({ onNotice }) {
     (view) => {
       if (view === activeRef.current) return;
       activeRef.current = view;
+      setNotePreview(null);
       setHeadingRecord(null);
       setRefreshing(false);
       requestId.current++;
@@ -90,6 +92,7 @@ export function useWorkspaceData({ onNotice }) {
         setHeadingRecord(null);
       }
       const request = ++requestId.current;
+      setNotePreview(null);
       const version = recordsVersion.current;
       const valid = () =>
         request === requestId.current &&
@@ -114,6 +117,15 @@ export function useWorkspaceData({ onNotice }) {
         };
         const route = queryView(view, {
           isCurrent: valid,
+          cachedDocument: discardSnapshot
+            ? undefined
+            : (record, scope) => {
+                const prior = cache.current.get(view) ?? cache.current.get(scope);
+                return prior?.records.JournalEntry?.find((note) => note.id === record.id);
+              },
+          onNotePreview: (record, text) => {
+            if (valid() && !retainSnapshot) setNotePreview({ record, text });
+          },
           onHeading: (record) => {
             if (valid() && !retainSnapshot) setHeadingRecord(record);
           },
@@ -176,7 +188,10 @@ export function useWorkspaceData({ onNotice }) {
           setError(caught.code || caught.message || 'Could not load workspace');
         }
       } finally {
-        if (valid()) setLoading(false);
+        if (valid()) {
+          setLoading(false);
+          setNotePreview(null);
+        }
         // A subject expansion may invalidate the snapshot without starting another refresh.
         if (request === requestId.current && view === activeRef.current) setRefreshing(false);
       }
@@ -402,6 +417,10 @@ export function useWorkspaceData({ onNotice }) {
     selectedNoteOwner: showNotes ? state.noteOwner || null : null,
     noteAreaId: showNotes ? state.noteAreaId || null : null,
     noteSpaceRoute: showNotes ? state.noteSpaceRoute || null : null,
+    notePreview:
+      loading && !error && openingNote && notePreview?.record.id === openingNote
+        ? notePreview
+        : null,
     headingRecord: !confirmedView && loading && !error ? headingRecord : null,
     selectedArea: confirmedView ? state.area || null : null,
     areaMode: state.areaMode || null,

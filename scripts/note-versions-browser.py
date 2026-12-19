@@ -16,7 +16,7 @@ with sync_playwright() as pw:
             assert response["status"]=="ok",response.get("error")
             return response["record"]
         title="Long document "+engine.name
-        text=("## Автор\r\n\r\n"+"Текст. "*32+"\r\n\r\n")*180
+        text=("## Автор\r\n\r\n"+"Текст. "*32+"\r\n\r\n")*180 + "End of long text.\r\n"
         assert len(text.encode())>65536
         record=call('note_import',dict(kind="JournalEntry",title=title,data=dict(date="2026-11-30",body=text),mutation_key="published_"+engine.name))
         assert record["body_omitted"] and "body" not in record["data"]
@@ -25,6 +25,8 @@ with sync_playwright() as pw:
         expect(item).to_be_visible()
         explorer=page.locator('#notes-file-explorer').element_handle()
         held=[]
+        tails=[]
+        page.route("**/api/lifeos/v1/note_read", lambda route: tails.append(route))
         def wait_for_get(route):
             if route.request.post_data_json["id"]==record["id"]:
                 held.append(route)
@@ -35,11 +37,30 @@ with sync_playwright() as pw:
         expect(notes.locator('[aria-label="Document"] .ui-spinner')).to_be_visible()
         assert explorer.evaluate("node=>node.isConnected")
         expect(notes.locator("header")).to_be_visible()
+        preview=notes.locator("[data-note-preview]")
+        expect(preview.locator("h2")).to_have_text(title)
         assert len(held)==1
-        held[0].continue_()
+        assert held[0].request.post_data_json==dict(id=record["id"],note_window=True)
+        with page.expect_request("**/api/lifeos/v1/note_read"):
+            held[0].continue_()
+        expect(preview).to_contain_text("Автор")
+        expect(preview).not_to_contain_text("End of long text")
+        expect(notes.locator('.cm-content, [contenteditable="true"]')).to_have_count(0)
+        assert explorer.evaluate("node=>node.isConnected")
+        assert len(tails)==1
+        continuation=tails[0].request.post_data_json
+        assert continuation["current"] and continuation["id"]==record["id"]
+        assert continuation["revision"]==1 and continuation["cursor"]
+        position=preview.get_by_role('heading', name=title, exact=True).bounding_box()
+        tails[0].continue_()
         page.unroute("**/api/lifeos/v1/get",wait_for_get)
         editor=notes.locator(".cm-content")
         expect(editor).to_be_visible()
+        expect(preview).to_have_count(0)
+        assert len(tails)==1
+        page.unroute("**/api/lifeos/v1/note_read")
+        rendered=notes.get_by_role('heading', name=title, exact=True).bounding_box()
+        assert all(abs(position[axis]-rendered[axis])<1.5 for axis in ['x','y'])
         assert explorer.evaluate("node=>node.isConnected")
         editor.click()
         page.keyboard.press("Control+End")

@@ -7,6 +7,8 @@ import React, {
   useSyncExternalStore,
 } from 'react';
 import { api } from '../../shared/api/client.mjs';
+import { MarkdownPreview } from '../record-editor/JournalBody.jsx';
+import { readDocument } from './read-document.mjs';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { ArrowLeft, PanelLeft, Search, X } from 'lucide-react';
 import { pathWithin, prepareJournal } from '../../../domain/journal.mjs';
@@ -51,14 +53,37 @@ function ExitNotes({ onExit }) {
   );
 }
 
-export function NotesFeedback({ onExit, children }) {
+function OpeningDocument({ title, text }) {
   return (
-    <section className={styles.workspace}>
+    <div className={styles.document} data-note-preview="" aria-busy="true">
+      <div className={styles.documentContent}>
+        <div className={styles.previewTitle}>
+          <h2 className={styles.documentTitle}>{title}</h2>
+          <Spinner label="Opening document" />
+        </div>
+        {text && (
+          <div className={styles.markdown + ' ' + styles.previewBody} inert>
+            <MarkdownPreview source={text} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function NotesFeedback({ onExit, preview, children }) {
+  return (
+    <section className={styles.workspace} data-document-selected={Boolean(preview)}>
       <header className={styles.workspaceHeader}>
         <ExitNotes onExit={onExit} />
         <strong className={styles.spaceTitle}>Notes</strong>
-        {!children && <Spinner label="Loading notes" />}
+        {!children && !preview && <Spinner label="Loading notes" />}
       </header>
+      {preview && !children && (
+        <div className={styles.reader} aria-label="Document">
+          <OpeningDocument title={preview.record.title} text={preview.text} />
+        </div>
+      )}
       {children}
     </section>
   );
@@ -79,6 +104,7 @@ export function NotesWorkspace({
   scope,
   documentId,
   opening = false,
+  preview,
   onRefresh,
   initialFolderId,
   areaId,
@@ -105,6 +131,7 @@ export function NotesWorkspace({
   const [mobileOpen, setMobileOpen] = useState(false);
   const toggle = useRef(null);
   const root = useRef(null);
+  const reader = useRef(null);
   const [documentControls, setDocumentControls] = useState(null);
   useNotesViewport(root);
   const creationState = useSyncExternalStore(creation.subscribe, creation.getSnapshot);
@@ -127,17 +154,21 @@ export function NotesWorkspace({
       return;
     }
     let active = true;
-    api('get', { id: omitted.id })
-      .then(({ record }) => {
+    api('get', { id: omitted.id, note_window: true })
+      .then(async (result) => {
         if (!active) return;
+        const { record } = result;
         if (
-          record.archived_at ||
+          record.id !== omitted.id ||
           record.revision !== omitted.revision ||
-          noteSpaceRoute(record) !== scope ||
-          typeof record.data.body !== 'string'
+          noteSpaceRoute(record) !== scope
         )
           throw Error('NOTE_UNAVAILABLE');
-        setDetail({ source: omitted, record });
+        const complete = await readDocument(result, {
+          isCurrent: () => active,
+          onPreview: (record, text) => setDetail({ source: omitted, preview: { record, text } }),
+        });
+        if (active) setDetail({ source: omitted, record: complete });
       })
       .catch(() => {
         if (active) setDetail({ source: omitted, error: true });
@@ -146,12 +177,16 @@ export function NotesWorkspace({
       active = false;
     };
   }, [omitted, scope, attempt]);
+  const pending = opening ? preview : detail?.source === omitted ? detail.preview : null;
   const full = omitted ? (detail?.source === omitted ? detail.record : null) : selected;
   useLayoutEffect(() => {
     setMobileOpen(false);
     setCreating(false);
     setSelectedId(null);
   }, [documentId]);
+  useLayoutEffect(() => {
+    if (reader.current) reader.current.scrollTop = 0;
+  }, [selected?.id, newDocument]);
   const hasDocument = Boolean(selected || newDocument);
   const explorerOpen = !hasDocument || (narrow ? mobileOpen : desktopOpen);
   const drawerOpen = narrow && hasDocument && explorerOpen;
@@ -205,6 +240,13 @@ export function NotesWorkspace({
     [records, folders, sort, snapshotLocks, partial],
   );
   const { locks } = tree;
+  const visiblePreview =
+    pending &&
+    pending.record.id === selected?.id &&
+    noteSpaceRoute(pending.record) === scope &&
+    !locks.some((lock) => lock.locked && pathWithin(pending.record.data.folder, lock.path))
+      ? pending
+      : null;
   useEffect(() => {
     if (folder && (!tree.nodes.has(folder) || tree.nodes.get(folder).privacy?.locked))
       setFolder('');
@@ -484,6 +526,7 @@ export function NotesWorkspace({
           />
         )}
         <div
+          ref={reader}
           className={styles.reader}
           aria-label="Document"
           hidden={narrow && !hasDocument}
@@ -506,8 +549,8 @@ export function NotesWorkspace({
               }}
             />
           ) : opening || (omitted && !full) ? (
-            <div className={styles.loadingDocument}>
-              {!opening && detail?.source === omitted && detail.error ? (
+            !opening && detail?.source === omitted && detail.error ? (
+              <div className={styles.loadingDocument}>
                 <button
                   type="button"
                   className="ghost-button"
@@ -519,10 +562,13 @@ export function NotesWorkspace({
                 >
                   Retry opening note
                 </button>
-              ) : (
-                <Spinner label="Opening document" />
-              )}
-            </div>
+              </div>
+            ) : (
+              <OpeningDocument
+                title={visiblePreview?.record.title || selected?.title}
+                text={visiblePreview?.text}
+              />
+            )
           ) : selected ? (
             <NoteDocument
               key={selected.id}
