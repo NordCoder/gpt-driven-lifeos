@@ -67,10 +67,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-.week-view-drag:hover,
-.week-view-complete:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .week-view-drag:hover,
+  .week-view-complete:enabled:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-text-primary);
+  }
 }
 
 .week-view-day-tasks {
@@ -91,8 +93,10 @@
     opacity var(--motion-fast);
 }
 
-.week-view-task:hover {
-  background: var(--color-surface-hover);
+@media (hover: hover) and (pointer: fine) {
+  .week-view-task:not([data-completion-phase]):hover {
+    background: var(--color-surface-hover);
+  }
 }
 
 .week-view-task.is-dragging {

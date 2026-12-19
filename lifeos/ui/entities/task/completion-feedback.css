@@ -1,33 +1,22 @@
-.week-view-task.is-leaving .week-view-complete {
-  color: var(--color-success-text);
-}
-
-.week-view-task.is-leaving .week-view-title {
-  text-decoration: line-through;
-}
-
-.week-view-task.is-leaving,
-.week-view-task.is-archiving {
+/* One collapsing grid per record, including the outer draggable Week row.
+   Hold the checkmark briefly within the existing completion deadline. */
+:is(.task-row, .week-view-task):is(.is-leaving, .is-archiving) {
   display: grid;
+  align-items: stretch;
   min-height: 0;
-  animation: compact-task-exit var(--motion-normal) var(--motion-ease) both;
+  overflow: clip;
+  animation: task-row-exit var(--motion-normal) var(--motion-ease) both;
   pointer-events: none;
 }
 
-.week-view-task.is-leaving .week-task-body,
-.week-view-task.is-archiving .week-task-body {
-  min-height: 0;
-  overflow: hidden;
-}
-
-.task-tree-line:has(> .task-row.is-leaving) > .task-tree-toggle,
-.task-tree-line:has(> .task-row.is-archiving) > .task-tree-toggle {
+.task-tree-line:has(> .task-row:is(.is-leaving, .is-archiving)) > .task-tree-toggle {
   animation: task-toggle-exit var(--motion-normal) var(--motion-ease) both;
   pointer-events: none;
 }
 
 @keyframes task-toggle-exit {
-  from {
+  from,
+  36% {
     opacity: 1;
   }
   to {
@@ -37,15 +26,15 @@
   }
 }
 
-@keyframes compact-task-exit {
-  from {
+@keyframes task-row-exit {
+  from,
+  36% {
     grid-template-rows: 1fr;
     opacity: 1;
   }
   to {
     grid-template-rows: 0fr;
     opacity: 0;
-    padding-block: 0;
     border-bottom-color: transparent;
   }
 }

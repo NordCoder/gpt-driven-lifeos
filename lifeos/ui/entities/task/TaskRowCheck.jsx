@@ -9,6 +9,7 @@ export function TaskRowCheck({
   record,
   pending,
   activeWrite,
+  completing,
   onComplete,
   preview = false,
   className = '',
@@ -48,7 +49,7 @@ export function TaskRowCheck({
             }
       }
     >
-      {activeWrite ? (
+      {activeWrite && !completing ? (
         <Spinner />
       ) : (
         <span className="task-row-circle">

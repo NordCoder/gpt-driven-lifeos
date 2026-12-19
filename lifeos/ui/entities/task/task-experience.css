@@ -74,19 +74,30 @@
   color: var(--color-priority-low);
 }
 
-.task-row-check:not(:disabled):hover .task-row-circle svg,
-.task-row.is-checking .task-row-circle svg,
-.task-row.is-leaving .task-row-circle svg,
-.task-row.is-complete .task-row-circle svg {
-  opacity: 1;
+@media (hover: hover) and (pointer: fine) {
+  .task-row-check:enabled:hover .task-row-circle svg {
+    opacity: 1;
+  }
 }
 
-.task-row.is-checking .task-row-circle,
-.task-row.is-leaving .task-row-circle,
+@media (prefers-reduced-motion: no-preference) {
+  .task-row-check:enabled:active .task-row-circle {
+    transform: scale(0.86);
+  }
+}
+
+.is-leaving .task-row-circle svg,
+.task-row.is-complete .task-row-circle svg {
+  opacity: 1;
+  transition: none;
+}
+
+.is-leaving .task-row-circle,
 .task-row.is-complete .task-row-circle {
   background: var(--color-success-text);
   border-color: var(--color-success-text);
   color: var(--color-canvas);
+  transition: transform var(--motion-fast) var(--motion-ease);
 }
 
 .task-row-content {
@@ -269,38 +280,9 @@
 }
 
 .task-row.is-complete .task-row-name,
-.task-row.is-checking:not(.is-complete) .task-row-name,
-.task-row.is-leaving:not(.is-complete) .task-row-name {
+.is-leaving .task-row-name {
   text-decoration: line-through;
   color: var(--color-text-muted);
-}
-
-.task-row.is-checking {
-  opacity: 0.72;
-}
-
-.task-row.is-leaving,
-.task-row.is-archiving {
-  animation: task-row-exit var(--motion-normal) var(--motion-ease) both;
-}
-
-.task-row.is-leaving .task-row-inner,
-.task-row.is-archiving .task-row-inner {
-  overflow: hidden;
-  pointer-events: none;
-}
-
-@keyframes task-row-exit {
-  from {
-    grid-template-rows: 1fr;
-    opacity: 1;
-  }
-
-  to {
-    grid-template-rows: 0fr;
-    opacity: 0;
-    border-bottom-color: transparent;
-  }
 }
 
 .action-menu {

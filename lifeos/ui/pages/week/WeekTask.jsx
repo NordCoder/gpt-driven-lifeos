@@ -17,6 +17,7 @@ export function WeekTaskCard({
   move,
   showSchedule = false,
   overlay = false,
+  completing,
   busy,
   drag,
   dragDisabled,
@@ -42,6 +43,7 @@ export function WeekTaskCard({
           className="week-view-complete"
           pending={busy}
           activeWrite={!overlay && activeWrite}
+          completing={completing}
           onComplete={onComplete}
           preview={overlay}
         />
@@ -125,16 +127,11 @@ export function WeekTask({ record, pending, move, dragDisabled = false, ...props
       data-completion-phase={phase}
       aria-busy={activeWrite || undefined}
     >
-      <div
-        className={
-          'week-task-body task task-row' +
-          (isTaskDone(record) ? ' is-complete' : '') +
-          (phase ? ' is-' + phase : '')
-        }
-      >
+      <div className={'week-task-body task task-row' + (isTaskDone(record) ? ' is-complete' : '')}>
         <WeekTaskCard
           record={record}
           busy={busy}
+          completing={phase === 'leaving'}
           drag={drag}
           dragDisabled={dragDisabled}
           move={move}

@@ -89,6 +89,7 @@ export function TaskRow({
           record={record}
           pending={pending}
           activeWrite={activeWrite}
+          completing={phase === 'leaving'}
           onComplete={onComplete}
         />
         <div className="task-row-content">

@@ -167,9 +167,24 @@ with sync_playwright() as pw:
         page.keyboard.press("ArrowRight")
         expect(named_task).to_be_focused()
         page.keyboard.press("ArrowLeft")
+        # Observe the optimistic frame without racing the 180 ms exit.
+        feedback = complete.evaluate_handle("""button => {
+            const frame = {};
+            const observer = new MutationObserver(() => {
+                if (button.getAttribute('aria-busy') !== 'true') return;
+                const mark = button.querySelector('.task-row-circle svg');
+                frame.checked = !!mark && getComputedStyle(mark).opacity === '1';
+                frame.blocked = button.disabled;
+                observer.disconnect();
+            });
+            observer.observe(button, { attributes: true });
+            return frame;
+        }""")
         page.keyboard.press("Space")
         undo = page.get_by_title("Undo completion of " + keyboard_task["title"], exact=True)
         expect(undo).to_be_visible()
+        assert feedback.json_value() == {"checked": True, "blocked": True}
+        feedback.dispose()
         expect(page.locator("main .task-row-check:focus:enabled")).to_have_count(1)
         trigger.click()
         expect(panel).to_be_visible()
