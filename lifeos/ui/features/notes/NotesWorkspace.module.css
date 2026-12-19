@@ -1,5 +1,6 @@
 .workspace {
   --notes-font: var(--font-family-ui);
+  --notes-text-size: max(16px, var(--font-size-16));
   --notes-drawer-width: min(84%, 360px, calc(100% - 56px));
   --notes-control-size: 44px;
   --notes-header-inset: 6px;
@@ -263,6 +264,9 @@
   .workspaceHeader[data-has-document='true'] .owner {
     max-width: calc(100% - 260px);
   }
+  .workspaceHeader[data-has-document='true'] .spaceTitle {
+    font-size: min(var(--font-size-16), 6.5vw);
+  }
   .headerActions > :global(.ui-spinner) {
     order: -1;
   }
@@ -335,12 +339,12 @@
   margin-inline: auto;
   padding: var(--space-4) 0 var(--space-6);
   font-family: var(--notes-font);
-  font-size: 16px;
+  font-size: var(--notes-text-size);
   line-height: 1.6;
 }
 .documentContent .documentTitle {
   margin: 0 0 var(--space-4);
-  font-size: 26px;
+  font-size: calc(1em + 10px);
   font-weight: var(--font-weight-700);
   line-height: 1.28;
   letter-spacing: -0.02em;
@@ -443,7 +447,7 @@
 }
 .editorHost {
   --atomic-editor-font: var(--notes-font);
-  --atomic-editor-body-size: 16px;
+  --atomic-editor-body-size: var(--notes-text-size);
   --atomic-editor-fg: var(--notes-body-ink);
   --atomic-editor-fg-muted: var(--color-text-muted);
   --atomic-editor-fg-faint: var(--color-text-muted);
@@ -574,7 +578,7 @@
     padding: var(--space-4) 0 var(--space-6);
   }
   .documentContent .documentTitle {
-    font-size: 25px;
+    font-size: calc(1em + 9px);
   }
   .documentTitle input {
     font-size: inherit;
@@ -1024,8 +1028,9 @@
 }
 /* Match the spacing of the live Markdown editor before it mounts. */
 .documentContent .previewBody article > :is(h1, h2, h3, h4, p, ul, ol) {
-  margin-block: 0 28px;
-  line-height: 28px;
+  --preview-line: calc(var(--notes-text-size) * 1.75);
+  margin-block: 0 var(--preview-line);
+  line-height: var(--preview-line);
 }
 .documentContent .previewBody article > h2 {
   font-size: 1.2em;
@@ -1135,7 +1140,7 @@
   }
   .documentContent .documentTitle {
     margin-bottom: var(--space-5);
-    font-size: 30px;
+    font-size: calc(1em + 14px);
     letter-spacing: -0.035em;
   }
   .workspace .reader {

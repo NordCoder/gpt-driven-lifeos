@@ -224,6 +224,16 @@ with sync_playwright() as pw:
             after=notes.get_by_role('heading', name=title, exact=True).bounding_box()
             assert all(abs(before[axis]-after[axis])<1.5 for axis in ['x','y']), (before,after)
             page.unroute("**/api/lifeos/v1/note_read")
+        page.set_viewport_size({"width":320,"height":660})
+        page.evaluate("document.documentElement.style.fontSize = '200%'")
+        expect(editor).to_have_css("font-size","32px")
+        assert editor.evaluate("node => node.scrollWidth <= node.clientWidth + 1")
+        header_title = notes.locator("header h1").first
+        expect(header_title).to_have_text("Notes")
+        assert header_title.evaluate("node => node.scrollWidth <= node.clientWidth + 1")
+        page.evaluate("document.documentElement.style.removeProperty('font-size')")
+        expect(editor).to_have_css("font-size","16px")
+        print("PASS", engine.name, "long note follows text size without clipping Notes", flush=True)
         page.set_viewport_size({"width":1280,"height":760})
         # Simulate another device editing this note, then seeing the new revision
         # in the sibling's explorer. Reopening must never install the old editor.
