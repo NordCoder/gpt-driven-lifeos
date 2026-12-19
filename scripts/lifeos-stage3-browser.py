@@ -168,6 +168,15 @@ with sync_playwright() as pw:
                 dates = calendar.locator(".calendar-day-select")
                 assert dates.evaluate_all("buttons => buttons.filter(b => b.tabIndex === 0).length") == 1
                 current = calendar.locator(".month-day.current .calendar-day-select")
+                assert calendar.evaluate("""root => {
+                    const grid = root.querySelector(".month-grid").getBoundingClientRect();
+                    const agenda = root.querySelector(".calendar-agenda").getBoundingClientRect();
+                    return grid.right <= agenda.left && grid.top === agenda.top;
+                }"""), "Side-by-side month and agenda on a laptop"
+                empty = calendar.locator(".month-day:not(.current,.outside):not(:has(.calendar-entry))").first
+                empty.click(position={"x": 20, "y": 45})
+                expect(empty.locator(".calendar-day-select")).to_have_attribute("aria-pressed", "true")
+                current.click()
                 current.focus()
                 for key, offset in [("ArrowRight", 1), ("ArrowDown", 8), ("ArrowLeft", 7), ("ArrowUp", 0)]:
                     page.keyboard.press(key)
