@@ -26,10 +26,6 @@
   color: var(--color-action-text);
 }
 
-.add:hover {
-  background: var(--color-action-hover);
-}
-
 .cancel {
   border-color: var(--color-border);
   background: var(--color-surface-control);
@@ -39,12 +35,6 @@
 .ghost-button {
   background: transparent;
   color: var(--color-text-muted);
-}
-
-.cancel:hover,
-.ghost-button:hover {
-  background: var(--color-surface-hover);
-  color: var(--color-text-primary);
 }
 
 .cancel[aria-pressed='true'] {
@@ -59,8 +49,32 @@
   color: var(--color-danger-text);
 }
 
-.danger-button:hover {
-  background: var(--color-surface-hover);
+@media (hover: hover) {
+  .add:hover {
+    background: var(--color-action-hover);
+  }
+
+  .cancel:hover,
+  .ghost-button:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-text-primary);
+  }
+
+  .danger-button:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+@media (hover: none) {
+  .add:where(:enabled):active {
+    background: var(--color-action-hover);
+    transition-duration: 0s;
+  }
+
+  :is(.cancel, .ghost-button, .danger-button):where(:enabled):active {
+    background: var(--color-surface-hover);
+    transition-duration: 0s;
+  }
 }
 
 .add:disabled:not([aria-busy='true']),
