@@ -18,6 +18,14 @@
   touch-action: manipulation;
   cursor: pointer;
 }
+.button.inline {
+  position: static;
+  z-index: auto;
+  align-self: center;
+  width: var(--control-touch);
+  height: var(--control-touch);
+  box-shadow: none;
+}
 .button:active {
   transform: scale(0.94);
   background: var(--color-editor-submit-hover);
@@ -28,10 +36,10 @@
   }
 }
 @media (max-width: 760px) {
-  :global(.main-scroll):has(.button) {
+  :global(.main-scroll):has(.button:not(.inline)) {
     padding-bottom: calc(var(--tab-clearance) + 68px);
   }
-  :global(.app-shell):has(.button) :global(.notice) {
+  :global(.app-shell):has(.button:not(.inline)) :global(.notice) {
     right: calc(max(var(--space-4), env(safe-area-inset-right, 0px)) + 64px);
     max-width: min(440px, calc(100vw - 96px - env(safe-area-inset-right, 0px)));
   }

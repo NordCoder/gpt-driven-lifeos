@@ -188,7 +188,7 @@ export function CalendarPage({
           />
         )}
         {!loading && (
-          <PageAdd label={quickActions[quickLayer]} onClick={() => create(quickLayer)} />
+          <PageAdd inline label={quickActions[quickLayer]} onClick={() => create(quickLayer)} />
         )}
         {!compactLayers && (
           <div className="calendar-layers" role="group" aria-label="Calendar view">

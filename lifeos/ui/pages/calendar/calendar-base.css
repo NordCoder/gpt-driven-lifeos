@@ -601,14 +601,12 @@
 @media (max-width: 760px) {
   .calendar-controls {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) var(--control-touch);
     gap: var(--space-1);
     margin-bottom: var(--space-1);
   }
-  /* A floating action would cover the last column of the scrolling hour grid. */
   .calendar-controls.is-timeline {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    column-gap: var(--space-1);
+    grid-template-columns: minmax(0, 1fr) repeat(2, var(--control-touch));
     margin-bottom: var(--space-2);
   }
   .calendar-controls .action-menu-trigger {
@@ -618,12 +616,6 @@
   }
   .calendar-controls .action-menu-trigger[aria-expanded='true'] {
     color: var(--color-accent);
-  }
-  .calendar-controls.is-timeline [data-page-add] {
-    position: static;
-    width: var(--control-touch);
-    height: var(--control-touch);
-    box-shadow: none;
   }
   .calendar-controls .calendar-layers {
     grid-column: 1 / -1;

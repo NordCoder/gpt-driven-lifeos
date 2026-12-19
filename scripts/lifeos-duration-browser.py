@@ -176,6 +176,15 @@ def check(browser, mobile):
         expect(nav.locator(".sidebar-date")).to_be_visible()
 
     page.goto(root + "calendar")
+    if mobile:
+        quick_add = page.locator(".calendar-view [data-page-add]")
+        expect(quick_add).to_be_visible()
+        assert quick_add.evaluate("""button => {
+            const modes = document.querySelector('.calendar-modes').getBoundingClientRect();
+            const r = button.getBoundingClientRect();
+            return r.width >= 44 && r.height >= 44 && modes.right <= r.left &&
+                Math.abs((r.top+r.bottom) - (modes.top+modes.bottom)) < 2;
+        }"""), "Month quick add must stay in the period toolbar, clear of agenda buttons"
     button(page.locator(".calendar-modes"), "Day").click()
     timeline = page.locator(".calendar-timeline.is-day")
     if mobile:
