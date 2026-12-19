@@ -28,7 +28,8 @@ These patterns describe the current workspace. The numbered UX sections below de
 | --- | --- |
 | Inbox, Week, Today, Favorites, Browse | Keep each unfiltered tab's scroll position in memory. Selecting the current tab returns to the top without a new history entry or fetch. Week retains its date range and closes Unscheduled on exit. |
 | Bottom bar and segmented controls | Slide to preview. Change selection once on release inside the control. Release outside to cancel. A tap remains sufficient. On a segmented control, use Left, Right, Home and End with one Tab stop for the group. |
-| Week and Calendar | A horizontal drag that has locked keeps tracking through vertical drift. The two adjacent periods are inert previews. The toolbar arrows remain available. Week's pinned strip marks the current day separately from the visible section. |
+| Week and Calendar | A horizontal drag that has locked keeps tracking through vertical drift. The two adjacent periods are inert previews. The toolbar arrows remain available. |
+| Week agenda | The pinned strip marks today separately from the visible day. During a swipe the incoming week starts at its first day below the strip. Keep the title at its current height. Other dates moves with the schedule. |
 | Calendar and Quick Add | Use arrows to move by day or week, Home and End within the week, and Page Up and Page Down by month. In a picker, choose a focused day with Enter or Space and use Done to apply the edit. In Calendar, moving focus selects the day. More reveals the first hidden item and Escape returns to the month. |
 | Search | The Browse field and compact toolbar open the same palette as Ctrl/Cmd+K. Right Alt+F is a desktop alternative. With an empty search and a creation shortcut selected, Left and Right cycle through the shortcuts. Text entry keeps native caret movement. |
 | Task lists | Move between accessible rows with Up, Down, Home and End. Left focuses the check and Right focuses the title. Completing from the keyboard advances to the next available check. An inline editor returns focus to its opener when the user has stayed with the edit. |
@@ -44,6 +45,7 @@ The interaction references are Apple's guidance on [tabs](https://developer.appl
 ## Acceptance
 
 - Compare desktop/mobile reference pages and interactions to the pre-refactor baseline.
+- Swipe from the middle and end of a busy week into a short one. Check that the selected date and the vertical position of every day heading match the preview. At double text size, cross a year boundary and check that the strip stays in place.
 - Verify theme, focus rings, overflow, responsive breakpoints, state colors and popovers in a real browser.
 - Verify JS and CSS bundle output, CSP, owner-only assets and generated-artifact freshness.
 - Confirm computed study progress color is rgb(240, 203, 127). DOM tests cover the semantic class and a token-contract test covers the original resolved color.
