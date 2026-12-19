@@ -108,8 +108,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
       return;
     }
     publishUndo({ ...operation, phase: 'saving' });
-    operation.ids.forEach((id) => finishing.current.add(id));
-    setPendingTasks((previous) => new Set([...previous, ...operation.ids]));
+    begin(operation.ids);
     try {
       const result = await api(operation.op || 'restore_tree', operation.args);
       applyRecords(result.records || [result.record]);
@@ -125,17 +124,12 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
       }
       void refresh({ background: true });
     } finally {
-      operation.ids.forEach(end);
+      end(operation.ids);
     }
   }
 
   function setRetry(id, retry) {
-    setRetries((previous) => {
-      const next = new Map(previous);
-      if (retry) next.set(id, retry);
-      else next.delete(id);
-      return next;
-    });
+    setRetries((previous) => new Map(previous).set(id, retry));
   }
 
   function projectExit(targets, phase, archive = false) {
@@ -157,22 +151,26 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
     });
   }
 
-  function begin(id) {
-    if (undoJournal.current?.phase === 'available' && undoJournal.current.ids.includes(id)) {
+  // The ref blocks another click immediately, including in the same React
+  // batch. Publish one immutable snapshot for the whole operation.
+  function begin(ids) {
+    const previousUndo = undoJournal.current;
+    if (previousUndo?.phase === 'available' && ids.some((id) => previousUndo.ids.includes(id))) {
       publishUndo(null);
     }
-    finishing.current.add(id);
-    setPendingTasks((previous) => new Set(previous).add(id));
-    setRetry(id, null);
-  }
-
-  function end(id) {
-    finishing.current.delete(id);
-    setPendingTasks((previous) => {
-      const next = new Set(previous);
-      next.delete(id);
+    for (const id of ids) finishing.current.add(id);
+    setPendingTasks(new Set(finishing.current));
+    setRetries((previous) => {
+      if (!previous.size || !ids.some((id) => previous.has(id))) return previous;
+      const next = new Map(previous);
+      for (const id of ids) next.delete(id);
       return next;
     });
+  }
+
+  function end(ids) {
+    for (const id of ids) finishing.current.delete(id);
+    setPendingTasks(new Set(finishing.current));
   }
 
   function success(message, duration) {
@@ -202,7 +200,8 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
     const { record, targets } = operation;
     if (targets.some((target) => finishing.current.has(target.id))) return;
     const animated = !['update', 'restore_tree'].includes(operation.operation);
-    targets.forEach((target) => begin(target.id));
+    const ids = targets.map((target) => target.id);
+    begin(ids);
     if (animated) projectExit(targets, 'leaving', operation.operation !== 'complete_tree');
     let timer;
     const animation = new Promise((resolve) => {
@@ -266,7 +265,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
     } finally {
       clearTimeout(timer);
       projectExit(targets, null);
-      targets.forEach((target) => end(target.id));
+      end(ids);
     }
   }
 
@@ -319,7 +318,8 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
       moveJournal.current.set(record.id, operation);
     }
 
-    begin(record.id);
+    const ids = [record.id];
+    begin(ids);
     const projection = {
       revision: operation.record.revision,
       scheduledAt: operation.args.data.scheduled_at,
@@ -363,13 +363,13 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
       void refresh({ background: true });
       return 'rejected';
     } finally {
-      end(record.id);
+      end(ids);
     }
   }
 
   async function runOrder(operation) {
     if (operation.ids.some((id) => finishing.current.has(id))) return;
-    operation.ids.forEach(begin);
+    begin(operation.ids);
     setOrdering(true);
     setOrderProjection(
       new Map(
@@ -417,7 +417,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
     } finally {
       setOrderProjection(new Map());
       setOrdering(Boolean(orderJournal.current));
-      operation.ids.forEach(end);
+      end(operation.ids);
     }
   }
 
