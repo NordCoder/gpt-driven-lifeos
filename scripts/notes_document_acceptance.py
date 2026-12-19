@@ -878,6 +878,13 @@ def verify_duplicate_note_identity(page,core,note_id,title):
         expect(notes.locator("[data-note-open]").and_(
             notes.get_by_role("button",name=title,exact=True)
         )).to_have_count(2)
+        original_button = note_entry(notes, note_id, title)
+        second_button = note_entry(notes, other_id, title)
+        stamp = original_button.locator("time")
+        expect(stamp).to_have_attribute("datetime", original["data"]["date"])
+        date = stamp.inner_text()
+        expect(original_button).to_have_accessible_description(date)
+        expect(second_button).to_have_accessible_description(date + " · " + same_name["data"]["folder"])
         # Identical human-readable names must not choose the wrong menu.
         explorer_option(page,note_row(notes,other_id),"Note options: "+title,"Move note")
         form=notes.get_by_role("form",name="Folder change",exact=True)
@@ -885,7 +892,8 @@ def verify_duplicate_note_identity(page,core,note_id,title):
         form.get_by_role("button",name="Apply",exact=True).click()
         # The old implicit folder vanishes only when the exact move is confirmed.
         expect(notes.locator('[data-folder-path="'+same_name["data"]["folder"]+'"]')).to_have_count(0)
-        expect(note_entry(notes,other_id,title)).to_be_visible()
+        expect(second_button).to_be_visible()
+        expect(second_button).to_have_accessible_description(date)
         saved=core("get",{"id":other_id})["record"]
         assert saved["data"]["folder"] is None
         assert saved["data"]["body"]==same_name["data"]["body"]

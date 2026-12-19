@@ -18,7 +18,8 @@ import { NativeParameter } from '../record-editor/Parameters.jsx';
 import { DeleteFolder } from './DeleteFolder.jsx';
 import { FolderPrivacy, privacyActions } from './FolderPrivacy.jsx';
 import { pathWithin } from '../../../domain/journal.mjs';
-import { shortDateLabel } from '../../shared/lib/planning-dates.mjs';
+import { historyDateLabel } from '../../shared/lib/planning-dates.mjs';
+import { useLocalDay } from '../../shared/lib/local-clock.mjs';
 import { SearchMatch, SearchExcerpt } from '../workspace-search/SearchMatch.jsx';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import {
@@ -60,6 +61,7 @@ export function FolderExplorer({
   newNoteDisabled,
   emptyMessage,
 }) {
+  const today = useLocalDay();
   const [collapsed, setCollapsed] = useState(new Set());
   const [command, setCommand] = useState(null);
   const [value, setValue] = useState('');
@@ -269,6 +271,8 @@ export function FolderExplorer({
     };
   }
   function renderNote(note) {
+    const date = diary ? historyDateLabel(note.data.date, today) : '';
+    const context = [date, note.data.folder].filter(Boolean).join(' · ');
     return (
       <li key={note.id} className={styles.treeRow} data-note-id={note.id}>
         <DragButton
@@ -278,6 +282,7 @@ export function FolderExplorer({
           data-note-open=""
           className="browse-row"
           aria-label={note.title}
+          aria-description={context || undefined}
           aria-current={selectedId === note.id ? 'true' : undefined}
           onClick={() => onChoose(note)}
         >
@@ -288,9 +293,9 @@ export function FolderExplorer({
             <SearchMatch text={note.title} query={search} />
             <SearchExcerpt body={note.data.body} query={search} />
           </span>
-          {diary && (
+          {date && (
             <time className={styles.noteDate} dateTime={note.data.date} title={note.data.date}>
-              {shortDateLabel(note.data.date)}
+              {date}
             </time>
           )}
         </DragButton>
