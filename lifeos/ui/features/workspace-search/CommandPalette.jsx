@@ -1,11 +1,9 @@
 import React, { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SegmentedControl } from '../../shared/ui/SegmentedControl.jsx';
-import { Icon } from '../../shared/ui/Icon.jsx';
+import { CommandIcon } from './CommandIcon.jsx';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
-import { Circle, FileText, ArrowRight, Plus, Search, ListFilter, X } from 'lucide-react';
+import { Search, ListFilter, X } from 'lucide-react';
 import { SearchMatch, SearchExcerpt } from './SearchMatch.jsx';
-import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
-import { supportsAppearance } from '../../../domain/appearance.mjs';
 import {
   commandResults,
   mergeSearchSources,
@@ -327,17 +325,13 @@ export function CommandPalette({
       )}
       {showResults ? (
         <>
-          <div ref={resultsPane} className="command-results">
+          <div
+            ref={resultsPane}
+            className="command-results"
+            data-quick={!query.trim() || undefined}
+          >
             {recentResults.length > 0 && <p className="command-section-label">Recent</p>}
             {results.map((entry, position) => {
-              const Glyph =
-                entry.record?.kind === 'Task'
-                  ? Circle
-                  : entry.kind
-                    ? Plus
-                    : entry.route && !entry.record
-                      ? ArrowRight
-                      : FileText;
               const section = position === recentResults.length && recentResults.length > 0;
               return (
                 <React.Fragment key={entry.id}>
@@ -358,16 +352,7 @@ export function CommandPalette({
                     }}
                     onClick={() => void choose(entry)}
                   >
-                    {entry.icon ? (
-                      <Icon name={entry.icon} />
-                    ) : supportsAppearance(entry.record?.kind) ? (
-                      <RecordAppearance
-                        record={entry.record}
-                        fallback={entry.record.kind === 'Area' ? 'areas' : 'projects'}
-                      />
-                    ) : (
-                      <Glyph size={18} aria-hidden="true" />
-                    )}
+                    <CommandIcon entry={entry} />
                     <span className="command-result-copy">
                       <span>
                         <SearchMatch text={entry.title} query={query} />

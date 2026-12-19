@@ -121,6 +121,44 @@
   overscroll-behavior: contain;
 }
 
+.command-results[data-quick] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-content: start;
+}
+
+.command-results[data-quick] > * {
+  grid-column: 1 / -1;
+}
+
+.command-results[data-quick] .command-result[data-create] {
+  grid-column: auto;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 60px;
+  min-width: 0;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-0-5);
+  font-size: var(--font-size-13);
+  text-align: center;
+}
+
+.command-results[data-quick] .command-result[data-create] .command-result-copy {
+  flex: none;
+  max-width: 100%;
+}
+
+.command-results[data-quick] .command-result[data-create] > svg {
+  width: 21px;
+  height: 21px;
+}
+
+@media (max-width: 360px) {
+  .command-results[data-quick] .command-result[data-create] {
+    font-size: var(--font-size-12);
+  }
+}
+
 .command-section-label {
   margin: var(--space-2) var(--space-2) var(--space-1);
   color: var(--color-text-muted);
@@ -151,7 +189,8 @@
 .command-search-row input {
   caret-color: var(--color-editor-accent);
 }
-.command-result > svg {
+.command-result > svg,
+.command-result > .icon:not(.record-appearance) {
   flex: none;
   color: var(--color-text-secondary);
 }

@@ -39,6 +39,22 @@ with sync_playwright() as pw:
     expect(compact_search).to_be_hidden()
     search.tap()
     expect(palette.get_by_role("textbox", name="Search all records")).to_be_focused()
+    viewport = page.viewport_size
+    page.set_viewport_size({"width": 320, "height": 218})
+    expect(palette).to_have_attribute("data-low", "")
+    actions = palette.locator(".command-result[data-create]")
+    expect(actions).to_have_count(4)
+    assert actions.evaluate_all("""buttons => {
+        const first=buttons[0].getBoundingClientRect();
+        return buttons.every(button => {
+            const box=button.getBoundingClientRect();
+            const target = document.elementFromPoint(box.x + box.width/2, box.y + box.height/2);
+            return Math.abs(first.top - box.top) < 1 && box.width >= 44 && box.height >= 44 &&
+                box.bottom <= innerHeight && button.scrollWidth <= button.clientWidth + 1 &&
+                button.contains(target);
+        });
+    }"""), "All four create actions must fit above the keyboard"
+    page.set_viewport_size(viewport)
     button("Close command palette").tap()
     expect(palette).to_have_count(0)
     y = nav.bounding_box()["y"]
