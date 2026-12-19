@@ -288,8 +288,6 @@ function WorkspaceContent({
     case 'archive':
       return (
         <ArchivePage
-          tasks={records.Task || []}
-          sections={records.Section || []}
           records={records}
           errors={workspace.archiveErrors}
           partial={Object.values(partial).some(Boolean)}

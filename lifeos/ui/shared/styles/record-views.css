@@ -565,11 +565,12 @@ button.day.selected {
   text-align: left;
 }
 
-.history-list .browse-card > .task-row {
-  padding-inline: var(--browse-row-padding);
-}
 .archive-page .task.task-row {
-  --task-row-text-offset: var(--browse-row-padding);
+  --task-row-text-offset: 0px;
+}
+.archive-page .task-row-meta time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .archive-page .task-row-inner {
   display: grid;

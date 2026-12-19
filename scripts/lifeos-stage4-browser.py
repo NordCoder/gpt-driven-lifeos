@@ -50,9 +50,16 @@ with sync_playwright() as pw:
                 item=create(kind,("long"*42 if kind=="Area" else kind),data)
                 assert core("archive",{"id":item["id"], "expected_revision":item["revision"],
                     "mutation_key":uuid.uuid4().hex})["status"]=="ok"
+            archived_times={record_id:core("get",{"id":record_id})["record"]["archived_at"]
+                            for record_id in created}
             visit("archive",".archive-page")
             for selector in (".archive-task",".archive-section",".archive-record"):
                 expect(page.locator(selector+" .archive-restore").first).to_be_visible()
+            visible_ids=page.locator(".archive-page .task-row").evaluate_all(
+                "rows=>rows.map(row=>row.dataset.recordId)")
+            chronology=[archived_times[item] for item in visible_ids if item in archived_times]
+            assert chronology==sorted(archived_times.values(),reverse=True)
+            expect(page.locator(".archive-page h2 time").first).to_be_visible()
             assert page.locator(".archive-page").evaluate("""root=>{
                 const buttons=[...root.querySelectorAll('.archive-restore')];
                 const right=buttons[0].getBoundingClientRect().right;

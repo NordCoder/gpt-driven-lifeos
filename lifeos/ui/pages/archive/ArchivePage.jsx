@@ -8,6 +8,8 @@ import {
   SectionsContext,
 } from '../../entities/task/contexts.mjs';
 import { matchesRecord } from '../../entities/task/query.mjs';
+import { clockLabel } from '../../shared/lib/planning-dates.mjs';
+import { HistoryList } from '../../shared/ui/HistoryList.jsx';
 import { EmptyState } from '../../shared/ui/EmptyState.jsx';
 import { archiveKinds } from './archive-model.mjs';
 import { kindLabels } from '../../shared/config/record-labels.mjs';
@@ -37,28 +39,47 @@ function RestoreButton({ label, busy, disabled, onRestore }) {
   );
 }
 
+function ArchiveRow({ record, className = 'archive-record', phase, error, ...restore }) {
+  const folder = ['JournalEntry', 'NoteFolder'].includes(record.kind) && record.data?.folder;
+  const name = record.kind === 'Section' ? 'section ' + record.title : record.title;
+  return (
+    <div
+      className={'task task-row ' + className + (phase ? ' is-' + phase : '')}
+      data-completion-phase={phase}
+      data-record-id={record.id}
+    >
+      <div className="task-row-inner">
+        <div className="task-row-content">
+          <span className="task-row-title">{record.title}</span>
+          <div className="task-row-meta">
+            <span>
+              {archiveLabel(record.kind)}
+              {folder && ' · ' + folder}
+              {' · '}
+              <time dateTime={record.archived_at}>{clockLabel(record.archived_at)}</time>
+            </span>
+          </div>
+          {error && <p role="alert">{error}</p>}
+        </div>
+        <RestoreButton label={'Restore ' + name} {...restore} />
+      </div>
+    </div>
+  );
+}
+
 function ArchivedTask({ task, onRestore }) {
   const pending = useContext(PendingContext).has(task.id);
   const activeWrite = useContext(ActiveTaskWritesContext).has(task.id);
   const phase = useContext(CompletionContext).get(task.id);
   return (
-    <div
-      className={'task task-row archive-task' + (phase ? ' is-' + phase : '')}
-      data-completion-phase={phase}
-    >
-      <div className="task-row-inner">
-        <div className="task-row-content">
-          <span className="task-row-title">{task.title}</span>
-          <div className="task-row-meta">{new Date(task.archived_at).toLocaleDateString()}</div>
-        </div>
-        <RestoreButton
-          label={'Restore ' + task.title}
-          disabled={pending}
-          busy={activeWrite}
-          onRestore={() => onRestore(task)}
-        />
-      </div>
-    </div>
+    <ArchiveRow
+      className="archive-task"
+      record={task}
+      phase={phase}
+      disabled={pending}
+      busy={activeWrite}
+      onRestore={() => onRestore(task)}
+    />
   );
 }
 
@@ -76,24 +97,17 @@ function ArchivedSection({ section }) {
     }
   }
   return (
-    <div className="task task-row archive-section">
-      <div className="task-row-inner">
-        <div className="task-row-content">
-          <span className="task-row-title">{section.title}</span>
-          <div className="task-row-meta">
-            Section · {new Date(section.archived_at).toLocaleDateString()}
-          </div>
-          {error && <p role="alert">{error}</p>}
-        </div>
-        <RestoreButton label={'Restore section ' + section.title} busy={busy} onRestore={restore} />
-      </div>
-    </div>
+    <ArchiveRow
+      className="archive-section"
+      record={section}
+      busy={busy}
+      error={error}
+      onRestore={restore}
+    />
   );
 }
 
 export function ArchivePage({
-  tasks,
-  sections = [],
   records = {},
   errors = {},
   partial,
@@ -103,22 +117,12 @@ export function ArchivePage({
   onRefresh,
 }) {
   const [kind, setKind] = useState('');
-  const other = archiveKinds
-    .filter((item) => !['Task', 'Section'].includes(item) && (!kind || kind === item))
+  const archived = archiveKinds
+    .filter((item) => !kind || item === kind)
     .flatMap((item) => records[item] || [])
-    .filter((record) => record.archived_at && matchesRecord(record, query))
-    .sort((a, b) => b.archived_at.localeCompare(a.archived_at));
-  const archived = tasks
-    .filter((task) => (!kind || kind === 'Task') && task.archived_at && matchesRecord(task, query))
-    .sort((a, b) => b.archived_at.localeCompare(a.archived_at));
-  const archivedSections = sections
-    .filter(
-      (section) =>
-        (!kind || kind === 'Section') && section.archived_at && matchesRecord(section, query),
-    )
-    .sort((a, b) => b.archived_at.localeCompare(a.archived_at));
+    .filter((record) => record.archived_at && matchesRecord(record, query));
   return (
-    <section className="archive-page browse-list history-list" aria-label="Archived records">
+    <section className="archive-page" aria-label="Archived records">
       <label className="field-label">
         Record type
         <select
@@ -145,35 +149,23 @@ export function ArchivePage({
           </button>
         </div>
       )}
-      <div className="browse-card">
-        {archivedSections.map((section) => (
-          <ArchivedSection key={section.id} section={section} />
-        ))}
-        {archived.map((task) => (
-          <ArchivedTask key={task.id} task={task} onRestore={onRestore} />
-        ))}
-        {other.map((record) => (
-          <div className="task task-row archive-record" key={record.id} data-record-id={record.id}>
-            <div className="task-row-inner">
-              <div className="task-row-content">
-                <span className="task-row-title">{record.title}</span>
-                <div className="task-row-meta">
-                  {archiveLabel(record.kind)} ·{' '}
-                  {['JournalEntry', 'NoteFolder'].includes(record.kind) &&
-                    record.data?.folder &&
-                    record.data.folder + ' · '}
-                  {new Date(record.archived_at).toLocaleDateString()}
-                </div>
-              </div>
-              <RestoreButton
-                label={'Restore ' + record.title}
+      {archived.length ? (
+        <HistoryList records={archived} timestampOf={(record) => record.archived_at}>
+          {(record) => {
+            if (record.kind === 'Section')
+              return <ArchivedSection key={record.id} section={record} />;
+            if (record.kind === 'Task')
+              return <ArchivedTask key={record.id} task={record} onRestore={onRestore} />;
+            return (
+              <ArchiveRow
+                key={record.id}
+                record={record}
                 onRestore={() => onRestoreRecord(record)}
               />
-            </div>
-          </div>
-        ))}
-      </div>
-      {!archived.length && !archivedSections.length && !other.length && (
+            );
+          }}
+        </HistoryList>
+      ) : (
         <EmptyState
           title={
             partial || Object.keys(errors).length
