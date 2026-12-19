@@ -16,3 +16,12 @@ These are local browser measurements, not Cloudflare production cold-start measu
 After the foreground route is usable, preload only missing unscoped Task, Event, Area and Project sources. The navigation catalog also seeds Area and Project; no request is issued for each individual workspace. Inbox, Today and Week share the task source. Week needs no additional preload request. The list browser test pauses the Week refresh and checks that confirmed tasks are already visible. First entry into a warm route installs its confirmed snapshot immediately and refreshes in the background. Today may show tasks before Events finish; unavailable Events are labelled rather than treated as an empty calendar. Confirmed mutation receipts patch warm sources and invalidate in-flight generations. Unknown or unscoped changes invalidate the cache instead. All snapshots are bounded by the existing pagination contract and kept in the current app mount only.
 
 The browser probe also holds the Event response on the first Today visit and verifies that the task view is rendered before release. There is no production latency claim.
+
+## Task inspector
+
+The owner web client can request `list` with `kind: "Task"`, `full: true` and
+`task_context_id`. Each page is scoped to the active task, its active parent
+and its direct active children. The join runs before the usual ID cursor and
+page size limits. A missing, non-task or archived anchor yields an empty list.
+The only optional parameters in this mode are `cursor` and `limit`.
+Other list modes, MCP inputs and the full tree used by the parent picker are unchanged.

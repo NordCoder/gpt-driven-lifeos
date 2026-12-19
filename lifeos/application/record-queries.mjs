@@ -3,6 +3,7 @@ import { INTEGRATION_FILTERS, validIntegrationFilter } from '../integrations.mjs
 import { only, fail, id, string, validateData } from '../schema.mjs';
 import { own } from '../persistence/identity.mjs';
 import { all } from '../persistence/d1.mjs';
+import { withInlineNotes, inlineNote } from '../persistence/note-bodies.mjs';
 import { columns, requireRecord, toRecord } from '../persistence/records.mjs';
 import { requireKind } from '../domain/record-validation.mjs';
 import { limitOf, page } from '../persistence/pagination.mjs';
@@ -34,7 +35,21 @@ async function appendNoteScope(db, args, clauses, bind) {
   }
 }
 
-import { withInlineNotes, inlineNote } from '../persistence/note-bodies.mjs';
+// The inspector needs one level in both directions. Join the active anchor
+// before pagination so an archived or missing task also hides its relatives.
+function listSource(args, access, bind) {
+  if (!own(args, 'task_context_id')) return 'lifeos_records f';
+  only(args, ['kind', 'task_context_id', 'full', 'limit', 'cursor']);
+  if (!access || args.kind !== 'Task' || args.full !== true)
+    throw fail('INVALID_ARGUMENT', 'task_context_id');
+  bind.push(id(args.task_context_id, 'task_context_id'));
+  return `lifeos_records f JOIN (
+    SELECT id AS task_id, json_extract(data_json,'$.parent_id') AS parent_id
+    FROM lifeos_records WHERE id=? AND kind='Task' AND archived_at IS NULL
+  ) focus ON f.id=focus.task_id OR f.id=focus.parent_id
+    OR json_extract(f.data_json,'$.parent_id')=focus.task_id`;
+}
+
 export async function listRecords(db, args, access) {
   only(args, [
     'kind',
@@ -42,6 +57,7 @@ export async function listRecords(db, args, access) {
     'project_id',
     'collection_id',
     'section_id',
+    'task_context_id',
     'subject_id',
     'note_scope',
     'note_owner_id',
@@ -60,6 +76,7 @@ export async function listRecords(db, args, access) {
   ]);
   const clauses = [],
     bind = [];
+  const source = listSource(args, access, bind);
   await appendNoteScope(db, args, clauses, bind);
   if (own(args, 'note_index')) {
     if (
@@ -144,7 +161,7 @@ export async function listRecords(db, args, access) {
     ? columns.replace('data_json', "json_remove(data_json, '$.body', '$.tags') AS data_json")
     : columns;
   const limit = limitOf(args.limit);
-  const query = `SELECT ${projection} FROM lifeos_records f ${clauses.length ? 'WHERE ' + clauses.join(' AND ') : ''} ORDER BY id LIMIT ?`;
+  const query = `SELECT ${projection} FROM ${source} ${clauses.length ? 'WHERE ' + clauses.join(' AND ') : ''} ORDER BY id LIMIT ?`;
   const includeNotes = args.full && !metadataOnly && (!args.kind || args.kind === 'JournalEntry');
   const rows = await all(db, includeNotes ? withInlineNotes(query, Boolean(access)) : query, [
     ...bind,
