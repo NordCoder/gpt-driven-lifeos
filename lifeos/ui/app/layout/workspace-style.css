@@ -48,6 +48,9 @@
   opacity: 0;
   visibility: hidden;
 }
+.header.browse-header:not(.has-visible-search) ~ .main-scroll-browse .browse-search {
+  visibility: hidden;
+}
 .header.browse-header.has-visible-search .header-search svg {
   transform: translateY(3px) scale(0.9);
 }

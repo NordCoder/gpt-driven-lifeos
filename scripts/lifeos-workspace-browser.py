@@ -35,6 +35,8 @@ with sync_playwright() as pw:
     search = page.locator(".browse-search")
     compact_search = page.locator(".browse-header .header-search")
     palette = page.get_by_role("dialog", name="Command palette")
+    active_search = page.get_by_role("button", name="Search workspace", exact=True)
+    expect(active_search).to_have_count(1)
     expect(search).to_be_visible()
     expect(compact_search).to_be_hidden()
     search.tap()
@@ -65,6 +67,8 @@ with sync_playwright() as pw:
     )
     assert abs(nav.bounding_box()["y"] - y) < 1
     expect(compact_search).to_be_visible()
+    expect(search).to_be_hidden()
+    expect(active_search).to_have_count(1)
     assert compact_search.bounding_box()["width"] >= 44
     compact_search.tap()
     expect(palette.get_by_role("textbox", name="Search all records")).to_be_focused()
@@ -72,6 +76,8 @@ with sync_playwright() as pw:
     expect(palette).to_have_count(0)
     page.evaluate("window.scrollTo(0,0)")
     expect(compact_search).to_be_hidden()
+    expect(active_search).to_have_count(1)
+    expect(search).to_be_visible()
     print("PASS navbar at bottom and Browse search handoff")
     visit("inbox")
     button("Quick add task").tap()

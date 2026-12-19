@@ -211,7 +211,7 @@ export function BrowsePage({
         onClick={() => navigate('search')}
       >
         <Icon name="search" />
-        <span>Search tasks, notes, projects</span>
+        <span>Search workspace</span>
       </button>
       <nav aria-label="Browse navigation">
         <section className="browse-card browse-quick" aria-label="Quick access">
