@@ -827,9 +827,15 @@ def verify_folder_explorer(page,core,note_id,title):
     saved=core("get",{"id":note_id})["record"]
     assert saved["data"]["folder"]==renamed and saved["data"]["body"]==before["data"]["body"]
     assert saved["revision"]==before["revision"]+1
-    notes.get_by_role("button",name="Collapse "+renamed,exact=True).click()
+    collapse = notes.get_by_role("button",name="Collapse "+renamed,exact=True)
+    chevron = collapse.locator("svg").element_handle()
+    collapse.click()
     expect(note_entry(notes,note_id,title)).to_have_count(0)
-    notes.get_by_role("button",name="Expand "+renamed,exact=True).click()
+    expand = notes.get_by_role("button",name="Expand "+renamed,exact=True)
+    assert expand.locator("svg").evaluate("(el,previous)=>el===previous", chevron)
+    expand.click()
+    expect(collapse).to_have_attribute("aria-expanded", "true")
+    chevron.dispose()
     expect(note_entry(notes,note_id,title)).to_be_visible()
     verify_explorer_controls(page,notes,note_id,title,renamed)
     verify_folder_privacy(page,notes,renamed,note_id,title)

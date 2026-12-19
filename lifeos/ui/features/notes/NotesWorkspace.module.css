@@ -849,6 +849,12 @@
   color: var(--color-text-muted);
   cursor: pointer;
 }
+.treeToggle svg {
+  transition: transform var(--motion-normal) var(--motion-ease);
+}
+.treeToggle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
 /* Keep short names and dates on one line. The date yields first when a
    nested folder, narrow explorer or older year leaves too little room. */
 .noteCaption {

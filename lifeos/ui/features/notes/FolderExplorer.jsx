@@ -2,7 +2,6 @@ import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import {
   ChevronsDownUp,
   ChevronsUpDown,
-  ChevronDown,
   ChevronRight,
   FileText,
   Folder,
@@ -184,11 +183,7 @@ export function FolderExplorer({
             disabled={revealMatches || lock?.locked}
             onClick={toggleFolder}
           >
-            {open ? (
-              <ChevronDown size={16} aria-hidden="true" />
-            ) : (
-              <ChevronRight size={16} aria-hidden="true" />
-            )}
+            <ChevronRight size={16} aria-hidden="true" />
           </button>
           <DragButton
             target={node}
