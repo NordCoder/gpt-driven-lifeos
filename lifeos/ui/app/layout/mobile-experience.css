@@ -358,8 +358,9 @@
   .week-strip-preview-cell b {
     display: grid;
     place-items: center;
-    width: min(30px, 100%);
+    width: min(100%, max(30px, 1.45em));
     aspect-ratio: 1;
+    line-height: 1;
     border-radius: var(--radius-round);
     font-weight: var(--font-weight-650);
     transition:
