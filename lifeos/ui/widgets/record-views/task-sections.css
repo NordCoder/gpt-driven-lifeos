@@ -84,10 +84,6 @@
   padding: 0;
 }
 
-.task-list-view .task-tree-toggle.empty {
-  display: none;
-}
-
 @media (max-width: 760px) {
   .task-list-view .section-head {
     gap: var(--space-1);

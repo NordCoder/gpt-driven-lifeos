@@ -10,17 +10,17 @@ function TaskBranch({ rows, layout, root = false }) {
     const isFolded = Boolean(folded[row.id]);
     const line = (
       <div className="task-tree-line">
-        <button
-          className={'task-tree-toggle' + (!children.length ? ' empty' : '')}
-          aria-label={`${isFolded ? 'Expand' : 'Collapse'} subtasks of ${row.title}`}
-          aria-expanded={children.length ? !isFolded : undefined}
-          aria-hidden={!children.length || undefined}
-          disabled={!children.length}
-          tabIndex={children.length ? 0 : -1}
-          onClick={() => onToggle(row.id)}
-        >
-          <ChevronRight size={14} className={isFolded ? '' : 'is-expanded'} aria-hidden="true" />
-        </button>
+        {children.length > 0 && (
+          <button
+            type="button"
+            className="task-tree-toggle"
+            aria-label={`${isFolded ? 'Expand' : 'Collapse'} subtasks of ${row.title}`}
+            aria-expanded={!isFolded}
+            onClick={() => onToggle(row.id)}
+          >
+            <ChevronRight size={14} className={isFolded ? '' : 'is-expanded'} aria-hidden="true" />
+          </button>
+        )}
         <TaskRow
           record={row}
           {...rowProps}

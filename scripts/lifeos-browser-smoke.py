@@ -3740,6 +3740,8 @@ with sync_playwright() as playwright:
             assert partial_offsets==[0,50,100,150,200,250],partial_offsets
             expect(page.get_by_text("Ordering is unavailable with partial data.",exact=True)).to_have_count(0)
             expect(page.locator(".project-view .task-row")).to_have_count(251)
+            # All rows are leaves. Do not mount a hidden button and icon per task.
+            expect(page.locator(".project-view .task-tree-toggle")).to_have_count(0)
             page.unroute("**/api/lifeos/v1/list",partial_tasks)
             page.reload()
             expect(section_lane(rank_a)).to_be_visible()

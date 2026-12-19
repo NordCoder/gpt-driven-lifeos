@@ -315,10 +315,6 @@
   flex: none;
 }
 
-.task-tree-toggle.empty {
-  visibility: hidden;
-}
-
 .section-header-row {
   display: flex;
   align-items: center;
