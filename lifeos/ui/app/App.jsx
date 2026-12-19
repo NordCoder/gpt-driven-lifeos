@@ -45,7 +45,7 @@ import {
   taskStatusOptions,
 } from '../features/task-sections/task-view-preferences.mjs';
 import { latestTasksById } from '../entities/task/tree.mjs';
-import { visiblePhases, visibleWorkspace } from '../features/task-mutations/optimistic-exit.mjs';
+import { visibleWorkspace } from '../features/task-mutations/optimistic-exit.mjs';
 import { useTaskMutations } from '../features/task-mutations/useTaskMutations.mjs';
 import { useEditorProjects } from '../features/record-editor/useEditorProjects.mjs';
 import { resolveEditorContext } from '../features/record-editor/record-context.mjs';
@@ -290,11 +290,14 @@ export function App() {
     onNotice: setNotice,
   });
 
-  const previewIds = inline.previews.map((preview) => preview.id);
-  const pendingTasks = new Set([...mutationPending, ...previewIds]);
-  const activeTaskWrites = previewIds.length
-    ? new Set([...mutationWrites, ...previewIds])
-    : mutationWrites;
+  const { pendingTasks, activeTaskWrites } = useMemo(() => {
+    const ids = inline.previews.map((preview) => preview.id);
+    const includePreviews = (writes) => (ids.length ? new Set([...writes, ...ids]) : writes);
+    return {
+      pendingTasks: includePreviews(mutationPending),
+      activeTaskWrites: includePreviews(mutationWrites),
+    };
+  }, [inline.previews, mutationPending, mutationWrites]);
   const [initialFolderId, setInitialFolderId] = useState(null);
   const select = (view, folderId = null) => {
     setInitialFolderId(typeof folderId === 'string' ? folderId : null);
@@ -631,7 +634,7 @@ export function App() {
   return (
     <ActiveTaskWritesContext.Provider value={activeTaskWrites}>
       <PendingContext.Provider value={pendingTasks}>
-        <CompletionContext.Provider value={visiblePhases(taskRecords, exits, completionPhases)}>
+        <CompletionContext.Provider value={completionPhases}>
           <ArchiveContext.Provider value={archiveTask}>
             <SectionsContext.Provider
               value={{

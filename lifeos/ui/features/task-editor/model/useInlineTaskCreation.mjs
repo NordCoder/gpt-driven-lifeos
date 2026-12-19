@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { api, isUnknownOutcome } from '../../../shared/api/client.mjs';
 import { taskWritePreview } from './task-write-preview.mjs';
 import { clearTaskDraft } from './draft-store.mjs';
@@ -127,6 +127,10 @@ export function useInlineTaskCreation({
   }
 
   const inlinePreview = pending?.phase === 'saving' ? pending.preview : null;
+  const previews = useMemo(
+    () => [inlinePreview, modalPreview].filter(Boolean),
+    [inlinePreview, modalPreview],
+  );
   // Keep the original draft in the journal for rollback and exact replay.
   // A pending edit is represented by its projected, read-only task row.
   let visibleDrafts = drafts;
@@ -147,6 +151,6 @@ export function useInlineTaskCreation({
     submit,
     retry,
     setModalPreview,
-    previews: [inlinePreview, modalPreview].filter(Boolean),
+    previews,
   };
 }

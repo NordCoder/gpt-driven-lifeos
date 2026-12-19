@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { completionTargets, loadedTaskBranch } from './optimistic-exit.mjs';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { completionTargets, loadedTaskBranch, visiblePhases } from './optimistic-exit.mjs';
 import { completionUndoRequest } from './undo-request.mjs';
 import { api, isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
@@ -71,8 +71,21 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
   const undoJournal = useRef(null);
   const [undo, setUndo] = useState(null);
   const [moves, setMoves] = useState(() => new Map());
-  const [pendingTasks, setPendingTasks] = useState(() => new Set());
-  const [completionPhases, setCompletionPhases] = useState(() => new Map());
+  const [activeTaskWrites, setActiveTaskWrites] = useState(() => new Set());
+  const completionPhases = useMemo(() => visiblePhases(taskRecords, exits), [taskRecords, exits]);
+  // Use only published snapshots in render. Unknown outcomes keep the
+  // affected rows locked while their spinners stop.
+  const pendingTasks = useMemo(() => {
+    if (!retries.size && undo?.phase !== 'unknown') return activeTaskWrites;
+    const ids = new Set(activeTaskWrites);
+    for (const retry of retries.values()) {
+      for (const id of retry.ids) ids.add(id);
+    }
+    if (undo?.phase === 'unknown') {
+      for (const id of undo.ids) ids.add(id);
+    }
+    return ids;
+  }, [activeTaskWrites, retries, undo]);
 
   useEffect(() => {
     if (undo?.phase !== 'available') return;
@@ -128,23 +141,16 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
     }
   }
 
-  function setRetry(id, retry) {
-    setRetries((previous) => new Map(previous).set(id, retry));
+  function setRetry(ids, retry) {
+    setRetries((previous) => new Map(previous).set(ids[0], { ...retry, ids }));
   }
 
   function projectExit(targets, phase, archive = false) {
+    const animation = archive ? 'archiving' : 'leaving';
     setExits((previous) => {
       const next = new Map(previous);
       for (const target of targets) {
-        if (phase) next.set(target.id, { revision: target.revision, phase });
-        else next.delete(target.id);
-      }
-      return next;
-    });
-    setCompletionPhases((previous) => {
-      const next = new Map(previous);
-      for (const target of targets) {
-        if (phase) next.set(target.id, archive ? 'archiving' : 'leaving');
+        if (phase) next.set(target.id, { revision: target.revision, phase, animation });
         else next.delete(target.id);
       }
       return next;
@@ -159,7 +165,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
       publishUndo(null);
     }
     for (const id of ids) finishing.current.add(id);
-    setPendingTasks(new Set(finishing.current));
+    setActiveTaskWrites(new Set(finishing.current));
     setRetries((previous) => {
       if (!previous.size || !ids.some((id) => previous.has(id))) return previous;
       const next = new Map(previous);
@@ -170,7 +176,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
 
   function end(ids) {
     for (const id of ids) finishing.current.delete(id);
-    setPendingTasks(new Set(finishing.current));
+    setActiveTaskWrites(new Set(finishing.current));
   }
 
   function success(message, duration) {
@@ -246,7 +252,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
       clearTimeout(timer);
       if (isUnknownOutcome(caught)) {
         onNotice(UNKNOWN_NOTICE);
-        setRetry(record.id, { title: record.title, run: () => runExit(operation) });
+        setRetry(ids, { title: record.title, run: () => runExit(operation) });
       } else {
         completionJournal.current.delete(record.id);
         if (caught.field === 'recurrence.historical_successor')
@@ -264,7 +270,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
       void refresh({ background: true });
     } finally {
       clearTimeout(timer);
-      projectExit(targets, null);
+      if (animated) projectExit(targets, null);
       end(ids);
     }
   }
@@ -345,7 +351,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
           new Map(previous).set(record.id, { ...projection, status: 'unknown' }),
         );
         onNotice('Move not confirmed. Retry the same request to reconcile it.');
-        setRetry(record.id, {
+        setRetry(ids, {
           title: record.title,
           run: () => moveTaskDate(operation.record, operation.day),
         });
@@ -393,7 +399,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
       success('Task order saved', 1800);
     } catch (caught) {
       if (isUnknownOutcome(caught)) {
-        setRetry(operation.ids[0], { title: 'task order', run: () => runOrder(operation) });
+        setRetry(operation.ids, { title: 'task order', run: () => runOrder(operation) });
         onNotice(
           'Task order not confirmed (' +
             operation.index +
@@ -474,16 +480,8 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
     moveTaskDate,
     moves,
     retryMove,
-    activeTaskWrites: pendingTasks,
-    pendingTasks: new Set([
-      ...pendingTasks,
-      ...moves.keys(),
-      ...(orderJournal.current?.ids || []),
-      ...(undo && undo.phase !== 'available' ? undo.ids : []),
-      ...[...completionJournal.current.values()].flatMap((operation) =>
-        operation.targets.map((target) => target.id),
-      ),
-    ]),
+    activeTaskWrites,
+    pendingTasks,
     completionPhases,
     retries,
     exits,

@@ -12,7 +12,7 @@ test('loaded completion tree exits together without changing source records',()=
  const rows=[root,child,completed];
  const targets=completionTargets(root,rows);
  assert.deepEqual(targets.map(r=>r.id),['root','child']);
- const exits=new Map(targets.map(r=>[r.id,{revision:r.revision,phase:'leaving'}]));
+ const exits=new Map(targets.map(r=>[r.id,{revision:r.revision,phase:'leaving',animation:'leaving'}]));
  const workspace={records:{Task:rows},dashboard:{blocks:[{block:{},result:{items:rows}}]}};
  assert.deepEqual(visibleWorkspace(workspace,exits).records.Task,rows);
  exits.forEach(e=>e.phase='hidden');
@@ -22,7 +22,8 @@ test('loaded completion tree exits together without changing source records',()=
  assert.equal(visibleWorkspace(workspace,new Map()),workspace);
  const newer={...root,revision:2};
  assert.deepEqual(visibleWorkspace({records:{Task:[newer]}},exits).records.Task,[newer]);
- assert.equal(visiblePhases([newer],exits,new Map([['root','leaving']])).size,0);
+ assert.equal(visiblePhases([newer],exits).size,0);
+ assert.deepEqual(visiblePhases(rows,exits),new Map([['root','leaving'],['child','leaving']]));
 });
 test('archive route only merges archived revisions and uses archived-only server query',async()=>{
  const archived={...root,revision:2,archived_at:'2026-12-08T12:00:00Z'};

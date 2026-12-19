@@ -22,7 +22,8 @@ const bundle = buildDomBundle({
       }
       const root = createRoot(document.getElementById('root'));
       window.unmount = () => React.act(() => root.unmount());
-      React.act(() => root.render(<React.StrictMode><Harness /></React.StrictMode>));`,
+      window.redraw = () => React.act(() => root.render(<React.StrictMode><Harness /></React.StrictMode>));
+      window.redraw();`,
     resolveDir: process.cwd(),
     loader: 'jsx',
   },
@@ -40,6 +41,11 @@ function setup(t, records) {
   function checkLocks(pending, saving) {
     assert.deepEqual(new Set(win.tasks.pendingTasks), new Set(pending));
     assert.deepEqual(new Set(win.tasks.activeTaskWrites), new Set(saving));
+    const { pendingTasks, activeTaskWrites, completionPhases } = win.tasks;
+    win.redraw();
+    assert.equal(win.tasks.pendingTasks, pendingTasks);
+    assert.equal(win.tasks.activeTaskWrites, activeTaskWrites);
+    assert.equal(win.tasks.completionPhases, completionPhases);
   }
   return { win, requests, receipts, respond, checkLocks };
 }

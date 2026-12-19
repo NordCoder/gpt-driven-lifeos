@@ -57,11 +57,12 @@ export function visibleWorkspace(workspace, exits) {
   };
 }
 
-export function visiblePhases(records, exits, phases) {
+export function visiblePhases(records, exits) {
   const result = new Map();
+  if (!exits.size) return result;
   for (const row of records) {
-    if (exits.get(row.id)?.revision === row.revision && phases.has(row.id))
-      result.set(row.id, phases.get(row.id));
+    const exit = exits.get(row.id);
+    if (exit && exit.revision === row.revision) result.set(row.id, exit.animation);
   }
   return result;
 }
