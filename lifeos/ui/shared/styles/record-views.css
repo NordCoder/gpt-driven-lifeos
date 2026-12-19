@@ -565,6 +565,9 @@ button.day.selected {
   text-align: left;
 }
 
+.archive-page {
+  container: archive / inline-size;
+}
 .archive-page .parameter-strip {
   margin-bottom: var(--space-3);
 }
@@ -604,4 +607,17 @@ button.day.selected {
   padding-inline: var(--space-2);
   font-size: var(--font-size-13);
   white-space: nowrap;
+}
+
+@container archive (width < 16rem) {
+  .archive-page .task-row-content {
+    display: contents;
+  }
+  .archive-page .task-row-title,
+  .archive-page .task-row-content [role='alert'] {
+    grid-column: 1 / -1;
+  }
+  .archive-page .archive-restore {
+    grid-area: 2 / 2;
+  }
 }

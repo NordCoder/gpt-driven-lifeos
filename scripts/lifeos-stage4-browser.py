@@ -71,6 +71,26 @@ with sync_playwright() as pw:
                         button.scrollWidth<=button.clientWidth+1;
                 });
             }""")
+            if touch:
+                viewport = page.viewport_size
+                page.set_viewport_size({"width": 320, "height": 568})
+                page.evaluate("document.documentElement.style.fontSize = '200%'")
+                assert page.locator(".archive-page").evaluate("""root => {
+                    const rows = [...root.querySelectorAll('.task-row-inner')];
+                    return root.scrollWidth <= root.clientWidth + 1 && rows.length >= 3 && rows.every(row => {
+                        const title = row.querySelector('.task-row-title');
+                        const text = title.getBoundingClientRect();
+                        const meta = row.querySelector('.task-row-meta').getBoundingClientRect();
+                        const restore = row.querySelector('.archive-restore').getBoundingClientRect();
+                        const style = getComputedStyle(title);
+                        return parseFloat(style.lineHeight) >= parseFloat(style.fontSize) * 1.2 &&
+                            text.bottom <= Math.min(meta.top, restore.top) + 1 &&
+                            meta.right <= restore.left && restore.right <= innerWidth && restore.height >= 44;
+                    });
+                }"""), "Large archive text must leave the restore action clear"
+                page.evaluate("document.documentElement.style.removeProperty('font-size')")
+                page.set_viewport_size(viewport)
+                print("PASS archive keeps enlarged titles clear of metadata and Restore")
             kind_filter=page.get_by_role("combobox",name="Record type",exact=True)
             assert kind_filter.evaluate('''el=>{
                 const r=el.getBoundingClientRect();
