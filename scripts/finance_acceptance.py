@@ -83,6 +83,23 @@ def verify_finance(page, visit, activate, create, created, prefix):
             expect(group(label).get_by_text(prefix+" "+label, exact=True)).to_be_visible()
         else:
             expect(page.get_by_text(prefix+" "+label,exact=True)).to_have_count(0)
+    create("FinancePlan","Service",dict(plan_type="monthly_expense",currency="RUB",
+           amount_minor=4572000,date="2026-03-05"))
+    page.reload()
+    expenses = group("Recurring expenses")
+    expect(expenses.get_by_text(prefix+" Service", exact=True)).to_be_visible()
+    toggle = expenses.locator("button[aria-expanded]")
+    activate(toggle)
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+    expect(toggle).to_contain_text("12,34")
+    expect(toggle).to_contain_text("45 720,00")
+    assert toggle.evaluate("""el => {
+        const texts = [...el.querySelectorAll('span')].filter(s => !s.childElementCount);
+        return texts.length >= 2 && texts.every(s => s.clientWidth >= s.scrollWidth - 1 &&
+            s.clientHeight < 2 * parseFloat(getComputedStyle(s).fontSize));
+    }"""), "Keep each currency on its own unbroken line"
+    activate(toggle)
+    expect(expenses.get_by_text(prefix+" Service", exact=True)).to_be_visible()
     title = prefix+" I owe"
     activate(group("I owe").get_by_text(title, exact=True))
     editor = page.get_by_role("dialog")

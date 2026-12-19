@@ -54,13 +54,21 @@ function FinanceGroup({ group, onAdd, onOpen }) {
           onClick={items.length ? () => setCollapsed(!collapsed) : create}
         >
           <Glyph className={styles.symbol} size={19} aria-hidden="true" />
-          <span>{label}</span>
-          {totals.length > 0 && (!open || items.length > 1) && (
-            <span className={styles.total}>{totals.join(' · ')}</span>
-          )}
-          {items.length > 0 && (
-            <ChevronRight className={styles.chevron} size={15} aria-hidden="true" />
-          )}
+          <span className={styles.summary}>
+            <span className={styles.label}>
+              {label}
+              {items.length > 0 && (
+                <ChevronRight className={styles.chevron} size={15} aria-hidden="true" />
+              )}
+            </span>
+            {totals.length > 0 && (!open || items.length > totals.length) && (
+              <span className={styles.total}>
+                {totals.map((amount) => (
+                  <span key={amount}>{amount}</span>
+                ))}
+              </span>
+            )}
+          </span>
         </button>
         <button type="button" className="ghost-button" aria-label={'Add ' + add} onClick={create}>
           <Plus size={18} aria-hidden="true" />
