@@ -5,6 +5,11 @@ import { api } from './ui/shared/api/client.mjs';
 const task = { id: 'target', kind: 'Task', revision: 5 };
 const child = { id: 'child', kind: 'Task', revision: 8 };
 const base = { id: task.id, expected_revision: 4 };
+const sibling = { id: 'adjacent', kind: 'Task', revision: 3 };
+const rankedMove = {
+  ...base,
+  sibling_positions: [{ id: sibling.id, expected_revision: 2, position: 1024 }],
+};
 const note = { id: 'note', kind: 'JournalEntry', revision: 3 };
 const folder = { id: 'folder', kind: 'NoteFolder', revision: 10 };
 const folderMove = {
@@ -42,6 +47,13 @@ const mismatches = [
   ['restore', base, { record: child }, { record: task }],
   ['move_tree', base, { records: [child] }, { records: [child, task] }],
   ['move_tree', base, { records: [null, task] }, { records: [task] }],
+  ['move_tree', rankedMove, { records: [task, child] }, { records: [child, sibling, task] }],
+  [
+    'move_tree',
+    rankedMove,
+    { records: [task, { ...sibling, revision: 2 }] },
+    { records: [task, sibling] },
+  ],
   ['restore_tree', base, { records: [task, task] }, { records: [task] }],
   ['complete_tree', base, { records: [task, note] }, { records: [task, child] }],
   ['move_note_folder', folderMove, { records: [folder] }, { records: [note, folder] }],

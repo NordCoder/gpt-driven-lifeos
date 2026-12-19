@@ -1,5 +1,6 @@
 /** @typedef {import('./contracts.ts').ApiOperation} ApiOperation */
 /** @typedef {import('./contracts.ts').ApiArgs<ApiOperation>} ApiArgs */
+/** @typedef {import('./contracts.ts').ApiArgs<'move_tree'>} MoveArgs */
 /** @typedef {import('./contracts.ts').ApiArgs<'move_note_folder' | 'archive_note_folder'>} FolderArgs */
 
 /**
@@ -77,7 +78,18 @@ export function matchesRecordReceipt(operation, args, payload) {
 
   // Completion and undo may affect only descendants. A move always revises its root.
   if (!target) return false;
-  if (operation === 'move_tree' && !records.has(target.id)) return false;
+  if (operation === 'move_tree') {
+    if (!records.has(target.id)) return false;
+    // The branch can include additional descendants. Every sibling with an
+    // explicit rank is also a revision-checked write in the same transaction.
+    const { sibling_positions: siblings } = /** @type {MoveArgs} */ (args);
+    if (
+      siblings !== undefined &&
+      (!Array.isArray(siblings) ||
+        !siblings.every((sibling) => sibling && matchesRecord(records.get(sibling.id), sibling)))
+    )
+      return false;
+  }
   return rows.every((row) =>
     matchesRecord(row, row.id === target.id ? { ...target, kind: 'Task' } : { kind: 'Task' }),
   );
