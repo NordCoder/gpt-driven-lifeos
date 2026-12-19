@@ -1,6 +1,5 @@
-import React, { useContext, useId } from 'react';
+import React, { useContext } from 'react';
 import { TaskRowCheck } from '../../entities/task/TaskRowCheck.jsx';
-import { statusText } from '../../entities/record/presentation.mjs';
 import { usesNativeActionMenu } from '../../shared/ui/NativeActionMenu.jsx';
 import { useTaskContextActions } from '../../entities/task/context-actions.mjs';
 import { touchTaskDragProps, usesTouchTaskDrag } from '../../features/task-sections/task-drag.mjs';
@@ -8,10 +7,8 @@ import { ActiveTaskWritesContext, CompletionContext } from '../../entities/task/
 import { isTaskDone } from '../../entities/task/status.mjs';
 import { useDraggable } from '@dnd-kit/core';
 import { GripVertical, Ellipsis } from 'lucide-react';
-import { taskDurationLabel, taskLabels } from '../../entities/task/presentation.mjs';
 import { useTaskRecordDates } from '../../entities/task/useTaskRecordDates.mjs';
-import { TaskDescription, TaskMetadata } from '../../entities/task/TaskMetadata.jsx';
-import { taskRepeatLabel } from '../../entities/task/recurrence-label.mjs';
+import { TaskRowTitle } from '../../entities/task/TaskRowTitle.jsx';
 import { isPending, taskDate } from './week-dates.mjs';
 
 export function WeekTaskCard({
@@ -29,25 +26,12 @@ export function WeekTaskCard({
   contextActions,
   onRetry,
 }) {
-  const Title = overlay ? 'span' : 'button';
-  const metadataId = useId();
   const touch = usesTouchTaskDrag();
   const source = useTaskContextActions(record, contextActions || [], busy || overlay);
   const activeWrite = useContext(ActiveTaskWritesContext).has(record.id);
-  const status = record.data?.status;
-  const statusLabel =
-    status && !['todo', 'done', 'completed'].includes(status.toLowerCase())
-      ? statusText(status)
-      : undefined;
-  const labels = taskLabels(record.data?.labels);
   // Every entry in a week day is scheduled. Today can also contain deadline-only rows.
   const dates = useTaskRecordDates(record, showSchedule ? undefined : taskDate(record)).filter(
     (date) => date.key === 'deadline' || showSchedule || date.time || date.tone === 'overdue',
-  );
-  const repeat = taskRepeatLabel(record.data);
-  const duration = taskDurationLabel(record.data?.estimate_minutes);
-  const metadata = Boolean(
-    statusLabel || destination || dates.length || repeat || labels.length || duration,
   );
   const unconfirmed = !overlay && move?.status === 'unknown';
   return (
@@ -62,38 +46,20 @@ export function WeekTaskCard({
           preview={overlay}
         />
         <div className="task-row-content">
-          <Title
-            className="week-view-title task-row-title"
-            type={overlay ? undefined : 'button'}
-            aria-label={record.title}
-            aria-describedby={metadata ? metadataId : undefined}
-            disabled={overlay ? undefined : busy}
-            onClick={
-              overlay
-                ? undefined
-                : () => {
-                    if (usesNativeActionMenu() || window.matchMedia?.('(max-width: 760px)').matches)
-                      onOpen?.('Task', record, null, null, source);
-                    else onOpen?.('Task', record);
-                  }
-            }
-          >
-            <span className="task-row-name">{record.title}</span>
-            <TaskDescription record={record} />
-            {metadata && (
-              <span className="week-view-task-meta">
-                <TaskMetadata
-                  id={metadataId}
-                  dates={dates}
-                  labels={labels}
-                  status={statusLabel}
-                  repeat={repeat}
-                  duration={duration}
-                  destination={destination}
-                />
-              </span>
-            )}
-          </Title>
+          <TaskRowTitle
+            record={record}
+            dates={dates}
+            destination={destination}
+            className="week-view-title"
+            metadataClassName="week-view-task-meta"
+            preview={overlay}
+            disabled={busy}
+            onClick={() => {
+              if (usesNativeActionMenu() || window.matchMedia?.('(max-width: 760px)').matches)
+                onOpen?.('Task', record, null, null, source);
+              else onOpen?.('Task', record);
+            }}
+          />
         </div>
         {!touch &&
           !dragDisabled &&

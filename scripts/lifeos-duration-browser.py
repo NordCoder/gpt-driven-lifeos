@@ -1,4 +1,5 @@
 """Verify accent preferences and the shared duration editor."""
+import re
 import sys
 from playwright.sync_api import expect, sync_playwright
 
@@ -299,6 +300,9 @@ def check(browser, mobile):
     row = page.locator('.task-row[data-task-id="' + record["id"] + '"]')
     preview = row.locator(".task-row-description")
     expect(preview).to_have_text(description.strip())
+    expect(button(row, title)).to_have_accessible_description(
+        re.compile("^" + re.escape(description.strip()) + r"\s+.*09:00")
+    )
     assert preview.evaluate("""el => el.scrollWidth > el.clientWidth &&
         getComputedStyle(el).textOverflow === 'ellipsis' &&
         document.documentElement.scrollWidth <= innerWidth + 1""")

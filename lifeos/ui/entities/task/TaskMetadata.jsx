@@ -4,12 +4,6 @@ import { labelColor } from './presentation.mjs';
 import { TaskDate } from './TaskDate.jsx';
 import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
 
-export function TaskDescription({ record }) {
-  const text = record.data?.description?.trim();
-  if (!text || text === record.title.trim()) return null;
-  return <span className="task-row-description">{text}</span>;
-}
-
 function MetadataLine({ children, destination }) {
   const Icon = destination?.kind === 'inbox' ? Inbox : Hash;
   return (
@@ -33,6 +27,7 @@ function MetadataLine({ children, destination }) {
 // The destination belongs to the last line and never expands the task width.
 export function TaskMetadata({
   id,
+  className,
   dates = [],
   labels = [],
   status,
@@ -41,9 +36,8 @@ export function TaskMetadata({
   destination,
 }) {
   const details = Boolean(dates.length || status || repeat || duration);
-  if (!details && !labels.length && !destination) return null;
   return (
-    <span className="task-row-meta" id={id}>
+    <span className={className ? 'task-row-meta ' + className : 'task-row-meta'} id={id}>
       {details && (
         <MetadataLine destination={!labels.length ? destination : undefined}>
           {dates.map((date) => (
