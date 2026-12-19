@@ -111,6 +111,10 @@ test('concurrent completion, lost receipt and undo lock only the affected tasks'
   await respond(2, { status: 'ok', records });
   checkLocks([], []);
   assert.deepEqual(receipts, [['root', 'child']]);
+  win.act(() => {
+    void retry();
+  });
+  assert.equal(requests.length, 3);
   assert.equal(win.tasks.undo.phase, 'available');
   assert.equal(win.tasks.retries.size, 0);
 
@@ -152,15 +156,26 @@ test('moving a section protects even terminal descendants until the move is reco
   checkLocks(all, all);
   await respond(0, {});
   checkLocks(all, []);
+  const retry = win.tasks.retries.get('root').run;
   win.act(() => {
     assert.equal(win.tasks.archiveTask(cancelled), false);
-    void win.tasks.retries.get('root').run();
+    void retry();
   });
   assert.equal(requests[1].body, requests[0].body);
   await respond(1, { status: 'ok', records: all.map((id) => ({ id, revision: 2 })) });
   checkLocks([], []);
   assert.equal(win.tasks.ordering, false);
   assert.equal(win.tasks.retries.size, 0);
+  // A queued click on the previous Retry must not clear the new ordering operation.
+  win.act(() => {
+    win.tasks.reorderTasks([{ record: independent, data: { position: 100 } }]);
+    void retry();
+  });
+  assert.equal(win.tasks.ordering, true);
+  assert.equal(win.tasks.orderProjection.get('independent').data.position, 100);
+  await respond(2, { status: 'ok', record: { ...independent, revision: 2 } });
+  assert.equal(win.tasks.ordering, false);
+  checkLocks([], []);
 });
 
 test('moving dates resumes one exact operation without blocking unrelated tasks', async (t) => {
@@ -170,6 +185,7 @@ test('moving dates resumes one exact operation without blocking unrelated tasks'
   });
   await respond(0, {});
   checkLocks(['root'], []);
+  const retry = win.tasks.retries.get('root').run;
   win.act(() => {
     void win.tasks.moveTaskDate(root, '2027-01-04');
     void win.tasks.retryMove('root');
@@ -182,6 +198,10 @@ test('moving dates resumes one exact operation without blocking unrelated tasks'
   checkLocks(['root'], ['root']);
   await respond(1, { status: 'ok', record: { ...root, revision: 2 } });
   checkLocks([], []);
+  win.act(() => {
+    void retry();
+  });
+  assert.equal(requests.length, 3);
   assert.equal(win.tasks.moves.size, 0);
   assert.equal(win.tasks.retries.size, 0);
 });

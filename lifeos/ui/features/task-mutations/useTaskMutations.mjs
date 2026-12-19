@@ -106,17 +106,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
   async function undoCompletion() {
     const operation = undoJournal.current;
     if (!operation || operation.phase === 'saving') return;
-    if (
-      operation.ids.some(
-        (id) =>
-          finishing.current.has(id) ||
-          [...completionJournal.current.values()].some((pending) =>
-            pending.targets.some((target) => target.id === id),
-          ) ||
-          moveJournal.current.has(id) ||
-          orderJournal.current?.ids.includes(id),
-      )
-    ) {
+    if (conflicts(operation.ids, operation)) {
       onNotice('Finish pending task changes before undoing completion.');
       return;
     }
@@ -184,26 +174,27 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
     void refresh({ background: true });
   }
 
-  function undoPending(id) {
-    const operation = undoJournal.current;
-    return operation && operation.phase !== 'available' && operation.ids.includes(id);
-  }
-
-  function conflicts(ids) {
-    return ids.some(
-      (id) =>
-        undoPending(id) ||
-        orderJournal.current?.ids.includes(id) ||
-        finishing.current.has(id) ||
-        moveJournal.current.has(id) ||
-        [...completionJournal.current.values()].some((operation) =>
-          operation.targets.some((target) => target.id === id),
-        ),
-    );
+  function conflicts(ids, resuming) {
+    for (const id of ids) {
+      if (finishing.current.has(id)) return true;
+      const move = moveJournal.current.get(id);
+      if (move && move !== resuming) return true;
+    }
+    const affected = new Set(ids);
+    const overlaps = (id) => affected.has(id);
+    const undo = undoJournal.current;
+    if (undo && undo !== resuming && undo.phase !== 'available' && undo.ids.some(overlaps))
+      return true;
+    if (orderJournal.current?.ids.some(overlaps)) return true;
+    for (const operation of completionJournal.current.values()) {
+      if (operation.targets.some((target) => affected.has(target.id))) return true;
+    }
+    return false;
   }
 
   async function runExit(operation) {
     const { record, targets } = operation;
+    if (completionJournal.current.get(record.id) !== operation) return;
     if (targets.some((target) => finishing.current.has(target.id))) return;
     const animated = !['update', 'restore_tree'].includes(operation.operation);
     const ids = targets.map((target) => target.id);
@@ -299,16 +290,8 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
   }
 
   async function moveTaskDate(record, day) {
-    if (
-      undoPending(record.id) ||
-      orderJournal.current?.ids.includes(record.id) ||
-      finishing.current.has(record.id) ||
-      [...completionJournal.current.values()].some((operation) =>
-        operation.targets.some((target) => target.id === record.id),
-      )
-    )
-      return 'skipped';
     let operation = moveJournal.current.get(record.id);
+    if (conflicts([record.id], operation)) return 'skipped';
     if (operation && operation.day !== day) {
       onNotice('Finish checking the previous move before scheduling another day.');
       return 'skipped';
@@ -353,7 +336,10 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
         onNotice('Move not confirmed. Retry the same request to reconcile it.');
         setRetry(ids, {
           title: record.title,
-          run: () => moveTaskDate(operation.record, operation.day),
+          run: () => {
+            if (moveJournal.current.get(record.id) === operation)
+              return moveTaskDate(operation.record, operation.day);
+          },
         });
         void refresh({ background: true });
         return 'unknown';
@@ -374,6 +360,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
   }
 
   async function runOrder(operation) {
+    if (orderJournal.current !== operation) return;
     if (operation.ids.some((id) => finishing.current.has(id))) return;
     begin(operation.ids);
     setOrdering(true);
