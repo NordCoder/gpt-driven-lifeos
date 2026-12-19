@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { sheetDragOffset, shouldDismissSheet } from './sheet-gesture.mjs';
+import { locksSheetDrag, sheetDragOffset, shouldDismissSheet } from './sheet-gesture.mjs';
 
 function resetGesture(gesture) {
   const current = gesture.current;
@@ -33,6 +33,7 @@ export function SheetGrabber({ panel, onDismiss, disabled = false }) {
     const node = panel.current;
     gesture.current = {
       id: event.pointerId,
+      locked: false,
       x: event.clientX,
       y: event.clientY,
       node,
@@ -45,9 +46,12 @@ export function SheetGrabber({ panel, onDismiss, disabled = false }) {
   function move(event) {
     const current = gesture.current;
     if (!current || current.id !== event.pointerId || disabled) return;
+    const dx = event.clientX - current.x;
+    const dy = event.clientY - current.y;
+    current.locked ||= locksSheetDrag(dx, dy);
     current.node.style.setProperty(
       'translate',
-      '0 ' + sheetDragOffset(event.clientX - current.x, event.clientY - current.y) + 'px',
+      '0 ' + sheetDragOffset(dx, dy, current.locked) + 'px',
     );
   }
 
@@ -55,7 +59,8 @@ export function SheetGrabber({ panel, onDismiss, disabled = false }) {
     const current = gesture.current;
     if (!current || current.id !== event.pointerId) return;
     const dismiss =
-      !disabled && shouldDismissSheet(event.clientX - current.x, event.clientY - current.y);
+      !disabled &&
+      shouldDismissSheet(event.clientX - current.x, event.clientY - current.y, current.locked);
     resetGesture(gesture);
     if (dismiss) onDismiss?.();
   }

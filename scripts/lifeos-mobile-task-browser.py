@@ -412,6 +412,27 @@ with sync_playwright() as pw:
 
             assert view().evaluate("el=>el.getBoundingClientRect().height <= visualViewport.height*.84+2")
             assert view().evaluate("el=>el.getBoundingClientRect().left >= 7 && el.getBoundingClientRect().right <= innerWidth-7")
+            # A captured pull tracks the finger even if it drifts sideways.
+            # Reverse below the threshold so the same sheet remains editable.
+            grip = view().locator(".mobile-task-grabber-area")
+            x, y = point(grip)
+            top = view().bounding_box()["y"]
+            page.mouse.move(x, y)
+            page.mouse.down()
+            try:
+                page.mouse.move(x, y + 24, steps=3)
+                page.mouse.move(x + 112, y + 46, steps=3)
+                assert view().evaluate("""(el, top) => {
+                    const style = getComputedStyle(el);
+                    return el.classList.contains('is-sheet-dragging') &&
+                        (style.transitionProperty === 'none' || style.transitionDuration === '0s') &&
+                        Math.abs(el.getBoundingClientRect().top - top - 46) < 2;
+                }""", top)
+                page.mouse.move(x, y + 10, steps=3)
+            finally:
+                page.mouse.up()
+            expect(view()).to_have_css("translate", "none")
+            assert abs(view().bounding_box()["y"] - top) < 2
             swipe_grip(view(),24)
             expect(view()).to_be_visible()
             expect(view()).not_to_have_class("mobile-task-view is-sheet-dragging")

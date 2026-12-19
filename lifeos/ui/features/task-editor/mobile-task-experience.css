@@ -1048,14 +1048,23 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .mobile-task-composer,
-  .mobile-task-view:not(.desktop-task-view),
-  .section-mobile-sheet {
-    transition: translate 160ms ease-out;
+  /* Only the return to rest should ease. During a drag the grip follows the
+     pointer directly, including inside the task detail view. */
+  :where([role='dialog'], .mobile-task-composer):has(> .mobile-task-grabber-area):not(
+      .is-sheet-dragging
+    ) {
+    transition: translate var(--motion-normal) var(--motion-ease);
   }
 
   .is-sheet-dragging {
     transition: none;
+  }
+
+  .mobile-task-grabber {
+    transition: transform var(--motion-fast) var(--motion-ease);
+  }
+  .is-sheet-dragging .mobile-task-grabber {
+    transform: scaleX(1.15);
   }
 }
 
