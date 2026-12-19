@@ -131,7 +131,7 @@ export function MobileTaskView({
   const { children, parent, loading, error, unavailable, retry } = useTaskContext({
     record,
     knownRows,
-    pending,
+    activeWrites,
     editingField,
     onRecord,
   });

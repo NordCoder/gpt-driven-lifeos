@@ -218,12 +218,22 @@ async def scenario(browser, name, mobile, reduced=False):
             release.set()
             reopen = detail.get_by_role("button", name="Reopen " + prefix, exact=True)
             await expect(reopen).to_be_visible()
+        reads = []
+
+        def observe_context(request):
+            if request.url.endswith("/v1/list") and request.post_data_json.get("task_context_id") == task["id"]:
+                reads.append(request)
+
+        page.on("request", observe_context)
         async with held(page, "update", lambda a: a.get("id") == task["id"]) as (started, release, calls):
             await press(reopen)
             await asyncio.wait_for(started.wait(), 10)
             await ring(detail.locator(".mobile-task-view-title .mobile-task-check .ui-spinner"), reduced)
+            assert reads == [], "Task details requested before the write finished"
             release.set()
             await expect(complete).to_be_visible()
+        page.remove_listener("request", observe_context)
+        assert len(reads) == 1, "Reopening must refresh task details exactly once"
         await expect(detail.locator(".mobile-task-view-title .ui-spinner")).to_have_count(0)
         await press(detail.get_by_role("button", name="Edit task name", exact=True))
         name_field = page.locator(".mobile-task-field[data-mobile-field=title]" if mobile else ".desktop-task-field[data-desktop-field=title]")

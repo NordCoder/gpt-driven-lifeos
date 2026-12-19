@@ -34,13 +34,23 @@ function relatedTasks(rows, id, parentId) {
 
 // The view is keyed by task ID. Never let a late response replace a sibling
 // selected in the same inspector or the revision underneath an open editor.
-export function useTaskContext({ record, knownRows, pending, editingField, onRecord }) {
+export function useTaskContext({ record, knownRows, activeWrites, editingField, onRecord }) {
   const { id } = record;
   const [snapshot, setSnapshot] = useState(null);
   const [attempt, setAttempt] = useState(0);
-  const pendingKey = [...pending].sort().join('|');
+  const rows = snapshot?.items ?? knownRows;
+  const parentId = record.data?.parent_id;
+  const related = useMemo(() => relatedTasks(rows, id, parentId), [rows, id, parentId]);
+  // Read once after the affected write settles. A read at the start of the
+  // write can only race the receipt and replace the list under the pointer.
+  const changing =
+    activeWrites.size > 0 &&
+    (activeWrites.has(id) ||
+      activeWrites.has(parentId) ||
+      related.children.some((child) => activeWrites.has(child.id)));
+
   useEffect(() => {
-    if (editingField) return;
+    if (editingField || changing) return;
     const controller = new AbortController();
     const { signal } = controller;
     setSnapshot(null);
@@ -55,11 +65,8 @@ export function useTaskContext({ record, knownRows, pending, editingField, onRec
       },
     );
     return () => controller.abort();
-  }, [id, pendingKey, attempt, onRecord, editingField]);
+  }, [id, changing, attempt, onRecord, editingField]);
 
-  const rows = snapshot?.items ?? knownRows;
-  const parentId = record.data?.parent_id;
-  const related = useMemo(() => relatedTasks(rows, id, parentId), [rows, id, parentId]);
   return {
     ...related,
     loading: !snapshot,
