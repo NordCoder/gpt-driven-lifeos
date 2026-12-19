@@ -1,0 +1,232 @@
+/* The sticky toolbar is independent of the scrolling title and list column. */
+.app-shell:has(.inbox-header) {
+  --inbox-background: var(--color-black);
+  background: var(--inbox-background);
+}
+.header.page-header,
+.header.inbox-header {
+  isolation: isolate;
+  border-bottom: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.header.page-header::before,
+.header.inbox-header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--color-canvas) 19%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  mask-image: linear-gradient(black 8%, rgb(0 0 0 / 80%) 38%, transparent 100%);
+  -webkit-mask-image: linear-gradient(black 8%, rgb(0 0 0 / 80%) 38%, transparent 100%);
+}
+.header.page-header,
+.header.page-header.is-tab-root:not(:has(.view-filter-chip)) {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, auto) 1fr;
+  column-gap: 0;
+  min-height: calc(56px + env(safe-area-inset-top, 0px));
+  padding: calc(env(safe-area-inset-top, 0px) + 4px) var(--space-3) 4px;
+}
+.header.page-header .header-actions {
+  grid-area: 1/3;
+  justify-self: end;
+}
+.header.page-header .header-title {
+  grid-area: 1/2;
+  max-width: min(460px, calc(100vw - 212px));
+  opacity: 0;
+  transform: translateY(5px);
+  transition:
+    opacity 150ms ease-out,
+    transform 180ms var(--motion-ease);
+  pointer-events: none;
+}
+.header.page-header.is-condensed .header-title {
+  opacity: 1;
+  transform: none;
+}
+.header.page-header .header-title h1 {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-16);
+  letter-spacing: -0.02em;
+}
+.page-header ~ .main-scroll:has(.page-heading) {
+  padding-top: 0;
+}
+.page-heading {
+  margin: 0 var(--space-1) var(--space-2);
+}
+.page-heading-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 58px;
+  font-size: var(--font-size-32);
+  line-height: 1.15;
+  font-weight: var(--font-weight-800);
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.page-heading small {
+  display: block;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-4);
+}
+.page-heading .header-breadcrumbs {
+  margin: 0;
+}
+.page-heading-icon {
+  display: none;
+  color: var(--color-accent);
+}
+.workspace-style-switch,
+.sidebar-more .workspace-style-switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  width: 100%;
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--type-body);
+  padding-inline: var(--space-3);
+  cursor: pointer;
+}
+.workspace-style-switch > span {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--palette-burgundy-600);
+}
+.workspace-style-switch::after {
+  content: '';
+  width: 30px;
+  height: 18px;
+  margin-left: auto;
+  border-radius: var(--radius-pill);
+  background: radial-gradient(circle at 9px center, white 6px, transparent 7px)
+    var(--color-border-strong);
+}
+.workspace-style-switch[aria-checked='true']::after {
+  background: radial-gradient(circle at 21px center, white 6px, transparent 7px)
+    var(--palette-burgundy-600);
+}
+@media (min-width: 761px) {
+  .header.page-header {
+    padding-inline: var(--space-4);
+  }
+  .page-heading {
+    margin-inline: 0;
+  }
+  .page-heading-title {
+    min-height: 54px;
+    font-size: var(--font-size-24);
+    letter-spacing: -0.025em;
+    font-weight: var(--font-weight-700);
+  }
+  .page-heading-icon {
+    display: inline-flex;
+  }
+  .header.page-header .header-actions {
+    gap: 0;
+  }
+  .header.page-header
+    .header-actions
+    :is(.header-search, .action-menu-trigger, .workspace-refresh) {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    color: var(--color-text-secondary);
+    border-radius: var(--radius-7);
+  }
+  .header.page-header .header-actions button:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-text-primary);
+  }
+  [data-appearance='burgundy'] .sidebar {
+    border: 0;
+    gap: var(--space-3);
+    background: var(--color-surface-rail);
+  }
+  [data-appearance='burgundy'] .sidebar :is(nav, .sidebar-group) {
+    gap: 1px;
+  }
+  [data-appearance='burgundy'] .sidebar .nav-item {
+    min-height: 34px;
+    padding-block: 4px;
+    border-radius: var(--radius-7);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-14);
+    font-weight: var(--font-weight-500);
+    gap: var(--space-2-5);
+  }
+  [data-appearance='burgundy'] .sidebar .nav-item.active {
+    background: var(--color-selection);
+    color: var(--color-accent-hover);
+  }
+  [data-appearance='burgundy'] .sidebar .nav-item.active .icon {
+    color: inherit;
+  }
+  [data-appearance='burgundy'] .sidebar .brand strong {
+    font-size: var(--font-size-16);
+  }
+  [data-appearance='burgundy'] .sidebar .side-label {
+    font-size: var(--font-size-13);
+    margin-bottom: var(--space-1);
+  }
+  [data-appearance='burgundy'] .sidebar-date {
+    border: 0;
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    color: var(--color-text-muted);
+  }
+  [data-appearance='burgundy'] .sidebar-more {
+    border: 0;
+    padding: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .header.page-header .header-title {
+    transition: none;
+    transform: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .header.page-header::before,
+  .header.inbox-header::before {
+    background: var(--color-canvas);
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+}
+
+.header.page-header.week-header .week-header-navigation {
+  grid-area: 2 / 1 / 3 / -1;
+}
+@media (min-width: 1001px) {
+  .header.page-header.week-header .week-header-navigation {
+    grid-area: 1 / 1;
+    max-width: 280px;
+    margin: 0;
+  }
+}
+[data-appearance='burgundy'] .main-scroll-week:not(:has(.week-unscheduled)),
+[data-appearance='burgundy'] .main-scroll-overview:has(.overview-greeting) {
+  max-width: var(--layout-list);
+}
+[data-appearance='burgundy'] .page-heading-icon .icon {
+  color: var(--color-accent);
+}
+[data-appearance='burgundy'] .overview-greeting h2 {
+  font-size: var(--font-size-20);
+}

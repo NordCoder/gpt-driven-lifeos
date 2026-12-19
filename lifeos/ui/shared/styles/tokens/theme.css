@@ -1,4 +1,26 @@
 /* Semantic theme roles and component-specific roles. */
+:root[data-appearance='burgundy'] {
+  --color-canvas: var(--color-black);
+  --color-canvas-raised: var(--palette-graphite-950);
+  --color-surface-panel: var(--palette-graphite-950);
+  --color-surface-rail: var(--palette-graphite-950);
+  --color-surface-card: var(--palette-graphite-950);
+  --color-surface-control: var(--palette-graphite-900);
+  --color-accent: var(--palette-burgundy-300);
+  --color-accent-hover: var(--palette-burgundy-200);
+  --color-editor-accent-hover: var(--color-accent-hover);
+  --color-editor-submit: var(--palette-burgundy-700);
+  --color-editor-submit-hover: var(--palette-burgundy-600);
+  --color-editor-send: var(--palette-burgundy-600);
+  --color-editor-highlight: var(--color-accent);
+  --color-week-drop-border: var(--color-accent);
+  --color-week-today-border: var(--palette-burgundy-600);
+  --color-selection: var(--palette-burgundy-900);
+  --layout-sidebar: 268px;
+  --layout-header: 56px;
+  --layout-list: calc(800px + 2 * var(--layout-gutter));
+}
+
 :root {
   --color-accent: var(--palette-red-ff786d);
   --color-accent-hover: var(--palette-red-f07870);

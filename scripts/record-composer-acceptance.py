@@ -59,7 +59,7 @@ def exercise(page, engine, touch):
     }''')
     assert dialog.locator('.modal-footer .add').evaluate('''el=>{
       const style=getComputedStyle(el);
-      return style.backgroundColor==='rgb(201, 73, 70)' && style.color==='rgb(255, 255, 255)';
+      return style.backgroundColor==='rgb(132, 32, 62)' && style.color==='rgb(255, 255, 255)';
     }''')
     folder.fill('Composer/Regression')
     expect(folder).to_be_focused()

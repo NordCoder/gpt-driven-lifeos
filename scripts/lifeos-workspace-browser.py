@@ -189,10 +189,15 @@ with sync_playwright() as pw:
     def assert_header():
         assert abs(header.bounding_box()["y"]) < 1
         assert header.evaluate("""node => {
-            const style=getComputedStyle(node);
+            const style=getComputedStyle(node,'::before');
             const filter=style.backdropFilter || style.webkitBackdropFilter;
-            const background=style.backgroundColor;
-            return filter.includes('blur(16px)') && !['rgb(0, 0, 0)', 'rgba(0, 0, 0, 0)'].includes(background);
+            const mask=style.maskImage || style.webkitMaskImage;
+            const ctx=document.createElement('canvas').getContext('2d');
+            ctx.fillStyle=style.backgroundColor;
+            ctx.fillRect(0,0,1,1);
+            const alpha=ctx.getImageData(0,0,1,1).data[3]/255;
+            return filter.includes('blur(16px)') && mask.includes('linear-gradient') &&
+                alpha>0 && alpha<=0.22 && style.pointerEvents==='none';
         }""")
     def assert_expanded():
         assert_header()

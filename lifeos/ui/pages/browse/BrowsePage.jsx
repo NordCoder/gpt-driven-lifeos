@@ -1,3 +1,4 @@
+import { StyleSwitch } from '../../app/layout/WorkspaceStyle.jsx';
 import { vaultScopeOf } from '../../../domain/journal.mjs';
 import { documentRouteFor } from '../../features/notes/notes-routes.mjs';
 import React, { useContext, useState } from 'react';
@@ -265,6 +266,7 @@ export function BrowsePage({
         )}
         <BrowseGroup title="More" icon="more">
           {secondaryNavigation.map(entry)}
+          <StyleSwitch />
           <BrowseRow icon="integrations" href="/admin">
             Telegram settings
           </BrowseRow>

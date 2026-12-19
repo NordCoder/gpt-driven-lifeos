@@ -15,10 +15,21 @@ import {
   writeSidebarGroup,
 } from './sidebar-preference.mjs';
 import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
+import { StyleSwitch } from './WorkspaceStyle.jsx';
 import { SidebarDate } from './SidebarDate.jsx';
 import { ProjectTree } from '../../features/workspace-navigation/ProjectTree.jsx';
 import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
 import { projectNavigationPath } from '../../features/workspace-navigation/project-tree.mjs';
+
+const lowerRoutes = new Set(['habits', 'tasks']);
+const mainLinks = [
+  ...quickNavigation.filter(([id]) => !lowerRoutes.has(id)),
+  ...workspaceNavigation.filter(([id]) => id === 'journal'),
+];
+const workspaceLinks = [
+  ...workspaceNavigation.filter(([id]) => id !== 'journal'),
+  ...quickNavigation.filter(([id]) => lowerRoutes.has(id)).reverse(),
+];
 
 export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onToggleCollapse }) {
   const [more, setMore] = useState(false);
@@ -117,7 +128,7 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
         </button>
       </div>
       <nav id="workspace-sidebar-navigation" aria-label="Workspace">
-        {quickNavigation.map(([id, label, icon]) => entry(id, label, icon))}
+        {mainLinks.map(([id, label, icon]) => entry(id, label, icon))}
         <div className="sidebar-group">
           {entry('favorites', 'Favorites', 'favorites')}
           {tree.favorites.map(recordEntry)}
@@ -197,7 +208,7 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
           )}
           {tree.standaloneGoals.length > 0 &&
             groupEntry('goals', 'Goals', 'goals', tree.standaloneGoals.map(recordEntry))}
-          {workspaceNavigation.map(([id, label, icon]) => entry(id, label, icon))}
+          {workspaceLinks.map(([id, label, icon]) => entry(id, label, icon))}
           {catalog?.partial && <small>Workspace list is partial.</small>}
           {catalog?.error && (
             <button className="nav-item" onClick={() => void catalog.refresh()}>
@@ -227,6 +238,7 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
                 {label}
               </button>
             ))}
+            <StyleSwitch />
             <a href="/admin">
               <Icon name="integrations" />
               Telegram settings
@@ -234,7 +246,7 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
           </div>
         </AnimatedDisclosure>
       </nav>
-      <SidebarDate />
+      {active !== 'home' && <SidebarDate />}
     </aside>
   );
 }

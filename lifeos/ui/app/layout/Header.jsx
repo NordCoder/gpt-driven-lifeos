@@ -12,13 +12,65 @@ import {
 } from 'lucide-react';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import { IconButton } from '../../shared/ui/Button.jsx';
-import { getRouteTitle, mobileNavigation } from '../navigation.mjs';
+import { Icon } from '../../shared/ui/Icon.jsx';
+import {
+  getRouteTitle,
+  mobileNavigation,
+  primaryNavigation,
+  secondaryNavigation,
+} from '../navigation.mjs';
 import { InboxMenu } from '../../pages/inbox/InboxMenu.jsx';
 import { TaskViewMenu } from '../../features/task-sections/TaskViewMenu.jsx';
 import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
 import { WeekNavigation } from '../../pages/week/WeekNavigation.jsx';
 
+function Breadcrumbs({ heading, onNavigate }) {
+  return (
+    heading?.parents?.length > 0 && (
+      <nav className="header-breadcrumbs" aria-label="Workspace path">
+        {heading.parents.map((parent) => (
+          <React.Fragment key={parent.route}>
+            <button type="button" onClick={() => onNavigate(parent.route)} title={parent.title}>
+              {parent.title}
+            </button>
+            <ChevronRight size={13} aria-hidden="true" />
+          </React.Fragment>
+        ))}
+      </nav>
+    )
+  );
+}
+
+const titleIcons = new Map(
+  [...primaryNavigation, ...secondaryNavigation, ...mobileNavigation].map(([route, , icon]) => [
+    route,
+    icon,
+  ]),
+);
+export function LargeTitle({ active, heading, onNavigate }) {
+  const icon = titleIcons.get(active);
+  return (
+    <div className="page-heading">
+      <Breadcrumbs heading={heading} onNavigate={onNavigate} />
+      <div
+        className={'page-heading-title' + (active === 'inbox' ? ' inbox-large-title' : '')}
+        aria-hidden="true"
+      >
+        {!heading?.appearance && icon && (
+          <span className="page-heading-icon">
+            <Icon name={icon} />
+          </span>
+        )}
+        {heading?.appearance && <RecordAppearance appearance={heading.appearance} size={22} />}
+        {heading?.title || getRouteTitle(active)}
+      </div>
+      {heading?.subtitle && <small>{heading.subtitle}</small>}
+    </div>
+  );
+}
+
 export function Header({
+  largeTitle,
   active,
   heading,
   weekNavigation,
@@ -72,23 +124,33 @@ export function Header({
   ];
   const header = useRef(null);
   useLayoutEffect(() => {
-    if (active !== 'inbox' || query || !header.current) return;
+    if (!largeTitle || !header.current) return;
     const node = header.current;
-    const distance = parseFloat(window.getComputedStyle(node).getPropertyValue('--inbox-row'));
-    const update = () => node.classList.toggle('is-condensed', window.scrollY >= distance);
+    const title = node.parentElement.querySelector('.page-heading-title');
+    if (!title) return;
+    const update = () =>
+      node.classList.toggle(
+        'is-condensed',
+        title.getBoundingClientRect().bottom <= node.getBoundingClientRect().bottom + 0.5,
+      );
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    observer?.observe(title);
+    observer?.observe(node);
     update();
     window.addEventListener('scroll', update, { passive: true });
     return () => {
+      observer?.disconnect();
       window.removeEventListener('scroll', update);
       node.classList.remove('is-condensed');
     };
-  }, [active, query]);
+  }, [largeTitle, heading]);
   const savingFavorite = favorite?.phase === 'saving';
   return (
     <header
       ref={header}
       className={
         'header' +
+        (largeTitle ? ' page-header' : '') +
         (mobileNavigation.some(([id]) => id === active) ? ' is-tab-root' : '') +
         (active === 'today' ? ' today-header' : '') +
         (active === 'inbox' ? ' inbox-header' : '') +
@@ -99,23 +161,12 @@ export function Header({
       }
     >
       <div className="header-title">
-        {heading?.parents?.length > 0 && (
-          <nav className="header-breadcrumbs" aria-label="Workspace path">
-            {heading.parents.map((parent) => (
-              <React.Fragment key={parent.route}>
-                <button type="button" onClick={() => onNavigate(parent.route)} title={parent.title}>
-                  {parent.title}
-                </button>
-                <ChevronRight size={13} aria-hidden="true" />
-              </React.Fragment>
-            ))}
-          </nav>
-        )}
+        {!largeTitle && <Breadcrumbs heading={heading} onNavigate={onNavigate} />}
         <h1>
           {heading?.appearance && <RecordAppearance appearance={heading.appearance} size={20} />}
           {heading?.title || getRouteTitle(active)}
         </h1>
-        {heading?.subtitle && !query && <small>{heading.subtitle}</small>}
+        {!largeTitle && heading?.subtitle && !query && <small>{heading.subtitle}</small>}
         {query && (
           <button
             type="button"

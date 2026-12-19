@@ -1,5 +1,12 @@
 /* Use semantic aliases in component styles. */
 :root {
+  --palette-burgundy-900: #37121f;
+  --palette-burgundy-700: #84203e;
+  --palette-burgundy-600: #a12c50;
+  --palette-burgundy-300: #e58ba7;
+  --palette-burgundy-200: #f4aac2;
+  --palette-graphite-950: #101012;
+  --palette-graphite-900: #19191b;
   --palette-neutral-101012: #101012;
   --palette-neutral-171719: #171719;
   --palette-neutral-1f1f22: #1f1f22;
