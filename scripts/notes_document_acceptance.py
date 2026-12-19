@@ -19,6 +19,13 @@ def folder_row(workspace, path):
 def document_option(page, label, disabled=False, inspect_only=False):
     notes=page.locator("[data-notes-workspace]")
     native=notes.get_by_role("combobox",name="Document options",exact=True)
+    trigger=notes.get_by_role("button",name="Document options",exact=True)
+    # The read-only prefix already has a heading. Wait for the real controls
+    # before deciding which interaction the current platform exposes.
+    control=native.or_(trigger)
+    expect(control).to_have_count(1)
+    expect(control).to_be_visible()
+    expect(notes.locator("[data-note-preview]")).to_have_count(0)
     if native.count():
         option=native.locator("option").filter(has_text=label)
         expect(option).to_have_count(1)
@@ -29,7 +36,6 @@ def document_option(page, label, disabled=False, inspect_only=False):
             if not inspect_only:
                 native.select_option(label=label)
         return
-    trigger=notes.get_by_role("button",name="Document options",exact=True)
     trigger.click()
     panel=page.get_by_role("group",name="Document options",exact=True)
     action=panel.get_by_role("button",name=label,exact=True)
