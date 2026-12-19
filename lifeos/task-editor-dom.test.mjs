@@ -8,13 +8,13 @@ const bundle = buildDomBundle({
   stdin: {
     contents: `
       import React from 'react';
-      import {flushSync} from 'react-dom';
       import {createRoot} from 'react-dom/client';
       import TaskEditor from './lifeos/ui/features/task-editor/TaskEditor.jsx';
-      // Commit the concurrent root before measuring listener registrations.
-      window.__mount = (props, el) => flushSync(() =>
-        createRoot(el).render(React.createElement(TaskEditor, props))
-      );
+      window.IS_REACT_ACT_ENVIRONMENT = true;
+      window.act = React.act;
+      const root = createRoot(document.getElementById('root'));
+      window.mountEditor = props => React.act(() => root.render(React.createElement(TaskEditor, props)));
+      window.unmountEditor = () => React.act(() => root.unmount());
     `,
     resolveDir: process.cwd(),
     loader: 'jsx',
@@ -26,20 +26,19 @@ const bundle = buildDomBundle({
   write: false,
 });
 
-const tick = () => new Promise(resolve => setTimeout(resolve, 150));
-
-function setup(beforeEval) {
+function setup(t, beforeEval) {
   const dom = new JSDOM('<!doctype html><div id="root"></div>', {
     url: 'https://lifeos.test/lifeos#tasks',
     pretendToBeVisual: true,
     runScripts: 'outside-only',
   });
   const {window} = dom;
-  globalThis.window = window;
-  globalThis.document = window.document;
-  Object.defineProperty(globalThis, 'navigator', {configurable: true, value: window.navigator});
   beforeEval?.(window);
   window.eval(bundle);
+  t.after(() => {
+    window.unmountEditor();
+    window.close();
+  });
   return window;
 }
 
@@ -49,20 +48,24 @@ function mount(window, props = {}) {
     record: null, defaults: {}, taskRecords: [], projects: [], sections: [],
     onClose: () => { closes += 1; }, onSubmit: () => {}, ...props,
   };
-  window.__mount(full, window.document.getElementById('root'));
+  window.mountEditor(full);
   return {closes: () => closes};
 }
 
 function type(window, element, value) {
   const proto = element.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
   Object.getOwnPropertyDescriptor(proto, 'value').set.call(element, value);
-  element.dispatchEvent(new window.Event('input', {bubbles: true}));
+  window.act(() => { element.dispatchEvent(new window.Event('input', {bubbles: true})); });
 }
 
-test('task editor registers window listeners once, keeps Escape/outside behaviour', async () => {
+function click(element) {
+  element.ownerDocument.defaultView.act(() => element.click());
+}
+
+test('task editor registers window listeners once, keeps Escape/outside behaviour', (t) => {
   let keydownAdds = 0;
   let pointerAdds = 0;
-  const window = setup(w => {
+  const window = setup(t, w => {
     const originalWindowAdd = w.addEventListener.bind(w);
     const originalDocumentAdd = w.document.addEventListener.bind(w.document);
     w.addEventListener = (type, ...rest) => {
@@ -76,7 +79,6 @@ test('task editor registers window listeners once, keeps Escape/outside behaviou
   });
   const document = window.document;
   const {closes} = mount(window);
-  await tick();
 
   assert.equal(keydownAdds, 1, 'keydown listener registered once on mount');
   assert.equal(pointerAdds, 1, 'pointerdown listener registered once on mount');
@@ -85,7 +87,6 @@ test('task editor registers window listeners once, keeps Escape/outside behaviou
   assert.ok(textarea, 'title textarea rendered');
   for (const value of ['W', 'Wr', 'Wri', 'Writ', 'Write']) {
     type(window, textarea, value);
-    await tick();
   }
 
   assert.equal(keydownAdds, 1, 'typing must not re-register the keydown listener');
@@ -93,56 +94,47 @@ test('task editor registers window listeners once, keeps Escape/outside behaviou
 
   const dateButton = document.querySelector('button[aria-label="Deadline"]');
   assert.ok(dateButton, 'date tool button rendered');
-  dateButton.dispatchEvent(new window.MouseEvent('click', {bubbles: true}));
-  await tick();
+  click(dateButton);
   assert.ok(document.querySelector('#quick-add-date-popover'), 'date popover opens');
 
-  window.dispatchEvent(new window.KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
-  await tick();
+  window.act(() => { window.dispatchEvent(new window.KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); });
   assert.equal(closes(), 0, 'first Escape closes the popover, not the editor');
   assert.equal(document.querySelector('#quick-add-date-popover'), null, 'popover closed');
 
-  window.dispatchEvent(new window.KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
-  await tick();
+  window.act(() => { window.dispatchEvent(new window.KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); });
   assert.equal(closes(), 1, 'second Escape closes the editor');
 
-  document.body.dispatchEvent(new window.Event('pointerdown', {bubbles: true}));
-  await tick();
+  window.act(() => { document.body.dispatchEvent(new window.Event('pointerdown', {bubbles: true})); });
   assert.equal(closes(), 2, 'outside pointerdown closes the editor');
 });
 
-test('choosing a status suggestion clears the typed status draft', async () => {
-  const window = setup();
+test('choosing a status suggestion clears the typed status draft', (t) => {
+  const window = setup(t);
   const document = window.document;
   mount(window);
-  await tick();
 
   const textarea = document.querySelector('#task-editor-title');
   type(window, textarea, 'Write report @');
-  await tick();
   assert.ok(document.querySelector('.quick-add-suggestions'), 'suggestions open for a trailing @');
 
   const draft = document.querySelector('#quick-add-status');
   assert.ok(draft, 'status draft input rendered');
   type(window, draft, 'later');
-  await tick();
   assert.equal(draft.value, 'later');
 
   const firstSuggestion = document.querySelector('.quick-add-suggestions button[role="option"]');
   assert.ok(firstSuggestion, 'status suggestion rendered');
-  firstSuggestion.dispatchEvent(new window.MouseEvent('click', {bubbles: true}));
-  await tick();
+  click(firstSuggestion);
   assert.equal(document.querySelector('.quick-add-suggestions'), null, 'suggestions closed after choosing');
 
   type(window, textarea, 'Write report @');
-  await tick();
   const reopened = document.querySelector('#quick-add-status');
   assert.ok(reopened, 'suggestions reopened');
   assert.equal(reopened.value, '', 'stale status draft must not survive the previous pick');
 });
 
-test('section list shows global sections plus the selected project only', async () => {
-  const window = setup();
+test('section list shows global sections plus the selected project only', (t) => {
+  const window = setup(t);
   const document = window.document;
   mount(window, {
     defaults: {project_id: 'p1'},
@@ -154,99 +146,78 @@ test('section list shows global sections plus the selected project only', async 
       {id: 's4', title: 'Legacy', data: {}},
     ],
   });
-  await tick();
 
-  document.querySelector('button[aria-label="Section"]').dispatchEvent(new window.MouseEvent('click', {bubbles: true}));
-  await tick();
+  click(document.querySelector('button[aria-label="Section"]'));
 
   const options = [...document.querySelectorAll('.quick-add-popover-section option')].map(option => option.textContent);
   assert.deepEqual(options, ['No section', 'Global', 'Own project', 'Legacy']);
 });
 
 
-test('editor keeps the deadline while editing and clearing the scheduled day', async () => {
-  const window = setup();
+test('editor keeps the deadline while editing and clearing the scheduled day', (t) => {
+  const window = setup(t);
   const document = window.document;
   const submitted = [];
   mount(window, {
     record: {id:'plan-task',title:'Plan task',data:{due_date:'2027-01-10',scheduled_at:new Date(2027,0,4,9,15).toISOString(),scheduled_has_time:true}},
     onSubmit: value => submitted.push(value),
   });
-  await tick();
-  document.querySelector('button[aria-label="Scheduled"]').click();
-  await tick();
+  click(document.querySelector('button[aria-label="Scheduled"]'));
   const panel = () => document.querySelector('#quick-add-schedule-popover');
   const select = day => panel().querySelector('[data-calendar-day="'+day+'"]');
   const done = () => panel().querySelector('button[aria-label="Done"]');
   assert.equal(select('2027-01-04').getAttribute('aria-pressed'),'true');
-  select('2027-01-05').click();
-  await tick();
+  click(select('2027-01-05'));
   assert.equal(select('2027-01-05').getAttribute('aria-pressed'),'true');
-  document.querySelector('button[type="submit"]').click();
+  click(document.querySelector('button[type="submit"]'));
   assert.equal(submitted.length,0,'unconfirmed calendar must not submit the form');
-  done().click();
-  await tick();
+  click(done());
   assert.equal(panel(),null);
   assert.equal(submitted.length,0,'confirming a composer property only updates its draft');
-  document.querySelector('button[type="submit"]').click();
+  click(document.querySelector('button[type="submit"]'));
   assert.equal(submitted[0].data.due_date,'2027-01-10');
   assert.equal(submitted[0].data.scheduled_at,new Date(2027,0,5,9,15).toISOString());
   assert.equal(submitted[0].data.scheduled_has_time,true);
-  await tick();
-  document.querySelector('button[aria-label="Scheduled"]').click();
-  await tick();
+  click(document.querySelector('button[aria-label="Scheduled"]'));
   const clear = () => [...panel().querySelectorAll('button')].find(button=>button.textContent.trim()==='No date');
-  clear().click();
-  await tick();
-  panel().querySelector('button[aria-label="Cancel"]').click();
-  await tick();
-  document.querySelector('button[aria-label="Scheduled"]').click();
-  await tick();
+  click(clear());
+  click(panel().querySelector('button[aria-label="Cancel"]'));
+  click(document.querySelector('button[aria-label="Scheduled"]'));
   assert.equal(select('2027-01-05').getAttribute('aria-pressed'),'true','cancel restores accepted day');
-  clear().click();
-  await tick();
-  done().click();
-  await tick();
-  document.querySelector('button[type="submit"]').click();
+  click(clear());
+  click(done());
+  click(document.querySelector('button[type="submit"]'));
   assert.equal(submitted[1].data.scheduled_at,null);
   assert.equal(submitted[1].data.scheduled_has_time,false);
   assert.equal(submitted[1].data.due_date,'2027-01-10');
-  window.close();
 });
 
 
-test('inline editor creates a timed task with explicit metadata without opening a dialog', async () => {
-  const window = setup();
+test('inline editor creates a timed task with explicit metadata without opening a dialog', async (t) => {
+  const window = setup(t);
   const document = window.document;
   const submitted = [];
   mount(window, {inline:true, defaults:{inlineScope:'test-time',data:{subject_id:'subject',section_id:'section'}}, onSubmit:value=>submitted.push(value)});
-  await tick();
   const form=document.querySelector('form[aria-label="Quick add task"]');
   assert.ok(form);
   assert.equal(form.getAttribute('role'),null);
   type(window,form.querySelector('[aria-label="Task name"]'),'Read tomorrow #docs');
-  form.querySelector('button[aria-label="Scheduled"]').click();
-  await tick();
+  click(form.querySelector('button[aria-label="Scheduled"]'));
   const panel = () => form.querySelector('#inline-task-schedule-popover') || form.querySelector('.quick-add-popover-schedule');
   type(window,panel().querySelector('input[type="text"]'),'2027-01-05');
-  await tick();
-  [...panel().querySelectorAll('button')].find(button=>button.textContent.trim()==='Apply').click();
-  await tick();
+  click([...panel().querySelectorAll('button')].find(button=>button.textContent.trim()==='Apply'));
   assert.equal(panel().querySelector('[data-calendar-day="2027-01-05"]').getAttribute('aria-pressed'),'true');
-  panel().querySelector('button[aria-label="Time"]').click();
-  await tick();
+  click(panel().querySelector('button[aria-label="Time"]'));
   type(window,form.querySelector('[aria-label="Scheduled time"]'),'09:15');
-  await tick();
-  panel().querySelector('button[aria-label="Done with time"]').click();
-  await tick();
+  click(panel().querySelector('button[aria-label="Done with time"]'));
   assert.equal(submitted.length,0);
-  panel().querySelector('button[aria-label="Done"]').click();
+  click(panel().querySelector('button[aria-label="Done"]'));
   const title = form.querySelector('[aria-label="Task name"]');
   title.focus();
-  await tick();
+  await new Promise(resolve => window.requestAnimationFrame(resolve));
   assert.ok(document.activeElement===title,'delayed picker focus must respect a new text selection');
   assert.equal(submitted.length,0);
-  form.querySelector('button[type="submit"]').click();
+  click(form.querySelector('button[type="submit"]'));
   assert.equal(submitted[0].title,'Read tomorrow #docs');
   assert.equal(submitted[0].data.scheduled_at,new Date(2027,0,5,9,15).toISOString());
   assert.equal(submitted[0].data.scheduled_has_time,true);
@@ -255,52 +226,46 @@ test('inline editor creates a timed task with explicit metadata without opening 
   assert.equal(submitted[0].data.section_id,'section');
 });
 
-test('existing literal task titles do not acquire implicit dates, labels or recurrence on edit', async () => {
-  const window = setup();
+test('existing literal task titles do not acquire implicit dates, labels or recurrence on edit', (t) => {
+  const window = setup(t);
   const document = window.document;
   const submitted = [];
   const title = 'Отчёт завтра #проект каждый день';
   mount(window, {record:{id:'literal-title',title,data:{due_date:'2027-01-10',labels:'original',repeat:'weekly'}},
     onSubmit:value=>submitted.push(value)});
-  await tick();
-  document.querySelector('button[type="submit"]').click();
+  click(document.querySelector('button[type="submit"]'));
   assert.equal(submitted[0].title,title);
   assert.equal(submitted[0].data.due_date,'2027-01-10');
   assert.equal(submitted[0].data.labels,'original');
   assert.equal(submitted[0].data.repeat,'weekly');
   type(window,document.querySelector('#task-editor-title'),'Новый текст завтра #буквально');
-  await tick();
-  document.querySelector('button[type="submit"]').click();
+  click(document.querySelector('button[type="submit"]'));
   assert.equal(submitted[1].title,'Новый текст завтра #буквально');
   assert.equal(submitted[1].data.due_date,'2027-01-10');
 });
 
-test('unsupported new recurrence blocks save but existing legacy recurrence remains editable', async () => {
-  const window=setup();
+test('unsupported new recurrence blocks save but existing legacy recurrence remains editable', (t) => {
+  const window=setup(t);
   const document=window.document;
   const submitted=[];
   mount(window,{record:{id:'legacy-repeat',title:'Legacy task',data:{repeat:'monthly'}},onSubmit:value=>submitted.push(value)});
-  await tick();
   const save=document.querySelector('button[type="submit"]');
   assert.equal(save.disabled,false);
-  save.click();
+  click(save);
   assert.equal(submitted[0].data.repeat,'monthly');
-  document.querySelector('button[aria-label="Repeat"]').click();
-  await tick();
+  click(document.querySelector('button[aria-label="Repeat"]'));
   const repeat=document.querySelector('#quick-add-repeat-popover input');
   type(window,repeat,'every 0 days');
-  await tick();
   assert.equal(save.disabled,true);
   assert.match(document.querySelector('[role="alert"]').textContent,/Unsupported recurrence/);
   type(window,repeat,'weekly');
-  await tick();
   assert.equal(save.disabled,false);
-  save.click();
+  click(save);
   assert.equal(submitted[1].data.repeat,'weekly');
 });
 
-test('task scope options preserve compatible sections and explicit independent relations', async () => {
-  const window=setup();
+test('task scope options preserve compatible sections and explicit independent relations', (t) => {
+  const window=setup(t);
   const document=window.document;
   const submitted=[];
   mount(window,{
@@ -316,48 +281,47 @@ test('task scope options preserve compatible sections and explicit independent r
     ],
     onSubmit:value=>submitted.push(value)
   });
-  const click=async label=>{document.querySelector('button[aria-label="'+label+'"]').click();await tick()};
-  const select=async (element,value)=>{element.value=value;element.dispatchEvent(new window.Event('change',{bubbles:true}));await tick()};
-  await tick();
-  await click('Project');
-  document.querySelector('.task-preserve-links input').click();
-  await tick();
+  const open = label => click(document.querySelector('button[aria-label="' + label + '"]'));
+  const select = (element, value) => {
+    element.value = value;
+    window.act(() => { element.dispatchEvent(new window.Event('change', {bubbles: true})); });
+  };
+  open('Project');
+  click(document.querySelector('.task-preserve-links input'));
   const scopeSelects=document.querySelectorAll('#quick-add-project-popover select');
-  await select(scopeSelects[0],'p2');
-  await click('Section');
+  select(scopeSelects[0],'p2');
+  open('Section');
   let section=document.querySelector('#quick-add-section-popover select');
   assert.equal(section.value,'');
   assert.deepEqual([...section.options].map(option=>option.value),['','s2','a','u']);
-  await select(section,'a');
-  await click('Project');
-  await select(document.querySelectorAll('#quick-add-project-popover select')[0],'');
-  await click('Section');
+  select(section,'a');
+  open('Project');
+  select(document.querySelectorAll('#quick-add-project-popover select')[0],'');
+  open('Section');
   section=document.querySelector('#quick-add-section-popover select');
   assert.equal(section.value,'a');
-  await click('Project');
-  await select(document.querySelectorAll('#quick-add-project-popover select')[1],'a2');
-  await click('Section');
+  open('Project');
+  select(document.querySelectorAll('#quick-add-project-popover select')[1],'a2');
+  open('Section');
   section=document.querySelector('#quick-add-section-popover select');
   assert.equal(section.value,'');
   assert.deepEqual([...section.options].map(option=>option.value),['','b','u']);
-  await select(section,'b');
-  document.querySelector('button[type="submit"]').click();
+  select(section,'b');
+  click(document.querySelector('button[type="submit"]'));
   assert.equal(submitted[0].project_id,null);
   assert.equal(submitted[0].area_id,'a2');
   assert.equal(submitted[0].data.subject_id,'u1');
   assert.equal(submitted[0].data.section_id,'b');
 });
 
-test('smart quick add commits command preview and schedule as one task payload', async () => {
-  const window=setup();
+test('smart quick add commits command preview and schedule as one task payload', (t) => {
+  const window=setup(t);
   const document=window.document;
   const submitted=[];
   mount(window,{onSubmit:value=>submitted.push(value)});
-  await tick();
   type(window,document.querySelector('#task-editor-title'),'Read notes 2090-01-10 p1 %study for 45m');
-  await tick();
   assert.equal(document.querySelectorAll('.quick-add-highlight mark').length,4);
-  document.querySelector('button[type="submit"]').click();
+  click(document.querySelector('button[type="submit"]'));
   assert.equal(submitted[0].title,'Read notes');
   assert.equal(submitted[0].data.priority,'urgent');
   assert.equal(submitted[0].data.labels,'study');
@@ -365,8 +329,8 @@ test('smart quick add commits command preview and schedule as one task payload',
   assert.ok(submitted[0].data.scheduled_at);
 });
 
-test('explicit destination suggestion and compatible section persist with range in one payload',async()=>{
- const window=setup(),document=window.document,submitted=[];
+test('explicit destination suggestion and compatible section persist with range in one payload',(t) =>{
+ const window=setup(t),document=window.document,submitted=[];
  mount(window,{
    defaults:{project_id:'old',area_id:'area',data:{section_id:'old-section',subject_id:'subject'}},
    projects:[{id:'old',title:'Old'},{id:'work',title:'Work Space'}],
@@ -374,19 +338,15 @@ test('explicit destination suggestion and compatible section persist with range 
      {id:'next',title:'Next',data:{scope_type:'project',scope_id:'work'}}],
    onSubmit:value=>submitted.push(value)
  });
- await tick();
  const title=document.querySelector('#task-editor-title');
  type(window,title,'Review #project:Wo');
- await tick();
  const suggestion=[...document.querySelectorAll('[aria-label="Destination suggestions"] [role="option"]')].find(x=>x.textContent.trim()==='Work Space');
  assert.ok(suggestion);
- suggestion.click();
- await tick();
+ click(suggestion);
  assert.equal(title.value,'Review #project:"Work Space" ');
  type(window,title,title.value+'/Next 2090-01-10 09:00-10:30');
- await tick();
  assert.equal(document.querySelectorAll('.quick-add-highlight mark').length,3);
- document.querySelector('button[type="submit"]').click();
+ click(document.querySelector('button[type="submit"]'));
  assert.equal(submitted[0].title,'Review');
  assert.equal(submitted[0].project_id,'work');
  assert.equal(submitted[0].area_id,'area');
@@ -396,31 +356,28 @@ test('explicit destination suggestion and compatible section persist with range 
 });
 
 
-test('long pasted task titles are not truncated and smart parsing still preserves literal text', async () => {
-  const window=setup();
+test('long pasted task titles are not truncated and smart parsing still preserves literal text', (t) => {
+  const window=setup(t);
   const document=window.document;
   const submitted=[];
   mount(window,{onSubmit:value=>submitted.push(value)});
-  await tick();
   const textarea=document.querySelector('#task-editor-title');
   assert.equal(textarea.maxLength,-1);
   const title='Длинно'.repeat(1000);
   type(window,textarea,title+' 2090-01-10 p1');
-  await tick();
   assert.equal(textarea.value,title+' 2090-01-10 p1');
   assert.equal(document.querySelectorAll('.quick-add-highlight mark').length,2);
   textarea.scrollTop=100;
-  textarea.dispatchEvent(new window.Event('scroll'));
+  window.act(() => { textarea.dispatchEvent(new window.Event('scroll')); });
   assert.equal(document.querySelector('.quick-add-highlight').scrollTop,100);
-  document.querySelector('button[type="submit"]').click();
+  click(document.querySelector('button[type="submit"]'));
   assert.equal(submitted[0].title,title);
   assert.equal(submitted[0].data.priority,'urgent');
-  window.close();
 });
 
-test('explicit task destinations replace previous scope, including before the first list write', async () => {
+test('explicit task destinations replace previous scope, including before the first list write', (t) => {
   for (const list of [...taskLists,{id:null,title:'Inbox'}]) {
-    const window=setup();
+    const window=setup(t);
     const document=window.document;
     const submitted=[];
     mount(window,{
@@ -430,15 +387,12 @@ test('explicit task destinations replace previous scope, including before the fi
       catalog:{Area:[{id:'a',title:'Home'}]},
       onSubmit:value=>submitted.push(value)
     });
-    await tick();
-    document.querySelector('button[aria-label="Project"]').click();
-    await tick();
+    click(document.querySelector('button[aria-label="Project"]'));
     assert.equal(document.querySelector('select[aria-label="Subject"]'),null);
     const target=[...document.querySelectorAll('.task-destinations button')].find(button=>button.textContent===list.title);
-    target.click();
-    await tick();
+    click(target);
     assert.equal(target.getAttribute('aria-pressed'),'true');
-    document.querySelector('button[type="submit"]').click();
+    click(document.querySelector('button[type="submit"]'));
     assert.equal(submitted[0].project_id,null);
     assert.equal(submitted[0].area_id,list.id);
     assert.equal(submitted[0].data.subject_id,null);
