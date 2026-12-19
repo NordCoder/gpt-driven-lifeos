@@ -2558,9 +2558,18 @@ with sync_playwright() as playwright:
             search = palette.get_by_role("textbox", name="Search all records", exact=True)
             expect(search).to_be_focused()
             results_pane = palette.locator(".command-results")
+            announcement = palette.locator('span[aria-live="polite"]')
+            for key, title in [("ArrowLeft", "New project"), ("ArrowRight", "New task")]:
+                search.press(key)
+                expect(results_pane.locator(".is-selected")).to_contain_text(title)
+                expect(announcement).to_contain_text(title + ", Create, ")
+                expect(search).to_be_focused()
             search.press("ArrowUp")
             assert results_pane.evaluate("node => node.scrollTop > 0")
             search.fill(" ")
+            expect(announcement).to_be_empty()
+            search.press("ArrowLeft")
+            assert search.evaluate("node => node.selectionStart") == 0
             assert results_pane.evaluate("""node => {
                 const first = node.querySelector('.command-result.is-selected');
                 return node.scrollTop === 0 && first === node.querySelector('.command-result') &&

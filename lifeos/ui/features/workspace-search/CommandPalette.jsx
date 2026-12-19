@@ -5,6 +5,7 @@ import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { Search, ListFilter, X } from 'lucide-react';
 import { SearchMatch, SearchExcerpt } from './SearchMatch.jsx';
 import {
+  commandActions,
   commandResults,
   mergeSearchSources,
   recentSearchResults,
@@ -30,10 +31,10 @@ export function CommandPalette({
   const dialog = useRef(null);
   const input = useRef(null);
   const selection = useRef(null);
-  const keyboardCursor = useRef(false);
   const resultsPane = useRef(null);
   const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState(null);
+  const [cursor, setCursor] = useState(null);
+  const selectedId = cursor?.id;
   const [mode, setMode] = useState('workspace');
   const [category, setCategory] = useState('all');
   const [localQuery, setLocalQuery] = useState(viewFilter || '');
@@ -88,6 +89,7 @@ export function CommandPalette({
     0,
     results.findIndex((entry) => entry.id === selectedId),
   );
+  const current = results[selected];
   useLayoutEffect(() => {
     const node = dialog.current;
     const previous = document.activeElement;
@@ -130,11 +132,11 @@ export function CommandPalette({
   // A late response can move the same entry far below the fold. Follow only
   // explicit arrow navigation, so hovering a clipped row never pulls the list.
   useLayoutEffect(() => {
-    if (!selectedId || !keyboardCursor.current) return;
+    if (!cursor?.keyboard) return;
     resultsPane.current
       ?.querySelector('.command-result.is-selected')
       ?.scrollIntoView({ block: 'nearest' });
-  }, [selectedId, selected, index, recentLookup]);
+  }, [cursor, selected, index, recentLookup]);
 
   function close() {
     selection.current = null;
@@ -168,17 +170,18 @@ export function CommandPalette({
     else if (entry.kind) onAdd(entry.kind);
   }
 
-  const move = (delta) => {
-    if (!results.length) return;
-    const next = (Math.min(selected, results.length - 1) + delta + results.length) % results.length;
-    keyboardCursor.current = true;
-    setSelectedId(results[next].id);
-  };
+  function move(delta, horizontal = false) {
+    if (!current) return;
+    const list = horizontal ? commandActions : results;
+    const start = horizontal ? list.findIndex((entry) => entry.id === current.id) : selected;
+    const next = (start + delta + list.length) % list.length;
+    setCursor({ id: list[next].id, keyboard: true });
+  }
 
   function switchMode(next) {
     setMode(next);
     setError('');
-    setSelectedId(null);
+    setCursor(null);
     input.current?.focus();
   }
 
@@ -240,7 +243,7 @@ export function CommandPalette({
                   return;
                 }
                 setQuery(event.target.value);
-                setSelectedId(null);
+                setCursor(null);
                 setError('');
               }}
               onKeyDown={(event) => {
@@ -248,9 +251,21 @@ export function CommandPalette({
                 if (showResults && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
                   event.preventDefault();
                   move(event.key === 'ArrowDown' ? 1 : -1);
+                } else if (
+                  showResults &&
+                  !query &&
+                  current?.kind &&
+                  !event.altKey &&
+                  !event.ctrlKey &&
+                  !event.metaKey &&
+                  !event.shiftKey &&
+                  (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
+                ) {
+                  event.preventDefault();
+                  move(event.key === 'ArrowRight' ? 1 : -1, true);
                 } else if (event.key === 'Enter') {
                   event.preventDefault();
-                  if (showResults) void choose(results[selected]);
+                  if (showResults) void choose(current);
                   else applyFilter(localQuery.trim());
                 }
               }}
@@ -265,7 +280,7 @@ export function CommandPalette({
                 if (showResults) {
                   setQuery('');
                   setError('');
-                  setSelectedId(null);
+                  setCursor(null);
                 } else setLocalQuery('');
                 input.current?.focus();
               }}
@@ -325,6 +340,17 @@ export function CommandPalette({
       )}
       {showResults ? (
         <>
+          <span className="sr-only" aria-live="polite" aria-atomic="true">
+            {cursor?.keyboard && current?.id === selectedId
+              ? current.title +
+                ', ' +
+                current.detail +
+                ', ' +
+                (selected + 1) +
+                ' of ' +
+                results.length
+              : ''}
+          </span>
           <div
             ref={resultsPane}
             className="command-results"
@@ -347,8 +373,8 @@ export function CommandPalette({
                     data-cursor={selectedId === entry.id || undefined}
                     onPointerMove={(event) => {
                       if (event.pointerType !== 'mouse') return;
-                      keyboardCursor.current = false;
-                      setSelectedId(entry.id);
+                      if (cursor?.keyboard || selectedId !== entry.id)
+                        setCursor({ id: entry.id, keyboard: false });
                     }}
                     onClick={() => void choose(entry)}
                   >
