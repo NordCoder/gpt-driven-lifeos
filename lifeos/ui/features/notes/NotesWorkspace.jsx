@@ -72,6 +72,7 @@ function OpeningDocument({ title, text }) {
 }
 
 export function NotesFeedback({ onExit, preview, children }) {
+  const narrow = useNarrowWorkspace();
   return (
     <section className={styles.workspace} data-document-selected={Boolean(preview)}>
       <header className={styles.workspaceHeader + ' glass-header'}>
@@ -80,8 +81,11 @@ export function NotesFeedback({ onExit, preview, children }) {
         {!children && !preview && <Spinner label="Loading notes" />}
       </header>
       {preview && !children && (
-        <div className={styles.reader} aria-label="Document">
-          <OpeningDocument title={preview.record.title} text={preview.text} />
+        <div className={styles.workspaceBody}>
+          <div className={'browse-list ' + styles.list} aria-hidden="true" hidden={narrow} />
+          <div className={styles.reader} aria-label="Document">
+            <OpeningDocument title={preview.record.title} text={preview.text} />
+          </div>
         </div>
       )}
       {children}

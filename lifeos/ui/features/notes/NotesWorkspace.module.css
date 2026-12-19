@@ -75,8 +75,7 @@
   --color-canvas: var(--color-black);
   background: var(--color-canvas);
 }
-.workspaceBody,
-.workspace > .reader {
+.workspaceBody {
   margin-top: calc(-1 * var(--notes-header-height));
 }
 .workspaceHeader .explorerToggle[hidden] {

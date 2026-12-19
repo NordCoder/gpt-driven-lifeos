@@ -71,8 +71,25 @@ with sync_playwright() as pw:
         assert data["body_omitted"] and data["revision"]==2
         updated=call("get",{"id":record["id"]})
         assert updated["data"]["body"]==text+"done"
-        page.reload()
-        expect(notes.locator(".cm-content")).to_be_visible()
+        # A cold deep link starts without an explorer snapshot. Reserve the same
+        # reading column before the index and the rest of the document arrive.
+        for width in (1280, 390):
+            page.set_viewport_size({"width":width,"height":760})
+            cold=[]
+            page.route("**/api/lifeos/v1/note_read", lambda route: cold.append(route))
+            with page.expect_request("**/api/lifeos/v1/note_read"):
+                page.reload()
+            opening=page.locator("[data-note-preview]")
+            expect(opening.locator("article")).to_contain_text("Текст.")
+            expect(page.locator(".cm-content")).to_have_count(0)
+            before=opening.locator("h2").first.bounding_box()
+            assert len(cold)==1
+            cold[0].continue_()
+            expect(notes.locator(".cm-content")).to_be_visible()
+            after=notes.get_by_role('heading', name=title, exact=True).bounding_box()
+            assert all(abs(before[axis]-after[axis])<1.5 for axis in ['x','y']), (before,after)
+            page.unroute("**/api/lifeos/v1/note_read")
+        page.set_viewport_size({"width":1280,"height":760})
         if engine==pw.chromium:
             page.keyboard.down("AltRight")
             page.keyboard.press("f")
