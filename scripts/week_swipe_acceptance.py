@@ -216,6 +216,13 @@ def assert_week_touch_lock(page, task):
             page.wait_for_timeout(160)
             expect(week).to_have_attribute("data-week-slide","dragging")
             frame=agenda.bounding_box()
+            assert frame["y"] + frame["height"] >= page.viewport_size["height"] - 1, (
+                "The next agenda must not be clipped at the last day of the current one", frame
+            )
+            if direction > 0:
+                outside = week.get_by_role("button", name="Other dates", exact=True)
+                expect(outside).to_have_count(1)
+                assert outside.evaluate("button => Boolean(button.closest('.week-slide-current'))")
             current=agenda.locator(".week-slide-current").bounding_box()
             assert abs(frame["y"]-top)<2 and abs(current["x"]-frame["x"]-direction*98)<2
             expect(label).to_have_text(start_label)

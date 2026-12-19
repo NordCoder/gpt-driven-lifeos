@@ -209,6 +209,15 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
+    /* Extend the clipping edge through the existing space behind the tab bar. */
+    --agenda-end: var(--page-add-clearance, var(--tab-clearance));
+    min-height: calc(100dvh - var(--week-day-inset));
+    padding-bottom: var(--agenda-end);
+    margin-bottom: calc(-1 * var(--agenda-end));
+  }
+
+  .week-agenda-viewport .week-view-backlog {
+    margin-top: var(--space-4);
   }
 
   .week-agenda-viewport > :is(.week-view-grid, .week-preview-grid) {

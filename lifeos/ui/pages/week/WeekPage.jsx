@@ -81,14 +81,13 @@ function WeekPage({
       [
         ['previous', previousDates],
         ['next', nextDates],
-      ].map(([side, days]) => ({
-        side,
-        days,
-        grouped: groupWeekTasks(
+      ].map(([side, days]) => {
+        const { grouped, otherDates } = groupWeekTasks(
           projected,
           days.map((date) => date.key),
-        ).grouped,
-      })),
+        );
+        return { side, days, grouped, hasOtherDates: otherDates.length > 0 };
+      }),
     [projected, previousDates, nextDates],
   );
   const sources = useTaskSourceCatalog(tasks, catalog, catalogReady);
@@ -208,6 +207,12 @@ function WeekPage({
       mobile={mobile}
     />
   );
+  const outsideWeek = otherDates.length > 0 && (
+    <OtherDates expanded={showOther} onToggle={() => setShowOther((value) => !value)}>
+      {showOther &&
+        otherDates.map((task) => <WeekTask key={task.id} record={task} {...taskProps(task)} />)}
+    </OtherDates>
+  );
   const chosen = tasks.find((task) => task.id === choosing);
   const dragged = projected.find((task) => task.id === dragging?.id);
   return (
@@ -269,9 +274,10 @@ function WeekPage({
                   dragging={dragging}
                 />
               ))}
+              {mobile && outsideWeek}
             </div>
             {previewing &&
-              neighbors.map(({ side, days, grouped: rows }) => (
+              neighbors.map(({ side, days, grouped: rows, hasOtherDates }) => (
                 <div
                   key={side}
                   className={'week-preview-grid week-slide-preview is-' + side}
@@ -287,6 +293,7 @@ function WeekPage({
                       canAdd={Boolean(onAdd)}
                     />
                   ))}
+                  {hasOtherDates && <OtherDates />}
                 </div>
               ))}
           </div>
@@ -324,25 +331,7 @@ function WeekPage({
             </div>,
             document.body,
           )}
-        {otherDates.length > 0 && (
-          <section className="week-view-backlog" aria-label="Tasks outside this week">
-            <button
-              type="button"
-              className="week-backlog-toggle"
-              aria-expanded={showOther}
-              onClick={() => setShowOther((value) => !value)}
-            >
-              <ChevronDown size={16} aria-hidden="true" /> Other dates
-            </button>
-            {showOther && (
-              <div className="week-view-backlog-list">
-                {otherDates.map((task) => (
-                  <WeekTask key={task.id} record={task} {...taskProps(task)} />
-                ))}
-              </div>
-            )}
-          </section>
-        )}
+        {!mobile && outsideWeek}
         <DragOverlay dropAnimation={null}>
           {dragged && (
             <article
@@ -429,3 +418,24 @@ function WeekPage({
 }
 
 export default WeekPage;
+
+// The swipe preview shares the heading without copying off-week tasks or actions.
+function OtherDates({ expanded, onToggle, children }) {
+  const Heading = onToggle ? 'button' : 'span';
+  return (
+    <section
+      className="week-view-backlog"
+      aria-label={onToggle ? 'Tasks outside this week' : undefined}
+    >
+      <Heading
+        type={onToggle ? 'button' : undefined}
+        className="week-backlog-toggle"
+        aria-expanded={expanded}
+        onClick={onToggle}
+      >
+        <ChevronDown size={16} aria-hidden="true" /> Other dates
+      </Heading>
+      {expanded && <div className="week-view-backlog-list">{children}</div>}
+    </section>
+  );
+}
