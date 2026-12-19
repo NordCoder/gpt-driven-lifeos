@@ -434,6 +434,11 @@ with sync_playwright() as pw:
                 page.set_viewport_size({"width":width,"height":height})
                 check_width()
                 assert picker.evaluate("""el => {
+                    const shortcuts=Array.from(el.querySelectorAll('[aria-label="Quick dates"] button'));
+                    const rects=shortcuts.map(b=>b.getBoundingClientRect());
+                    if (rects.length!==4 || !rects.every(r=>r.width>=44 && r.height>=44 &&
+                        Math.abs(r.y-rects[0].y)<1) || shortcuts.some(b=>b.scrollWidth>b.clientWidth+1))
+                        return false;
                     const scroll=el.querySelector('[data-calendar-scroll]');
                     const grids=[...el.querySelectorAll('[data-calendar-month]')];
                     const circles=[...el.querySelectorAll('[data-calendar-circle]')];

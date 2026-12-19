@@ -8,31 +8,37 @@
 
 .shortcuts {
   display: grid;
-  padding: 4px 0;
-  border-block: 1px solid var(--color-border-subtle);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding-block: var(--space-1);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .shortcut {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  min-height: 46px;
-  padding: 0 6px;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 60px;
+  padding: var(--space-1) 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-8);
   background: transparent;
   color: inherit;
-  text-align: left;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-500);
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
-.shortcut small {
-  color: var(--color-text-muted);
-  font-size: 13px;
-  font-weight: 400;
+.shortcut svg,
+.circle {
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+
+.shortcut:enabled:active svg,
+.day:active .circle {
+  transform: scale(0.9);
 }
 
 .todayShortcut {
@@ -106,7 +112,7 @@
   z-index: 1;
   top: 0;
   padding: 6px 0;
-  background: var(--color-surface-panel);
+  background: var(--temporal-picker-surface, var(--color-editor-surface));
   color: var(--color-text-muted);
   text-align: center;
   font-size: 12px;
@@ -123,6 +129,12 @@
   border-top: 1px solid var(--color-border-subtle);
   font-size: 15px;
   font-weight: 600;
+}
+
+.day:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+  border-radius: var(--radius-8);
 }
 
 .day {
@@ -204,11 +216,6 @@
 .summary small {
   color: var(--color-text-muted);
   font-size: 12px;
-}
-
-.desktop .shortcut {
-  min-height: 34px;
-  font-size: 13px;
 }
 
 .desktop .navigation {

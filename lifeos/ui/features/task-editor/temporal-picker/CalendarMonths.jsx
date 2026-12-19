@@ -91,9 +91,9 @@ export function CalendarMonths({ selected, reference, onSelect, kind, counts, co
             className={styles.shortcut}
             onClick={() => selectShortcut(day)}
           >
-            <Icon className={tone} size={22} aria-hidden="true" />
+            <Icon className={tone} size={20} aria-hidden="true" />
             <span>{label}</span>
-            {day && <small>{weekdayLabel.format(utcDate(day))}</small>}
+            {day && <small className="sr-only">{weekdayLabel.format(utcDate(day))}</small>}
           </button>
         ))}
       </div>
@@ -145,7 +145,9 @@ export function CalendarMonths({ selected, reference, onSelect, kind, counts, co
                     data-calendar-day={day}
                     data-calendar-task-count={counts.get(day) || 0}
                     aria-label={dateLabel.format(utcDate(day))}
-                    aria-description={taskCountLabel(counts.get(day) || 0, kind)}
+                    aria-description={
+                      counts.get(day) ? taskCountLabel(counts.get(day), kind) : undefined
+                    }
                     aria-pressed={selected === day}
                     aria-current={day === shortcuts.today ? 'date' : undefined}
                     onClick={() => onSelect(day)}
@@ -168,7 +170,7 @@ export function CalendarMonths({ selected, reference, onSelect, kind, counts, co
       {selected && (
         <div className={styles.summary} data-calendar-summary="" aria-live="polite">
           <span>{dateLabel.format(utcDate(selected))}</span>
-          <small>{taskCountLabel(counts.get(selected) || 0, kind)}</small>
+          {counts.get(selected) > 0 && <small>{taskCountLabel(counts.get(selected), kind)}</small>}
         </div>
       )}
     </div>

@@ -14,7 +14,7 @@
   align-items: center;
   gap: 8px;
   padding: 2px 0 8px;
-  background: var(--color-surface-panel);
+  background: var(--temporal-picker-surface, var(--color-editor-surface));
   border-bottom: 1px solid var(--color-border-subtle);
   text-align: center;
   font-size: 17px;

@@ -396,6 +396,7 @@
 }
 
 .desktop-property-popover {
+  --temporal-picker-surface: var(--color-surface-panel);
   position: fixed;
   inset: auto;
   margin: 0;
