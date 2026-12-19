@@ -146,9 +146,30 @@ const wiki = {
   },
 };
 
+// WebKit can scan the entire remaining document for each of these block
+// rules, even on a plain paragraph. Skip impossible matches only. Returning
+// false delegates tokenization (including nested blocks and offsets) to Marked.
+const blockStarts = {
+  hr(source) {
+    if (/^ {0,3}[-*_]/.test(source)) return false;
+  },
+  blockquote(source) {
+    if (/^ {0,3}>/.test(source)) return false;
+  },
+  html(source) {
+    if (/^ {0,3}</.test(source)) return false;
+  },
+  lheading(source) {
+    // A Setext underline must precede the next blank line.
+    const marker = /\n(?:\n| {0,3}[-=])/.exec(source);
+    if (marker && marker[0] !== '\n\n') return false;
+  },
+};
+
 export const markdown = new Marked(
   {
     gfm: true,
+    tokenizer: blockStarts,
     renderer: {
       html: () => '',
       image(token) {

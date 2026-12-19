@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { Marked } from 'marked';
+import { markdown } from './ui/features/notes/markdown-engine.mjs';
 import { formulaRanges } from './ui/features/notes/live-math.mjs';
 import { resolveNoteLink, suggestNoteLinks } from './ui/features/notes/note-links.mjs';
 
@@ -20,6 +22,28 @@ test('wiki targets are exact stable identities or unique scoped titles', () => {
   assert.equal(resolveNoteLink(notes, 'https://example.invalid'), null);
   assert.deepEqual(suggestNoteLinks(notes, 'work'), [{ target:a.id, label:a.title, detail:'Work' }]);
   assert.equal(resolveNoteLink([{...a,title:'Renamed'},b],a.id).title,'Renamed');
+});
+
+test('block prechecks preserve GFM tokens including multiline and indented constructs', () => {
+  const reference = new Marked({ gfm: true });
+  const blocks = [
+    'Первая строка\nВторая строка\n   ===\t',
+    '[ref]: #test\nЗаголовок\n-',
+    'Обычный текст\n\n---\n\nЕщё текст',
+    '> heading\n> ---\n> * * *\n> > 2',
+    '1. Пункт\n   - часть\n\n     > цитата\n\n   ---',
+    'a | b\n--- | ---\n1 | 2',
+    '~~~text\n> quote\n---\n~~~',
+    '<section>\nПример\n</section>\n\nПосле',
+    '<!-- comment -->\n> Another',
+    '---', '_ _ _', '***', '> Текст', 'Заголовок\n   -\t',
+  ];
+  for (const indent of ['', ' ', '   ', '    ', '\t']) {
+    const source = blocks.map(block => indent + block).join('\n\n');
+    assert.deepEqual(markdown.lexer(source), reference.lexer(source));
+    const crlf = source.replaceAll('\n', '\r\n');
+    assert.deepEqual(markdown.lexer(crlf), reference.lexer(crlf));
+  }
 });
 
 test('math ranges are obtained from Marked tokens and preserve code and exact Markdown offsets', () => {
