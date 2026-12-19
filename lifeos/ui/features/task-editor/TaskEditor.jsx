@@ -33,7 +33,7 @@ import { statusOptions, priorities } from './model/options.mjs';
 import { dueLabel, dueTone } from '../../entities/task/dates.mjs';
 import { TaskToolbar } from './ui/TaskToolbar.jsx';
 import { DurationPicker } from './ui/DurationPicker.jsx';
-import { labelColor, taskDurationLabel } from '../../entities/task/presentation.mjs';
+import { taskLabels, taskDurationLabel } from '../../entities/task/presentation.mjs';
 import { literalRanges } from '../../entities/task/intent/one-off.mjs';
 import { projectCommandScope, scopeSuggestions } from './model/scope-intent.mjs';
 import { dateKey } from './model/date-utils.mjs';
@@ -41,6 +41,7 @@ import { clockLabel, shortDateLabel } from '../../shared/lib/planning-dates.mjs'
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { PopoverActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import { attachmentFileError } from '../attachments/Attachments.jsx';
+import { TaskLabelChoices, TaskStatusField } from './ui/TaskPropertyChoices.jsx';
 import { TaskDraftFiles } from './ui/TaskDraftFiles.jsx';
 import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
 import { OptionButton, MobileTaskOptions } from './ui/OptionButton.jsx';
@@ -53,6 +54,10 @@ import { sectionAfterScopeChange } from './model/task-scope.mjs';
 export { clearTaskDraft } from './model/draft-store.mjs';
 
 const EMPTY_INITIAL = Object.freeze({});
+
+function withLabel(labels, value) {
+  return taskLabels([labels, value].join(',')).join(', ');
+}
 
 function titleFor(rows, id) {
   return id ? rows?.find((row) => row.id === id)?.title : undefined;
@@ -192,16 +197,7 @@ export default function TaskEditor({
     return () => observer.disconnect();
   }, []);
   const knownLabels = useMemo(
-    () => [
-      ...new Set(
-        taskRecords.flatMap((task) =>
-          String(task.data?.labels || '')
-            .split(',')
-            .map((value) => value.trim())
-            .filter(Boolean),
-        ),
-      ),
-    ],
+    () => [...new Set(taskRecords.flatMap((task) => taskLabels(task.data?.labels)))],
     [taskRecords],
   );
   const knownStatuses = useMemo(
@@ -347,17 +343,7 @@ export default function TaskEditor({
       else if (candidate.kind === 'project') setProjectManual(false);
       else if (candidate.kind === 'section') setSectionManual(false);
       else if (candidate.kind === 'label' && manualLabels !== null) {
-        setLabels(
-          [
-            ...new Set([
-              ...labels
-                .split(',')
-                .map((value) => value.trim())
-                .filter(Boolean),
-              candidate.value,
-            ]),
-          ].join(', '),
-        );
+        setLabels(withLabel(labels, candidate.value));
       }
     }
   }
@@ -392,13 +378,10 @@ export default function TaskEditor({
     setTitle(title.slice(0, scopeTail.start) + option.text + ' ');
   }
 
-  const query = atTail?.[1] || '';
-  const matchingStatuses = knownStatuses.filter(
-    (value) => !query || value.toLocaleLowerCase().startsWith(query.toLocaleLowerCase()),
-  );
-  const matchingLabels = knownLabels.filter(
-    (value) => !query || value.toLocaleLowerCase().startsWith(query.toLocaleLowerCase()),
-  );
+  const query = atTail?.[1]?.toLocaleLowerCase();
+  const matches = (value) => value.toLocaleLowerCase().startsWith(query);
+  const matchingStatuses = query ? knownStatuses.filter(matches) : knownStatuses;
+  const matchingLabels = query ? knownLabels.filter(matches) : knownLabels;
 
   function snapshot() {
     return {
@@ -481,18 +464,7 @@ export default function TaskEditor({
   }, [busy, onRetry, activeOption, inline, mobileField, embedded, compact]);
 
   function addLabel(value) {
-    const next = [
-      ...new Set(
-        [
-          ...labels
-            .split(',')
-            .map((label) => label.trim())
-            .filter(Boolean),
-          value.trim(),
-        ].filter(Boolean),
-      ),
-    ];
-    setLabels(next.join(', '));
+    setLabels(withLabel(labels, value));
     setLabelDraft('');
   }
 
@@ -1177,20 +1149,12 @@ export default function TaskEditor({
               activeOption={activeOption}
               setActiveOption={setActiveOption}
             >
-              <label className="quick-add-menu-label">
-                Status
-                <input
-                  list={prefix + '-status-options'}
-                  value={status}
-                  onChange={(event) => setStatus(event.target.value)}
-                  placeholder="todo"
-                />
-                <datalist id={prefix + '-status-options'}>
-                  {knownStatuses.map((value) => (
-                    <option key={value} value={value} />
-                  ))}
-                </datalist>
-              </label>
+              <TaskStatusField
+                prefix={prefix}
+                status={status}
+                onChange={setStatus}
+                options={knownStatuses}
+              />
             </OptionButton>
             <OptionButton
               id="labels"
@@ -1201,63 +1165,15 @@ export default function TaskEditor({
               activeOption={activeOption}
               setActiveOption={setActiveOption}
             >
-              <label className="quick-add-menu-label">
-                Labels
-                <input
-                  value={labels}
-                  onChange={(event) => setLabels(event.target.value)}
-                  placeholder="work, personal"
-                />
-              </label>
-              <div className="quick-add-chips">
-                {knownLabels.map((label) => (
-                  <button
-                    type="button"
-                    key={label}
-                    className={'label-' + labelColor(label)}
-                    aria-pressed={
-                      compact || desktopMode
-                        ? labels
-                            .split(',')
-                            .map((item) => item.trim())
-                            .includes(label)
-                        : undefined
-                    }
-                    onClick={() => {
-                      const selected = labels
-                        .split(',')
-                        .map((item) => item.trim())
-                        .filter(Boolean);
-                      if ((compact || desktopMode) && selected.includes(label))
-                        setLabels(selected.filter((item) => item !== label).join(', '));
-                      else addLabel(label);
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <div className="quick-add-inline-add">
-                <input
-                  value={labelDraft}
-                  onChange={(event) => setLabelDraft(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.nativeEvent?.isComposing) return;
-                    if (event.key === 'Enter') {
-                      event.preventDefault();
-                      if (labelDraft.trim()) addLabel(labelDraft);
-                    }
-                  }}
-                  placeholder="Add label"
-                />
-                <button
-                  type="button"
-                  disabled={!labelDraft.trim()}
-                  onClick={() => addLabel(labelDraft)}
-                >
-                  Add
-                </button>
-              </div>
+              <TaskLabelChoices
+                labels={labels}
+                options={knownLabels}
+                toggle={compact || desktopMode}
+                draft={labelDraft}
+                onChange={setLabels}
+                onDraftChange={setLabelDraft}
+                onAdd={addLabel}
+              />
             </OptionButton>
             <OptionButton
               id="repeat"

@@ -10,6 +10,7 @@ const labelColors = ['orange', 'purple', 'blue', 'green', 'pink', 'yellow', 'cya
 const priorities = new Set(['urgent', 'high', 'normal', 'low']);
 
 export function taskLabels(value) {
+  if (value == null || value === '') return [];
   return [
     ...new Set(
       String(value ?? '')

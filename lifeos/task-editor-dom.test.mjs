@@ -435,3 +435,40 @@ test('closed destination menus do not rebuild their catalogs while typing a task
   assert.equal(document.querySelectorAll('select[aria-label="Section"] option').length, 251);
   assert.ok(reads.section);
 });
+
+test('editing task labels preserves unfinished input and toggles only the chosen chip', (t) => {
+  const window = setup(t);
+  const { document } = window;
+  const submitted = [];
+  mount(window, {
+    inline: true,
+    desktopMode: true,
+    record: { id: 'labels-edit', revision: 1, title: 'Review', data: { labels: 'work, test' } },
+    taskRecords: [{ data: { labels: 'work, test, extra, work' } }],
+    onSubmit: (value) => submitted.push(value),
+  });
+  const button = () => document.querySelector('button[aria-label="Labels"]');
+  const draft = () => document.querySelector('input[placeholder="Add label"]');
+  const chip = (label) =>
+    [...document.querySelectorAll('.quick-add-chips button')].find(
+      (item) => item.textContent === label,
+    );
+  click(button());
+  assert.equal(document.querySelectorAll('.quick-add-chips button').length, 3);
+  assert.equal(chip('work').getAttribute('aria-pressed'), 'true');
+  click(chip('work'));
+  assert.equal(chip('work').getAttribute('aria-pressed'), 'false');
+  click(chip('extra'));
+  type(window, draft(), 'custom');
+  click(button());
+  assert.equal(draft(), null);
+  click(button());
+  assert.equal(draft().value, 'custom');
+  window.act(() => {
+    draft().dispatchEvent(new window.KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }));
+  });
+  assert.equal(draft().value, '');
+  assert.equal(submitted.length, 0);
+  click(document.querySelector('button[type="submit"]'));
+  assert.equal(submitted[0].data.labels, 'test, extra, custom');
+});
