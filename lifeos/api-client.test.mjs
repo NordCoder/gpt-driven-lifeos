@@ -114,3 +114,50 @@ test('pagination returns complete short lists and rejects a repeated cursor', as
     list: async () => ({ items: [], next_cursor: 'repeated' }),
   }), { code: 'INVALID_RESPONSE' });
 });
+
+test('cancelling a paginated read before it starts makes no request', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  let requests = 0;
+  await assert.rejects(readAll({ kind: 'Task' }, {
+    signal: controller.signal,
+    list: async () => {
+      requests++;
+      return { items: [], next_cursor: null };
+    },
+  }), { name: 'AbortError' });
+  assert.equal(requests, 0);
+});
+
+test('a late page from a cancelled source never starts its continuation', async () => {
+  const controller = new AbortController();
+  const cursors = [];
+  await assert.rejects(readAll({ kind: 'Task' }, {
+    signal: controller.signal,
+    list: async ({cursor}) => {
+      cursors.push(cursor);
+      controller.abort();
+      return { items: [{ id: 'one' }], next_cursor: cursor ? null : 'next' };
+    },
+  }), { name: 'AbortError' });
+  assert.deepEqual(cursors, [null]);
+});
+
+test('list cancellation reaches fetch without interrupting an acknowledged write', async (t) => {
+  const controller = new AbortController();
+  const signals = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    signals.push(options.signal);
+    if (url.endsWith('/list')) {
+      controller.abort();
+      throw controller.signal.reason;
+    }
+    return Response.json({ status: 'ok', record: { id: 'task', kind: 'Task', revision: 3 } });
+  });
+  await assert.rejects(readAll({ kind: 'Task' }, { signal: controller.signal }), { name: 'AbortError' });
+  const reply = await api('update', {
+    id: 'task', expected_revision: 2, data: { status: 'todo' }, mutation_key: 'submit_cancel_01',
+  }, { signal: controller.signal });
+  assert.equal(reply.record.revision, 3);
+  assert.deepEqual(signals, [controller.signal, undefined]);
+});

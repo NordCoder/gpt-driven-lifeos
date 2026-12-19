@@ -7,13 +7,13 @@ export const VIEW_RECORD_LIMIT = 250;
  * Task trees and filters need all siblings. Other sources keep their bounded window.
  * The caller may inject a list request for deterministic tests.
  * @param {import('./contracts.ts').ListSource} source
- * @param {{ cursor?: string | null, list?: (args: import('./contracts.ts').ApiArgs<'list'>) =>
+ * @param {{ cursor?: string | null, signal?: AbortSignal, list?: (args: import('./contracts.ts').ApiArgs<'list'>) =>
  *   Promise<import('./contracts.ts').Page<import('./contracts.ts').LifeOSRecord>> }} [options]
  * @returns {Promise<import('./contracts.ts').BoundedList<import('./contracts.ts').LifeOSRecord>>}
  */
 export async function readAll(
   source,
-  { cursor: start = null, list = (args) => api('list', args) } = {},
+  { cursor: start = null, signal, list = (args) => api('list', args, { signal }) } = {},
 ) {
   /** @type {import('./contracts.ts').LifeOSRecord[]} */
   const items = [];
@@ -23,6 +23,7 @@ export async function readAll(
   let locks;
   const seen = new Set(start ? [start] : []);
 
+  signal?.throwIfAborted();
   do {
     /** @type {import('./contracts.ts').Page<import('./contracts.ts').LifeOSRecord>} */
     const result = await list({
@@ -31,6 +32,7 @@ export async function readAll(
       limit: Math.min(PAGE_SIZE, limit - items.length),
       cursor,
     });
+    signal?.throwIfAborted();
     if (
       !Array.isArray(result.items) ||
       (result.next_cursor !== null &&

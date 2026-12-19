@@ -52,9 +52,11 @@ export class LifeOSApiError extends Error {
  * @template {ApiOperation} Op
  * @param {Op} operation
  * @param {import('./contracts.ts').ApiArgs<Op>} args
+ * @param {{signal?: AbortSignal}} [options] Only list reads are cancellable.
  * @returns {Promise<import('./contracts.ts').ApiResult<Op>>}
  */
-export async function api(operation, args) {
+export async function api(operation, args, options) {
+  const signal = operation === 'list' ? options?.signal : undefined;
   if (operation === 'create') {
     const input = /** @type {import('./contracts.ts').CreateArgs} */ (args);
     if (input?.kind === 'Section' || input?.kind === 'Task') {
@@ -72,6 +74,7 @@ export async function api(operation, args) {
   try {
     response = await fetch(API_PREFIX + operation, {
       method: 'POST',
+      signal,
       credentials: 'same-origin',
       cache: 'no-store',
       headers: {
@@ -83,6 +86,7 @@ export async function api(operation, args) {
     });
     payload = await response.json();
   } catch {
+    signal?.throwIfAborted();
     if (response?.status === 401 || response?.status === 403) {
       if (marker?.prior) throw new LifeOSApiError('OUTCOME_UNKNOWN');
       if (marker) settleMutation(marker.key);
