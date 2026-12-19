@@ -120,6 +120,7 @@ def assert_browse_persistence(page):
     expect(projects).to_have_attribute("aria-expanded","true")
     expect(panel).not_to_have_attribute("inert","")
     expect(panel).to_have_class(__import__("re").compile(r"is-settled"))
+    expect(panel.locator(":scope > .animated-disclosure-inner")).to_have_css("overflow","visible")
     position=page.evaluate("""() => {
         const root=document.scrollingElement;
         return Math.min(320,root.scrollHeight-root.clientHeight);
@@ -153,6 +154,7 @@ def assert_browse_persistence(page):
     projects.click()
     expect(projects).to_have_attribute("aria-expanded","true")
     expect(panel).to_have_class(__import__("re").compile(r"is-settled"))
+    expect(panel.locator(":scope > .animated-disclosure-inner")).to_have_css("overflow","visible")
     page.emulate_media(reduced_motion="no-preference")
     page.evaluate("window.scrollTo(0,0)")
     print("PASS Browse disclosure persistence, scroll restoration and reduced motion",flush=True)
