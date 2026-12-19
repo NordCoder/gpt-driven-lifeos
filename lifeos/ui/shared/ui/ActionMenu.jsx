@@ -100,6 +100,7 @@ export function PopoverActionMenu({
         { width: node.offsetWidth, height: node.scrollHeight + 2 },
         bounds,
       );
+      node.toggleAttribute('data-above', box.top < anchor.top);
       Object.assign(node.style, {
         left: box.left + 'px',
         top: box.top + 'px',
