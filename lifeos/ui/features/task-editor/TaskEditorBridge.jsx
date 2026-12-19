@@ -2,17 +2,16 @@ import React, { useContext, useRef, useState } from 'react';
 import TaskEditor, { clearTaskDraft } from './TaskEditor.jsx';
 import { uploadFile } from '../attachments/Attachments.jsx';
 import { MobileTaskView } from './MobileTaskView.jsx';
-import { api, mutationKey, isUnknownOutcome } from '../../shared/api/client.mjs';
+import { api, isUnknownOutcome } from '../../shared/api/client.mjs';
 import { taskWritePreview } from './model/task-write-preview.mjs';
-import { inlineCreateRequest } from './model/inline-create.mjs';
-import { mobileTaskPatch, mobileSubtaskDefaults } from './model/mobile-task-patch.mjs';
+import { taskWriteRequest } from './model/task-write-request.mjs';
+import { mobileSubtaskDefaults } from './model/mobile-task-patch.mjs';
 import {
   ActiveTaskWritesContext,
   InlineTaskContext,
   ArchiveContext,
   PendingContext,
 } from '../../entities/task/contexts.mjs';
-import { isTaskDone } from '../../entities/task/status.mjs';
 
 export function TaskEditorBridge({
   attachments,
@@ -124,34 +123,19 @@ export function TaskEditorBridge({
   };
 
   const submit = (values, files = []) => {
-    const { title, data, project_id, area_id, moveTree } = values;
     if (inFlight.current || pending.current || taskPending) return;
-    if (!title.trim()) {
-      setError('Enter a task name');
-      return;
-    }
-    if (isTaskDone(values) && !isTaskDone(record || {})) {
-      setError('Complete the task using its circle so subtasks are completed too.');
-      return;
-    }
-    const patch = record && detail ? mobileTaskPatch(record, field, values) : null;
-    if (patch && !Object.keys(patch).length) {
+    const request = taskWriteRequest({ record, defaults, field }, values);
+    if (!request) {
       setField(null);
       setError('');
       return;
     }
-    const args = record
-      ? {
-          id: record.id,
-          expected_revision: record.revision,
-          mutation_key: mutationKey(),
-          ...(patch || { title, data, project_id, area_id }),
-        }
-      : inlineCreateRequest(title, { ...defaults, data, project_id, area_id });
-    if (!args) return;
+    if (request.error) {
+      setError(request.error);
+      return;
+    }
     pending.current = {
-      op: record ? (moveTree ? 'move_tree' : 'update') : 'create',
-      args,
+      ...request,
       keepOpen: detail,
       files,
       uploaded: 0,

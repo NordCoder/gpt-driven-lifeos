@@ -1,9 +1,8 @@
 import { useRef, useState } from 'react';
-import { api, isUnknownOutcome, mutationKey } from '../../../shared/api/client.mjs';
+import { api, isUnknownOutcome } from '../../../shared/api/client.mjs';
 import { taskWritePreview } from './task-write-preview.mjs';
 import { clearTaskDraft } from './draft-store.mjs';
-import { inlineCreateRequest } from './inline-create.mjs';
-import { isTaskDone } from '../../../entities/task/status.mjs';
+import { taskWriteRequest } from './task-write-request.mjs';
 
 // Drafts and the immutable retry request belong to the app, not the current route.
 export function useInlineTaskCreation({
@@ -95,28 +94,17 @@ export function useInlineTaskCreation({
     if (journal.current) return;
     const draft = drafts.get(key);
     if (!draft) return;
-    if (isTaskDone(values) && !isTaskDone(draft.record || {})) {
-      change(key, { ...draft, error: 'Complete the task using its circle.' });
+    const request = taskWriteRequest(draft, values);
+    if (!request) return;
+    if (request.error) {
+      change(key, { ...draft, error: request.error });
       return;
     }
-    const record = draft.record;
-    const args = record
-      ? {
-          id: record.id,
-          expected_revision: record.revision,
-          mutation_key: mutationKey(),
-          title: values.title,
-          data: values.data,
-          project_id: values.project_id,
-          area_id: values.area_id,
-        }
-      : inlineCreateRequest(values.title, { ...draft.defaults, ...values });
-    if (!args || !values.title.trim()) return;
     // Give Enter a fresh composer immediately. It can accept text while
     // the journal serializes submissions. Separate draft keys preserve both
     // inputs if we need to bring back the original form for retry.
     let nextDraft = draft.nextDraft;
-    if (!record && values.keepAdding && !nextDraft) {
+    if (request.op === 'create' && values.keepAdding && !nextDraft) {
       const nextGeneration = ++generation.current;
       nextDraft = {
         defaults: { ...draft.defaults, inlineScope: key + ':next:' + nextGeneration },
@@ -126,8 +114,7 @@ export function useInlineTaskCreation({
     }
     const operation = {
       key,
-      args,
-      op: record ? (values.moveTree ? 'move_tree' : 'update') : 'create',
+      ...request,
       view: draft.view,
       draft,
       nextDraft,
