@@ -77,12 +77,8 @@ export function matchesRecordReceipt(operation, args, payload) {
 
   // Completion and undo may affect only descendants. A move always revises its root.
   if (!target) return false;
-  const { id, expected_revision } = target;
-  if (operation === 'move_tree' && !records.has(id)) return false;
+  if (operation === 'move_tree' && !records.has(target.id)) return false;
   return rows.every((row) =>
-    matchesRecord(row, {
-      kind: 'Task',
-      expected_revision: row.id === id ? expected_revision : undefined,
-    }),
+    matchesRecord(row, row.id === target.id ? { ...target, kind: 'Task' } : { kind: 'Task' }),
   );
 }

@@ -79,7 +79,7 @@ export async function api(operation, args, options) {
   try {
     response = await fetch(API_PREFIX + operation, {
       method: 'POST',
-      signal,
+      ...(signal && { signal }),
       credentials: 'same-origin',
       cache: 'no-store',
       headers: {

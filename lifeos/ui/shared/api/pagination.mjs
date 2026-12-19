@@ -13,7 +13,11 @@ export const VIEW_RECORD_LIMIT = 250;
  */
 export async function readAll(
   source,
-  { cursor: start = null, signal, list = (args) => api('list', args, { signal }) } = {},
+  {
+    cursor: start = null,
+    signal,
+    list = (args) => api('list', args, signal ? { signal } : undefined),
+  } = {},
 ) {
   /** @type {import('./contracts.ts').LifeOSRecord[]} */
   const items = [];
