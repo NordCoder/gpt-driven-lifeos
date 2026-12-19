@@ -30,6 +30,7 @@ import {
   subtreeMembers,
 } from './folder-tree.mjs';
 import { DragButton, ExplorerDrag, FolderTarget } from './ExplorerDrag.jsx';
+import { navigateExplorer } from './explorer-navigation.mjs';
 import styles from './NotesWorkspace.module.css';
 
 export function FolderExplorer({
@@ -178,6 +179,7 @@ export function FolderExplorer({
           <button
             type="button"
             className={styles.treeToggle}
+            data-folder-toggle=""
             aria-label={(open ? 'Collapse ' : 'Expand ') + node.path}
             aria-expanded={open}
             disabled={revealMatches || lock?.locked}
@@ -451,7 +453,7 @@ export function FolderExplorer({
             </form>
           )}
           {partial && <small>Partial index. Folder rename and removal are unavailable.</small>}
-          <ul className={styles.treeRoot}>
+          <ul className={styles.treeRoot} onKeyDown={navigateExplorer}>
             {tree.root.children.map(renderNode)}
             {tree.root.notes.filter((note) => visibleIds.has(note.id)).map(renderNote)}
           </ul>

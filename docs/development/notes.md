@@ -56,6 +56,11 @@ The explorer loads a selected long document on demand. Web list results inline a
 
 The web-only `list({kind: "JournalEntry", full: true, note_index: true})` projection supplies titles and folders for wiki links. It applies the same folder and session rules as the regular list and skips the body join. Each row has `body_omitted: true`. The client requests a fresh regular list to inspect text for backlinks. MCP list arguments are unchanged.
 
+With focus in the note explorer, Up and Down move between visible folders and notes.
+Home and End focus the first and last item. Right expands a folder or enters its first child.
+Left collapses a folder or returns to its parent. Enter opens a note or requests a folder
+unlock. Moving focus alone never opens a note. Dates outside the current year include the year.
+
 ### Progressive opening in the browser
 
 Send `get({id, note_window: true})` for an active note. Short notes have a complete `record.data.body`. Otherwise the response contains metadata with `body_omitted: true` and a separate `note_chunk` of up to 8,192 bytes for read-only preview. Follow its cursor using `note_read({id, revision, cursor, current: true})` for up to 256 KiB per response. Every continuation requires the same current revision and rechecks folder access. Discard slices on failure. When a direct note read returns \`STALE_CURSOR\`, drop the preview and restart once at byte zero, including the owner and folder checks. A lock reported by the index immediately cancels the preview even while the body request is pending. Only publish an editable document after matching all offsets, the complete byte count and SHA-256. These flags are web-only. Ordinary pinned history reads and the MCP envelope limits are unchanged.

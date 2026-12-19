@@ -821,6 +821,10 @@
   width: auto;
   min-width: 0;
 }
+.treeRow > :global(.browse-row):focus-visible,
+.treeToggle:focus-visible {
+  outline-offset: -2px;
+}
 .treeRow > :global(.browse-row)::after {
   display: none;
 }
