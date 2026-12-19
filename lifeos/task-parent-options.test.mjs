@@ -20,3 +20,30 @@ test('unchanged links preserve rank; changed parent or promotion resets rank',()
  assert.deepEqual(changedParentFields({position:42},'p'),{parent_id:'p',position:null});
  assert.deepEqual(changedParentFields({},''),{});
 });
+
+test('shared ancestor paths are checked once even for a deep tree or imported cycle', () => {
+  for (const rootParent of [null, 'self', '250']) {
+    let reads = 0;
+    const rows = Array.from({ length: 500 }, (_, i) => {
+      const row = task(String(i));
+      Object.defineProperty(row.data, 'parent_id', {
+        get() {
+          reads++;
+          return i ? String(i - 1) : rootParent;
+        },
+      });
+      return row;
+    });
+    const options = parentOptions(rows, 'self', scope);
+    assert.equal(options.length, rootParent === null ? rows.length : 0);
+    assert.ok(reads <= rows.length, 'each parent link is followed at most once per snapshot');
+  }
+});
+
+test('a repeated page item cannot duplicate a choice or override a newer ineligible record', () => {
+  const valid = task('valid', {}, { revision: 1 });
+  const closed = task('closed', {}, { revision: 1 });
+  const known = [task('closed', { status: 'done' }, { revision: 2 })];
+  const options = parentOptions([valid, closed, valid, closed], 'self', scope, known);
+  assert.deepEqual(options, [valid]);
+});
