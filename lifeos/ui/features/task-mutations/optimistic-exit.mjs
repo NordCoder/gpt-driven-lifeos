@@ -2,7 +2,7 @@ import { isOpenTask } from '../../entities/task/status.mjs';
 
 // Traverse loaded descendants without mutating authoritative records. The Core
 // still determines the complete tree, including records outside the current view.
-export function completionTargets(root, records) {
+export function loadedTaskBranch(root, records) {
   const children = new Map();
   for (const row of records) {
     const parent = row.data?.parent_id;
@@ -17,7 +17,7 @@ export function completionTargets(root, records) {
     const row = stack.pop();
     if (seen.has(row.id)) continue;
     seen.add(row.id);
-    if (row.id === root.id || isOpenTask(row)) targets.push(row);
+    targets.push(row);
     const branch = children.get(row.id);
     if (branch) {
       // Push in reverse to preserve the original depth-first order.
@@ -25,6 +25,12 @@ export function completionTargets(root, records) {
     }
   }
   return targets;
+}
+
+// A move may change the section of a completed or cancelled child. Only
+// completion excludes terminal descendants from the pending action.
+export function completionTargets(root, records) {
+  return loadedTaskBranch(root, records).filter((row) => row.id === root.id || isOpenTask(row));
 }
 
 export function visibleWorkspace(workspace, exits) {

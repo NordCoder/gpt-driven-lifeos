@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { completionTargets } from './optimistic-exit.mjs';
+import { completionTargets, loadedTaskBranch } from './optimistic-exit.mjs';
 import { completionUndoRequest } from './undo-request.mjs';
 import { api, isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
 import { isTaskDone } from '../../entities/task/status.mjs';
@@ -452,7 +452,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
         steps.flatMap(({ record, op, siblingsChanged }) =>
           op === 'move_tree'
             ? [
-                ...completionTargets(record, taskRecords).map((target) => target.id),
+                ...loadedTaskBranch(record, taskRecords).map((target) => target.id),
                 ...(siblingsChanged || []).map(({ record }) => record.id),
               ]
             : [record.id],

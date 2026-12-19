@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { JSDOM } from 'jsdom';
+import { createMutationWindow } from './test-mutation-window.mjs';
 import { buildDomBundle } from './test-ui-bundle.mjs';
 import {
   previewWorkspace,
@@ -76,42 +76,14 @@ function setupInlineEditor(t) {
       loader: 'jsx',
     },
   });
-  const dom = new JSDOM('<div id="root"></div>', {
-    runScripts: 'outside-only',
-    url: 'https://lifeos.test/lifeos',
-  });
-  const win = dom.window;
-  // Async act posts to MessageChannel. JSDOM does not supply or close Node ports.
-  const channels = [];
-  win.MessageChannel = class extends MessageChannel {
-    constructor() {
-      super();
-      channels.push(this);
-    }
-  };
-  t.after(() => {
-    win.unmount();
-    win.close();
-    for (const { port1, port2 } of channels) {
-      port1.close();
-      port2.close();
-    }
-  });
+  const { win, requests } = createMutationWindow(t);
   const resolutions = [];
   win.resolveDefaults = (value) => {
     resolutions.push(value);
     return value;
   };
-  const requests = [],
-    receipts = [];
+  const receipts = [];
   let refreshes = 0;
-  win.fetch = (_, options) =>
-    new Promise((resolve) =>
-      requests.push({
-        body: options.body,
-        finish: (payload) => resolve({ ok: true, status: 200, json: async () => payload }),
-      }),
-    );
   win.apply = (rows, view) => receipts.push([rows[0].id, view]);
   win.refresh = () => refreshes++;
   win.eval(bundle);
