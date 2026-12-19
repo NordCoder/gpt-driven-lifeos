@@ -3,13 +3,34 @@ import assert from 'node:assert/strict';
 import { normalizeRoute, getRouteTitle, viewSupportsFilter } from './ui/app/navigation.mjs';
 import { parseNotesRoute, notesRouteFor, isNotesRoute, notesExitRoute } from './ui/features/notes/notes-routes.mjs';
 import { queryView } from './ui/app/model/view-queries.mjs';
-import { mergeConfirmedRecords } from './ui/app/model/record-cache.mjs';
+import { forgetView, mergeConfirmedRecords, rememberView } from './ui/app/model/record-cache.mjs';
 import { resolveEditorContext } from './ui/features/record-editor/record-context.mjs';
 
 const id = char => 'los_' + char.repeat(32);
 const project = { kind: 'Project', id: id('a'), title: 'Project', area_id: id('b') };
 const note = { id: id('c'), kind: 'JournalEntry', revision: 1, project_id: project.id, area_id: project.area_id, data: {body:''} };
 const route = notesRouteFor(project);
+
+test('document routes share only the latest unprotected index and reauthorize on entry', () => {
+  const cache = new Map();
+  const first = { noteSpaceRoute: route, records: { JournalEntry: [note] } };
+  const sibling = { ...note, id: id('d') };
+  const renamed = { ...note, title: 'Updated', revision: 2 };
+  const next = { ...first, records: { JournalEntry: [renamed, sibling] } };
+  rememberView(cache, 'inbox', { records: { Task: [] } });
+  rememberView(cache, 'note:' + note.id, first);
+  rememberView(cache, 'note:' + sibling.id, next);
+  assert.deepEqual([...cache.keys()], ['inbox', route]);
+  assert.equal(cache.get(route), next);
+  forgetView(cache, 'note:' + note.id);
+  assert.deepEqual([...cache.keys()], ['inbox']);
+  for (const locked of [false, true]) {
+    rememberView(cache, route, first);
+    rememberView(cache, 'note:' + sibling.id, { ...next, folderLocks: [{ path: 'Folder', locked }] });
+    assert.equal(cache.has(route), false);
+    assert.equal(cache.has('note:' + sibling.id), false);
+  }
+});
 
 test('contextual note routes use stable owner IDs and reject malformed input', () => {
   assert.equal(route, 'notes:project:' + project.id);

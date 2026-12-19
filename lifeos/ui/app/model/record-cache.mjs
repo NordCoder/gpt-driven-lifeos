@@ -2,6 +2,27 @@ import { listForRoute } from '../../../domain/task-lists.mjs';
 import { vaultScopeOf } from '../../../domain/journal.mjs';
 import { parseNotesRoute, parseDocumentRoute } from '../../features/notes/notes-routes.mjs';
 
+// A document response includes the entire index. Retain one per space, never
+// an independently editable copy of an earlier document or a protected index.
+export function rememberView(cache, view, snapshot) {
+  if (view === 'favorites') return;
+  const scope = snapshot.noteSpaceRoute;
+  if (scope && snapshot.folderLocks?.length) {
+    cache.delete(scope);
+    return;
+  }
+  cache.set(scope || view, snapshot);
+}
+
+export function forgetView(cache, view) {
+  cache.delete(view);
+  const id = parseDocumentRoute(view);
+  if (!id) return;
+  for (const [key, snapshot] of cache) {
+    if (snapshot.records?.JournalEntry?.some((note) => note.id === id)) cache.delete(key);
+  }
+}
+
 /**
  * Apply confirmed server records, never optimistic copies of a write request.
  * Keep the existing route scoping policy and remove archived rows.

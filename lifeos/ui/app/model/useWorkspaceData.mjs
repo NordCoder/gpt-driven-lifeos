@@ -5,7 +5,12 @@ import { parseDocumentRoute } from '../../features/notes/notes-routes.mjs';
 import { normalizeRoute } from '../navigation.mjs';
 import { querySubject, queryView } from './view-queries.mjs';
 import { mergeDashboard } from '../../features/dynamic-workspace/query-dashboard.mjs';
-import { mergeConfirmedRecords, mergeSelectedRecords } from './record-cache.mjs';
+import {
+  forgetView,
+  mergeConfirmedRecords,
+  mergeSelectedRecords,
+  rememberView,
+} from './record-cache.mjs';
 import { createWorkspacePrefetch } from './workspace-prefetch.mjs';
 
 const EMPTY_VIEW = { records: {}, partial: {} };
@@ -120,7 +125,7 @@ export function useWorkspaceData({ onNotice }) {
           cachedDocument: discardSnapshot
             ? undefined
             : (record, scope) => {
-                const prior = cache.current.get(view) ?? cache.current.get(scope);
+                const prior = cache.current.get(scope);
                 return prior?.records.JournalEntry?.find((note) => note.id === record.id);
               },
           onNotePreview: (record, text) => {
@@ -155,7 +160,7 @@ export function useWorkspaceData({ onNotice }) {
           available && !available.pendingKinds.length
             ? available
             : { ...snapshot, syncedAt: Date.now() };
-        if (view !== 'favorites') cache.current.set(view, confirmed);
+        rememberView(cache.current, view, confirmed);
         installView(view, confirmed);
         // Warm only missing shared sources after the foreground view is usable.
         // No per-area/project fan-out and no background retry loop.
@@ -180,7 +185,7 @@ export function useWorkspaceData({ onNotice }) {
           onNotice('Could not refresh. Your last confirmed changes are shown.');
         } else {
           if (unavailable) {
-            cache.current.delete(view);
+            forgetView(cache.current, view);
             setState(EMPTY_VIEW);
           }
           loadedViewRef.current = view;

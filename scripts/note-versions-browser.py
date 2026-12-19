@@ -20,6 +20,9 @@ with sync_playwright() as pw:
         assert len(text.encode())>65536
         record=call('note_import',dict(kind="JournalEntry",title=title,data=dict(date="2026-11-30",body=text),mutation_key="published_"+engine.name))
         assert record["body_omitted"] and "body" not in record["data"]
+        sibling="Another note "+engine.name
+        call("note_import",dict(kind="JournalEntry",title=sibling,data=dict(date="2026-11-30",body="Example"),
+                                mutation_key="sibling_"+engine.name))
         page.reload()
         item=notes.get_by_role("button",name=title,exact=True)
         expect(item).to_be_visible()
@@ -90,6 +93,26 @@ with sync_playwright() as pw:
             assert all(abs(before[axis]-after[axis])<1.5 for axis in ['x','y']), (before,after)
             page.unroute("**/api/lifeos/v1/note_read")
         page.set_viewport_size({"width":1280,"height":760})
+        # Simulate another device editing this note, then seeing the new revision
+        # in the sibling's explorer. Reopening must never install the old editor.
+        renamed="Updated elsewhere "+engine.name
+        call("update",dict(id=record["id"],expected_revision=2,title=renamed,
+                           mutation_key="renamed_"+engine.name))
+        tree=notes.locator("#notes-file-explorer")
+        tree.get_by_role("button",name=sibling,exact=True).click()
+        expect(notes.get_by_role("heading",name=sibling,exact=True)).to_be_visible()
+        held.clear()
+        page.route("**/api/lifeos/v1/get",wait_for_get)
+        with page.expect_request("**/api/lifeos/v1/get"):
+            tree.get_by_role("button",name=renamed,exact=True).click()
+        expect(notes.locator("[data-note-preview] h2")).to_have_text(renamed)
+        expect(editor).to_have_count(0)
+        expect(notes.get_by_text(title,exact=True)).to_have_count(0)
+        assert len(held)==1
+        held[0].continue_()
+        expect(editor).to_be_visible()
+        expect(notes.get_by_role("heading",name=renamed,exact=True)).to_be_visible()
+        page.unroute("**/api/lifeos/v1/get",wait_for_get)
         if engine==pw.chromium:
             page.keyboard.down("AltRight")
             page.keyboard.press("f")
