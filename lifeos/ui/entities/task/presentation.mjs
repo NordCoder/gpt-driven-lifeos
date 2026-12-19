@@ -63,12 +63,11 @@ export function taskDates(data = {}, now = new Date(), { archived = false, group
     // A group heading supplies the scheduled day. Keep deadlines, other days and missed
     // appointments explicit, even when a task has both a schedule and a deadline.
     const grouped = scheduled === groupDay && !elapsed && tone !== 'overdue';
-    if (grouped && !time) return dates;
     dates.push({
       key: 'scheduled',
       date: scheduled,
       title: 'Scheduled',
-      label: grouped ? time : dueLabel(scheduled, now) + (time ? ' · ' + time : ''),
+      label: grouped ? time || 'All day' : dueLabel(scheduled, now) + (time ? ' · ' + time : ''),
       ...(time ? { time } : {}),
       tone: elapsed ? 'overdue' : tone,
     });

@@ -74,12 +74,12 @@ def verify_elapsed_schedule(page, core, url, mobile=False):
         expect(check.locator(".overview-greeting")).to_be_visible()
         assert_day_order(".overview-tasks .task-row")
         tone(schedule(row(past)), "overdue", "Today · 09:00")
-        expect(schedule(row(all_day))).to_have_count(0)
+        tone(schedule(row(all_day)), "today", "All day")
         tone(row(past).locator('time[aria-label^="Deadline:"]'), "today", "Today")
 
         visit("today")
         expect(check.locator(".today-page")).to_be_visible()
-        expect(schedule(row(all_day))).to_have_count(0)
+        tone(schedule(row(all_day)), "today", "All day")
         tone(row(past).locator('time[aria-label^="Deadline:"]'), "today", "Today")
         tone(schedule(row(past)), "overdue", "Today · 09:00")
         tone(schedule(row(future)), "overdue", "Today · 12:05")
@@ -98,6 +98,11 @@ def verify_elapsed_schedule(page, core, url, mobile=False):
         week_row = check.locator('#week-day-2026-12-07 .week-view-task[data-task-id="' + past["id"] + '"]')
         tone(schedule(week_row), "overdue", "Today · 09:00")
         assert_day_order("#week-day-2026-12-07 .week-view-task")
+        week_all_day = check.locator(
+            '#week-day-2026-12-07 .week-view-task[data-task-id="' + all_day["id"] + '"]'
+        )
+        expect(week_all_day).to_be_visible()
+        expect(schedule(week_all_day)).to_have_count(0)
 
         visit("calendar")
         activate(check.get_by_role("group", name="Calendar view").get_by_role("button", name="Scheduled", exact=True))

@@ -102,8 +102,8 @@ test('day headings remove the repeated day without hiding deadlines or a differe
   const at = new Date(2026, 11, 7, 9, 30);
   const scheduled = { scheduled_at: at.toISOString() };
   const labels = (data, day, now = at) => taskRecordDates({ data }, now, day).map(date => date.label);
-  assert.deepEqual(labels(scheduled, today), []);
-  assert.deepEqual(labels({ ...scheduled, due_date: today }, today), ['Today']);
+  assert.deepEqual(labels(scheduled, today), ['All day']);
+  assert.deepEqual(labels({ ...scheduled, due_date: today }, today), ['Today', 'All day']);
   const timed = { ...scheduled, scheduled_has_time: true, due_date: '2026-12-08' };
   assert.deepEqual(labels(timed, today), ['Tomorrow', '09:30']);
   assert.deepEqual(labels(timed, '2026-12-08'), ['Tomorrow', 'Today · 09:30']);

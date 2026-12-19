@@ -40,7 +40,10 @@ export function WeekTaskCard({
       ? statusText(status)
       : undefined;
   const labels = taskLabels(record.data?.labels);
-  const dates = useTaskRecordDates(record, showSchedule ? undefined : taskDate(record));
+  // Every entry in a week day is scheduled. Today can also contain deadline-only rows.
+  const dates = useTaskRecordDates(record, showSchedule ? undefined : taskDate(record)).filter(
+    (date) => date.key === 'deadline' || showSchedule || date.time || date.tone === 'overdue',
+  );
   const repeat = taskRepeatLabel(record.data);
   const duration = taskDurationLabel(record.data?.estimate_minutes);
   const metadata = Boolean(
