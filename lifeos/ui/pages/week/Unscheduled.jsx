@@ -4,6 +4,7 @@ import { SearchField } from '../../shared/ui/SearchField.jsx';
 import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import { dayLabel } from '../../shared/lib/planning-dates.mjs';
 import { WeekTask } from './WeekTask.jsx';
+import { weekday } from './week-dates.mjs';
 import {
   filterUnscheduled,
   groupUnscheduled,
@@ -163,9 +164,7 @@ export function Unscheduled({
                 disabled={batchBusy}
                 onClick={() => setDestination(date.key)}
               >
-                <small>
-                  {date.date.toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 2)}
-                </small>
+                <small>{weekday.format(date.date).slice(0, 2)}</small>
                 <span>{date.date.getDate()}</span>
               </button>
             ))}

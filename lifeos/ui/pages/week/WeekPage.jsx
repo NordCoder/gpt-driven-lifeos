@@ -12,7 +12,7 @@ import {
 import { ChevronDown, X } from 'lucide-react';
 import { useTaskDragSensors, usesTouchTaskDrag } from '../../features/task-sections/task-drag.mjs';
 import { dayLabel } from '../../shared/lib/planning-dates.mjs';
-import { taskDate } from './week-dates.mjs';
+import { describeWeekDay, taskDate, weekday } from './week-dates.mjs';
 import { WeekTask, WeekTaskCard } from './WeekTask.jsx';
 import { taskDestination } from '../../entities/task/presentation.mjs';
 import { createTaskActionSource } from '../../entities/task/context-actions.mjs';
@@ -176,7 +176,7 @@ function WeekPage({
   });
   const dateCell = (date, tasks) => (
     <>
-      <small>{date.date.toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 2)}</small>
+      <small>{weekday.format(date.date).slice(0, 2)}</small>
       <b>{date.date.getDate()}</b>
       <span
         className="week-day-jump-dot"
@@ -235,9 +235,10 @@ function WeekPage({
             <button
               key={date.key}
               type="button"
-              aria-label={'Jump to ' + date.key}
               aria-current={date.key === today ? 'date' : undefined}
-              aria-description={grouped.get(date.key).length + ' tasks'}
+              aria-description={
+                'Jump to ' + describeWeekDay(date.date, grouped.get(date.key).length)
+              }
               onClick={() => scrollWeekDay(date.key)}
             >
               {dateCell(date, grouped.get(date.key))}

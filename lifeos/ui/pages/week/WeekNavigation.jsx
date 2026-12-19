@@ -18,7 +18,7 @@ export function WeekNavigation({ navigation }) {
       <button
         type="button"
         className="week-header-range"
-        aria-label="This week"
+        aria-description="Return to this week"
         title="Return to this week"
         onClick={onCurrent}
       >

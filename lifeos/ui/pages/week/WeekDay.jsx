@@ -1,7 +1,7 @@
 import React from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
-import { weekday, monthDay, scheduledAtNoon } from './week-dates.mjs';
+import { describeWeekDay, monthDay, scheduledAtNoon } from './week-dates.mjs';
 import { WeekTask, WeekTaskCard } from './WeekTask.jsx';
 import { Plus } from 'lucide-react';
 
@@ -52,7 +52,7 @@ export function WeekDay({ date, tasks, onAdd, taskProps, dragging }) {
       ref={setNodeRef}
       id={'week-day-' + key}
       className={`week-view-day${key === date.today ? ' is-today' : ''}${isOver ? ' is-over' : ''}`}
-      aria-label={`${weekday.format(date.date)} ${monthDay.format(date.date)}, ${tasks.length} tasks`}
+      aria-label={describeWeekDay(date.date, tasks.length)}
     >
       <DayHeading date={date} count={tasks.length} />
       <div className="week-view-day-tasks">

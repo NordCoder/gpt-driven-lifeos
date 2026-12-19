@@ -3,7 +3,7 @@ from datetime import date, timedelta
 from pathlib import Path
 import os
 import sys
-from week_agenda_acceptance import toggle_unscheduled
+from week_agenda_acceptance import toggle_unscheduled, week_jump
 import uuid
 from playwright.sync_api import sync_playwright, expect
 from task_touch_gesture import long_press_drag
@@ -175,7 +175,7 @@ with sync_playwright() as pw:
                 expect(week.get_by_role("group",name="Week layout")).to_have_count(0)
                 from week_swipe_acceptance import assert_week_swipe, assert_week_touch_lock
                 assert_week_swipe(page)
-                activate(week.get_by_role("button",name="Jump to "+target,exact=True))
+                activate(week_jump(week, target))
             card = week.locator('.week-view-task[data-task-id="'+both["id"]+'"]')
             expect(card).to_be_visible()
             if touch:
@@ -218,7 +218,7 @@ with sync_playwright() as pw:
                 activate(dialog.get_by_role("button",name=label,exact=True))
             assert moved.value.json()["status"]=="ok"
             if touch:
-                activate(week.get_by_role("button",name="Jump to "+day,exact=True))
+                activate(week_jump(week, day))
             expect(week.locator('#week-day-'+day+' .week-view-task[data-task-id="'+both["id"]+'"]')).to_be_visible()
             restored=read(both)
             assert restored["data"]["scheduled_at"][:10]==day and restored["data"]["due_date"]==day
@@ -231,7 +231,7 @@ with sync_playwright() as pw:
                 key=(monday+timedelta(days=index)).isoformat()
                 lane=week.locator("#week-day-"+key)
                 if touch:
-                    activate(week.get_by_role("button",name="Jump to "+key,exact=True))
+                    activate(week_jump(week, key))
                 activate(lane.get_by_role("button",name="Add task on "+key,exact=True))
                 quick=page.get_by_role("dialog",name="Create task",exact=True) if touch else lane.get_by_role("form",name="Quick add task",exact=True)
                 name=prefix+" day "+str(index)
@@ -247,14 +247,14 @@ with sync_playwright() as pw:
             if touch:
                 saturday=(monday+timedelta(days=5)).isoformat()
                 sunday=(monday+timedelta(days=6)).isoformat()
-                activate(week.get_by_role("button",name="Jump to "+saturday,exact=True))
+                activate(week_jump(week, saturday))
                 source=week.locator("#week-day-"+saturday).get_by_role("button",name=prefix+" day 5",exact=True)
                 target=week.locator("#week-day-"+sunday+" .week-view-day-label")
                 expect(source).to_be_visible()
                 expect(week.locator(".week-view-drag")).to_have_count(0)
                 source.scroll_into_view_if_needed()
                 assert_week_touch_lock(page,source)
-                activate(week.get_by_role("button",name="Jump to "+saturday,exact=True))
+                activate(week_jump(week, saturday))
                 source.scroll_into_view_if_needed()
                 target.scroll_into_view_if_needed()
                 with page.expect_response(lambda r:r.url.endswith("/api/lifeos/v1/update") and r.request.post_data_json.get("id")==created[-2]) as drag_receipt:

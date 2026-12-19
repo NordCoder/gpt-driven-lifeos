@@ -3,7 +3,7 @@ import re
 """Exercise the active React UI against a synthetic local SQLite fixture."""
 import os
 import sys
-from week_agenda_acceptance import assert_week_agenda, toggle_unscheduled
+from week_agenda_acceptance import assert_week_agenda, toggle_unscheduled, week_jump
 import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
@@ -1059,7 +1059,9 @@ with sync_playwright() as playwright:
                 expect(week_range).to_have_text(start_label)
                 header.get_by_role("button",name="Previous week",exact=True).click()
                 expect(week_range).not_to_have_text(start_label)
-                header.get_by_role("button",name="This week",exact=True).click()
+                return_week=header.get_by_role("button",name=week_range.inner_text(),exact=True)
+                expect(return_week).to_have_accessible_description("Return to this week")
+                return_week.click()
                 expect(week_range).to_have_text(start_label)
                 assert page.locator(".week-view-day time").evaluate_all("nodes=>nodes.map(n=>n.dateTime)")==original_days
                 from week_swipe_acceptance import assert_week_swipe
@@ -3385,7 +3387,7 @@ with sync_playwright() as playwright:
             page.reload()
             expect(page.locator(".week-view")).to_be_visible()
             if touch:
-                activate(page.get_by_role("button",name="Jump to "+today,exact=True))
+                activate(week_jump(page, today))
             week_card=page.locator('.week-view-task[data-task-id="'+week_task["id"]+'"]')
             if touch:
                 expect(week_card.get_by_role("button",name="Move "+week_task["title"],exact=True)).not_to_be_visible()
@@ -3467,7 +3469,7 @@ with sync_playwright() as playwright:
                         opener=page.locator(".today-page").get_by_role("button",name="Add task",exact=True)
                 elif source=="week":
                     if touch:
-                        activate(page.get_by_role("button",name="Jump to "+today,exact=True))
+                        activate(week_jump(page, today))
                     opener=page.locator("#week-day-"+today).get_by_role("button",name="Add task on "+today,exact=True)
                 elif source=="calendar":
                     opener=page.locator(".calendar-agenda-actions").get_by_role("button",name="Task",exact=True)
@@ -3501,7 +3503,7 @@ with sync_playwright() as playwright:
                     expect(page.locator(".calendar-agenda").get_by_title("Scheduled: "+name,exact=True)).to_be_visible()
                 else:
                     if source=="week" and touch:
-                        activate(page.get_by_role("button",name="Jump to "+today,exact=True))
+                        activate(week_jump(page, today))
                     expect(page.locator(selector).get_by_role("button",name=name,exact=True)).to_be_visible()
                 assert core_call("get",{"id":created["id"]})["record"]==created
             print("PASS UX24 TASK-001 inbox/today/week/calendar/area and earlier project/subject/dashboard creation "+device)
@@ -3534,7 +3536,7 @@ with sync_playwright() as playwright:
                 surface=page.locator(selector)
                 title=current["title"]
                 if source=="week" and touch:
-                    activate(page.get_by_role("button",name="Jump to "+today,exact=True))
+                    activate(week_jump(page, today))
                 if source=="calendar":
                     activate(surface.get_by_role("button",name="Scheduled",exact=True))
                     target=surface.locator(".calendar-agenda").get_by_title("Scheduled: "+title,exact=True)

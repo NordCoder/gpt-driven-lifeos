@@ -259,7 +259,9 @@ with sync_playwright() as playwright:
         current=week_range.inner_text()
         week_header.get_by_role("button",name="Next week",exact=True).tap()
         expect(week_range).not_to_have_text(current)
-        week_header.get_by_role("button",name="This week",exact=True).tap()
+        return_week=week_header.get_by_role("button",name=week_range.inner_text(),exact=True)
+        expect(return_week).to_have_accessible_description("Return to this week")
+        return_week.tap()
         expect(week_range).to_have_text(current)
         from week_swipe_acceptance import assert_week_swipe
         assert_week_swipe(page)

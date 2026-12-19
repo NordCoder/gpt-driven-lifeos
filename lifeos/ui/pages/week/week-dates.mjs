@@ -1,5 +1,11 @@
 import { calendarBounds, localDate } from '../../config.mjs';
 
+const fullDay = new Intl.DateTimeFormat('en-US', { dateStyle: 'full' });
+
+export function describeWeekDay(date, count) {
+  return `${fullDay.format(date)} · ${count} ${count === 1 ? 'task' : 'tasks'}`;
+}
+
 export const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
 export const monthDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 export const dayKey = (value) => localDate(value);

@@ -140,7 +140,9 @@ test('WeekView renders seven day sections, groups scheduled dates, moves tasks, 
     await waitFor(()=>window.document.querySelector('.header [data-week-range]').textContent===initialLabel);
     window.document.querySelector('[aria-label="Previous week"]').click();
     await waitFor(()=>window.document.querySelector('.header [data-week-range]').textContent!==initialLabel&&window.document.querySelector('.header [data-week-range]').textContent!==nextLabel);
-    window.document.querySelector('[aria-label="This week"]').click();
+    const current = window.document.querySelector('[aria-description="Return to this week"]');
+    assert.equal(current.textContent, window.document.querySelector('.header [data-week-range]').textContent);
+    current.click();
     await waitFor(()=>window.document.querySelector('.header [data-week-range]').textContent===initialLabel);
     assert.deepEqual([...window.document.querySelectorAll('.week-view-day time')].map(node=>node.dateTime),initialDays);
     assert.deepEqual(errors,[]);

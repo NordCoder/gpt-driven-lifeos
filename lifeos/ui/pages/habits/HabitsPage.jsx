@@ -77,7 +77,8 @@ export function HabitsPage({ records, onOpen, onAdd, tracker }) {
         <button
           className="habit-period"
           onClick={() => setAnchor(null)}
-          aria-label="Return to today"
+          aria-description="Return to today"
+          title="Return to today"
         >
           {monthly
             ? monthLabel(date)
