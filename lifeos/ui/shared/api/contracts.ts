@@ -52,6 +52,9 @@ export interface LifeOSRecord<Kind extends string = string, Data extends RecordD
   kind: Kind;
   title: string;
   data: Data;
+  body_omitted?: boolean;
+  body_bytes?: number;
+  body_sha256?: string;
   area_id: RecordId | null;
   project_id: RecordId | null;
   collection_id: RecordId | null;
@@ -210,6 +213,7 @@ export interface ApiOperations {
     result: Page<LifeOSRecord>;
   };
   create: { args: CreateArgs; result: MutationReceipt & { record: LifeOSRecord } };
+  note_replace: { args: UpdateArgs; result: MutationReceipt & { record: LifeOSRecord } };
   update: { args: UpdateArgs; result: MutationReceipt & { record: LifeOSRecord } };
   archive: { args: RevisionMutation; result: MutationReceipt & { record: LifeOSRecord } };
   restore: { args: RevisionMutation; result: MutationReceipt & { record: LifeOSRecord } };

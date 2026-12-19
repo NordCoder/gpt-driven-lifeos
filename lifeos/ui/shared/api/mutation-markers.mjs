@@ -4,6 +4,7 @@ const STORAGE_KEY = 'lifeos.pending-mutations.v1';
 const operations = new Set([
   'create',
   'update',
+  'note_replace',
   'archive',
   'restore',
   'complete_tree',

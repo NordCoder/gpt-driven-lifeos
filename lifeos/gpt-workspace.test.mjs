@@ -10,7 +10,7 @@ const mcp=(f,op,args={})=>callLifeOSTool('lifeos_'+op,{name:'lifeos_'+op,argumen
 test('agent contract advertises preview without changing tool count',async()=>{
  const f=fixture(),s=await mcp(f,'schema')
  assert.equal(s.status,'ok');assert.equal(s.workspace_contract.preview.tool,'lifeos_schema')
- assert.equal(lifeosTools.length,10)
+ assert.equal(lifeosTools.length,17)
  assert.equal(lifeosTools.find(t=>t.name==='lifeos_schema').annotations.readOnlyHint,true)
  assert.equal(count(f,'lifeos_records'),0)
 })

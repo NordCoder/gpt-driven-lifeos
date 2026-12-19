@@ -304,7 +304,7 @@ Use only synthetic fixtures. For writes capture IDs, revisions, relations and mu
 | SYNC-005 | Open same revision in both contexts; save competing updates. | CAS conflict, preserve unsaved draft. |
 | SYNC-006 | Pin/unpin entity in one context; refresh other navigation. | Local filters versus persisted record favorite. |
 | SYNC-007 | Edit collection row/page layout in one client; refresh other; compare data. | Stable keys, partial source. |
-| SYNC-008 | Run existing owner, Telegram read-only and tool-count tests. | 13 Telegram / 10 LifeOS tools; no writes to Telegram. |
+| SYNC-008 | Run existing owner, Telegram read-only and tool-count tests. | 13 Telegram / 17 LifeOS tools; no writes to Telegram. |
 
 ## EDGE
 

@@ -62,13 +62,13 @@ Unconfirmed user-authored Markdown and the exact body-only mutation request are 
 
 ## Inline note creation
 
-Contextual workspaces now create a named empty Markdown document directly, then open the full editor. The JournalEntry body must still be present and non-null, but may be empty; required text on other record kinds remains unchanged. One app-owned creation queue preserves the exact request on unknown outcomes, including same-tab reloads, and never starts another create while the result is uncertain. Creation in Journal and property editing still use their existing composer. No D1 migration or new resource is needed.
+Contextual workspaces now create a named empty Markdown document directly, then open the full editor. On creation the JournalEntry body must be present and non-null, but may be empty; required text on other record kinds remains unchanged. One app-owned creation queue preserves the exact request on unknown outcomes, including same-tab reloads, and never starts another create while the result is uncertain. Creation in Journal and property editing still use their existing composer.
 
 Browser acceptance now reloads the actual page after a lost response and second edit, then verifies that no mutation was automatically replayed and the restored request is identical. A storage quota or availability failure is displayed while unsaved content remains in memory. Confirmed recovery checkpoints must be removed.
 
-## Bounded document capacity
+## Versioned Markdown
 
-Migration 0008 raises the encoded JSON data budget for JournalEntry alone from 16 to 48 KiB, retaining the existing 64 KiB HTTP request limit and 112 KiB page budget for full before/after history. The size is measured in encoded UTF-8 bytes including metadata and JSON escaping; the character limit is 49152. This is intentionally a bounded intermediate step, not unlimited document storage. The existing atomic mutation/receipt contract, IDs, links and attachment metadata remain intact. Migration rebuilds the records table and both dependent tables in one transaction, preserves all indexes and does not change Telegram tables. A future separate body store will need version references and a bounded history contract; it is not implemented here.
+Migration 0011 supersedes the inline 48 KiB storage introduced by 0008. JournalEntry metadata and Markdown now have independent limits. See [Notes transport, history and recovery](notes.md) and [the release procedure](../deployment/README.md#versioned-markdown-0011).
 
 The production browser gate found a highlighting plugin crash with duplicate Lezer/CodeMirror versions. The lockfile now uses the already resolved 1.5.7 common, 6.7.6 state and 6.44.3 view at the root and removes nested duplicate instances. The owner-only HTML test validates the per-response nonce instead of expecting literal template HTML. Full acceptance is required again.
 

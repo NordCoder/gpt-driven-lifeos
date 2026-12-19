@@ -153,7 +153,8 @@ test('recursive rename preserves IDs, Markdown, folder markers, other vaults and
   const byId=new Map(result.records.map(r=>[r.id,r]));
   assert.equal(byId.get(root.id).title,'Moved');
   assert.equal(byId.get(empty.id).data.folder,'Elsewhere/Moved/Empty');
-  assert.deepEqual(byId.get(note.id).data,{...note.data,folder:'Elsewhere/Moved/Nested/Deep'});
+  assert.equal(byId.get(note.id).body_omitted,true);
+  assert.deepEqual((await f.call('get',{id:note.id})).record.data,{...note.data,folder:'Elsewhere/Moved/Nested/Deep'});
   assert.equal(byId.get(note.id).title,note.title);
   assert.equal(byId.get(note.id).revision,note.revision+1);
   for(const record of [nearby,foreign,archived]){
@@ -162,7 +163,8 @@ test('recursive rename preserves IDs, Markdown, folder markers, other vaults and
   }
   const history=await f.call('history',{id:note.id});
   assert.equal(history.items[0].before.data.folder,note.data.folder);
-  assert.equal(history.items[0].after.data.body,note.data.body);
+  assert.equal(history.items[0].after.body_omitted,true);
+  assert.equal((await f.call('note_read',{id:note.id,revision:history.items[0].revision})).text,note.data.body);
   const replay=await f.call('move_note_folder',args);
   assert.equal(replay.replayed,true);
   assert.deepEqual(replay.records,result.records);

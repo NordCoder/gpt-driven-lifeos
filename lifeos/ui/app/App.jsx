@@ -1,3 +1,4 @@
+import { bindWorkspaceShortcuts } from './shortcuts.mjs';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useReminders } from '../features/reminders/useReminders.mjs';
 import { useHabitLog } from '../pages/habits/useHabitLog.mjs';
@@ -179,23 +180,6 @@ export function App() {
     },
     onNotice: setNotice,
   });
-  useEffect(() => {
-    const onKey = (event) => {
-      if (
-        (event.ctrlKey || event.metaKey) &&
-        event.key.toLowerCase() === 'k' &&
-        !editor &&
-        !addMenu &&
-        !palette &&
-        !document.querySelector('[aria-modal="true"]')
-      ) {
-        event.preventDefault();
-        setPalette(true);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [editor, addMenu, palette]);
   const applyRecords = (items) => mergeRecords(items);
   const favorite = useSpaceFavorite({
     workspace,
@@ -517,38 +501,23 @@ export function App() {
       throw error;
     }
   };
+  const shortcutActions = useRef({});
+  shortcutActions.current = {
+    search: () => setPalette(true),
+    quickAdd: isNotesRoute(active) ? null : () => void add('Task'),
+  };
   useEffect(() => {
-    const onKey = (event) => {
-      if (
-        event.defaultPrevented ||
-        event.isComposing ||
-        event.repeat ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        event.shiftKey
-      )
-        return;
-      if (
-        isNotesRoute(active) ||
-        event.key.toLowerCase() !== 'q' ||
-        !window.matchMedia?.('(min-width: 761px)').matches
-      )
-        return;
-      if (
-        editor ||
-        addMenu ||
-        palette ||
-        document.querySelector('[aria-modal="true"]') ||
-        event.target?.closest?.('input, textarea, select, [contenteditable="true"]')
-      )
-        return;
-      event.preventDefault();
-      void add('Task');
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
+    if (editor || addMenu || palette) return;
+    return bindWorkspaceShortcuts(window, {
+      get search() {
+        return shortcutActions.current.search;
+      },
+      get quickAdd() {
+        return shortcutActions.current.quickAdd;
+      },
+    });
+  }, [editor, addMenu, palette]);
+
   const saved = (record, changedRecords) => {
     applyRecords(changedRecords || [record]);
     if (editor?.defaults?.inlineScope) inline.clear(editor.defaults.inlineScope);

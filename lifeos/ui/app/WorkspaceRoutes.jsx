@@ -134,7 +134,9 @@ function WorkspaceContent({
   const notesMode = isNotesRoute(active);
   const scope = workspace.noteSpaceRoute || active;
   const exitNotes = () => actions.exitNotes(scope, workspace.selectedNoteOwner);
-  if (loading || loadedView !== active || error) {
+  const pendingNotes =
+    notesMode && workspace.noteSpaceRoute && !error && (loading || loadedView !== active);
+  if (!pendingNotes && (loading || loadedView !== active || error)) {
     if (notesMode)
       return (
         <NotesFeedback onExit={exitNotes}>
@@ -162,7 +164,9 @@ function WorkspaceContent({
       );
     return (
       <NotesWorkspace
-        key={scope + ':' + (documentId || 'index')}
+        key={scope}
+        opening={Boolean(pendingNotes && documentId)}
+        onRefresh={() => void refresh({ background: true })}
         owner={workspace.selectedNoteOwner}
         registry={actions.noteDrafts}
         creation={actions.noteCreation}

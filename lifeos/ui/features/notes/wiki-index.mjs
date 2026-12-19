@@ -63,7 +63,10 @@ export function createWikiIndex({ list = readAll, request = api, now = Date.now 
     },
     async backlinks(target) {
       const { items, partial } = await index(true);
-      return { items: findBacklinks(items, target, partial), partial };
+      return {
+        items: findBacklinks(items, target, partial),
+        partial: partial || items.some((note) => note.body_omitted),
+      };
     },
   };
 }

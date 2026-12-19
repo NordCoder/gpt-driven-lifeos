@@ -7,7 +7,7 @@ import {EXPECTED_SYSTEM_KINDS,systemKindNames} from './test-system-kinds.mjs'
 const base='https://local.invalid'
 const legacyNames=['runtime_probe','telegram_transport_probe','batch_probe','ping','echo','get_test_messages','runtime_info']
 const telegramNames=['telegram_status','telegram_capabilities','mtproto_probe','telegram_query','telegram_attachment','telegram_media_probe']
-const lifeosNames=['status','schema','get','list','create','update','archive','restore','audit','history'].map(x=>'lifeos_'+x)
+const lifeosNames=['status','schema','get','list','create','update','archive','restore','audit','history','note_stat','note_read','note_append','note_edit_begin','note_edit_chunk','note_edit_commit','note_edit_abort'].map(x=>'lifeos_'+x)
 const mkTools=names=>names.map(name=>({name,inputSchema:{type:'object',properties:{}}}))
 function transport(){
  const f=fixture();let calls=[],forwards=[];const tools=mkTools(telegramNames)
@@ -19,7 +19,7 @@ function transport(){
  return {...f,calls,forwards,rpc,callMcp:call,list}
 }
 const assertOk=r=>assert.equal(r.status,'ok',JSON.stringify(r));
-test('catalog includes 13 original tools and Telegram recovery and advertises 10 unique LifeOS tools only with both flags',async()=>{const f=transport();const all=await f.list();assert.deepEqual(all.map(x=>x.name),[...legacyNames,...telegramNames,'telegram_recover_coordinator',...lifeosNames]);assert.equal(new Set(all.map(x=>x.name)).size,24);for(const t of lifeosTools){assert.equal(t.inputSchema.type,'object');assert.equal(t.inputSchema.additionalProperties,false);assert.equal(t.annotations.readOnlyHint,!['lifeos_create','lifeos_update','lifeos_archive','lifeos_restore'].includes(t.name))}f.env.LIFEOS_MCP_ENABLED='0';assert.equal((await f.list()).length,14);f.env.LIFEOS_MCP_ENABLED='1';f.env.LIFEOS_ENABLED='0';assert.equal((await f.list()).length,14);assert.equal(count(f,'lifeos_requests'),0)})
+test('catalog includes 13 original tools and Telegram recovery and advertises 17 unique LifeOS tools only with both flags',async()=>{const f=transport();const all=await f.list();assert.deepEqual(all.map(x=>x.name),[...legacyNames,...telegramNames,'telegram_recover_coordinator',...lifeosNames]);assert.equal(new Set(all.map(x=>x.name)).size,31);for(const t of lifeosTools){assert.equal(t.inputSchema.type,'object');assert.equal(t.inputSchema.additionalProperties,false);assert.equal(t.annotations.readOnlyHint,!['lifeos_create','lifeos_update','lifeos_archive','lifeos_restore','lifeos_note_append','lifeos_note_edit_begin','lifeos_note_edit_chunk','lifeos_note_edit_commit','lifeos_note_edit_abort'].includes(t.name))}f.env.LIFEOS_MCP_ENABLED='0';assert.equal((await f.list()).length,14);f.env.LIFEOS_MCP_ENABLED='1';f.env.LIFEOS_ENABLED='0';assert.equal((await f.list()).length,14);assert.equal(count(f,'lifeos_requests'),0)})
 test('existing list tool advertises exact subject_id filtering without adding a tool',()=>{const list=lifeosTools.find(t=>t.name==='lifeos_list');assert.equal(list.inputSchema.properties.subject_id.pattern,'^los_[0-9a-f]{32}$');assert.match(list.description,/Task and JournalEntry support exact subject_id/)})
 test('status and schema are live, audited, no Telegram access',async()=>{const f=transport();const s=await f.callMcp('status');assertOk(s);assert.equal(s.mcp_build_id,MCP_BUILD_ID);assert.equal(s.ready,true);assert.equal(audit(f,s).channel,'mcp');const c=await f.callMcp('schema');assertOk(c);assert.deepEqual(systemKindNames(c.system),EXPECTED_SYSTEM_KINDS);assert.equal(f.calls.length,0);assert.equal(f.forwards.length,0)})
 test('owner authorization and MCP activation are enforced independently of discovery',async()=>{const f=transport();for(const owner of ['','wrong-owner'])expectError(await f.callMcp('status',{}, {headers:{'oai-authenticated-user-id':owner}}),'AUTH_REQUIRED');f.env.LIFEOS_MCP_ENABLED='0';expectError(await f.callMcp('status'),'NOT_CONFIGURED');assert.equal(count(f,'lifeos_requests'),0);assert.equal((await f.call('status')).ready,true);f.env.LIFEOS_MCP_ENABLED='1';f.env.LIFEOS_ENABLED='0';expectError(await f.callMcp('status'),'NOT_CONFIGURED');assert.equal(count(f,'lifeos_requests'),1)})
@@ -170,4 +170,47 @@ test('owner MCP can schedule, settle and restore finance plans without recording
   }
   for(const kind of ['Expense','Income']) assert.deepEqual((await f.callMcp('list',{kind})).items,[]);
   assert.deepEqual(f.calls,[]);
+});
+
+test('note transport accounts for both result copies, escaped text and request framing',async()=>{
+  const f=transport();
+  const rpc=(name,args)=>f.rpc({id:'"'.repeat(128),jsonrpc:'2.0',method:'tools/call',params:{name:'lifeos_'+name,arguments:args}});
+  async function bounded(op,args){
+    const raw=await (await rpc(op,args)).text();
+    assert.ok(Buffer.byteLength(raw)<=32768);
+    const result=JSON.parse(raw).result;
+    const value=result.structuredContent;
+    assertOk(value);
+    assert.deepEqual(JSON.parse(result.content[0].text),value);
+    return value;
+  }
+  const created=await bounded('create',{kind:'JournalEntry',title:'Transport',data:{date:'2026-11-30',body:''},mutation_key:f.mutation()});
+  const id=created.record.id;
+  const exact=JSON.stringify({id:1,jsonrpc:'2.0',method:'tools/call',params:{name:'lifeos_note_stat',arguments:{id}}}).padEnd(32768);
+  assertOk((await (await f.rpc(null,{body:exact})).json()).result.structuredContent);
+  assert.equal((await f.rpc(null,{body:exact+' '})).status,413);
+  const text='\u0001'.repeat(4096);
+  assert.equal((await rpc('note_append',{id,expected_revision:1,text:text+text,mutation_key:f.mutation()})).status,413);
+  await bounded('note_append',{id,expected_revision:1,text,mutation_key:f.mutation()});
+  await bounded('note_append',{id,expected_revision:2,text,mutation_key:f.mutation()});
+  const meta=await bounded('get',{id});
+  assert.equal(meta.record.body_omitted,true);
+  expectError(await f.callMcp('update',{id,expected_revision:3,mutation_key:f.mutation(),data:{body:''}}),'INVALID_STATE');
+  let cursor=null,seen='';
+  do{
+    const page=await bounded('note_read',{id,cursor});
+    assert.ok(page.text.length>0);
+    seen+=page.text;
+    cursor=page.next_cursor;
+  }while(cursor);
+  assert.equal(seen===text+text,true);
+  for(let i=0;i<5;i++)await f.create('JournalEntry','Other '+i,{date:'2026-11-30',body:'x'.repeat(8100)});
+  const ids=[];
+  do{
+    const result=await bounded('list',{kind:'JournalEntry',full:true,cursor});
+    ids.push(...result.items.map(row=>row.id));
+    cursor=result.next_cursor;
+  }while(cursor);
+  assert.equal(new Set(ids).size,6);
+  assert.equal(ids.length,6);
 });

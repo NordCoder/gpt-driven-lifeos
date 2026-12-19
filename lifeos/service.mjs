@@ -3,10 +3,11 @@ import {folderAccess,changeFolderLock} from './application/folder-locks.mjs'
 import {reminderOperations,reminderOperation} from './application/reminders.mjs'
 import {authorize} from '../service/authorize.mjs'
 import {fileOperations,files} from './application/attachments.mjs'
+import {MAX_NOTE_BODY_BYTES} from './domain/note-limits.mjs'
 import {fail} from './schema.mjs'
 import {binding,requestId,beginRequest,finishRequest,perform,OPERATIONS} from './store.mjs'
-const known=new Set(['PROVIDER_UNAVAILABLE','NOT_CONFIGURED','AUTH_REQUIRED','ACCESS_DENIED','INVALID_ARGUMENT','INVALID_REFERENCE','INVALID_STATE','NOT_FOUND','REVISION_CONFLICT','IDEMPOTENCY_CONFLICT','IDENTITY_CONFLICT','SCHEMA_CONFLICT','COLLECTION_ARCHIVED','PLAN_CONFLICT','LIMIT_EXCEEDED','DATABASE_UNAVAILABLE','AUDIT_UNAVAILABLE','OUTCOME_UNKNOWN','UNSUPPORTED_OPERATION'])
-function errorInfo(e){const code=e?.lifeosCode??(e?.code==='AUTH_REQUIRED'||e?.code==='NOT_CONFIGURED'?e.code:'DATABASE_UNAVAILABLE');return {code:known.has(code)?code:'DATABASE_UNAVAILABLE',...(typeof e?.field==='string'&&{field:e.field.slice(0,100)})}}
+const known=new Set(['STALE_CURSOR','INVALID_OFFSET','NOTE_TOO_LARGE','CHUNK_TOO_LARGE','HASH_MISMATCH','PROVIDER_UNAVAILABLE','NOT_CONFIGURED','AUTH_REQUIRED','ACCESS_DENIED','INVALID_ARGUMENT','INVALID_REFERENCE','INVALID_STATE','NOT_FOUND','REVISION_CONFLICT','IDEMPOTENCY_CONFLICT','IDENTITY_CONFLICT','SCHEMA_CONFLICT','COLLECTION_ARCHIVED','PLAN_CONFLICT','LIMIT_EXCEEDED','DATABASE_UNAVAILABLE','AUDIT_UNAVAILABLE','OUTCOME_UNKNOWN','UNSUPPORTED_OPERATION'])
+function errorInfo(e){const code=e?.lifeosCode??(e?.code==='AUTH_REQUIRED'||e?.code==='NOT_CONFIGURED'?e.code:'DATABASE_UNAVAILABLE');return {...(code==='NOTE_TOO_LARGE'&&{limit_bytes:MAX_NOTE_BODY_BYTES,total_bytes:e.size}),code:known.has(code)?code:'DATABASE_UNAVAILABLE',...(typeof e?.field==='string'&&{field:e.field.slice(0,100)})}}
 // Both future MCP and browser entry use this boundary; channel is set by the trusted transport.
 export async function executeLifeOS({request,env,channel,operation,loadArgs}){
  const lock=operation==='folder_lock';
@@ -18,8 +19,8 @@ export async function executeLifeOS({request,env,channel,operation,loadArgs}){
   const fileOperation=fileOperations.includes(operation);
   const reminder=reminderOperations.includes(operation);
   if((history||lock||fileOperation||reminder)&&channel!=='web')throw fail('UNSUPPORTED_OPERATION');
-  if(channel==='mcp'&&['activity','complete_tree','restore_tree','move_tree','move_note_folder','archive_note_folder','subject_notes_cleanup'].includes(operation))throw fail('UNSUPPORTED_OPERATION');
-  const args=await loadArgs();if(typeof args?.id==='string'&&/^los_[0-9a-f]{32}$/.test(args.id))targetHint=args.id;if(typeof args?.collection_id==='string'&&/^los_[0-9a-f]{32}$/.test(args.collection_id))targetHint=args.collection_id;attemptedMutation=['create','update','archive','restore','complete_tree','restore_tree','move_tree','move_note_folder','archive_note_folder'].includes(operation)||(operation==='subject_notes_cleanup'&&(args.mode??'dry_run')==='apply');
+  if(channel==='mcp'&&['note_replace','note_import','activity','complete_tree','restore_tree','move_tree','move_note_folder','archive_note_folder','subject_notes_cleanup'].includes(operation))throw fail('UNSUPPORTED_OPERATION');
+  const args=await loadArgs();if(typeof args?.id==='string'&&/^los_[0-9a-f]{32}$/.test(args.id))targetHint=args.id;if(typeof args?.collection_id==='string'&&/^los_[0-9a-f]{32}$/.test(args.collection_id))targetHint=args.collection_id;attemptedMutation=['note_replace','note_import','note_append','note_edit_begin','note_edit_chunk','note_edit_commit','note_edit_abort','create','update','archive','restore','complete_tree','restore_tree','move_tree','move_note_folder','archive_note_folder'].includes(operation)||(operation==='subject_notes_cleanup'&&(args.mode??'dry_run')==='apply');
   if(fileOperation)attemptedMutation=['attachment_upload','attachment_remove'].includes(operation);
   if(reminder)attemptedMutation=operation!=='reminder_status';
   const access=channel==='web'&&!reminder&&!history ? await folderAccess(db,request) : null;

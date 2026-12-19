@@ -1,0 +1,1481 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "LifeOS Notes",
+    "version": "1.0.0",
+    "description": "Existing private Site, owner session required. Send same-origin JSON POST with X-LifeOS-Client: 1. Locked folders require the existing web unlock. MCP uses lifeos_ prefixed tool names and separate transport limits."
+  },
+  "servers": [
+    {
+      "url": "/api/lifeos/v1"
+    }
+  ],
+  "paths": {
+    "/note_stat": {
+      "post": {
+        "operationId": "note_stat",
+        "summary": "Read metadata, revision, exact Markdown byte length and SHA-256 without the body",
+        "parameters": [
+          {
+            "name": "X-LifeOS-Client",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/note_statInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/note_statResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Rejected or uncertain outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/note_read": {
+      "post": {
+        "operationId": "note_read",
+        "summary": "Read exact Markdown",
+        "parameters": [
+          {
+            "name": "X-LifeOS-Client",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/note_readInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/note_readResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Rejected or uncertain outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/note_append": {
+      "post": {
+        "operationId": "note_append",
+        "summary": "Append exact text without a separator",
+        "parameters": [
+          {
+            "name": "X-LifeOS-Client",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/note_appendInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/note_appendResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Rejected or uncertain outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/note_edit_begin": {
+      "post": {
+        "operationId": "note_edit_begin",
+        "summary": "Start an atomic Markdown replacement",
+        "parameters": [
+          {
+            "name": "X-LifeOS-Client",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/note_edit_beginInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/note_edit_beginResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Rejected or uncertain outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/note_edit_chunk": {
+      "post": {
+        "operationId": "note_edit_chunk",
+        "summary": "Upload the next nonempty Markdown chunk in byte order",
+        "parameters": [
+          {
+            "name": "X-LifeOS-Client",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/note_edit_chunkInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/note_edit_chunkResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Rejected or uncertain outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/note_edit_commit": {
+      "post": {
+        "operationId": "note_edit_commit",
+        "summary": "Publish the verified Markdown only if the original revision still matches",
+        "parameters": [
+          {
+            "name": "X-LifeOS-Client",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/note_edit_commitInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/note_edit_commitResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Rejected or uncertain outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/note_edit_abort": {
+      "post": {
+        "operationId": "note_edit_abort",
+        "summary": "Discard staged chunks without changing the note",
+        "parameters": [
+          {
+            "name": "X-LifeOS-Client",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/note_edit_abortInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/note_edit_abortResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Rejected or uncertain outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/note_import": {
+      "post": {
+        "operationId": "note_import",
+        "summary": "Create a complete note atomically",
+        "parameters": [
+          {
+            "name": "X-LifeOS-Client",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/note_importInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/note_importResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Rejected or uncertain outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/note_replace": {
+      "post": {
+        "operationId": "note_replace",
+        "summary": "Explicitly replace a complete note at the given revision",
+        "parameters": [
+          {
+            "name": "X-LifeOS-Client",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/note_replaceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/note_replaceResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Rejected or uncertain outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/get": {
+      "post": {
+        "operationId": "get",
+        "summary": "Fetch a complete JournalEntry on the web",
+        "parameters": [
+          {
+            "name": "X-LifeOS-Client",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/getInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/getResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Rejected or uncertain outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "const": "error"
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "field": {
+                "type": "string"
+              },
+              "total_bytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "limit_bytes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "code"
+            ]
+          }
+        },
+        "required": [
+          "request_id",
+          "status",
+          "error"
+        ]
+      },
+      "ReceiptRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^los_[0-9a-f]{32}$",
+            "description": "Stable LifeOS record ID returned by a previous call."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Current revision from lifeos_get. On conflict reread before proposing a new mutation."
+          },
+          "body_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "body_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "kind": {
+            "const": "JournalEntry"
+          },
+          "title": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object"
+          },
+          "body_omitted": {
+            "const": true
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "body_bytes",
+          "body_sha256",
+          "kind",
+          "title",
+          "data",
+          "body_omitted"
+        ]
+      },
+      "Document": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^los_[0-9a-f]{32}$",
+            "description": "Stable LifeOS record ID returned by a previous call."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Current revision from lifeos_get. On conflict reread before proposing a new mutation."
+          },
+          "body_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "body_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "kind": {
+            "const": "JournalEntry"
+          },
+          "title": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "date",
+              "body"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "body_bytes",
+          "body_sha256",
+          "kind",
+          "title",
+          "data"
+        ]
+      },
+      "note_statInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^los_[0-9a-f]{32}$",
+            "description": "Stable LifeOS record ID returned by a previous call."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "note_statResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "const": "ok"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^los_[0-9a-f]{32}$",
+            "description": "Stable LifeOS record ID returned by a previous call."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Current revision from lifeos_get. On conflict reread before proposing a new mutation."
+          },
+          "body_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "body_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "kind": {
+            "const": "JournalEntry"
+          },
+          "title": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "archived_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "folder": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tags": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "favorite": {
+            "type": "boolean"
+          },
+          "task_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subject_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "area_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "project_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "request_id",
+          "status",
+          "id",
+          "revision",
+          "body_bytes",
+          "body_sha256",
+          "kind",
+          "title",
+          "date",
+          "archived_at"
+        ]
+      },
+      "note_readInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^los_[0-9a-f]{32}$",
+            "description": "Stable LifeOS record ID returned by a previous call."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Current revision from lifeos_get. On conflict reread before proposing a new mutation."
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Opaque next_cursor from the previous page; omit initially."
+          },
+          "max_bytes": {
+            "type": "integer",
+            "minimum": 4,
+            "maximum": 8192
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "note_readResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "const": "ok"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^los_[0-9a-f]{32}$",
+            "description": "Stable LifeOS record ID returned by a previous call."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Current revision from lifeos_get. On conflict reread before proposing a new mutation."
+          },
+          "body_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "body_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "text": {
+            "type": "string"
+          },
+          "offset_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "eof": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "status",
+          "id",
+          "revision",
+          "body_bytes",
+          "body_sha256",
+          "text",
+          "offset_bytes",
+          "next_cursor",
+          "eof"
+        ]
+      },
+      "note_appendInput": {
+        "type": "object",
+        "properties": {
+          "mutation_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,100}$",
+            "description": "Unique key for this logical mutation. Reuse exactly the same key AND arguments after an uncertain result; never generate a new key for a retry."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^los_[0-9a-f]{32}$",
+            "description": "Stable LifeOS record ID returned by a previous call."
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Current revision from lifeos_get. On conflict reread before proposing a new mutation."
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 8192,
+            "description": "Exact Markdown, up to 8192 UTF-8 bytes. The entire JSON-RPC request must fit 32768 bytes. Use 4096 bytes for escape-heavy input."
+          }
+        },
+        "required": [
+          "mutation_key",
+          "id",
+          "expected_revision",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "note_appendResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "const": "ok"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^los_[0-9a-f]{32}$",
+            "description": "Stable LifeOS record ID returned by a previous call."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Current revision from lifeos_get. On conflict reread before proposing a new mutation."
+          },
+          "body_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "body_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "appended_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mutation_request_id": {
+            "type": "string"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "status",
+          "id",
+          "revision",
+          "body_bytes",
+          "body_sha256",
+          "appended_bytes",
+          "mutation_request_id",
+          "replayed"
+        ]
+      },
+      "note_edit_beginInput": {
+        "type": "object",
+        "properties": {
+          "mutation_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,100}$",
+            "description": "Unique key for this logical mutation. Reuse exactly the same key AND arguments after an uncertain result; never generate a new key for a retry."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^los_[0-9a-f]{32}$",
+            "description": "Stable LifeOS record ID returned by a previous call."
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Current revision from lifeos_get. On conflict reread before proposing a new mutation."
+          },
+          "total_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1048576
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        },
+        "required": [
+          "mutation_key",
+          "id",
+          "expected_revision",
+          "total_bytes",
+          "sha256"
+        ],
+        "additionalProperties": false
+      },
+      "note_edit_beginResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "const": "ok"
+          },
+          "edit_id": {
+            "type": "string",
+            "pattern": "^edit_[a-f0-9]{32}$"
+          },
+          "offset_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expires_at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mutation_request_id": {
+            "type": "string"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "status",
+          "edit_id",
+          "offset_bytes",
+          "expires_at",
+          "mutation_request_id",
+          "replayed"
+        ]
+      },
+      "note_edit_chunkInput": {
+        "type": "object",
+        "properties": {
+          "edit_id": {
+            "type": "string",
+            "pattern": "^edit_[a-f0-9]{32}$"
+          },
+          "offset_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 8192,
+            "description": "Exact Markdown, up to 8192 UTF-8 bytes. The entire JSON-RPC request must fit 32768 bytes. Use 4096 bytes for escape-heavy input."
+          },
+          "mutation_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,100}$",
+            "description": "Unique key for this logical mutation. Reuse exactly the same key AND arguments after an uncertain result; never generate a new key for a retry."
+          }
+        },
+        "required": [
+          "edit_id",
+          "offset_bytes",
+          "text",
+          "mutation_key"
+        ],
+        "additionalProperties": false
+      },
+      "note_edit_chunkResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "const": "ok"
+          },
+          "edit_id": {
+            "type": "string",
+            "pattern": "^edit_[a-f0-9]{32}$"
+          },
+          "offset_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next_offset_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mutation_request_id": {
+            "type": "string"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "status",
+          "edit_id",
+          "offset_bytes",
+          "next_offset_bytes",
+          "mutation_request_id",
+          "replayed"
+        ]
+      },
+      "note_edit_commitInput": {
+        "type": "object",
+        "properties": {
+          "edit_id": {
+            "type": "string",
+            "pattern": "^edit_[a-f0-9]{32}$"
+          },
+          "mutation_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,100}$",
+            "description": "Unique key for this logical mutation. Reuse exactly the same key AND arguments after an uncertain result; never generate a new key for a retry."
+          }
+        },
+        "required": [
+          "edit_id",
+          "mutation_key"
+        ],
+        "additionalProperties": false
+      },
+      "note_edit_commitResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "const": "ok"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^los_[0-9a-f]{32}$",
+            "description": "Stable LifeOS record ID returned by a previous call."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Current revision from lifeos_get. On conflict reread before proposing a new mutation."
+          },
+          "body_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "body_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "mutation_request_id": {
+            "type": "string"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "status",
+          "id",
+          "revision",
+          "body_bytes",
+          "body_sha256",
+          "mutation_request_id",
+          "replayed"
+        ]
+      },
+      "note_edit_abortInput": {
+        "type": "object",
+        "properties": {
+          "edit_id": {
+            "type": "string",
+            "pattern": "^edit_[a-f0-9]{32}$"
+          },
+          "mutation_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,100}$",
+            "description": "Unique key for this logical mutation. Reuse exactly the same key AND arguments after an uncertain result; never generate a new key for a retry."
+          }
+        },
+        "required": [
+          "edit_id",
+          "mutation_key"
+        ],
+        "additionalProperties": false
+      },
+      "note_edit_abortResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "const": "ok"
+          },
+          "edit_id": {
+            "type": "string",
+            "pattern": "^edit_[a-f0-9]{32}$"
+          },
+          "aborted": {
+            "const": true
+          },
+          "mutation_request_id": {
+            "type": "string"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "status",
+          "edit_id",
+          "aborted",
+          "mutation_request_id",
+          "replayed"
+        ]
+      },
+      "note_importInput": {
+        "type": "object",
+        "properties": {
+          "mutation_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,100}$",
+            "description": "Unique key for this logical mutation. Reuse exactly the same key AND arguments after an uncertain result; never generate a new key for a retry."
+          },
+          "kind": {
+            "const": "JournalEntry"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Task titles have no 300-character limit; the serialized title must fit the 32768-byte history budget and the request envelope. All other record kinds remain limited to 300 characters. Core validates the actual kind."
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "body": {
+                "type": "string",
+                "description": "Exact Markdown, at most 1048576 UTF-8 bytes."
+              },
+              "date": {
+                "type": "string",
+                "format": "date"
+              },
+              "folder": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "favorite": {
+                "type": "boolean"
+              },
+              "task_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "subject_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "date",
+              "body"
+            ]
+          },
+          "area_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^los_[0-9a-f]{32}$",
+                "description": "Stable LifeOS record ID returned by a previous call."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Record ID or null to clear the optional link."
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^los_[0-9a-f]{32}$",
+                "description": "Stable LifeOS record ID returned by a previous call."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Record ID or null to clear the optional link."
+          }
+        },
+        "required": [
+          "mutation_key",
+          "kind",
+          "title",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "note_importResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "const": "ok"
+          },
+          "record": {
+            "$ref": "#/components/schemas/ReceiptRecord"
+          },
+          "mutation_request_id": {
+            "type": "string"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "status",
+          "record",
+          "mutation_request_id",
+          "replayed"
+        ]
+      },
+      "note_replaceInput": {
+        "type": "object",
+        "properties": {
+          "mutation_key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{8,100}$",
+            "description": "Unique key for this logical mutation. Reuse exactly the same key AND arguments after an uncertain result; never generate a new key for a retry."
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^los_[0-9a-f]{32}$",
+            "description": "Stable LifeOS record ID returned by a previous call."
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Current revision from lifeos_get. On conflict reread before proposing a new mutation."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Task titles have no 300-character limit; the serialized title must fit the 32768-byte history budget and the request envelope. All other record kinds remain limited to 300 characters. Core validates the actual kind."
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "body": {
+                "type": "string",
+                "description": "Exact Markdown, at most 1048576 UTF-8 bytes."
+              },
+              "date": {
+                "type": "string",
+                "format": "date"
+              },
+              "folder": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "favorite": {
+                "type": "boolean"
+              },
+              "task_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "subject_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "body"
+            ]
+          },
+          "area_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^los_[0-9a-f]{32}$",
+                "description": "Stable LifeOS record ID returned by a previous call."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Record ID or null to clear the optional link."
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^los_[0-9a-f]{32}$",
+                "description": "Stable LifeOS record ID returned by a previous call."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Record ID or null to clear the optional link."
+          }
+        },
+        "required": [
+          "mutation_key",
+          "id",
+          "expected_revision",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "note_replaceResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "const": "ok"
+          },
+          "record": {
+            "$ref": "#/components/schemas/ReceiptRecord"
+          },
+          "mutation_request_id": {
+            "type": "string"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "status",
+          "record",
+          "mutation_request_id",
+          "replayed"
+        ]
+      },
+      "getInput": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^los_[0-9a-f]{32}$",
+            "description": "Stable LifeOS record ID returned by a previous call."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "getResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "const": "ok"
+          },
+          "record": {
+            "$ref": "#/components/schemas/Document"
+          }
+        },
+        "required": [
+          "request_id",
+          "status",
+          "record"
+        ]
+      }
+    }
+  }
+}

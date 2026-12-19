@@ -441,7 +441,7 @@ On 2f056e5, CI 48147357878 passed quality, 315/315 unit/integration, production 
 | SYNC-005 | P0 | Concurrent edit in separate browser contexts with CAS | Pending | Pending | Pending | Pending | Added: Competing project editors in separate contexts; loser draft retained, revision monotonic. |
 | SYNC-006 | P0 | Cross-device favorite/navigation tree refresh | Pending | Pending | Pending | Pending | Added: Existing server-backed favorites and refresh; cross-device acceptance pending. |
 | SYNC-007 | P0 | Dashboard and collection writes propagate to both clients | Pending | Pending | Pending | Pending | Added: Existing collection/page receipt handling; cross-device acceptance pending. |
-| SYNC-008 | P0 | Preserve Telegram read-only and owner-only guards, 13 Telegram / 10 LifeOS tools | Pending | Pending | Pending | Pending | Added: Existing canonical MCP catalog/security suite; exact candidate CI required. |
+| SYNC-008 | P0 | Preserve Telegram read-only and owner-only guards, 13 Telegram / 17 LifeOS tools | Pending | Pending | Pending | Pending | Added: Existing canonical MCP catalog/security suite; exact candidate CI required. |
 
 ## Stage V · EDGE
 

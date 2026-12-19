@@ -29,6 +29,7 @@ async function appendNoteScope(db,args,clauses,bind){
   }
 }
 
+import {withInlineNotes,inlineNote} from '../persistence/note-bodies.mjs'
 export async function listRecords(db,args,access){only(args,['kind','area_id','project_id','collection_id','section_id','subject_id','note_scope','note_owner_id','favorites_only','include_archived','archived_only','query','cursor','limit','full','plan_date','plan_id',...Object.keys(INTEGRATION_FILTERS),...Object.keys(AUTOMATION_FILTERS)]);const clauses=[],bind=[];await appendNoteScope(db,args,clauses,bind);
  if(own(args,'favorites_only')){
    if(args.favorites_only!==true||!['JournalEntry','NoteFolder'].includes(args.kind))throw fail('INVALID_ARGUMENT','favorites_only');
@@ -41,4 +42,16 @@ export async function listRecords(db,args,access){only(args,['kind','area_id','p
  const projection = args.favorites_only
    ? columns.replace('data_json', "json_remove(data_json, '$.body', '$.tags') AS data_json")
    : columns;
- const limit=limitOf(args.limit);const rows=await all(db,`SELECT ${projection} FROM lifeos_records f ${clauses.length?'WHERE '+clauses.join(' AND '):''} ORDER BY id LIMIT ?`,[...bind,limit+1]);return page(rows,limit,row=>{const r=toRecord(row);if(args.full)return r;const {data,...summary}=r;return summary},r=>r.id)}
+ const limit=limitOf(args.limit);
+ const query=`SELECT ${projection} FROM lifeos_records f ${clauses.length?'WHERE '+clauses.join(' AND '):''} ORDER BY id LIMIT ?`;
+ const includeNotes=args.full&&!args.favorites_only&&(!args.kind||args.kind==='JournalEntry');
+ const rows=await all(db,includeNotes?withInlineNotes(query,Boolean(access)):query,[...bind,limit+1]);
+ const records=await Promise.all(rows.map(row=>{
+   const record=toRecord(row);
+   if(includeNotes)return inlineNote(record,row);
+   if(args.full)return record;
+   const {data,...summary}=record;
+   return summary;
+ }));
+ return page(records,limit,r=>r,r=>r.id);
+}

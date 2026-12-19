@@ -42,7 +42,7 @@ function WeekPage({
   moves,
   pending,
 }) {
-  const [desktopBacklog, setDesktopBacklog] = useState(true);
+  const [desktopBacklog, setDesktopBacklog] = useState(false);
   const [mobileBacklog, setMobileBacklog] = useState(false);
   const poolPanel = useRef(null);
   const poolTrigger = useRef(null);

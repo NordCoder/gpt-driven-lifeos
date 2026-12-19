@@ -51,7 +51,11 @@ export async function loadSearchIndex(list = readAll, isCurrent = () => true) {
     if (!source) failed.push(kind);
     else {
       records[kind] = source.items;
-      if (source.partial) partial.push(kind);
+      if (
+        source.partial ||
+        (kind === 'JournalEntry' && source.items.some((row) => row.body_omitted))
+      )
+        partial.push(kind);
     }
   }
   return { records, partial, failed };

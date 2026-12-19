@@ -1,3 +1,4 @@
+import { NOTE_INLINE_BYTES } from '../../../domain/note-limits.mjs';
 import { api, mutationKey } from '../../shared/api/client.mjs';
 import { unresolvedNoteMutation } from './note-mutation-outcome.mjs';
 
@@ -23,7 +24,7 @@ export function createNoteSaveController(
     recovered = null,
   } = {},
 ) {
-  if (record?.kind !== 'JournalEntry' || record.archived_at)
+  if (record?.kind !== 'JournalEntry' || record.archived_at || record.body_omitted)
     throw new TypeError('An active note is required');
 
   const id = record.id;
@@ -116,7 +117,13 @@ export function createNoteSaveController(
   }
 
   function observe(next) {
-    if (next?.id !== id || next.kind !== 'JournalEntry' || next.revision <= latest.revision) return;
+    if (
+      next?.body_omitted ||
+      next?.id !== id ||
+      next.kind !== 'JournalEntry' ||
+      next.revision <= latest.revision
+    )
+      return;
     latest = next;
     if (pending) return; // A read cannot prove the outcome of an earlier write.
     stopTimer();
@@ -173,8 +180,23 @@ export function createNoteSaveController(
     publish({ phase: 'saving', error: null });
     let receipt;
     try {
-      const result = await request('update', args);
+      const body = args.data?.body ?? bodyOf(confirmed);
+      const encoded = new TextEncoder().encode(body);
+      const replace =
+        args.data &&
+        (encoded.length > NOTE_INLINE_BYTES ||
+          new TextEncoder().encode(bodyOf(confirmed)).length > NOTE_INLINE_BYTES);
+      const result = await request(replace ? 'note_replace' : 'update', args);
       receipt = result?.record;
+      if (receipt?.body_omitted && receipt.body_bytes === encoded.length) {
+        const digest = await crypto.subtle.digest('SHA-256', encoded);
+        const hash = Array.from(new Uint8Array(digest), (byte) =>
+          byte.toString(16).padStart(2, '0'),
+        ).join('');
+        if (hash === receipt.body_sha256) {
+          receipt = { ...receipt, body_omitted: false, data: { ...receipt.data, body } };
+        }
+      }
       if (
         receipt?.id !== id ||
         receipt.kind !== 'JournalEntry' ||

@@ -11,6 +11,10 @@ export async function history(db,args,access){only(args,['id','limit','cursor'])
   const visible=await access.visibility();
   result.items=result.items.filter(x=>visible(x.before)&&visible(x.after));
  }
+ if(current.kind==='JournalEntry')for(const entry of result.items){
+  if(entry.before)entry.before.body_omitted=true;
+  entry.after.body_omitted=true;
+ }
  return result}
 function activityCursor(x){string(x,'cursor',100);if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\|req_[0-9a-f]{32}$/.test(x))throw fail('INVALID_ARGUMENT','cursor');return x.split('|')}
 export async function activity(db,args,access){only(args,['limit','cursor']);const where=[],bind=[];if(args.cursor!=null){const [t,i]=activityCursor(args.cursor);where.push('(created_at<? OR (created_at=? AND request_id<?))');bind.push(t,t,i)}const limit=limitOf(args.limit,20);const standard=await all(db,`SELECT c.request_id,c.record_id,c.revision,c.before_json,c.after_json,c.created_at,(SELECT channel FROM lifeos_requests WHERE id=c.request_id) AS channel FROM lifeos_changes c ${where.length?'WHERE '+where.join(' AND '):''} ORDER BY c.created_at DESC,c.request_id DESC LIMIT ?`,[...bind,limit+1]);const groups=await all(db,`SELECT request_id,changes_json,created_at,(SELECT channel FROM lifeos_requests WHERE id=lifeos_change_groups.request_id) AS channel FROM lifeos_change_groups ${where.length?'WHERE '+where.join(' AND '):''} ORDER BY created_at DESC,request_id DESC LIMIT ?`,[...bind,limit+1]);const visible=access?await access.visibility(true):()=>true;

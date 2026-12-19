@@ -6,6 +6,7 @@ import React, {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { api } from '../../shared/api/client.mjs';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { ArrowLeft, PanelLeft, Search, X } from 'lucide-react';
 import { pathWithin, prepareJournal } from '../../../domain/journal.mjs';
@@ -13,7 +14,7 @@ import { attachmentPending } from '../attachments/Attachments.jsx';
 import { NoteDocument } from './NoteDocument.jsx';
 import { NewNoteForm } from './NewNoteForm.jsx';
 import { useWikiNavigation } from './useWikiNavigation.mjs';
-import { documentRouteFor } from './notes-routes.mjs';
+import { documentRouteFor, noteSpaceRoute } from './notes-routes.mjs';
 import { buildFolderTree } from './folder-tree.mjs';
 import { FolderExplorer } from './FolderExplorer.jsx';
 import { useExplorerPan } from './useExplorerPan.mjs';
@@ -77,6 +78,8 @@ export function NotesWorkspace({
   partial = false,
   scope,
   documentId,
+  opening = false,
+  onRefresh,
   initialFolderId,
   areaId,
   records,
@@ -96,7 +99,7 @@ export function NotesWorkspace({
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState(diary ? 'date' : 'name');
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [selectedId, setSelectedId] = useState(documentId);
+  const [selectedId, setSelectedId] = useState(null);
   const [creating, setCreating] = useState(false);
   const [desktopOpen, setDesktopOpen] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -114,7 +117,41 @@ export function NotesWorkspace({
     if (pendingProtection && !creationState.privateNote) creation.invalidateAccess();
   }, [creation, creationState.privateNote, pendingProtection]);
   const newDocument = !pendingProtection?.locked && (creating || ownPending);
-  const selected = records.find((note) => note.id === selectedId);
+  const selected = records.find((note) => note.id === (documentId || selectedId));
+  const [detail, setDetail] = useState(null);
+  const [attempt, retry] = useState(0);
+  const omitted = !opening && selected?.body_omitted ? selected : null;
+  useEffect(() => {
+    if (!omitted) {
+      setDetail(null);
+      return;
+    }
+    let active = true;
+    api('get', { id: omitted.id })
+      .then(({ record }) => {
+        if (!active) return;
+        if (
+          record.archived_at ||
+          record.revision !== omitted.revision ||
+          noteSpaceRoute(record) !== scope ||
+          typeof record.data.body !== 'string'
+        )
+          throw Error('NOTE_UNAVAILABLE');
+        setDetail({ source: omitted, record });
+      })
+      .catch(() => {
+        if (active) setDetail({ source: omitted, error: true });
+      });
+    return () => {
+      active = false;
+    };
+  }, [omitted, scope, attempt]);
+  const full = omitted ? (detail?.source === omitted ? detail.record : null) : selected;
+  useLayoutEffect(() => {
+    setMobileOpen(false);
+    setCreating(false);
+    setSelectedId(null);
+  }, [documentId]);
   const hasDocument = Boolean(selected || newDocument);
   const explorerOpen = !hasDocument || (narrow ? mobileOpen : desktopOpen);
   const drawerOpen = narrow && hasDocument && explorerOpen;
@@ -276,7 +313,6 @@ export function NotesWorkspace({
           </strong>
           {owner?.archived_at && <small>Archived workspace</small>}
         </div>
-        {!drawerOpen && progress}
         {(!selected || newDocument) && (
           <button
             type="button"
@@ -288,6 +324,7 @@ export function NotesWorkspace({
           </button>
         )}
         <div className={styles.documentControls} ref={setDocumentControls} />
+        {!drawerOpen && progress}
       </header>
       <div className={styles.workspaceBody}>
         <aside
@@ -304,6 +341,11 @@ export function NotesWorkspace({
               </strong>
               {drawerOpen && progress}
             </div>
+          )}
+          {search && records.some((record) => record.body_omitted) && (
+            <small className={styles.empty}>
+              Long documents are matched by title and metadata.
+            </small>
           )}
           {pendingProtection?.locked && (
             <p role="status" className={styles.empty}>
@@ -463,14 +505,32 @@ export function NotesWorkspace({
                 setCreating(false);
               }}
             />
+          ) : opening || (omitted && !full) ? (
+            <div className={styles.loadingDocument}>
+              {!opening && detail?.source === omitted && detail.error ? (
+                <button
+                  type="button"
+                  className="ghost-button"
+                  onClick={() => {
+                    setDetail(null);
+                    retry((n) => n + 1);
+                    onRefresh?.();
+                  }}
+                >
+                  Retry opening note
+                </button>
+              ) : (
+                <Spinner label="Opening document" />
+              )}
+            </div>
           ) : selected ? (
             <NoteDocument
               key={selected.id}
-              record={selected}
+              record={full}
               privateNote={locks.some((lock) => pathWithin(selected.data.folder, lock.path))}
               registry={registry}
               onBack={backToList}
-              onMetadata={() => onEdit(selected)}
+              onMetadata={() => onEdit(full)}
               onFavorite={
                 mutationsBlocked
                   ? null

@@ -1,4 +1,5 @@
 // Real workerd/D1 acceptance, only synthetic bindings and in-memory database.
+import {legacyNote} from './legacy-note-fixture.mjs'
 import {Miniflare} from 'miniflare'
 import {readFile,readdir} from 'node:fs/promises'
 import path from 'node:path'
@@ -25,7 +26,7 @@ try{
  const long='Д'.repeat(10000);const updated=await call('update',{id:legacyTask.id,expected_revision:1,mutation_key:'runtime_title_long_update',title:long});assert.equal(updated.status,'ok');assert.equal(updated.record.title,long);assert.equal((await call('history',{id:legacyTask.id})).items[0].after.title,long);
  await migrate('0007_lifeos_attachments.sql');
  const noteArgs={mutation_key:'runtime_note_legacy',kind:'JournalEntry',title:'Migration note',data:{date:'2026-12-13',body:'Original'},project_id:legacyProject.id};
- const note=(await call('create',noteArgs)).record;
+ const note=await legacyNote(db,noteArgs);
  const noteBefore=await snapshot();
  await migrate('0008_lifeos_note_capacity.sql');
  await migrate('0009_lifeos_reminders.sql');
@@ -33,6 +34,9 @@ try{
  assert.deepEqual((await snapshot()).map(x=>x.results),noteBefore.map(x=>x.results));
  assert.deepEqual((await db.prepare('PRAGMA foreign_key_check').all()).results,[]);
  assert.deepEqual(await telegram(),before);
+ await migrate('0011_lifeos_note_bodies.sql');
+ assert.equal((await call('get',{id:note.id})).record.data.body,'Original');
+ assert.equal((await call('create',noteArgs)).record.data.body,'Original');
  const privateFolder={note_scope:'journal',path:'Test folder',salt:crypto.randomUUID(),proof:'b'.repeat(64)};
  const session={'x-lifeos-session':crypto.randomUUID()};
  const marker=await call('create',{kind:'NoteFolder',title:privateFolder.path,data:{folder:privateFolder.path},mutation_key:'runtime_lock_marker'});
@@ -44,10 +48,16 @@ try{
  assert.equal((await call('folder_lock',{...privateFolder,action:'remove'},session)).status,'ok');
  const large='Д'.repeat(22000);
  const noteUpdate={id:note.id,expected_revision:1,mutation_key:'runtime_note_large',data:{body:large}};
- const savedNote=await call('update',noteUpdate);assert.equal(savedNote.status,'ok');assert.equal(savedNote.record.data.body,large);
+ const savedNote=await call('update',noteUpdate);assert.equal(savedNote.status,'ok');assert.equal(savedNote.record.body_omitted,true);assert.equal(savedNote.record.body_bytes,44000);
  assert.equal((await call('update',noteUpdate)).replayed,true);
- assert.equal((await call('history',{id:note.id})).items[0].after.data.body,large);
+ assert.equal((await call('history',{id:note.id})).items[0].after.body_omitted,true);
  assert.equal((await call('get',{id:note.id})).record.data.body,large);
+ const full='🙂'.repeat(262144);
+ const maxNote=await call('note_import',{kind:'JournalEntry',title:'Boundary',data:{date:'2026-11-30',body:full},mutation_key:'runtime_one_mib'});
+ assert.equal(maxNote.status,'ok',maxNote.error?.code);
+ assert.equal(maxNote.record.body_bytes,1048576);
+ const exact=await call('get',{id:maxNote.record.id});
+ assert.ok(exact.record?.data.body===full);
  assert.equal((await call('status')).ready,true);assert.equal((await call('status',{}, {'oai-authenticated-user-id':'other'})).http,401);assert.equal((await call('status',{}, {origin:'https://external.invalid'})).http,403);
  const args={mutation_key:'runtime-create-1',kind:'Task',title:'synthetic task'};const a=await call('create',args);assert.equal(a.status,'ok',JSON.stringify(a));const b=await call('create',args);assert.equal(b.replayed,true);assert.equal(a.record.id,b.record.id);const r=await Promise.all(['A','B'].map(title=>call('update',{id:a.record.id,expected_revision:1,title,mutation_key:'runtime-update-'+title})));assert.equal(r.filter(x=>x.status==='ok').length,1);assert.equal(r.find(x=>x.status==='error').error.code,'REVISION_CONFLICT');const h=await call('history',{id:a.record.id});assert.equal(h.items.length,2);assert.equal(h.items[0].revision,2);const log=await call('audit',{target_id:a.record.id});assert.ok(log.items.some(x=>x.outcome==='replayed'));assert.deepEqual(await telegram(),before);
  const list=await (await mf.dispatchFetch('https://local.invalid/mcp',{method:'POST',headers:{'content-type':'application/json','oai-authenticated-user-id':'synthetic-owner'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list',params:{}})})).json();assert.deepEqual(new Set(list.result.tools.map(x=>x.name)),new Set(['runtime_probe','telegram_transport_probe','batch_probe','ping','echo','get_test_messages','runtime_info','telegram_status','telegram_capabilities','mtproto_probe','telegram_query','telegram_attachment','telegram_media_probe','telegram_recover_coordinator']));

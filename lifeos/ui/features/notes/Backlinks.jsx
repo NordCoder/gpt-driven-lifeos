@@ -28,7 +28,9 @@ export function Backlinks({ record, wiki, onOpen }) {
           Retry backlinks
         </button>
       )}
-      {result?.partial && <p>Partial index: first 250 notes. Backlinks may be incomplete.</p>}
+      {result?.partial && (
+        <p>Some documents were not fully indexed. Backlinks may be incomplete.</p>
+      )}
       {result?.items?.length === 0 && <p>No backlinks in the loaded index.</p>}
       {result?.items?.map((note) => (
         <button

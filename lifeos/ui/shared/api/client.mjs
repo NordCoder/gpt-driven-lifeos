@@ -98,7 +98,7 @@ export async function api(operation, args) {
   }
 
   if (response.ok && payload?.status === 'ok') {
-    if (['create', 'update', 'archive', 'restore'].includes(operation)) {
+    if (['create', 'update', 'note_replace', 'archive', 'restore'].includes(operation)) {
       if (typeof payload.record?.id !== 'string') throw new LifeOSApiError('NETWORK_UNKNOWN');
     } else if (
       [

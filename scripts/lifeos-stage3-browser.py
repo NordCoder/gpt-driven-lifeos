@@ -184,6 +184,8 @@ with sync_playwright() as pw:
                 pool=page.get_by_role("dialog",name="Unscheduled tasks",exact=True)
             else:
                 pool=week.get_by_role("complementary",name="Unscheduled tasks")
+                expect(pool).to_have_count(0)
+                activate(week.get_by_role("button",name="Unscheduled",exact=True))
             expect(pool.locator('.week-view-task[data-task-id="'+both["id"]+'"]')).to_be_visible()
             unscheduled=read(both)
             assert unscheduled["data"]["scheduled_at"] is None and unscheduled["data"]["due_date"]==day

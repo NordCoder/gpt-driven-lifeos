@@ -95,6 +95,11 @@ test('WeekView renders seven day sections, groups scheduled dates, moves tasks, 
     assert.doesNotMatch(lane(monday).textContent,/Due only/);
     assert.doesNotMatch(lane(monday).textContent,/Scheduled priority/,'scheduled day takes priority over due date');
     assert.match(lane(tuesday).textContent,/Scheduled priority/);
+    const unscheduled=window.document.querySelector('button[aria-label="Unscheduled"]');
+    assert.equal(unscheduled.getAttribute('aria-expanded'),'false');
+    assert.equal(window.document.querySelector('[aria-label="Unscheduled tasks"]'),null);
+    unscheduled.click();
+    await waitFor(()=>window.document.querySelector('[aria-label="Unscheduled tasks"]'));
     assert.match(window.document.querySelector('[aria-label="Unscheduled tasks"]').textContent,/Outside this week/);
     assert.match(window.document.querySelector('[aria-label="Unscheduled tasks"]').textContent,/Due only/);
     assert.equal(window.document.querySelectorAll('.week-view-task select').length,0);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../shared/api/client.mjs';
 import { readAll } from '../../shared/api/pagination.mjs';
+import { parseDocumentRoute } from '../../features/notes/notes-routes.mjs';
 import { normalizeRoute } from '../navigation.mjs';
 import { querySubject, queryView } from './view-queries.mjs';
 import { mergeDashboard } from '../../features/dynamic-workspace/query-dashboard.mjs';
@@ -361,6 +362,14 @@ export function useWorkspaceData({ onNotice }) {
   }, [state.activity, onNotice]);
 
   const confirmedView = loadedView === active && !error;
+  const openingNote = parseDocumentRoute(active);
+  const keepExplorer =
+    loading &&
+    !error &&
+    state.noteSpaceRoute &&
+    (active === state.noteSpaceRoute ||
+      (openingNote && state.records.JournalEntry?.some((note) => note.id === openingNote)));
+  const showNotes = confirmedView || keepExplorer;
 
   return {
     active,
@@ -385,10 +394,10 @@ export function useWorkspaceData({ onNotice }) {
     reminderRevision,
     syncedAt: loadedView === active ? state.syncedAt : null,
     error,
-    folderLocks: confirmedView ? state.folderLocks : undefined,
-    selectedNoteOwner: confirmedView ? state.noteOwner || null : null,
-    noteAreaId: confirmedView ? state.noteAreaId || null : null,
-    noteSpaceRoute: confirmedView ? state.noteSpaceRoute || null : null,
+    folderLocks: showNotes ? state.folderLocks : undefined,
+    selectedNoteOwner: showNotes ? state.noteOwner || null : null,
+    noteAreaId: showNotes ? state.noteAreaId || null : null,
+    noteSpaceRoute: showNotes ? state.noteSpaceRoute || null : null,
     selectedArea: confirmedView ? state.area || null : null,
     areaMode: state.areaMode || null,
     areaIssue: state.areaIssue || '',

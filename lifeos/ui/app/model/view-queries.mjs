@@ -242,7 +242,7 @@ export async function queryView(
       if (index < 0) {
         if (!notes.partial) throw new LifeOSApiError('NOTE_UNAVAILABLE');
         scoped.unshift(document);
-      } else if (scoped[index].revision < document.revision) {
+      } else if (scoped[index].revision <= document.revision) {
         scoped[index] = document;
       }
     }

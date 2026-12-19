@@ -71,6 +71,13 @@
       "when": 1797268400000,
       "tag": "0010_lifeos_folder_locks",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797696000000,
+      "tag": "0011_lifeos_note_bodies",
+      "breakpoints": true
     }
   ]
 }

@@ -711,6 +711,8 @@ with sync_playwright() as playwright:
 
         # Deadline-only tasks belong to Unscheduled, not a calendar lane.
         backlog = page.locator(".week-unscheduled")
+        expect(backlog).to_have_count(0)
+        page.get_by_role("button",name="Unscheduled",exact=True).click()
         expect(backlog.get_by_text("Synthetic study task", exact=True)).to_be_visible()
         backlog.get_by_label("Unscheduled project").select_option(label="Synthetic project")
         expect(backlog.get_by_text("Synthetic study task", exact=True)).to_be_visible()
@@ -944,6 +946,7 @@ with sync_playwright() as playwright:
             assert page.locator(".main-scroll-week").evaluate("el=>el.getBoundingClientRect().width<=1201")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
             if width == 3440:
+                page.get_by_role("button",name="Unscheduled",exact=True).click()
                 page.get_by_label("Unscheduled panel width").fill("340")
                 expect(page.locator(".week-unscheduled")).to_have_css("width", "340px")
                 page.screenshot(path=str(output / "week-ultrawide.png"))
@@ -3101,8 +3104,15 @@ with sync_playwright() as playwright:
 
             # Filter criteria are intersected; cancelled tasks remain accessible
             # explicitly and may be reactivated from their own inspector.
-            today=page.evaluate("new Date().toISOString().slice(0,10)")
-            yesterday=page.evaluate("new Date(Date.now()-86400000).toISOString().slice(0,10)")
+            # Match the browser's local day, including the hours around UTC midnight.
+            today,yesterday=page.evaluate("""() => {
+                const day = new Date();
+                const localDate = () => [day.getFullYear(), day.getMonth()+1, day.getDate()]
+                    .map(n => String(n).padStart(2, '0')).join('-');
+                const today = localDate();
+                day.setDate(day.getDate()-1);
+                return [today,localDate()];
+            }""")
             tag="ux24-"+device+"-work"
             filter_due=fixture_task("criteria due",{"status":"doing","priority":"high","labels":tag,"due_date":today,"description":"Уникальная документация"})
             filter_planned=fixture_task("criteria planned",{"status":"doing","priority":"high","labels":tag+"shop","scheduled_at":today+"T12:00:00.000Z"})

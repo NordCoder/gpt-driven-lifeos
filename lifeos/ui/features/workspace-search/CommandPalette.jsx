@@ -383,7 +383,7 @@ export function CommandPalette({
           </div>
           {index && (index.partial.length > 0 || index.failed.length > 0) && (
             <p className="warning">
-              Search is partial. Some sources exceeded the record limit or could not be loaded.
+              Search is partial. Some records or long note bodies are outside the search index.
             </p>
           )}
           <div className="command-hint">↑ ↓ Navigate · Enter Open · Esc Close</div>
