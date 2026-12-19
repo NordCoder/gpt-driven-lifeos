@@ -87,6 +87,7 @@
 .today-overdue h3 svg {
   margin-left: auto;
   color: var(--color-editor-muted);
+  transition: transform var(--motion-normal) var(--motion-ease);
 }
 .today-overdue h3 [aria-expanded='false'] svg {
   transform: rotate(-90deg);

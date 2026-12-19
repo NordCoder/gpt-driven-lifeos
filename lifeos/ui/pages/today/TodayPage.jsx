@@ -1,5 +1,6 @@
 import { habitsForDay, TodayHabits } from '../habits/HabitsPage.jsx';
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
+import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
 import { CalendarDays, ChevronDown, Plus } from 'lucide-react';
 import { matchesRecord } from '../../entities/task/query.mjs';
 import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
@@ -42,6 +43,7 @@ export function TodayPage({
   const otherwiseEmpty =
     !overdue.length && !habits.length && !events.length && !pendingKinds.length;
   const [collapsed, setCollapsed] = useState(false);
+  const overdueId = useId();
   const weekday = new Date(localNoon(today)).toLocaleDateString('en-US', { weekday: 'long' });
 
   const row = (task, groupDay) => (
@@ -64,13 +66,16 @@ export function TodayPage({
             <button
               type="button"
               aria-expanded={!collapsed}
-              onClick={() => setCollapsed(!collapsed)}
+              aria-controls={overdueId}
+              onClick={() => setCollapsed((value) => !value)}
             >
               Overdue <span>{overdue.length}</span>
               <ChevronDown size={18} aria-hidden="true" />
             </button>
           </h3>
-          {!collapsed && overdue.map((task) => row(task))}
+          <AnimatedDisclosure open={!collapsed} id={overdueId}>
+            {overdue.map((task) => row(task))}
+          </AnimatedDisclosure>
         </section>
       )}
       <section className="today-group">
