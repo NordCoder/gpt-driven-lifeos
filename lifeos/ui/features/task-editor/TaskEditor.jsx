@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { taskLists } from '../../../domain/task-lists.mjs';
-import { Spinner, BusyContent } from '../../shared/ui/Spinner.jsx';
+import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import {
   AlignLeft,
   ArrowUp,
@@ -44,19 +44,19 @@ import { attachmentFileError } from '../attachments/Attachments.jsx';
 import { TaskDraftFiles } from './ui/TaskDraftFiles.jsx';
 import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
 import { OptionButton, MobileTaskOptions } from './ui/OptionButton.jsx';
-import { TaskChoiceSelect } from './ui/TaskChoiceSelect.jsx';
+import { TaskDestinationChoices, TaskSectionChoice } from './ui/TaskDestinationChoices.jsx';
 import { ParentPicker } from './ui/ParentPicker.jsx';
 import { changedParentFields } from './model/parent-options.mjs';
-import { useTaskChoices } from './model/useTaskChoices.mjs';
-import {
-  sectionMatchesTaskScope,
-  sectionAfterScopeChange,
-  taskSubjectCollections,
-} from './model/task-scope.mjs';
+import { useTaskSubjectChoices } from './model/useTaskChoices.mjs';
+import { sectionAfterScopeChange } from './model/task-scope.mjs';
 
 export { clearTaskDraft } from './model/draft-store.mjs';
 
 const EMPTY_INITIAL = Object.freeze({});
+
+function titleFor(rows, id) {
+  return id ? rows?.find((row) => row.id === id)?.title : undefined;
+}
 
 function syncTitleScroll(field, highlight) {
   if (!field || !highlight) return;
@@ -143,7 +143,6 @@ export default function TaskEditor({
   const [baseSubject, setSelectedSubject] = useState(
     cached?.selectedSubject ?? initial.subject_id ?? '',
   );
-  const [tableChoice, setSubjectTable] = useState('');
   const [keepLinks, setKeepLinks] = useState(false);
   const [selectedParent, setSelectedParent] = useState(
     cached?.selectedParent ?? initial.parent_id ?? '',
@@ -282,23 +281,8 @@ export default function TaskEditor({
   const selectedProject = temporal.projectId;
   const scope = projectCommandScope(temporalInput.scopeOptions.scope, selectedProject);
   const { area_id: selectedArea = '', subject_id: selectedSubject = '' } = scope;
-  const subjectTables = taskSubjectCollections(catalog).filter(
-    (table) => selectedArea && table.area_id === selectedArea,
-  );
-  const subjectTable =
-    subjectTables.find((table) => table.id === tableChoice)?.id ||
-    (subjectTables.length === 1 ? subjectTables[0].id : '');
-  const subjectSource = useMemo(
-    () => (subjectTable ? { kind: 'CollectionRecord', collection_id: subjectTable } : null),
-    [subjectTable],
-  );
-  const { result: currentSubjectRows, retry: retrySubjects } = useTaskChoices(
-    subjectSource,
-    activeOption === 'project',
-  );
-
+  const subjects = useTaskSubjectChoices(catalog, selectedArea, activeOption === 'project');
   const selectedSection = temporal.sectionId;
-  const eligibleSections = sections.filter((section) => sectionMatchesTaskScope(section, scope));
   const scopeChanged = Boolean(
     record &&
       ((selectedProject || null) !== (record.project_id || null) ||
@@ -324,7 +308,7 @@ export default function TaskEditor({
                 : '',
           subject_id: field === 'subject_id' ? value : '',
         };
-    if (next.area_id !== selectedArea) setSubjectTable('');
+    if (next.area_id !== selectedArea) subjects.setTable('');
     if (!independent) setKeepLinks(false);
     setSelectedProject(next.project_id);
     setSelectedArea(next.area_id);
@@ -656,12 +640,10 @@ export default function TaskEditor({
   const priorityValue = priority !== 'normal' ? priority : '';
   const dateValue = dueDate ? shortDateLabel(dueDate) : '';
   const scheduledDay = scheduledAt ? dateKey(new Date(scheduledAt)) : '';
-  const sectionName = sections.find((section) => section.id === selectedSection)?.title;
-  const projectName = projects.find((project) => project.id === selectedProject)?.title;
-  const areaName =
-    (catalog.Area || []).find((area) => area.id === selectedArea)?.title ||
-    taskLists.find((list) => list.id === selectedArea)?.title;
-  const subjectName = currentSubjectRows?.items.find((row) => row.id === selectedSubject)?.title;
+  const sectionName = titleFor(sections, selectedSection);
+  const projectName = titleFor(projects, selectedProject);
+  const areaName = titleFor(catalog.Area, selectedArea) || titleFor(taskLists, selectedArea);
+  const subjectName = titleFor(subjects.result?.items, selectedSubject);
   const destinationName =
     projectName ||
     subjectName ||
@@ -699,33 +681,18 @@ export default function TaskEditor({
   // Moving scope and choosing its compatible destination section are one
   // transaction, including an explicit opt-in subtree move.
   const sectionChoice = (
-    <div className="task-editor-fields">
-      <div className="quick-add-menu-label">
-        Section
-        <TaskChoiceSelect
-          mobile={compact || desktopMode}
-          aria-label="Section"
-          value={selectedSection}
-          onValueChange={(value) => {
-            setSelectedProject(selectedProject);
-            setProjectManual(true);
-            setSectionManual(true);
-            setSelectedSection(value);
-          }}
-        >
-          <option value="">No section</option>
-          {selectedSection &&
-            !eligibleSections.some((section) => section.id === selectedSection) && (
-              <option value={selectedSection}>Current section (unavailable)</option>
-            )}
-          {eligibleSections.map((section) => (
-            <option value={section.id || section.key} key={section.id || section.key}>
-              {section.title}
-            </option>
-          ))}
-        </TaskChoiceSelect>
-      </div>
-    </div>
+    <TaskSectionChoice
+      mobile={compact || desktopMode}
+      scope={scope}
+      sections={sections}
+      value={selectedSection}
+      onChange={(value) => {
+        setSelectedProject(selectedProject);
+        setProjectManual(true);
+        setSectionManual(true);
+        setSelectedSection(value);
+      }}
+    />
   );
 
   function toggleDescription() {
@@ -1153,143 +1120,22 @@ export default function TaskEditor({
               activeOption={activeOption}
               setActiveOption={setActiveOption}
             >
-              <div className="task-destinations">
-                {[{ id: '', title: 'Inbox' }, ...taskLists].map((list) => (
-                  <button
-                    type="button"
-                    className="ghost-button"
-                    key={list.id}
-                    aria-pressed={!selectedProject && !selectedSubject && selectedArea === list.id}
-                    onClick={() => changeScope('destination', list.id)}
-                  >
-                    {list.title}
-                  </button>
-                ))}
-              </div>
-              <div className="quick-add-menu-label">
-                Project
-                <TaskChoiceSelect
-                  mobile={compact || desktopMode}
-                  aria-label="Project"
-                  value={selectedProject}
-                  onValueChange={(value) => changeScope('project_id', value)}
-                >
-                  {(keepLinks || !(compact || desktopMode)) && (
-                    <option value="">{keepLinks ? 'No project' : 'Choose project'}</option>
-                  )}
-                  {selectedProject &&
-                    !projects.some((project) => project.id === selectedProject) && (
-                      <option value={selectedProject}>Current project</option>
-                    )}
-                  {projects.map((project) => (
-                    <option value={project.id} key={project.id}>
-                      {project.title}
-                    </option>
-                  ))}
-                </TaskChoiceSelect>
-              </div>
-              <div className="quick-add-menu-label">
-                Area
-                <TaskChoiceSelect
-                  mobile={compact || desktopMode}
-                  aria-label="Area"
-                  searchable={(catalog.Area || []).length > 8}
-                  value={selectedArea}
-                  onValueChange={(value) => changeScope('area_id', value)}
-                >
-                  {(keepLinks || !(compact || desktopMode)) && (
-                    <option value="">{keepLinks ? 'No area' : 'Choose area'}</option>
-                  )}
-                  {selectedArea &&
-                    !taskLists.some((list) => list.id === selectedArea) &&
-                    !(catalog.Area || []).some((area) => area.id === selectedArea) && (
-                      <option value={selectedArea}>{areaName || 'Current area'}</option>
-                    )}
-                  {(catalog.Area || [])
-                    .filter(
-                      (area) => !area.archived_at && !taskLists.some((list) => list.id === area.id),
-                    )
-                    .map((area) => (
-                      <option value={area.id} key={area.id}>
-                        {area.title}
-                      </option>
-                    ))}
-                </TaskChoiceSelect>
-              </div>
-              {subjectTables.length > 1 && (
-                <div className="quick-add-menu-label">
-                  Subject collection
-                  <TaskChoiceSelect
-                    mobile={compact || desktopMode}
-                    aria-label="Subject collection"
-                    searchable={subjectTables.length > 8}
-                    value={subjectTable}
-                    onValueChange={(value) => setSubjectTable(value)}
-                  >
-                    <option value="">Choose subject collection</option>
-                    {subjectTables.map((table) => (
-                      <option value={table.id} key={table.id}>
-                        {table.title}
-                        {catalog.Area?.find((area) => area.id === table.area_id)?.title
-                          ? ' · ' + catalog.Area.find((area) => area.id === table.area_id).title
-                          : ''}
-                      </option>
-                    ))}
-                  </TaskChoiceSelect>
-                </div>
-              )}
-              {subjectTable && (
-                <div className="quick-add-menu-label">
-                  Subject
-                  <TaskChoiceSelect
-                    mobile={compact || desktopMode}
-                    aria-label="Subject"
-                    key={subjectTable}
-                    searchable={currentSubjectRows?.items.length > 8}
-                    value={selectedSubject}
-                    onValueChange={(value) => changeScope('subject_id', value)}
-                  >
-                    <option value="">No subject</option>
-                    {selectedSubject &&
-                      !currentSubjectRows?.items.some((row) => row.id === selectedSubject) && (
-                        <option value={selectedSubject}>Current subject</option>
-                      )}
-                    {(currentSubjectRows?.items || [])
-                      .filter((row) => !row.archived_at)
-                      .map((row) => (
-                        <option value={row.id} key={row.id}>
-                          {row.title}
-                        </option>
-                      ))}
-                  </TaskChoiceSelect>
-                </div>
-              )}
-              {subjectTable && !currentSubjectRows && (
-                <div className="ui-local-loading">
-                  <Spinner label="Loading subjects" />
-                </div>
-              )}
-              {currentSubjectRows?.partial && (
-                <p className="planning-caption">Subject list is partial.</p>
-              )}
-              {currentSubjectRows?.error && (
-                <button type="button" onClick={retrySubjects}>
-                  Retry subjects
-                </button>
-              )}
-              {propertyEditor && mobileField === 'project' && sectionChoice}
-              {record &&
-                (record.area_id || record.project_id || initial.subject_id) &&
-                !taskLists.some((list) => list.id === selectedArea) && (
-                  <label className="task-preserve-links">
-                    <input
-                      type="checkbox"
-                      checked={keepLinks}
-                      onChange={(event) => setKeepLinks(event.target.checked)}
-                    />
-                    Keep other links
-                  </label>
-                )}
+              <TaskDestinationChoices
+                mobile={compact || desktopMode}
+                scope={scope}
+                projects={projects}
+                areas={catalog.Area}
+                subjects={subjects}
+                onChange={changeScope}
+                keepLinks={keepLinks}
+                onKeepLinks={
+                  record && (record.area_id || record.project_id || initial.subject_id)
+                    ? setKeepLinks
+                    : undefined
+                }
+              >
+                {propertyEditor && mobileField === 'project' && sectionChoice}
+              </TaskDestinationChoices>
             </OptionButton>
             <OptionButton
               id="section"
@@ -1306,11 +1152,7 @@ export default function TaskEditor({
               <OptionButton
                 id="parent"
                 label="Parent task"
-                value={
-                  selectedParent
-                    ? taskRecords.find((row) => row.id === selectedParent)?.title || 'Linked'
-                    : ''
-                }
+                value={selectedParent ? titleFor(taskRecords, selectedParent) || 'Linked' : ''}
                 icon={GitBranch}
                 prefix={prefix}
                 activeOption={activeOption}

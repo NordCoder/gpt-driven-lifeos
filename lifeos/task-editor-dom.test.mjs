@@ -399,3 +399,39 @@ test('explicit task destinations replace previous scope, including before the fi
     assert.equal(submitted[0].data.section_id,null);
   }
 });
+
+test('closed destination menus do not rebuild their catalogs while typing a task title', (t) => {
+  const window = setup(t);
+  const { document } = window;
+  const reads = { project: 0, area: 0, section: 0 };
+  let idReads = 0;
+  const rows = (kind) =>
+    Array.from({ length: 250 }, (_, index) => ({
+      get id() {
+        idReads++;
+        return kind + index;
+      },
+      data: {},
+      get title() {
+        reads[kind]++;
+        return kind + ' ' + index;
+      },
+    }));
+  mount(window, {
+    projects: rows('project'),
+    sections: rows('section'),
+    catalog: { Area: rows('area') },
+  });
+  const title = document.querySelector('#task-editor-title');
+  for (const value of ['C', 'Call', 'Call tomorrow']) type(window, title, value);
+  assert.deepEqual(reads, { project: 0, area: 0, section: 0 });
+  assert.equal(idReads, 0);
+  click(document.querySelector('button[aria-label="Project"]'));
+  assert.equal(document.querySelectorAll('select[aria-label="Project"] option').length, 251);
+  assert.equal(document.querySelectorAll('select[aria-label="Area"] option').length, 251);
+  assert.ok(reads.project && reads.area);
+  assert.equal(reads.section, 0);
+  click(document.querySelector('button[aria-label="Section"]'));
+  assert.equal(document.querySelectorAll('select[aria-label="Section"] option').length, 251);
+  assert.ok(reads.section);
+});
