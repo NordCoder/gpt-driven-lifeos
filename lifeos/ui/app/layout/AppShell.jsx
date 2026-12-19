@@ -1,6 +1,6 @@
 import React, { useEffect, useImperativeHandle, useState } from 'react';
 import { IconButton } from '../../shared/ui/Button.jsx';
-import { BusyContent } from '../../shared/ui/Spinner.jsx';
+import { TaskUndo } from './TaskUndo.jsx';
 import { readSidebarPreference, writeSidebarPreference } from './sidebar-preference.mjs';
 import { AccentProvider } from './AccentPicker.jsx';
 import { Header, LargeTitle } from './Header.jsx';
@@ -12,9 +12,8 @@ import { CommandPalette } from '../../features/workspace-search/CommandPalette.j
 import { rememberSearchResult } from '../../features/workspace-search/command-model.mjs';
 import { isNotesRoute } from '../../features/notes/notes-routes.mjs';
 
-function actionNotice(retry, undo, favoriteRetry) {
+function actionNotice(retry, favoriteRetry) {
   if (retry) return 'Task changes not confirmed.';
-  if (undo) return undo.op === 'restore' ? 'Task archived' : 'Task completed';
   if (favoriteRetry) return 'Change not confirmed.';
   return '';
 }
@@ -78,8 +77,8 @@ export function AppShell({
   const largeTitle = !notesMode && !query;
   const taskRetry = retryInline || retries.size > 0 || undo?.phase === 'unknown';
   const favoriteRetry = favorite?.phase === 'unknown' || favorite?.archivePending;
-  const message = notice || actionNotice(taskRetry, undo, favoriteRetry);
-  const refreshWarning = refreshFailed && !message;
+  const message = notice || actionNotice(taskRetry, favoriteRetry);
+  const refreshWarning = refreshFailed && !message && !undo;
   const sidebarClass = collapsed && !notesMode ? ' is-sidebar-collapsed' : '';
   const notesClass = notesMode ? ' is-notes-workspace' : '';
   const layoutClass =
@@ -134,9 +133,13 @@ export function AppShell({
               onOpenNotes={onOpenNotes}
             />
           )}
-          {(message || refreshWarning) && (
+          {(message || refreshWarning || undo) && (
             <div className="notice" role="status" data-refresh={refreshWarning || undefined}>
-              <span>{message || 'Could not refresh. Your last confirmed changes are shown.'}</span>
+              {(message || refreshWarning) && (
+                <span>
+                  {message || 'Could not refresh. Your last confirmed changes are shown.'}
+                </span>
+              )}
               {refreshWarning && (
                 <IconButton
                   icon="refresh"
@@ -145,24 +148,6 @@ export function AppShell({
                   busy={refreshing}
                   onClick={onRefresh}
                 />
-              )}
-              {undo && (
-                <button
-                  type="button"
-                  title={
-                    'Undo ' +
-                    (undo.op === 'restore' ? 'archive' : 'completion') +
-                    ' of ' +
-                    undo.title
-                  }
-                  disabled={undo.phase === 'saving'}
-                  aria-busy={undo.phase === 'saving' || undefined}
-                  onClick={onUndo}
-                >
-                  <BusyContent busy={undo.phase === 'saving'}>
-                    {undo.phase === 'unknown' ? 'Retry undo' : 'Undo'}
-                  </BusyContent>
-                </button>
               )}
               {favoriteRetry && (
                 <button onClick={favorite.retry}>
@@ -175,6 +160,7 @@ export function AppShell({
                   {retries.size === 1 ? 'Retry' : 'Retry ' + retry.title}
                 </button>
               ))}
+              {undo && <TaskUndo undo={undo} onUndo={onUndo} />}
             </div>
           )}
           <div className={'main-scroll' + layoutClass}>

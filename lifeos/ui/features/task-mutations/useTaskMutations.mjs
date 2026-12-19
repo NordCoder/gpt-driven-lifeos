@@ -230,6 +230,10 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
           : completionUndoRequest(operation, result);
       if (undoRequest && !['saving', 'unknown'].includes(undoJournal.current?.phase)) {
         publishUndo({ ...undoRequest, phase: 'available' });
+        // The confirmation belongs to the receipt. An unrelated save can now
+        // publish its own notice without relabeling this task's Undo button.
+        success('');
+        return;
       }
       const message = {
         archive: 'Task archived',
