@@ -1,6 +1,7 @@
 import { markdown } from './markdown-engine.mjs';
 
 export function diagramSources(source) {
+  if (!/mermaid/i.test(source)) return [];
   const blocks = [];
   markdown.walkTokens(markdown.lexer(source || ''), (token) => {
     if (

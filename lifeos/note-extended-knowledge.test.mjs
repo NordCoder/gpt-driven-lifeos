@@ -4,6 +4,8 @@ import {createWikiIndex,findBacklinks,wikiTargets} from './ui/features/notes/wik
 import {attachmentId,attachmentMarkdown} from './ui/features/notes/attachment-links.mjs';
 import {markdownFilename} from './ui/features/notes/note-export.mjs';
 import {diagramSources} from './ui/features/notes/diagram-sources.mjs';
+import {formulaRanges} from './ui/features/notes/live-math.mjs';
+import {markdown} from './ui/features/notes/markdown-engine.mjs';
 import {queryView} from './ui/app/model/view-queries.mjs';
 import {mergeConfirmedRecords} from './ui/app/model/record-cache.mjs';
 import {normalizeRoute} from './ui/app/navigation.mjs';
@@ -15,6 +17,18 @@ const target=make('a','Target');
 const linked=make('b','Linked','[['+target.id+'|Alias]]',{project_id:id('f')});
 const code=make('c','Code','`[['+target.id+']]`\n\n~~~text\n[[Target]]\n~~~');
 const named=make('d','Named','[[Target]]');
+test('plain journal entries skip optional Markdown passes until their markers appear', t => {
+  const lexer = t.mock.method(markdown, 'lexer');
+  const body = 'Ежедневные записи\n\n'.repeat(25000) + 'Цена $50';
+  assert.deepEqual(formulaRanges(body), []);
+  assert.deepEqual(wikiTargets(body), []);
+  assert.deepEqual(diagramSources(body), []);
+  assert.equal(lexer.mock.callCount(), 0);
+  assert.deepEqual(formulaRanges('Сумма $a+b$').map(item => item.text), ['a+b']);
+  assert.deepEqual(wikiTargets('[[Пример]]'), ['Пример']);
+  assert.deepEqual(diagramSources('~~~Mermaid\nflowchart LR\n~~~'), ['flowchart LR']);
+});
+
 test('backlinks use parsed links, do not count code or ambiguous truncated titles',()=>{
  assert.deepEqual(wikiTargets(linked.data.body),[target.id]);
  assert.deepEqual(wikiTargets(code.data.body),[]);

@@ -6,6 +6,7 @@ import { resolveNoteLink, suggestNoteLinks } from './note-links.mjs';
 const ID = /^los_[a-f0-9]{32}$/;
 
 export function wikiTargets(source) {
+  if (!source?.includes('[[')) return [];
   const targets = new Set();
   markdown.walkTokens(markdown.lexer(source || ''), (token) => {
     if (token.type === 'lifeosWiki' && token.target) targets.add(token.target);

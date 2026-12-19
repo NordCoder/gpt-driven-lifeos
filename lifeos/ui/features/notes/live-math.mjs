@@ -6,6 +6,10 @@ import { markdown, renderFormula } from './markdown-engine.mjs';
 // scan arbitrary substrings or transform the document to a rich-text model.
 // Nested/non-contiguous tokens are left in Source and fully rendered in Reading.
 export function formulaRanges(source) {
+  // Both inline and block math need two delimiters. This also runs after
+  // every edit, including on megabyte documents with no math.
+  const first = source.indexOf('$');
+  if (first < 0 || !source.includes('$', first + 1)) return [];
   const ranges = [];
   let offset = 0;
   for (const token of markdown.lexer(source)) {
