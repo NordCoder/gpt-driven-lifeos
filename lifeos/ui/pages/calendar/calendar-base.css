@@ -241,6 +241,9 @@
 }
 
 .calendar-more {
+  min-height: 26px;
+  scroll-margin-block: calc(var(--layout-header) + var(--space-3)) var(--space-4);
+  border-radius: var(--radius-5);
   border: 0;
   background: transparent;
   color: var(--color-text-muted);
@@ -249,7 +252,13 @@
   cursor: pointer;
 }
 
+.calendar-more:is(:hover, :focus-visible) {
+  color: var(--color-text-primary);
+  background: var(--color-surface-hover);
+}
+
 .calendar-agenda {
+  scroll-margin-top: calc(var(--layout-header) + var(--space-3));
   margin-top: var(--space-5);
 }
 
@@ -271,6 +280,10 @@
   border-bottom: 1px solid var(--color-border-subtle);
   background: transparent;
   font-size: var(--type-body);
+}
+
+.calendar-agenda .calendar-entry:focus {
+  background: var(--color-accent-soft);
 }
 
 .calendar-agenda .calendar-entry:hover {

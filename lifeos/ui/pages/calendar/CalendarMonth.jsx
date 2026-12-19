@@ -7,6 +7,7 @@ import { CalendarDayTarget } from './CalendarDayTarget.jsx';
 import { CalendarEntry } from './CalendarEntry.jsx';
 import { calendarLayers, navigateCalendar } from './calendar-model.mjs';
 
+const MONTH_ENTRY_LIMIT = 3;
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 function dayClass(key, outside, today, activeDay) {
@@ -67,6 +68,7 @@ export function CalendarMonth({
   today,
   activeDay,
   selectDay,
+  showAgenda,
   onOpen,
   partial,
   entryProps,
@@ -139,7 +141,7 @@ export function CalendarMonth({
                   </button>
                   {!narrow && (
                     <div className="calendar-day-entries">
-                      {items.slice(0, 3).map((entry) => (
+                      {items.slice(0, MONTH_ENTRY_LIMIT).map((entry) => (
                         <CalendarEntry
                           key={entry.key}
                           entry={entry}
@@ -147,13 +149,16 @@ export function CalendarMonth({
                           {...entryProps(entry)}
                         />
                       ))}
-                      {items.length > 3 && (
+                      {items.length > MONTH_ENTRY_LIMIT && (
                         <button
                           className="calendar-more"
                           type="button"
-                          onClick={() => selectDay(key)}
+                          aria-label={'Show all ' + items.length + ' items for ' + dayLabel(key)}
+                          onClick={(event) =>
+                            showAgenda(key, event.currentTarget, MONTH_ENTRY_LIMIT)
+                          }
                         >
-                          +{items.length - 3} more
+                          +{items.length - MONTH_ENTRY_LIMIT} more
                         </button>
                       )}
                     </div>

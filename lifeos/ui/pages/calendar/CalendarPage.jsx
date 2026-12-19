@@ -18,6 +18,7 @@ import {
   rectIntersection,
 } from '@dnd-kit/core';
 import { projectWeekTasks } from '../week/week-model.mjs';
+import { useAgendaFocus } from './useAgendaFocus.mjs';
 import { CalendarMonth } from './CalendarMonth.jsx';
 import { localDate } from '../../config.mjs';
 import { useLocalDay } from '../../shared/lib/local-clock.mjs';
@@ -85,6 +86,7 @@ export function CalendarPage({
   }));
   const quickLayer = Object.keys(quickActions).find((type) => layers[type]) || 'events';
   const [activeDay, setSelected] = useState(today);
+  const { showAgenda, agendaProps } = useAgendaFocus(selectDay);
   const [timeError, setTimeError] = useState('');
   const [dragging, setDragging] = useState(null);
   const [moveDraft, setMoveDraft] = useState(null);
@@ -232,6 +234,7 @@ export function CalendarPage({
               today={today}
               activeDay={activeDay}
               selectDay={selectDay}
+              showAgenda={showAgenda}
               onOpen={onOpen}
               partial={partial}
               entryProps={entryProps}
@@ -248,9 +251,14 @@ export function CalendarPage({
               entryProps={entryProps}
             />
           )}
-          <section className="calendar-agenda" aria-label="Selected day">
+          <section
+            {...agendaProps}
+            className="calendar-agenda"
+            aria-label="Selected day"
+            data-day={activeDay}
+          >
             <div className="planning-toolbar">
-              <h3>{dayLabel(activeDay)}</h3>
+              <h3 tabIndex={-1}>{dayLabel(activeDay)}</h3>
               <div className="calendar-agenda-actions">
                 <button className="ghost-button" onClick={() => create('events')}>
                   <Plus size={16} aria-hidden="true" /> Event

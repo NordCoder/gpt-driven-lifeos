@@ -181,6 +181,16 @@ with sync_playwright() as pw:
             activate(calendar.get_by_role("button",name="Scheduled",exact=True))
             expect(agenda.get_by_title("Deadline: "+both["title"],exact=True)).to_be_visible()
             expect(agenda.get_by_title("Scheduled: "+both["title"],exact=True)).to_be_visible()
+            if not touch:
+                more = calendar.locator(".month-day.current .calendar-more")
+                more.press("Enter")
+                hidden = agenda.locator(".calendar-entry").nth(3)
+                expect(hidden).to_be_focused()
+                expect(hidden).to_be_in_viewport(ratio=0.98)
+                page.keyboard.press("Escape")
+                expect(more).to_be_focused()
+                expect(more).to_be_in_viewport(ratio=0.98)
+                print("PASS Calendar reveals hidden entries and returns to the month", flush=True)
             periods = calendar.get_by_role("group",name="Calendar period")
             for mode in ("Week","Day","Month"):
                 activate(periods.get_by_role("button",name=mode,exact=True))
