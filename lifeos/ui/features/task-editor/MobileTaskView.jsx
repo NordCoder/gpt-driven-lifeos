@@ -1,13 +1,6 @@
 import { taskLists } from '../../../domain/task-lists.mjs';
 import { Attachments } from '../attachments/Attachments.jsx';
-import React, {
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import React, { useContext, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import {
   AlignLeft,
@@ -29,7 +22,7 @@ import {
   Timer,
   X,
 } from 'lucide-react';
-import { api } from '../../shared/api/client.mjs';
+import { useTaskContext } from './model/useTaskContext.mjs';
 import { notesRouteFor } from '../notes/notes-routes.mjs';
 import { NativeActionMenu, usesNativeActionMenu } from '../../shared/ui/NativeActionMenu.jsx';
 import {
@@ -37,7 +30,6 @@ import {
   resolveTaskContextAction,
   taskContextActions,
 } from '../../entities/task/context-actions.mjs';
-import { readAll } from '../../shared/api/pagination.mjs';
 import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
 import { ActiveTaskWritesContext, PendingContext } from '../../entities/task/contexts.mjs';
@@ -173,37 +165,16 @@ export function MobileTaskView({
   const actionSnapshot = useSyncExternalStore(source.subscribe, source.getSnapshot, () => null);
   const [expanded, setExpanded] = useState(true);
   const [showDone, setShowDone] = useState(true);
-  const [snapshot, setSnapshot] = useState(null);
-  const [attempt, setAttempt] = useState(0);
   const pending = useContext(PendingContext);
   const activeWrites = useContext(ActiveTaskWritesContext);
   const id = record.id;
-  // Refresh after the app-level completion journal starts or settles. A read
-  // never guesses the result of a write or overwrites an open draft.
-  const pendingKey = [...pending].sort().join('|');
-  useEffect(() => {
-    if (editingField) return;
-    let current = true;
-    setSnapshot(null);
-    Promise.allSettled([api('get', { id }), readAll({ kind: 'Task' })]).then(([task, rows]) => {
-      if (!current) return;
-      if (task.status === 'fulfilled' && task.value.record?.kind === 'Task')
-        onRecord((previous) =>
-          previous.id === id && previous.revision > task.value.record.revision
-            ? previous
-            : task.value.record,
-        );
-      setSnapshot({
-        items: rows.status === 'fulfilled' ? rows.value.items : [],
-        partial: rows.status === 'fulfilled' ? rows.value.partial : true,
-        error: rows.status === 'rejected' || task.status === 'rejected',
-        unavailable: task.status === 'rejected' && task.reason?.code === 'NOT_FOUND',
-      });
-    });
-    return () => {
-      current = false;
-    };
-  }, [id, pendingKey, attempt, onRecord, editingField]);
+  const { children, parent, loading, error, unavailable, retry } = useTaskContext({
+    record,
+    knownRows,
+    pending,
+    editingField,
+    onRecord,
+  });
   useMobileSheet(panel, {
     desktop: true,
     initialFocus: '.mobile-task-view-close',
@@ -212,21 +183,6 @@ export function MobileTaskView({
   });
 
   const data = record.data || {};
-  const rows = new Map();
-  for (const row of snapshot && !snapshot.partial && !snapshot.error
-    ? snapshot.items
-    : [...knownRows, ...(snapshot?.items || [])]) {
-    const prior = rows.get(row.id);
-    if (!prior || row.revision >= prior.revision) rows.set(row.id, row);
-  }
-  const children = [...rows.values()]
-    .filter((row) => row.id !== id && row.data?.parent_id === id && !row.archived_at)
-    .sort(
-      (a, b) =>
-        (a.data?.position ?? Infinity) - (b.data?.position ?? Infinity) ||
-        a.title.localeCompare(b.title) ||
-        a.id.localeCompare(b.id),
-    );
   const childDone = children.filter(isTaskDone).length;
   const project = projects.find((item) => item.id === record.project_id);
   const section = sections.find((item) => item.id === data.section_id);
@@ -246,12 +202,8 @@ export function MobileTaskView({
         ? 'area:' + record.area_id
         : 'inbox';
   const dates = useTaskRecordDates(record);
-  const parent = rows.get(data.parent_id);
   const disabled =
-    pending.has(id) ||
-    Boolean(record.archived_at) ||
-    Boolean(snapshot?.unavailable) ||
-    Boolean(editingField);
+    pending.has(id) || Boolean(record.archived_at) || unavailable || Boolean(editingField);
   const useContextMenu = !desktop || usesNativeActionMenu();
   const bindActions = (items, path = []) =>
     items.map((item) => {
@@ -404,7 +356,7 @@ export function MobileTaskView({
               {section ? ' / ' + section.title : ''}
             </span>
           </button>
-          {!snapshot && !editingField && <Spinner label="Loading task details" />}
+          {loading && !editingField && <Spinner label="Loading task details" />}
           {desktop && (
             <div className="desktop-task-navigation">
               <button
@@ -529,10 +481,10 @@ export function MobileTaskView({
                 This action is no longer available. Reopen the task from its list.
               </p>
             )}
-            {snapshot?.error && (
+            {error && (
               <div className="mobile-task-warning" role="status">
                 Could not load the complete task snapshot.
-                <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+                <button type="button" onClick={retry}>
                   Retry
                 </button>
               </div>
@@ -607,10 +559,10 @@ export function MobileTaskView({
               >
                 <ChevronDown size={17} className={expanded ? '' : 'is-folded'} aria-hidden="true" />
                 <strong>Subtasks</strong>
-                {!snapshot && expanded && <Spinner label="Loading subtasks" />}
+                {loading && expanded && <Spinner label="Loading subtasks" />}
                 <small>
                   {childDone}/{children.length}
-                  {snapshot?.partial ? '+' : ''}
+                  {error ? '+' : ''}
                 </small>
               </button>
               {expanded && (

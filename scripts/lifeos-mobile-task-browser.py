@@ -344,7 +344,13 @@ with sync_playwright() as pw:
                     divider.height==='1px';
             }""")
             page.screenshot(path=str(output/("task-row-"+engine+".png")))
-            parent_row.get_by_role("button",name=parent["title"],exact=True).tap()
+            with page.expect_response(lambda response:
+                    response.url.endswith("/api/lifeos/v1/list") and
+                    response.request.post_data_json.get("task_context_id")==parent["id"]) as details:
+                parent_row.get_by_role("button",name=parent["title"],exact=True).tap()
+            payload=details.value.json()
+            assert sorted(row["id"] for row in payload["items"])==sorted([parent["id"],child["id"]])
+            assert payload["next_cursor"] is None
             expect(view()).to_be_visible()
             expect(view().get_by_role("textbox")).to_have_count(0)
             expect(view().get_by_role("button",name=child["title"],exact=True)).to_be_visible()
