@@ -354,6 +354,22 @@ export function dateMatches(value, op, now = new Date(), dayOf = localDate) {
             ? day.slice(0, 7) === b.month
             : false;
 }
+// History rows reuse locale rules. Keep only the currency metadata, never
+// amounts or formatted user data. Bound the cache even for arbitrary imported codes.
+const currencyFormats = new Map();
+const currencyFormatLimit = 32;
+
+function currencyFormat(currency) {
+  const cached = currencyFormats.get(currency);
+  if (cached) return cached;
+  const formatter = new Intl.NumberFormat('ru-RU', { style: 'currency', currency });
+  const result = { formatter, digits: formatter.resolvedOptions().maximumFractionDigits };
+  if (currencyFormats.size >= currencyFormatLimit)
+    currencyFormats.delete(currencyFormats.keys().next().value);
+  currencyFormats.set(currency, result);
+  return result;
+}
+
 export function moneyFormat(amount, currency) {
   if (
     typeof amount !== 'number' ||
@@ -363,10 +379,9 @@ export function moneyFormat(amount, currency) {
   )
     return '—';
   try {
-    const f = new Intl.NumberFormat('ru-RU', { style: 'currency', currency });
-    const digits = f.resolvedOptions().maximumFractionDigits;
+    const { formatter, digits } = currencyFormat(currency);
     // Intl can format a decimal string exactly, even near MAX_SAFE_INTEGER.
-    return f.format(
+    return formatter.format(
       Number.isSafeInteger(amount) ? decimalAmount(amount, digits) : amount / 10 ** digits,
     );
   } catch {
@@ -377,8 +392,7 @@ export function moneyFormat(amount, currency) {
 export function currencyDigits(currency) {
   if (typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency))
     throw Error('Введите код валюты из трёх букв.');
-  return new Intl.NumberFormat('ru-RU', { style: 'currency', currency }).resolvedOptions()
-    .maximumFractionDigits;
+  return currencyFormat(currency).digits;
 }
 export function minorToMajorInput(amount, currency) {
   if (amount == null) return '';

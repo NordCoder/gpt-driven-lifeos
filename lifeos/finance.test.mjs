@@ -24,6 +24,18 @@ test('currency edits keep the exact face value and never round away fractional u
   }
 });
 
+test('currency formatting never mixes precision across ledger rows and editor values', () => {
+  const cases = [['JPY', '1250'], ['RUB', '12.50'], ['KWD', '1.250'], ['CLF', '0.1250']];
+  for (const [currency, expected] of [...cases, ...cases.toReversed()]) {
+    const format = new Intl.NumberFormat('ru-RU', { style: 'currency', currency });
+    assert.equal(minorToMajorInput(1250, currency), expected);
+    assert.equal(moneyFormat(-1250, currency), format.format('-' + expected));
+    assert.equal(majorToMinor(expected, currency), 1250);
+  }
+  assert.equal(moneyFormat(1250, 'rub'), '—');
+  assert.throws(() => majorToMinor('1', 'rub'));
+});
+
 test('monthly dates retain the original anchor through leap days, short months and New Year', () => {
   const start = '2024-01-31';
   for (const [now, expected] of [
