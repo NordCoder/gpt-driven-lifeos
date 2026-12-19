@@ -14,7 +14,6 @@ export function InboxPage({ records, onOpen, onAdd, onComplete, query, partial, 
         inbox={inbox}
         query={query}
         sortMode={sortMode}
-        hideSortControl
       />
     </section>
   );

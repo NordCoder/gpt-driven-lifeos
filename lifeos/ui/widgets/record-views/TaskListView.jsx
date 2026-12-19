@@ -23,7 +23,6 @@ import { statusText } from '../../entities/record/presentation.mjs';
 import { matchesRecord } from '../../entities/task/query.mjs';
 import { isOpenTask, isTaskCancelled } from '../../entities/task/status.mjs';
 import { sortSections } from '../../features/task-sections/section-order.mjs';
-import { TASK_SORT_OPTIONS } from '../../features/task-sections/sort-options.mjs';
 import { TaskTree } from './TaskTree.jsx';
 import { CompactFormSurface } from '../../shared/ui/CompactFormSurface.jsx';
 import { groupTasksBySection, childTaskDefaults } from '../../entities/task/tree.mjs';
@@ -42,9 +41,7 @@ export function TaskListView({
   disableOrder = false,
   filteredView = false,
   includeCancelled = false,
-  sortMode,
-  onSortChange,
-  hideSortControl = sortMode === undefined,
+  sortMode: sort = 'manual',
 }) {
   const [localFilter, setFilter] = useState('all'),
     [collapsed, setCollapsed] = useState({}),
@@ -54,9 +51,6 @@ export function TaskListView({
     [saving, setSaving] = useState(false),
     [uncertain, setUncertain] = useState(false);
   const filter = statusFilter ?? localFilter;
-  const [localSort, setLocalSort] = useState('manual');
-  const sort = sortMode ?? localSort;
-  const setSort = onSortChange || setLocalSort;
   const sectionRequest = useRef(null);
   const sectionInvoker = useRef(null);
   const sectionTitleId = useId();
@@ -265,48 +259,28 @@ export function TaskListView({
   );
   const addChild = (parent) => onAdd('Task', childTaskDefaults(parent));
   const showStatus = !inbox && !hideStatusFilter && (statuses.length > 0 || filter !== 'all');
-  const showSort =
-    !hideSortControl && (sortMode !== undefined || all.length > 1 || sort !== 'manual');
   return (
     <section className={'data-view task-list-view' + (inbox ? ' inbox-unified' : '')}>
-      {(showStatus || showSort) && (
+      {showStatus && (
         <div className="view-toolbar task-list-filter">
           <div className="toolbar-actions">
-            {showStatus && (
-              <label>
-                <select
-                  value={filter}
-                  onChange={(event) => setFilter(event.target.value)}
-                  aria-label="Filter by status"
-                >
-                  <option value="all">All statuses</option>
-                  {filter !== 'all' && !statuses.includes(filter) && (
-                    <option value={filter}>{statusText(filter)} (no loaded tasks)</option>
-                  )}
-                  {statuses.map((status) => (
-                    <option key={status} value={status}>
-                      {statusText(status)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {showSort && (
-              <label>
-                <select
-                  value={sort}
-                  onChange={(event) => setSort(event.target.value)}
-                  aria-label="Sort tasks"
-                  disabled={ordering || batchPending}
-                >
-                  {TASK_SORT_OPTIONS.map(({ value, label }) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
+            <label>
+              <select
+                value={filter}
+                onChange={(event) => setFilter(event.target.value)}
+                aria-label="Filter by status"
+              >
+                <option value="all">All statuses</option>
+                {filter !== 'all' && !statuses.includes(filter) && (
+                  <option value={filter}>{statusText(filter)} (no loaded tasks)</option>
+                )}
+                {statuses.map((status) => (
+                  <option key={status} value={status}>
+                    {statusText(status)}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
         </div>
       )}

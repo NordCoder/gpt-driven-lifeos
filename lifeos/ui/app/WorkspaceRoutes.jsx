@@ -208,7 +208,7 @@ function WorkspaceContent({
     return (
       <>
         {taskList === reminders && <ReminderSettings settings={actions.reminderSettings} />}
-        <TaskListView key={active} {...common} hideSortControl hideStatusFilter />
+        <TaskListView key={active} {...common} hideStatusFilter />
       </>
     );
   }

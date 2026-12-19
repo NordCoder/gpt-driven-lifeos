@@ -18,7 +18,6 @@ export function ProjectPage({ project, records, onOpen, onAdd, onComplete, query
         query={query}
         sortMode={view?.sort || 'manual'}
         statusFilter={view?.status || 'all'}
-        hideSortControl
         hideStatusFilter
       />
     </section>

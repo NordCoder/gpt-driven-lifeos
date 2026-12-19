@@ -88,7 +88,6 @@ button:disabled {
     .quick-add-inline-add,
     .calendar-move-form,
     .saved-filter-form,
-    .workspace-filters,
     .directory-list > .browse-group-heading,
     .week-unscheduled,
     .week-pool-sheet,
@@ -125,7 +124,6 @@ select[multiple] {
 /* Keep the OS picker while using the same trailing chevron on iOS and desktop. */
 :where(
     .field-label,
-    .workspace-filters,
     .directory-list > .browse-group-heading,
     .toolbar-actions,
     .layout-editor,

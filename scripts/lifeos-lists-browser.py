@@ -102,6 +102,14 @@ def check_push(browser):
 
 def check_saved_filter_layout(page, *, mobile):
     panel = page.locator(".filters-page")
+    selectors = panel.locator(".parameter-strip select")
+    expect(selectors).to_have_count(6)
+    assert selectors.evaluate_all("""controls => controls.every(control => {
+        const rect=control.getBoundingClientRect();
+        const text=control.closest('label').querySelector('span span');
+        return rect.height>=44 && rect.width>=44 && text.scrollWidth<=text.clientWidth+1 &&
+            document.elementFromPoint(rect.x+rect.width/2, rect.y+rect.height/2)===control;
+    })""")
     project = panel.get_by_label("Project", exact=True)
     project.select_option("no-project")
     name = "a" * 80

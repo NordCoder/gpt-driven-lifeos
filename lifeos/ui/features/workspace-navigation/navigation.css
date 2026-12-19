@@ -108,58 +108,6 @@
   font-size: var(--type-caption);
 }
 
-.workspace-filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr));
-  align-items: end;
-  gap: var(--space-2);
-  margin: var(--space-3) 0;
-}
-.workspace-filters button {
-  min-height: var(--control-height);
-  gap: var(--space-2);
-}
-.workspace-filters label {
-  container-type: inline-size;
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-.workspace-filters label svg {
-  position: absolute;
-  inset-inline-start: var(--space-3);
-  z-index: var(--z-local-base);
-  color: var(--color-text-muted);
-  pointer-events: none;
-}
-.workspace-filters label:has(select:focus) svg {
-  color: var(--color-accent);
-}
-.workspace-filters label select {
-  padding-inline: calc(var(--space-8) + var(--space-1)) var(--space-7);
-  text-overflow: ellipsis;
-  min-width: 0;
-  color: var(--color-text-secondary);
-}
-@container (max-width: 161px) {
-  .workspace-filters label svg {
-    display: none;
-  }
-  .workspace-filters label select {
-    padding-inline-start: var(--space-3);
-  }
-}
-@media (min-width: 761px) and (max-width: 1180px) {
-  .workspace-filters {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-@media (max-width: 760px) {
-  .workspace-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 .task-list-filter .toolbar-actions label {
   display: grid;
   min-width: 0;
@@ -168,8 +116,7 @@
   font-size: var(--font-size-13);
   font-weight: var(--font-weight-600);
 }
-.task-list-filter .toolbar-actions select,
-.workspace-filters select {
+.task-list-filter .toolbar-actions select {
   width: 100%;
 }
 
@@ -261,11 +208,6 @@
 }
 
 @media (max-width: 760px) {
-  .workspace-filters button {
-    font-size: var(--font-size-16);
-    min-height: var(--control-touch);
-  }
-
   .workspace-search-result {
     flex-wrap: wrap;
   }

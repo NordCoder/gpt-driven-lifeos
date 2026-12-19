@@ -126,7 +126,7 @@ export function ChoiceParameter({ icon, children, label }) {
   const selected = React.Children.toArray(field.children).find(
     (option) => String(option.props?.value) === String(field.value),
   );
-  const text = selected?.props.children;
+  const text = selected?.props['data-caption'] ?? selected?.props.children;
   const display = field.value && typeof text === 'string' ? text : label;
   return (
     <NativeParameter label={field['aria-label'] || label} icon={icon} value={display}>

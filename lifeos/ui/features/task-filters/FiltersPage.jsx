@@ -1,5 +1,17 @@
 import React, { useContext, useState } from 'react';
-import { RotateCcw, CalendarDays, Tags, FolderKanban, CircleDot, Flag } from 'lucide-react';
+import {
+  RotateCcw,
+  ArrowDownUp,
+  CalendarDays,
+  Tags,
+  FolderKanban,
+  CircleDot,
+  Flag,
+} from 'lucide-react';
+import { SectionsContext } from '../../entities/task/contexts.mjs';
+import { TASK_SORT_OPTIONS } from '../task-sections/sort-options.mjs';
+import { ChoiceParameter } from '../record-editor/Parameters.jsx';
+import styles from './FiltersPage.module.css';
 import { SearchField } from '../../shared/ui/SearchField.jsx';
 import { FilterPreferences } from './useFilterPreferences.mjs';
 import { SavedFilters } from './SavedFilters.jsx';
@@ -13,11 +25,14 @@ import { isTaskCancelled } from '../../entities/task/status.mjs';
 export function FiltersPage({ records, catalog, onAdd, ...props }) {
   const [localSettings, setLocalSettings] = useState(defaultFilter);
   const preferences = useContext(FilterPreferences);
+  const { ordering, batchPending } = useContext(SectionsContext);
   const settings = preferences?.settings || localSettings;
   const setSettings = preferences?.onSettings || setLocalSettings;
   const update = (key, value) => setSettings({ ...settings, [key]: value });
   const { mode, label, project, status, priority, query: textQuery = '' } = settings;
-  const active = filterIsActive(settings) || Boolean(props.query);
+  const hasCriteria = filterIsActive(settings);
+  const criteriaChanged = hasCriteria || settings.sort !== defaultFilter.sort;
+  const active = hasCriteria || Boolean(props.query);
   const tasks = records.Task || [];
   const labels = [
     ...new Set(
@@ -46,52 +61,74 @@ export function FiltersPage({ records, catalog, onAdd, ...props }) {
   const missingLabel = label && !labels.includes(label);
   return (
     <section className="filters-page">
-      <SearchField
-        aria-label="Filter task text"
-        placeholder="Search tasks…"
-        maxLength={300}
-        value={textQuery}
-        onChange={(value) => update('query', value)}
-      />
-      <div className="workspace-filters">
-        <label>
-          <CalendarDays size={16} aria-hidden="true" />
+      <div className={styles.search}>
+        <SearchField
+          aria-label="Filter task text"
+          placeholder="Search tasks…"
+          maxLength={300}
+          value={textQuery}
+          onChange={(value) => update('query', value)}
+        />
+        <button
+          className="ghost-button"
+          aria-label="Clear saved-filter criteria"
+          title="Reset filters"
+          data-active={criteriaChanged || undefined}
+          type="button"
+          onClick={() => setSettings(defaultFilter)}
+        >
+          <RotateCcw size={17} aria-hidden="true" />
+        </button>
+      </div>
+      <div className={'parameter-strip ' + styles.criteria}>
+        <ChoiceParameter label="Tasks" icon={CalendarDays}>
           <select
             aria-label="Filter"
             value={mode}
+            data-active={mode !== defaultFilter.mode || undefined}
             onChange={(event) => update('mode', event.target.value)}
           >
-            <option value="all">All tasks</option>
-            <option value="overdue">Overdue deadlines</option>
-            <option value="today">Due or scheduled today</option>
+            <option value="all" data-caption="Tasks">
+              All tasks
+            </option>
+            <option value="overdue" data-caption="Overdue">
+              Overdue deadlines
+            </option>
+            <option value="today" data-caption="Today">
+              Due or scheduled today
+            </option>
             <option value="scheduled">Scheduled</option>
-            <option value="deadline">Has deadline</option>
+            <option value="deadline" data-caption="Deadline">
+              Has deadline
+            </option>
             <option value="undated">No date</option>
             <option value="waiting">Waiting</option>
-            <option value="quick">Quick tasks (15 min)</option>
+            <option value="quick" data-caption="≤ 15 min">
+              Quick tasks (15 min)
+            </option>
           </select>
-        </label>
-        <label>
-          <Tags size={16} aria-hidden="true" />
+        </ChoiceParameter>
+        <ChoiceParameter label="Label" icon={Tags}>
           <select
             aria-label="Label"
             value={label}
+            data-active={label !== defaultFilter.label || undefined}
             onChange={(event) => update('label', event.target.value)}
           >
             <option value="">All labels</option>
-            {missingLabel && <option value={label}>{label} (not in loaded tasks)</option>}
+            {missingLabel && <option value={label}>{label + ' (not in loaded tasks)'}</option>}
             {labels.map((item) => (
               <option key={item} value={item}>
                 {item}
               </option>
             ))}
           </select>
-        </label>
-        <label>
-          <FolderKanban size={16} aria-hidden="true" />
+        </ChoiceParameter>
+        <ChoiceParameter label="Project" icon={FolderKanban}>
           <select
             aria-label="Project"
             value={project}
+            data-active={project !== defaultFilter.project || undefined}
             onChange={(event) => update('project', event.target.value)}
           >
             <option value="">All projects</option>
@@ -104,12 +141,12 @@ export function FiltersPage({ records, catalog, onAdd, ...props }) {
               </option>
             ))}
           </select>
-        </label>
-        <label>
-          <CircleDot size={16} aria-hidden="true" />
+        </ChoiceParameter>
+        <ChoiceParameter label="Status" icon={CircleDot}>
           <select
             aria-label="Task status"
             value={status}
+            data-active={status !== defaultFilter.status || undefined}
             onChange={(event) => update('status', event.target.value)}
           >
             <option value="">All statuses</option>
@@ -123,12 +160,12 @@ export function FiltersPage({ records, catalog, onAdd, ...props }) {
               </option>
             ))}
           </select>
-        </label>
-        <label>
-          <Flag size={16} aria-hidden="true" />
+        </ChoiceParameter>
+        <ChoiceParameter label="Priority" icon={Flag}>
           <select
             aria-label="Task priority"
             value={priority}
+            data-active={priority !== defaultFilter.priority || undefined}
             onChange={(event) => update('priority', event.target.value)}
           >
             <option value="">All priorities</option>
@@ -138,15 +175,26 @@ export function FiltersPage({ records, catalog, onAdd, ...props }) {
               </option>
             ))}
           </select>
-        </label>
-        <button
-          className="ghost-button"
-          aria-label="Clear saved-filter criteria"
-          type="button"
-          onClick={() => setSettings(defaultFilter)}
-        >
-          <RotateCcw size={15} aria-hidden="true" /> Reset
-        </button>
+        </ChoiceParameter>
+        <ChoiceParameter label="Sort" icon={ArrowDownUp}>
+          <select
+            value={settings.sort}
+            data-active={settings.sort !== defaultFilter.sort || undefined}
+            onChange={(event) => update('sort', event.target.value)}
+            aria-label="Sort tasks"
+            disabled={ordering || batchPending}
+          >
+            {TASK_SORT_OPTIONS.map(({ value, label }) => (
+              <option
+                key={value}
+                value={value}
+                data-caption={value === defaultFilter.sort ? 'Sort' : undefined}
+              >
+                {label}
+              </option>
+            ))}
+          </select>
+        </ChoiceParameter>
       </div>
       {(missingLabel || missingProject) && (
         <p className="warning" role="status">
@@ -154,10 +202,9 @@ export function FiltersPage({ records, catalog, onAdd, ...props }) {
         </p>
       )}
       <SavedFilters />
-      {active && (
+      {active && !filtered.length && (
         <p className="planning-caption">
-          New tasks use normal creation defaults and may not match these filters. Clear the criteria
-          and the header search to find them.
+          New tasks use normal creation defaults. Clear search and filters to find them.
         </p>
       )}
       <TaskListView
@@ -167,7 +214,6 @@ export function FiltersPage({ records, catalog, onAdd, ...props }) {
         disableOrder
         filteredView={active}
         sortMode={settings.sort}
-        onSortChange={(value) => update('sort', value)}
         records={{ Task: filtered }}
         onAdd={onAdd}
       />
