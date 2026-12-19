@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { IconButton } from '../../shared/ui/Button.jsx';
 import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import { readSidebarPreference, writeSidebarPreference } from './sidebar-preference.mjs';
 import { AccentProvider } from './AccentPicker.jsx';
@@ -7,6 +8,13 @@ import { Sidebar } from './Sidebar.jsx';
 import { MobileNavigation } from './MobileNavigation.jsx';
 import { RecoveryNotice } from './RecoveryNotice.jsx';
 import { isNotesRoute } from '../../features/notes/notes-routes.mjs';
+
+function actionNotice(retry, undo, favoriteRetry) {
+  if (retry) return 'Task changes not confirmed.';
+  if (undo) return undo.op === 'restore' ? 'Task archived' : 'Task completed';
+  if (favoriteRetry) return 'Change not confirmed.';
+  return '';
+}
 
 export function AppShell({
   active,
@@ -27,6 +35,7 @@ export function AppShell({
   onUndo,
   onRefresh,
   refreshing,
+  refreshFailed,
   syncedAt,
   sectionPartial,
   inboxSort,
@@ -42,6 +51,10 @@ export function AppShell({
   useEffect(() => writeSidebarPreference(collapsed), [collapsed]);
   const notesMode = isNotesRoute(active);
   const largeTitle = !notesMode && !query;
+  const taskRetry = retryInline || retries.size > 0 || undo?.phase === 'unknown';
+  const favoriteRetry = favorite?.phase === 'unknown' || favorite?.archivePending;
+  const message = notice || actionNotice(taskRetry, undo, favoriteRetry);
+  const refreshWarning = refreshFailed && !message;
   const sidebarClass = collapsed && !notesMode ? ' is-sidebar-collapsed' : '';
   const notesClass = notesMode ? ' is-notes-workspace' : '';
   const layoutClass =
@@ -94,23 +107,18 @@ export function AppShell({
               onOpenNotes={onOpenNotes}
             />
           )}
-          {(notice ||
-            retryInline ||
-            undo ||
-            retries.size > 0 ||
-            favorite?.phase === 'unknown' ||
-            favorite?.archivePending) && (
-            <div className="notice" role="status">
-              <span>
-                {notice ||
-                  (retryInline || retries.size || undo?.phase === 'unknown'
-                    ? 'Task changes not confirmed.'
-                    : undo?.op === 'restore'
-                      ? 'Task archived'
-                      : undo
-                        ? 'Task completed'
-                        : 'Change not confirmed.')}
-              </span>
+          {(message || refreshWarning) && (
+            <div className="notice" role="status" data-refresh={refreshWarning || undefined}>
+              <span>{message || 'Could not refresh. Your last confirmed changes are shown.'}</span>
+              {refreshWarning && (
+                <IconButton
+                  icon="refresh"
+                  label="Retry refresh"
+                  variant="ghost"
+                  busy={refreshing}
+                  onClick={onRefresh}
+                />
+              )}
               {undo && (
                 <button
                   type="button"
@@ -129,7 +137,7 @@ export function AppShell({
                   </BusyContent>
                 </button>
               )}
-              {(favorite?.phase === 'unknown' || favorite?.archivePending) && (
+              {favoriteRetry && (
                 <button onClick={favorite.retry}>
                   {favorite.archivePending ? 'Retry project archive' : 'Retry favorite change'}
                 </button>

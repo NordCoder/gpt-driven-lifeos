@@ -730,6 +730,7 @@ export function App() {
                         : null
                     }
                     notice={notice}
+                    refreshFailed={workspace.refreshFailed}
                     retries={
                       new Map([...retries, ...sectionLifecycle.retries, ...sectionBatch.retries])
                     }

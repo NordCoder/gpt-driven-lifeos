@@ -186,7 +186,9 @@ export function useWorkspaceData({ onNotice }) {
             'NOTE_SPACE_UNAVAILABLE',
           ].includes(caught.code);
         if ((retainSnapshot || loadedViewRef.current === view) && !unavailable) {
-          onNotice('Could not refresh. Your last confirmed changes are shown.');
+          // Only the retained view is stale. An installed snapshot replaces this
+          // warning without clearing a later mutation message or an undo action.
+          setState((previous) => ({ ...previous, refreshFailed: true }));
         } else {
           if (unavailable) {
             forgetView(cache.current, view);
@@ -205,7 +207,7 @@ export function useWorkspaceData({ onNotice }) {
         if (request === requestId.current && view === activeRef.current) setRefreshing(false);
       }
     },
-    [installView, onNotice, prefetch],
+    [installView, prefetch],
   );
 
   useEffect(() => {
@@ -428,6 +430,7 @@ export function useWorkspaceData({ onNotice }) {
     loadedView,
     loading,
     refreshing,
+    refreshFailed: confirmedView && Boolean(state.refreshFailed),
     reminderRevision,
     syncedAt: loadedView === active ? state.syncedAt : null,
     error,

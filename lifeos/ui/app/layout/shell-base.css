@@ -426,6 +426,17 @@
   border-radius: var(--radius-5);
 }
 
+.notice[data-refresh] {
+  flex-wrap: nowrap;
+  padding-right: var(--space-1);
+}
+
+.notice[data-refresh] button {
+  flex: none;
+  width: var(--control-touch);
+  min-height: var(--control-touch);
+}
+
 .notice button:hover {
   background: var(--color-surface-hover);
 }
