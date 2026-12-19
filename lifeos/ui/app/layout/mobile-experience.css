@@ -634,9 +634,5 @@
   .inbox-page .task-row {
     --color-border-subtle: color-mix(in srgb, var(--color-white) 14%, transparent);
   }
-  .inbox-page ~ [data-page-add] {
-    width: 60px;
-    height: 60px;
-  }
 }
 /* The large title starts below the translucent action row. */

@@ -4,9 +4,9 @@
   display: grid;
   place-items: center;
   bottom: var(--tab-clearance);
-  right: max(var(--space-4), env(safe-area-inset-right, 0px));
-  height: 52px;
-  width: 52px;
+  right: var(--page-add-right);
+  height: var(--page-add-size);
+  width: var(--page-add-size);
   background: var(--color-editor-submit);
   color: var(--color-text-primary);
   border: 0;
@@ -36,12 +36,23 @@
   }
 }
 @media (max-width: 760px) {
+  :global(.app-shell):has(.button:not(.inline)) {
+    --page-add-right: max(var(--space-4), env(safe-area-inset-right, 0px));
+    --page-add-size: 52px;
+  }
+  :global(.app-shell):has(:global(.inbox-page) ~ .button:not(.inline)) {
+    --page-add-size: 60px;
+  }
   :global(.main-scroll):has(.button:not(.inline)) {
-    padding-bottom: calc(var(--tab-clearance) + 68px);
+    padding-bottom: calc(var(--tab-clearance) + var(--page-add-size) + var(--space-4));
   }
   :global(.app-shell):has(.button:not(.inline)) :global(.notice) {
-    right: calc(max(var(--space-4), env(safe-area-inset-right, 0px)) + 64px);
-    max-width: min(440px, calc(100vw - 96px - env(safe-area-inset-right, 0px)));
+    --notice-right: calc(var(--page-add-right) + var(--page-add-size) + var(--space-3));
+    right: var(--notice-right);
+    max-width: min(
+      440px,
+      calc(100vw - var(--notice-right) - max(var(--space-4), env(safe-area-inset-left, 0px)))
+    );
   }
   /* Keep section-specific shortcuts and any actions without a floating equivalent. */
   :global(.main-scroll):has(.button[data-page-add='Quick add task']) :global(.page-task-add),

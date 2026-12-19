@@ -814,7 +814,11 @@ with sync_playwright() as pw:
             expect(quick).to_be_in_viewport()
             assert quick.evaluate("""button=>{
               const a=button.getBoundingClientRect(),b=document.querySelector('.notice').getBoundingClientRect();
-              return a.left>b.right && b.left>=0 && a.right<=innerWidth;
+              const undo=document.querySelector('.notice button[title^="Undo completion"]');
+              const r=undo.getBoundingClientRect();
+              return a.left-b.right>=12 && b.left>=0 && a.right<=innerWidth &&
+                r.width>=44 && r.height>=44 && undo.contains(document.elementFromPoint(
+                  r.left+r.width/2,r.top+r.height/2));
             }""")
             expect(recurrent_row).to_have_count(0)
             rows=core("list",{"kind":"Task","query":recurring_title,"full":True,"limit":50})["items"]
