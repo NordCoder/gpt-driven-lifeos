@@ -1,8 +1,60 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ChevronRight, Plus, Target } from 'lucide-react';
 import { GoalProgress } from '../../entities/goal/GoalProgress.jsx';
 import { SpaceLinks } from '../../features/workspace-navigation/SpaceLinks.jsx';
 import { shortDateLabel } from '../../shared/lib/planning-dates.mjs';
+import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
+
+function AreaGoal({ goal, projects, area, onOpen, onAdd }) {
+  const [expanded, setExpanded] = useState(true);
+  const projectsId = 'goal-projects-' + goal.id;
+  const { status, target_date: target } = goal.data ?? {};
+  const showStatus = status && status !== 'active';
+  return (
+    <div className="area-goal">
+      <div className="area-goal-heading">
+        <button type="button" className="area-goal-summary" onClick={() => onOpen('Goal', goal)}>
+          <Target size={19} aria-hidden="true" />
+          <span className="area-goal-title">
+            <span className="sr-only">Open goal </span>
+            {goal.title}
+            {(showStatus || target) && (
+              <span className="area-goal-meta">
+                {showStatus && <span>{status}</span>}
+                {target && <time dateTime={target}>{shortDateLabel(target)}</time>}
+              </span>
+            )}
+          </span>
+        </button>
+        <GoalProgress goal={goal} hideWhenUnset />
+        {projects.length > 0 && (
+          <button
+            className="browse-group-add area-goal-toggle"
+            type="button"
+            aria-label={'Projects for ' + goal.title}
+            aria-expanded={expanded}
+            aria-controls={projectsId}
+            onClick={() => setExpanded(!expanded)}
+          >
+            <ChevronRight className="area-goal-chevron" size={17} aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      {projects.length > 0 && (
+        <AnimatedDisclosure open={expanded} id={projectsId}>
+          <div className="area-goal-body">
+            <SpaceLinks
+              title="Projects"
+              records={projects}
+              onOpen={onOpen}
+              onAdd={() => onAdd('Project', { area_id: area.id, data: { goal_id: goal.id } })}
+            />
+          </div>
+        </AnimatedDisclosure>
+      )}
+    </div>
+  );
+}
 
 export function AreaGoals({ area, space, onOpen, onAdd }) {
   if (!space.goals.length) return null;
@@ -11,43 +63,17 @@ export function AreaGoals({ area, space, onOpen, onAdd }) {
       <div className="space-links-heading">
         <h3>Goals</h3>
         <button
-          className="ghost-button"
+          className="browse-group-add"
           type="button"
+          aria-label="Add goal"
+          title="Add goal"
           onClick={() => onAdd('Goal', { area_id: area.id })}
         >
-          <Plus size={16} aria-hidden="true" /> Add goal
+          <Plus size={18} aria-hidden="true" />
         </button>
       </div>
       {space.goals.map(({ goal, projects }) => (
-        <details className="area-goal" key={goal.id} open>
-          <summary className="area-goal-summary">
-            <ChevronRight className="area-goal-chevron" size={16} aria-hidden="true" />
-            <Target size={17} aria-hidden="true" />
-            <span className="area-goal-title">{goal.title}</span>
-            <GoalProgress goal={goal} />
-          </summary>
-          <div className="area-goal-body">
-            <div className="area-goal-meta">
-              <button className="ghost-button" type="button" onClick={() => onOpen('Goal', goal)}>
-                Open goal <ChevronRight size={14} aria-hidden="true" />
-              </button>
-              <span>{goal.data?.status || 'active'}</span>
-              {goal.data?.target_date && (
-                <time dateTime={goal.data.target_date}>
-                  {shortDateLabel(goal.data.target_date)}
-                </time>
-              )}
-            </div>
-            {projects.length > 0 && (
-              <SpaceLinks
-                title="Projects"
-                records={projects}
-                onOpen={onOpen}
-                onAdd={() => onAdd('Project', { area_id: area.id, data: { goal_id: goal.id } })}
-              />
-            )}
-          </div>
-        </details>
+        <AreaGoal key={goal.id} {...{ goal, projects, area, onOpen, onAdd }} />
       ))}
     </section>
   );

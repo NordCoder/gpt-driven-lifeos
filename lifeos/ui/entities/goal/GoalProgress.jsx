@@ -1,8 +1,9 @@
 import React from 'react';
 import { goalProgress } from './progress.mjs';
 
-export function GoalProgress({ goal }) {
+export function GoalProgress({ goal, hideWhenUnset = false }) {
   const progress = goalProgress(goal);
+  if (hideWhenUnset && progress == null) return null;
   return (
     <span className="goal-progress">
       {progress == null ? (

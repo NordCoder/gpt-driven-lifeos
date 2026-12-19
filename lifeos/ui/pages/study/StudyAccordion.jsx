@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
-import { BookOpen, ChevronRight, Pencil } from 'lucide-react';
+import { BookOpen, ChevronRight, Pencil, Plus } from 'lucide-react';
 import { childTaskDefaults } from '../../entities/task/tree.mjs';
 import { statusTone } from './subject-status.mjs';
 import { groupSubjectRecords } from './subject-groups.mjs';
@@ -17,7 +17,8 @@ export default function StudyAccordion({
   onEditSubject,
   onAdd,
   onComplete,
-  showEmptyAdd = true,
+  issue,
+  onRefresh,
   partial = {},
   onToggle,
   loading = new Set(),
@@ -26,24 +27,6 @@ export default function StudyAccordion({
   const [expanded, setExpanded] = useState(() => new Set());
   const groups = useMemo(() => groupSubjectRecords(tasks, []), [tasks]);
   const taskPartial = partial === true || Boolean(partial?.Task);
-
-  if (!subjects.length)
-    return (
-      <div className="study-empty">
-        <span>
-          {partial?.CollectionRecord ? 'No subjects in loaded records' : 'No subjects yet'}
-        </span>
-        {showEmptyAdd && (
-          <button
-            type="button"
-            className="ghost-button"
-            onClick={() => onAdd?.('CollectionRecord')}
-          >
-            Add subject
-          </button>
-        )}
-      </div>
-    );
 
   const allOpen = subjects.every((subject) => expanded.has(subject.id));
   const toggle = (subject, open) => {
@@ -55,20 +38,58 @@ export default function StudyAccordion({
     });
     onToggle?.(subject, open);
   };
+  const heading = (
+    <div className="space-links-heading study-section-heading">
+      <h3>Subjects</h3>
+      {!issue && subjects.length > 1 && (
+        <div className="study-disclosure-tools">
+          <button
+            type="button"
+            className="ghost-button"
+            onClick={() => {
+              for (const subject of subjects)
+                if (expanded.has(subject.id) === allOpen) toggle(subject, !allOpen);
+            }}
+          >
+            {allOpen ? 'Collapse all' : 'Expand all'}
+          </button>
+        </div>
+      )}
+      <button
+        className="browse-group-add page-subject-add"
+        type="button"
+        aria-label="Add subject"
+        title="Add subject"
+        disabled={Boolean(issue)}
+        onClick={() => onAdd('CollectionRecord', { subjectCreation: true })}
+      >
+        <Plus size={18} aria-hidden="true" />
+      </button>
+    </div>
+  );
+
+  if (issue || !subjects.length)
+    return (
+      <>
+        {heading}
+        {issue ? (
+          <div className="warning" role="alert">
+            Could not load subjects ({issue}). Check the subject list in Edit area or refresh.
+            <button type="button" className="ghost-button" onClick={onRefresh}>
+              Retry subjects
+            </button>
+          </div>
+        ) : (
+          <div className="study-empty">
+            {partial?.CollectionRecord ? 'No subjects in loaded records' : 'No subjects yet'}
+          </div>
+        )}
+      </>
+    );
+
   return (
     <div className="study-accordion browse-list">
-      <div className="study-disclosure-tools">
-        <button
-          type="button"
-          className="ghost-button"
-          onClick={() => {
-            for (const subject of subjects)
-              if (expanded.has(subject.id) === allOpen) toggle(subject, !allOpen);
-          }}
-        >
-          {allOpen ? 'Collapse all' : 'Expand all'}
-        </button>
-      </div>
+      {heading}
       <div className="browse-card">
         {subjects.map((subject) => {
           const open = expanded.has(subject.id);

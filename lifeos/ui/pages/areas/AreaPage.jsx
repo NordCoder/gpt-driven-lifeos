@@ -75,7 +75,9 @@ export function AreaPage({
           <AreaGoals area={area} space={space} onOpen={onOpen} onAdd={onAdd} />
           {space.independentProjects.length > 0 && (
             <SpaceLinks
-              title="Independent projects"
+              title={
+                space.goals.some(({ projects }) => projects.length) ? 'Other projects' : 'Projects'
+              }
               records={space.independentProjects}
               onOpen={onOpen}
               onAdd={() => onAdd('Project', { area_id: area.id })}
@@ -92,43 +94,22 @@ export function AreaPage({
         </div>
       )}
       {study && (
-        <>
-          <div className="space-links-heading study-section-heading">
-            <h3>Subjects</h3>
-            <button
-              className="ghost-button page-subject-add"
-              type="button"
-              disabled={Boolean(issue)}
-              onClick={() => onAdd('CollectionRecord', { subjectCreation: true })}
-            >
-              + Add subject
-            </button>
-          </div>
-          {issue ? (
-            <div className="warning" role="alert">
-              Could not load subjects ({issue}). Check the subject list in Edit area or refresh.
-              <button type="button" className="ghost-button" onClick={onRefresh}>
-                Retry subjects
-              </button>
-            </div>
-          ) : (
-            <StudyAccordion
-              subjects={subjects}
-              showEmptyAdd={false}
-              tasks={records.Task || []}
-              onOpenNotes={(subject) => onNavigate(notesRouteFor(subject))}
-              onOpen={onOpen}
-              onEditSubject={onEditSubject}
-              onAdd={onAdd}
-              onComplete={onComplete}
-              partial={partial}
-              pending={pending}
-              onToggle={onSubjectToggle}
-              loading={subjectLoading}
-              errors={subjectErrors}
-            />
-          )}
-        </>
+        <StudyAccordion
+          subjects={subjects}
+          issue={issue}
+          onRefresh={onRefresh}
+          tasks={records.Task || []}
+          onOpenNotes={(subject) => onNavigate(notesRouteFor(subject))}
+          onOpen={onOpen}
+          onEditSubject={onEditSubject}
+          onAdd={onAdd}
+          onComplete={onComplete}
+          partial={partial}
+          pending={pending}
+          onToggle={onSubjectToggle}
+          loading={subjectLoading}
+          errors={subjectErrors}
+        />
       )}
       {mode === 'finance' && (
         <FinancePage
@@ -144,7 +125,7 @@ export function AreaPage({
         />
       )}
       <div className="area-task-list">
-        <h3>Area tasks</h3>
+        <h3>{study || dashboard ? 'Area tasks' : 'Tasks'}</h3>
         <DataView
           kind="Task"
           records={{ Task: areaTasks }}
