@@ -38,3 +38,17 @@ test('archive route only merges archived revisions and uses archived-only server
  assert.deepEqual(result.partial,Object.fromEntries(archiveKinds.map(kind=>[kind,kind==='Section'])));
  assert.deepEqual(mergeConfirmedRecords(result.records,[{...section,revision:3,archived_at:null}],'archive').Section,[]);
 });
+
+test('loaded completion order includes nested open children exactly once, even through a cycle', () => {
+  const branch = { ...child, id: 'branch', data: { parent_id: 'done' } };
+  const sibling = { ...child, id: 'sibling' };
+  const chain = Array.from({ length: 15_000 }, (_, i) => ({
+    ...child,
+    id: 'nested' + i,
+    data: { parent_id: i ? 'nested' + (i - 1) : 'child' },
+  }));
+  const circularRoot = { ...root, data: { parent_id: chain.at(-1).id } };
+  const rows = [circularRoot, child, completed, branch, sibling, ...chain];
+  const result = completionTargets(circularRoot, rows);
+  assert.deepEqual(result, [circularRoot, child, ...chain, branch, sibling]);
+});

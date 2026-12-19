@@ -1,5 +1,5 @@
 import { bindWorkspaceShortcuts } from './shortcuts.mjs';
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useReminders } from '../features/reminders/useReminders.mjs';
 import { useHabitLog } from '../pages/habits/useHabitLog.mjs';
 import {
@@ -44,6 +44,7 @@ import {
   updateTaskViewPreferences,
   taskStatusOptions,
 } from '../features/task-sections/task-view-preferences.mjs';
+import { latestTasksById } from '../entities/task/tree.mjs';
 import { visiblePhases, visibleWorkspace } from '../features/task-mutations/optimistic-exit.mjs';
 import { useTaskMutations } from '../features/task-mutations/useTaskMutations.mjs';
 import { useEditorProjects } from '../features/record-editor/useEditorProjects.mjs';
@@ -194,16 +195,12 @@ export function App() {
     },
   });
   const projects = useEditorProjects(editor);
-  const taskRecords = [
-    ...new Map(
-      [
-        ...(workspace.records.Task || []),
-        ...(workspace.dashboard?.blocks || []).flatMap(({ result }) =>
-          result.items.filter((item) => item.kind === 'Task'),
-        ),
-      ].map((item) => [item.id, item]),
-    ).values(),
-  ];
+  const taskRecords = useMemo(() => {
+    const dashboardTasks = (workspace.dashboard?.blocks || []).flatMap(({ result }) =>
+      result.items.filter((item) => item.kind === 'Task'),
+    );
+    return [...latestTasksById([...(workspace.records.Task || []), ...dashboardTasks]).values()];
+  }, [workspace.records.Task, workspace.dashboard?.blocks]);
   const {
     complete,
     moveTaskDate,

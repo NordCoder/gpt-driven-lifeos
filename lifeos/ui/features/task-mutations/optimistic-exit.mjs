@@ -12,13 +12,18 @@ export function completionTargets(root, records) {
   }
   const seen = new Set();
   const targets = [];
-  const visit = (row) => {
-    if (seen.has(row.id)) return;
+  const stack = [root];
+  while (stack.length) {
+    const row = stack.pop();
+    if (seen.has(row.id)) continue;
     seen.add(row.id);
     if (row.id === root.id || isOpenTask(row)) targets.push(row);
-    for (const child of children.get(row.id) || []) visit(child);
-  };
-  visit(root);
+    const branch = children.get(row.id);
+    if (branch) {
+      // Push in reverse to preserve the original depth-first order.
+      for (let i = branch.length - 1; i >= 0; i--) stack.push(branch[i]);
+    }
+  }
   return targets;
 }
 
