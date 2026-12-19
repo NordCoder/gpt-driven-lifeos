@@ -2607,24 +2607,47 @@ with sync_playwright() as playwright:
             search.fill(row_title)
             hit = palette.locator(".command-result").filter(has_text=row_title)
             expect(hit).to_be_visible()
-            delayed = []
-            response_payload = core_call("get", {"id": table["id"]})
-            def delay_collection_read(route):
-                if route.request.post_data_json.get("id") == table["id"]:
-                    delayed.append(route)
-                else:
-                    route.continue_()
-            page.route("**/api/lifeos/v1/get", delay_collection_read)
-            activate(hit)
-            expect(palette.get_by_role("status",name="Loading record",exact=True)).to_be_visible()
-            expect(search).to_be_disabled()
-            assert len(delayed) == 1
-            activate(palette.get_by_role("button", name="Close command palette", exact=True))
-            expect(palette).to_have_count(0)
-            expect(search_trigger).to_be_focused()
-            with page.expect_response(lambda response: response.url.endswith("/api/lifeos/v1/get") and response.request.post_data_json.get("id") == table["id"]):
-                delayed[0].fulfill(status=200, json=response_payload)
-            page.unroute("**/api/lifeos/v1/get", delay_collection_read)
+            # Let the real HTTP exchange finish first. A pending fetch is now
+            # cancelled on close, so hold the already received JSON at the client
+            # boundary to exercise a late success as well as the abort signal.
+            page.evaluate("""id => {
+                const original = window.fetch;
+                const gate = window.collectionRead = {count: 0};
+                const released = new Promise(resolve => gate.release = resolve);
+                gate.restore = () => { window.fetch = original; };
+                window.fetch = async (url, options) => {
+                    const response = await original.call(window, url, options);
+                    if (String(url).endsWith('/api/lifeos/v1/get') &&
+                        JSON.parse(options.body).id === id) {
+                        gate.count++;
+                        gate.signal = options.signal;
+                        const payload = await response.json();
+                        gate.ready = payload.status === 'ok' && payload.record.id === id;
+                        await released;
+                        return Response.json(payload, {status: response.status});
+                    }
+                    return response;
+                };
+            }""", table["id"])
+            try:
+                with page.expect_response(lambda response: response.url.endswith("/api/lifeos/v1/get") and response.request.post_data_json.get("id") == table["id"]) as read:
+                    activate(hit)
+                assert read.value.status == 200
+                page.wait_for_function("() => window.collectionRead.ready")
+                expect(palette.get_by_role("status",name="Loading record",exact=True)).to_be_visible()
+                expect(search).to_be_disabled()
+                assert page.evaluate("window.collectionRead.count") == 1
+                assert page.evaluate("window.collectionRead.signal.aborted") is False
+                activate(palette.get_by_role("button", name="Close command palette", exact=True))
+                expect(palette).to_have_count(0)
+                expect(search_trigger).to_be_focused()
+                page.wait_for_function("() => window.collectionRead.signal.aborted")
+            finally:
+                page.evaluate("""() => {
+                    window.collectionRead.restore();
+                    window.collectionRead.release();
+                    delete window.collectionRead;
+                }""")
             page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
             expect(page.locator(".editor-modal")).to_have_count(0)
             expect(page.locator(".inbox-unified")).to_be_visible()
