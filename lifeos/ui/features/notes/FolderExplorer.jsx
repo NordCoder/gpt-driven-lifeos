@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useSyncExternalStore } from 'react';
+import React, { useState, useSyncExternalStore } from 'react';
 import {
   ChevronsDownUp,
   ChevronsUpDown,
@@ -84,7 +84,7 @@ export function FolderExplorer({
         matches.add(path);
     }
   }
-  const paths = useMemo(() => [...tree.nodes.keys()].filter(Boolean).sort(), [tree]);
+  const { paths } = tree;
   const archivedLocks = locks.filter((lock) => lock.archived);
   const allCollapsed = paths.length > 0 && paths.every((path) => collapsed.has(path));
   function toggleAll() {

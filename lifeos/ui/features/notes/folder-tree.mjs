@@ -4,6 +4,8 @@ import {
   validFolder,
 } from '../../../domain/journal.mjs';
 
+const names = new Intl.Collator(undefined, { numeric: true });
+
 export function buildFolderTree(
   notes,
   folders,
@@ -41,9 +43,10 @@ export function buildFolderTree(
   });
   for (const lock of locks)
     if (!lock.archived && validFolder(lock.path)) ensure(lock.path).privacy = lock;
-  const byName = (a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id);
-  for (const node of nodes.values()) {
-    node.children.sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
+  const byName = (a, b) => names.compare(a.title, b.title) || a.id.localeCompare(b.id);
+  const paths = [];
+  function order(node) {
+    node.children.sort((a, b) => names.compare(a.name, b.name) || a.path.localeCompare(b.path));
     node.notes.sort((a, b) => {
       if (sort === 'date')
         return (b.data.date || '').localeCompare(a.data.date || '') || byName(a, b);
@@ -51,8 +54,13 @@ export function buildFolderTree(
         return (b.updated_at || '').localeCompare(a.updated_at || '') || byName(a, b);
       return byName(a, b);
     });
+    for (const child of node.children) {
+      paths.push(child.path);
+      order(child);
+    }
   }
-  return { root, nodes, locks };
+  order(root);
+  return { root, nodes, locks, paths };
 }
 
 export function folderPath(parent, name) {

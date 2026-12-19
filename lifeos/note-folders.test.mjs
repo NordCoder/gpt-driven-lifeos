@@ -100,6 +100,22 @@ test('tree merges legacy implicit paths and explicit empty folders without dupli
   assert.equal(folderPath('Work',' New '),'Work/New');
 });
 
+test('numbered notes, folders and move destinations follow the same natural order', () => {
+  const notes = [
+    { id: id('a'), title: 'Глава 10', data: { date: '2026-03-05' } },
+    { id: id('b'), title: 'Глава 2', data: { date: '2026-03-03' } },
+    { id: id('c'), title: 'Глава 1', data: { date: '2026-03-03' } },
+    { id: id('d'), title: 'Глава 2', data: { date: '2026-03-03' } },
+  ];
+  const folders = ['Том 10', 'Том 2/Глава 10', 'Том 2/Глава 2'].map(folder => ({ data: { folder } }));
+  const tree = buildFolderTree(notes, folders, 'name');
+  assert.deepEqual(tree.root.notes.map(note => note.id), ['c', 'b', 'd', 'a'].map(id));
+  assert.deepEqual(tree.root.children.map(child => child.name), ['Том 2', 'Том 10']);
+  assert.deepEqual(tree.paths, ['Том 2', 'Том 2/Глава 2', 'Том 2/Глава 10', 'Том 10']);
+  const byDate = buildFolderTree([...notes].reverse(), folders, 'date');
+  assert.deepEqual(byDate.root.notes.map(note => note.id), ['a', 'c', 'b', 'd'].map(id));
+});
+
 test('folder retry survives route disposal and reload without changing the original intent',async()=>{
   const values=new Map();
   const storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
