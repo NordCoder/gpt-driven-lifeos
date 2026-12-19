@@ -26,17 +26,17 @@ export const searchKinds = [
 ];
 
 // Keep interactive requests responsive and stop taking work when search closes.
-export async function loadSearchIndex(list = readAll, isCurrent = () => true) {
+export async function loadSearchIndex(list = readAll, isCurrent = () => true, kinds = searchKinds) {
   let next = 0;
   const results = new Map();
   async function worker() {
-    while (next < searchKinds.length && isCurrent()) {
-      const kind = searchKinds[next++];
+    while (next < kinds.length && isCurrent()) {
+      const kind = kinds[next++];
       try {
         results.set(kind, await list({ kind }));
       } catch (error) {
         if (error?.code === 'AUTH_REQUIRED' || error?.code === 'ACCESS_DENIED') {
-          next = searchKinds.length;
+          next = kinds.length;
           throw error;
         }
       }
@@ -46,7 +46,7 @@ export async function loadSearchIndex(list = readAll, isCurrent = () => true) {
   const records = {};
   const partial = [];
   const failed = [];
-  for (const kind of searchKinds) {
+  for (const kind of kinds) {
     const source = results.get(kind);
     if (!source) failed.push(kind);
     else {

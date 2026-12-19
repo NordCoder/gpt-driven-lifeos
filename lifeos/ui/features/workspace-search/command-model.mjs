@@ -1,3 +1,4 @@
+import { readAll } from '../../shared/api/pagination.mjs';
 import { api } from '../../shared/api/client.mjs';
 import { taskLists } from '../../../domain/task-lists.mjs';
 import { primaryNavigation, secondaryNavigation } from '../../app/navigation.mjs';
@@ -21,10 +22,38 @@ export const searchCategories = [
   ['other', 'Other'],
 ];
 
-export function searchCategory(entry) {
-  if (entry.record?.kind === 'Task') return 'tasks';
-  if (entry.record?.kind === 'Project' || entry.record?.kind === 'Area') return 'projects';
+export function searchCategory(kind) {
+  if (kind === 'Task') return 'tasks';
+  if (kind === 'Project' || kind === 'Area') return 'projects';
   return 'other';
+}
+
+export function categoryKinds(category) {
+  return category === 'all'
+    ? searchKinds
+    : searchKinds.filter((kind) => searchCategory(kind) === category);
+}
+
+// Share in-flight and confirmed reads only while this palette is open. A retry
+// re-reads failed sources without starting the task tree or long lists again.
+export function createCommandList(isOpen, request = api) {
+  const sources = new Map();
+  const list = (args) => {
+    if (!isOpen()) throw Error();
+    return request('list', args);
+  };
+  return ({ kind }) => {
+    if (!sources.has(kind)) {
+      sources.set(
+        kind,
+        readAll({ kind }, { list }).catch((error) => {
+          sources.delete(kind);
+          throw error;
+        }),
+      );
+    }
+    return sources.get(kind);
+  };
 }
 
 export function mergeSearchSources(catalog = {}, loaded = {}, index = null) {
@@ -103,14 +132,17 @@ export function commandResults(query, catalog = {}, index = null, options = {}) 
     .map(([route, title, icon]) => ({ id: 'route:' + route, title, detail: 'Go to', route, icon }));
   const records = options.sources || mergeSearchSources(catalog, options.loaded, index);
   const category = options.category || 'all';
-  const hits = searchRecords(records, query)
+  const candidates =
+    category === 'all'
+      ? records
+      : Object.fromEntries(categoryKinds(category).map((kind) => [kind, records[kind] || []]));
+  const hits = searchRecords(candidates, query)
     .filter(
       (record) =>
         category === 'projects' ||
         record.kind !== 'Area' ||
         !taskLists.some((list) => list.id === record.id),
     )
-    .filter((record) => category === 'all' || searchCategory({ record }) === category)
     .slice(0, 40)
     .map((record) => recordEntry(record, records));
   const commands = [...commandActions, ...routes].filter(matches);

@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  categoryKinds,
   commandResults,
+  createCommandList,
   loadCommandIndex,
   loadRecentRecords,
   mergeSearchSources,
@@ -17,6 +19,45 @@ test('command results use immediate navigation and replace stale catalog kinds w
   assert.ok(commandResults('calendar').some((entry) => entry.route === 'calendar'));
   assert.ok(commandResults('old project', catalog).some((entry) => entry.record?.id === 'p'));
   assert.equal(commandResults('old project', catalog, { records: { Project: [] } }).length, 0);
+});
+
+test('palette scopes reads and shares in-flight pages within a single search', async () => {
+  const calls = [];
+  let open = true;
+  const list = createCommandList(
+    () => open,
+    async (op, { kind, cursor }) => {
+      assert.equal(op, 'list');
+      calls.push([kind, cursor]);
+      if (kind === 'Project' && calls.filter(([k]) => k === kind).length === 1) throw Error();
+      if (kind === 'Event') open = false;
+      return {
+        items: [],
+        next_cursor: kind === 'Event' || (kind === 'Task' && !cursor) ? 'second' : null,
+      };
+    },
+  );
+  const load = (category) => loadCommandIndex(list, () => open, categoryKinds(category));
+  await Promise.all([load('tasks'), load('tasks')]);
+  assert.deepEqual(calls, [
+    ['Task', null],
+    ['Task', 'second'],
+  ]);
+  assert.deepEqual((await load('projects')).failed, ['Project']);
+  assert.deepEqual((await load('projects')).failed, []);
+  assert.deepEqual(calls.slice(2), [
+    ['Project', null],
+    ['Area', null],
+    ['Project', null],
+  ]);
+  await load('tasks');
+  assert.equal(calls.length, 5);
+  await assert.rejects(list({ kind: 'Event' }));
+  assert.deepEqual(calls.slice(5), [['Event', null]]);
+  assert.deepEqual(
+    ['tasks', 'projects', 'other'].flatMap(categoryKinds).sort(),
+    [...categoryKinds('all')].sort(),
+  );
 });
 
 test('one failed search source does not discard other results', async () => {

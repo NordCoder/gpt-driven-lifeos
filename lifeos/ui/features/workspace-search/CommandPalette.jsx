@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { SegmentedControl } from '../../shared/ui/SegmentedControl.jsx';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
@@ -9,13 +9,12 @@ import { supportsAppearance } from '../../../domain/appearance.mjs';
 import { api } from '../../shared/api/client.mjs';
 import {
   commandResults,
-  loadCommandIndex,
-  loadRecentRecords,
   mergeSearchSources,
   recentSearchResults,
   searchCategories,
   searchCategory,
 } from './command-model.mjs';
+import { useCommandIndex } from './useCommandIndex.mjs';
 import { FilterPreferences } from '../task-filters/useFilterPreferences.mjs';
 
 export function CommandPalette({
@@ -39,10 +38,12 @@ export function CommandPalette({
   const [mode, setMode] = useState('workspace');
   const [category, setCategory] = useState('all');
   const [localQuery, setLocalQuery] = useState(viewFilter || '');
-  const [started, setStarted] = useState(false);
-  const [recentLookup, setRecentLookup] = useState(null);
-  const [denied, setDenied] = useState(false);
-  const [index, setIndex] = useState(null);
+  const showResults = mode === 'workspace';
+  const { index, recentLookup, denied, loading, retry } = useCommandIndex(
+    dialog,
+    recent,
+    showResults && query.trim() ? category : null,
+  );
   const [locked, setLocked] = useState(false);
   const [error, setError] = useState('');
   const preferences = useContext(FilterPreferences);
@@ -71,7 +72,7 @@ export function CommandPalette({
       query.trim() || denied || !recentLookup
         ? []
         : recentSearchResults(recent, recentLookup.records, sources).filter(
-            (entry) => category === 'all' || searchCategory(entry) === category,
+            (entry) => category === 'all' || searchCategory(entry.record.kind) === category,
           ),
     [query, recent, sources, category, recentLookup, denied],
   );
@@ -88,8 +89,6 @@ export function CommandPalette({
     0,
     results.findIndex((entry) => entry.id === selectedId),
   );
-  const showResults = mode === 'workspace';
-
   useLayoutEffect(() => {
     const node = dialog.current;
     const previous = document.activeElement;
@@ -123,41 +122,6 @@ export function CommandPalette({
       fallback?.focus({ preventScroll: true });
     };
   }, []);
-
-  useEffect(() => {
-    if (!recent.length) return;
-    let active = true;
-    void loadRecentRecords(recent).then(
-      (result) => {
-        if (active) setRecentLookup(result);
-      },
-      () => {
-        if (active) setDenied(true);
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [recent]);
-
-  useEffect(() => {
-    if (!started || denied) return;
-    let active = true;
-    void loadCommandIndex(undefined, () => active).then(
-      (result) => {
-        if (active) setIndex(result);
-      },
-      () => {
-        if (active) setDenied(true);
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [started, denied]);
-
-  const loading =
-    !denied && (query.trim() ? started && !index : recent.length > 0 && !recentLookup);
 
   function close() {
     selection.current = null;
@@ -255,7 +219,6 @@ export function CommandPalette({
               setQuery(event.target.value);
               setSelectedId(null);
               setError('');
-              if (event.target.value.trim()) setStarted(true);
             }}
             onKeyDown={(event) => {
               if (event.nativeEvent?.isComposing) return;
@@ -399,7 +362,7 @@ export function CommandPalette({
                 </React.Fragment>
               );
             })}
-            {!results.length && !loading && !denied && (
+            {!results.length && !loading && !denied && !index?.failed.length && (
               <p className="planning-empty">
                 {query.trim() ? 'No matches.' : 'Type to search your workspace.'}
               </p>
@@ -408,9 +371,24 @@ export function CommandPalette({
           {!query.trim() && recentLookup?.failed && (
             <p className="warning">Some recent items could not be loaded.</p>
           )}
-          {query.trim() && index && (index.partial.length > 0 || index.failed.length > 0) && (
-            <p className="warning">
-              Search is partial. Some records or long note bodies are outside the search index.
+          {query.trim() && !denied && index?.failed.length > 0 && (
+            <div className="command-index-warning">
+              <span role="status">Some results couldn’t be loaded.</span>
+              <button
+                type="button"
+                className="ghost-button"
+                disabled={locked || loading}
+                onClick={retry}
+              >
+                Retry
+              </button>
+            </div>
+          )}
+          {query.trim() && !denied && index?.partial.length > 0 && (
+            <p className="command-index-warning">
+              {index.partial.includes('JournalEntry')
+                ? 'Some records or long notes may be missing.'
+                : 'Some records are outside the search index.'}
             </p>
           )}
           <div className="command-hint">↑ ↓ Navigate · Enter Open · Esc Close</div>
