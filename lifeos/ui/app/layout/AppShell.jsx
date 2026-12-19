@@ -37,6 +37,7 @@ export function AppShell({
   retryInline,
   undo,
   onUndo,
+  onExpireUndo,
   onRefresh,
   refreshing,
   refreshFailed,
@@ -160,7 +161,7 @@ export function AppShell({
                   {retries.size === 1 ? 'Retry' : 'Retry ' + retry.title}
                 </button>
               ))}
-              {undo && <TaskUndo undo={undo} onUndo={onUndo} />}
+              {undo && <TaskUndo undo={undo} onUndo={onUndo} onExpire={onExpireUndo} />}
             </div>
           )}
           <div className={'main-scroll' + layoutClass}>

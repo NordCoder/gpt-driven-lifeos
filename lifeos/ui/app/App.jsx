@@ -217,6 +217,7 @@ export function App() {
     orderProjection,
     undo,
     undoCompletion,
+    expireUndo,
   } = useTaskMutations({
     applyRecords,
     taskRecords,
@@ -747,6 +748,7 @@ export function App() {
                     }
                     undo={undo}
                     onUndo={undoCompletion}
+                    onExpireUndo={expireUndo}
                     retryInline={inline.pending?.phase === 'unknown' ? inline.retry : null}
                     onRefresh={() => {
                       void catalog.refresh();

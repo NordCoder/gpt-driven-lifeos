@@ -62,6 +62,25 @@ const child = task('child', 'root');
 const done = task('done', 'root', 'done');
 const independent = task('independent');
 
+test('an expired action cannot dismiss a more recent Undo', async (t) => {
+  const { win, respond } = setup(t, [root, independent]);
+  async function complete(record, index) {
+    win.act(() => win.tasks.complete(record));
+    await respond(index, {
+      status: 'ok',
+      records: [{ ...record, revision: 2, data: { status: 'done' } }],
+    });
+    assert.equal(win.tasks.undo.args.id, record.id);
+    return win.tasks.undo;
+  }
+  const first = await complete(root, 0);
+  const latest = await complete(independent, 1);
+  win.act(() => win.tasks.expireUndo(first));
+  assert.equal(win.tasks.undo, latest);
+  win.act(() => win.tasks.expireUndo(latest));
+  assert.equal(win.tasks.undo, null);
+});
+
 test('concurrent completion, lost receipt and undo lock only the affected tasks', async (t) => {
   const { win, requests, receipts, respond, checkLocks } = setup(t, [
     root,
@@ -116,6 +135,7 @@ test('concurrent completion, lost receipt and undo lock only the affected tasks'
   });
   assert.equal(requests.length, 3);
   assert.equal(win.tasks.undo.phase, 'available');
+  const previous = win.tasks.undo;
   assert.equal(win.tasks.retries.size, 0);
 
   win.act(() => {
@@ -125,6 +145,11 @@ test('concurrent completion, lost receipt and undo lock only the affected tasks'
   assert.equal(requests[3].op, 'restore_tree');
   await respond(3, {});
   checkLocks(['root', 'child'], []);
+  assert.equal(win.tasks.undo.phase, 'unknown');
+  win.act(() => {
+    win.tasks.expireUndo(previous);
+    win.tasks.expireUndo(win.tasks.undo);
+  });
   assert.equal(win.tasks.undo.phase, 'unknown');
   win.act(() => {
     win.tasks.complete(child);

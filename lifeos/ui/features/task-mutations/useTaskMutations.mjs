@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { completionTargets, loadedTaskBranch, visiblePhases } from './optimistic-exit.mjs';
 import { completionUndoRequest } from './undo-request.mjs';
 import { api, isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
@@ -87,16 +87,11 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
     return ids;
   }, [activeTaskWrites, retries, undo]);
 
-  useEffect(() => {
-    if (undo?.phase !== 'available') return;
-    const timer = setTimeout(() => {
-      if (undoJournal.current === undo) {
-        undoJournal.current = null;
-        setUndo(null);
-      }
-    }, 8000);
-    return () => clearTimeout(timer);
-  }, [undo]);
+  const expireUndo = useCallback((receipt) => {
+    if (receipt.phase !== 'available' || undoJournal.current !== receipt) return;
+    undoJournal.current = null;
+    setUndo(null);
+  }, []);
 
   function publishUndo(value) {
     undoJournal.current = value;
@@ -495,5 +490,6 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
     orderProjection,
     undo,
     undoCompletion,
+    expireUndo,
   };
 }
