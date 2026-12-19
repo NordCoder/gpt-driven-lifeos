@@ -222,6 +222,13 @@ export interface ApiOperations {
     args: { id: RecordId; note_window?: true };
     result: { record: LifeOSRecord; note_chunk?: NoteChunk };
   };
+  note_stat: {
+    args: { id: RecordId };
+    result: Pick<
+      LifeOSRecord<'JournalEntry'>,
+      'id' | 'kind' | 'title' | 'revision' | 'archived_at'
+    >;
+  };
   note_read: {
     args: { id: RecordId; revision: number; cursor: string; current: true };
     result: NoteChunk;

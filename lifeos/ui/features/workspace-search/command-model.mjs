@@ -1,3 +1,4 @@
+import { api } from '../../shared/api/client.mjs';
 import { taskLists } from '../../../domain/task-lists.mjs';
 import { primaryNavigation, secondaryNavigation } from '../../app/navigation.mjs';
 export { loadSearchIndex as loadCommandIndex } from './search-model.mjs';
@@ -56,22 +57,38 @@ function recordEntry(record, records) {
   };
 }
 
-// Keep only identifiers; resolve records again when opening the palette.
+// Keep just the identity in memory. A fresh lookup respects renames, archives and folder locks.
 export function rememberSearchResult(previous, entry) {
   if (!entry.record) return previous;
-  return [entry.id, ...previous.filter((id) => id !== entry.id)].slice(0, 8);
+  const { id, kind } = entry.record;
+  return [{ id, kind }, ...previous.filter((item) => item.id !== id)].slice(0, 8);
 }
 
-export function recentSearchResults(recent, records) {
-  const byId = new Map(
-    Object.values(records)
-      .flat()
-      .filter((record) => !record.archived_at)
-      .map((record) => ['record:' + record.id, record]),
+export async function loadRecentRecords(recent, request = api) {
+  const records = {};
+  let failed = false;
+  await Promise.all(
+    recent.map(async ({ id, kind }) => {
+      try {
+        const record =
+          kind === 'JournalEntry'
+            ? await request('note_stat', { id })
+            : (await request('get', { id })).record;
+        if (record?.id !== id || record.kind !== kind) throw Error();
+        if (!record.archived_at) (records[kind] ??= []).push(record);
+      } catch (error) {
+        if (error?.code === 'AUTH_REQUIRED' || error?.code === 'ACCESS_DENIED') throw error;
+        if (error?.code !== 'NOT_FOUND') failed = true;
+      }
+    }),
   );
-  return recent.flatMap((id) => {
-    const record = byId.get(id);
-    return record ? [recordEntry(record, records)] : [];
+  return { records, failed };
+}
+
+export function recentSearchResults(recent, records, context = records) {
+  return recent.flatMap(({ id, kind }) => {
+    const record = records[kind]?.find((row) => row.id === id && !row.archived_at);
+    return record ? [recordEntry(record, context)] : [];
   });
 }
 

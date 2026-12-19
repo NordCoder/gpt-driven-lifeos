@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   commandResults,
   loadCommandIndex,
+  loadRecentRecords,
   mergeSearchSources,
   recentSearchResults,
   rememberSearchResult,
@@ -66,7 +67,7 @@ test('recents store identifiers and resolve current titles, excluding archived r
   const current = { ...old, title: 'New name' };
   const entry = commandResults('old name', { Project: [old] })[0];
   const recent = rememberSearchResult([], entry);
-  assert.deepEqual(recent, ['record:a']);
+  assert.deepEqual(recent, [{ id: 'a', kind: 'Project' }]);
   assert.deepEqual(rememberSearchResult(recent, entry), recent);
   assert.equal(recentSearchResults(recent, { Project: [current] })[0].title, 'New name');
   assert.deepEqual(
@@ -74,6 +75,46 @@ test('recents store identifiers and resolve current titles, excluding archived r
     [],
   );
   assert.deepEqual(recentSearchResults(recent, {}), []);
+});
+
+test('recents request only known identifiers and never download Markdown or reopen locked notes', async () => {
+  const recent = Array.from({ length: 10 }, (_, n) => ({
+    id: String(n),
+    kind: n % 2 ? 'Task' : 'JournalEntry',
+  })).reduce((ids, record) => rememberSearchResult(ids, { record }), []);
+  assert.equal(recent.length, 8);
+  const calls = [];
+  const { records, failed } = await loadRecentRecords(recent, async (op, { id }) => {
+    calls.push([op, id]);
+    if (id === '8') throw Object.assign(Error(), { code: 'NOT_FOUND' });
+    const row = { ...recent.find((item) => item.id === id), title: id, archived_at: id === '5' };
+    return op === 'note_stat' ? row : { record: row };
+  });
+  assert.equal(failed, false);
+  assert.deepEqual(
+    calls,
+    recent.map(({ id, kind }) => [kind === 'Task' ? 'get' : 'note_stat', id]),
+  );
+  assert.deepEqual(
+    recentSearchResults(recent, records).map((entry) => entry.title),
+    ['9', '7', '6', '4', '3', '2'],
+  );
+  assert.equal(
+    (
+      await loadRecentRecords(recent, async () => {
+        throw Error();
+      })
+    ).failed,
+    true,
+  );
+  for (const code of ['AUTH_REQUIRED', 'ACCESS_DENIED']) {
+    await assert.rejects(
+      loadRecentRecords(recent, async () => {
+        throw Object.assign(Error(), { code });
+      }),
+      { code },
+    );
+  }
 });
 
 test('partial index retains immediate records outside its cap without duplicates', () => {

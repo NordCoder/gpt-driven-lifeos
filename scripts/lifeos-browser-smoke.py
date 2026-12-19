@@ -2560,9 +2560,16 @@ with sync_playwright() as playwright:
             expect(form.get_by_label("Title", exact=True)).to_have_value(row_title)
             activate(form.get_by_role("button", name="Cancel", exact=True))
             expect(form).to_have_count(0)
+            recent_reads = []
+            def watch_search_sources(request):
+                if request.url.endswith("/api/lifeos/v1/list"):
+                    recent_reads.append(request.post_data_json.get("kind"))
+            page.on("request", watch_search_sources)
             open_search()
             expect(palette.get_by_text("Recent",exact=True)).to_be_visible()
             expect(palette.locator(".command-result").filter(has_text=row_title)).to_be_visible()
+            page.remove_listener("request", watch_search_sources)
+            assert "CollectionRecord" not in recent_reads and "JournalEntry" not in recent_reads
             search.fill("Synthetic")
             categories=palette.get_by_role("group",name="Search category",exact=True)
             activate(categories.get_by_role("button",name="Tasks",exact=True))

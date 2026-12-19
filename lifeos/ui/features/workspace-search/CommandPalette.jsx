@@ -10,6 +10,7 @@ import { api } from '../../shared/api/client.mjs';
 import {
   commandResults,
   loadCommandIndex,
+  loadRecentRecords,
   mergeSearchSources,
   recentSearchResults,
   searchCategories,
@@ -38,7 +39,9 @@ export function CommandPalette({
   const [mode, setMode] = useState('workspace');
   const [category, setCategory] = useState('all');
   const [localQuery, setLocalQuery] = useState(viewFilter || '');
-  const [started, setStarted] = useState(recent.length > 0);
+  const [started, setStarted] = useState(false);
+  const [recentLookup, setRecentLookup] = useState(null);
+  const [denied, setDenied] = useState(false);
   const [index, setIndex] = useState(null);
   const [locked, setLocked] = useState(false);
   const [error, setError] = useState('');
@@ -60,17 +63,17 @@ export function CommandPalette({
       filter,
     }));
   const sources = useMemo(
-    () => mergeSearchSources(catalog, loadedRecords, index),
-    [catalog, loadedRecords, index],
+    () => (denied ? {} : mergeSearchSources(catalog, loadedRecords, index)),
+    [catalog, loadedRecords, index, denied],
   );
   const recentResults = useMemo(
     () =>
-      query.trim() || !recent.length
+      query.trim() || denied || !recentLookup
         ? []
-        : recentSearchResults(recent, sources).filter(
+        : recentSearchResults(recent, recentLookup.records, sources).filter(
             (entry) => category === 'all' || searchCategory(entry) === category,
           ),
-    [query, recent, sources, category],
+    [query, recent, sources, category, recentLookup, denied],
   );
   const commands = useMemo(
     () => commandResults(query, catalog, index, { sources, category }),
@@ -122,23 +125,39 @@ export function CommandPalette({
   }, []);
 
   useEffect(() => {
-    if (!started) return;
+    if (!recent.length) return;
+    let active = true;
+    void loadRecentRecords(recent).then(
+      (result) => {
+        if (active) setRecentLookup(result);
+      },
+      () => {
+        if (active) setDenied(true);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [recent]);
+
+  useEffect(() => {
+    if (!started || denied) return;
     let active = true;
     void loadCommandIndex(undefined, () => active).then(
       (result) => {
         if (active) setIndex(result);
       },
       () => {
-        if (active) {
-          setError('Search unavailable. Check your access and reopen search.');
-          setStarted(false);
-        }
+        if (active) setDenied(true);
       },
     );
     return () => {
       active = false;
     };
-  }, [started]);
+  }, [started, denied]);
+
+  const loading =
+    !denied && (query.trim() ? started && !index : recent.length > 0 && !recentLookup);
 
   function close() {
     selection.current = null;
@@ -269,7 +288,7 @@ export function CommandPalette({
         )}
         {locked ? (
           <Spinner label="Loading record" />
-        ) : showResults && started && !index ? (
+        ) : showResults && loading ? (
           <Spinner label="Searching workspace" />
         ) : null}
         <button
@@ -302,6 +321,11 @@ export function CommandPalette({
             {viewFilter && <span className="search-active-dot" aria-label="Active filter" />}
           </button>
         </div>
+      )}
+      {denied && (
+        <p className="form-error" role="alert">
+          Search unavailable. Check your access and reopen search.
+        </p>
       )}
       {error && (
         <p className="form-error" role="alert">
@@ -375,13 +399,16 @@ export function CommandPalette({
                 </React.Fragment>
               );
             })}
-            {!results.length && !(started && !index) && (
+            {!results.length && !loading && !denied && (
               <p className="planning-empty">
                 {query.trim() ? 'No matches.' : 'Type to search your workspace.'}
               </p>
             )}
           </div>
-          {index && (index.partial.length > 0 || index.failed.length > 0) && (
+          {!query.trim() && recentLookup?.failed && (
+            <p className="warning">Some recent items could not be loaded.</p>
+          )}
+          {query.trim() && index && (index.partial.length > 0 || index.failed.length > 0) && (
             <p className="warning">
               Search is partial. Some records or long note bodies are outside the search index.
             </p>
