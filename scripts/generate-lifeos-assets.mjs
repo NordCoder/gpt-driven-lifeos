@@ -12,6 +12,13 @@ for (const name of ['nunito-sans-latin-wght-normal.woff2','nunito-sans-cyrillic-
 const reactApp = await buildLifeOSUI();
 assets['react-app.css'] = reactApp.css;
 assets['react-app.mjs'] = reactApp.js;
+const parser = await build({
+  entryPoints: [fileURLToPath(new URL('features/notes/markdown-worker.mjs',root))],
+  bundle: true, format: 'iife', platform: 'browser', target: 'es2022',
+  minify: true, write: false, legalComments: 'none',
+});
+if (parser.outputFiles.length !== 1) throw Error('Expected single Markdown worker bundle');
+assets['markdown-worker.js'] = parser.outputFiles[0].text;
 // Separate isolated renderer. Never execute the Mermaid bundle in LifeOS itself.
 const diagram=await build({entryPoints:[fileURLToPath(new URL('features/notes/diagram-frame.mjs',root))],bundle:true,format:'iife',platform:'browser',target:'es2022',minify:true,write:false,legalComments:'none',define:{'process.env.NODE_ENV':'"production"'}});
 if(diagram.outputFiles.length!==1)throw Error('Expected single isolated diagram bundle');

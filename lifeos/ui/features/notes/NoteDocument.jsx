@@ -100,6 +100,7 @@ function DocumentBody({
 }) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const [mode, setMode] = useState('live');
+  const [diagrams, setDiagrams] = useState([]);
   const [editingMode, setEditingMode] = useState('live');
 
   function changeMode(next) {
@@ -358,6 +359,7 @@ function DocumentBody({
           controller={controller}
           body={state.body}
           mode={mode}
+          onDiagrams={setDiagrams}
           wiki={{ ...wiki, openAttachment }}
           editorApi={editorApi}
         />
@@ -370,7 +372,7 @@ function DocumentBody({
             />
           </div>
         )}
-        {mode !== 'source' && <MermaidDiagrams source={state.body} />}
+        {mode !== 'source' && <MermaidDiagrams diagrams={diagrams} />}
         {!panel && fileError && <p role="alert">{fileError}</p>}
         {attachments && attachmentPhase === 'unknown' && !panel && (
           <button type="button" className="ghost-button" onClick={() => showPanel('attachments')}>

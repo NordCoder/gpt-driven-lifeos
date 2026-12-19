@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import {createWikiIndex,findBacklinks,wikiTargets} from './ui/features/notes/wiki-index.mjs';
 import {attachmentId,attachmentMarkdown} from './ui/features/notes/attachment-links.mjs';
 import {markdownFilename} from './ui/features/notes/note-export.mjs';
-import {diagramSources} from './ui/features/notes/diagram-sources.mjs';
-import {formulaRanges} from './ui/features/notes/live-math.mjs';
+import {analyzeMarkdown} from './ui/features/notes/markdown-analysis.mjs';
 import {markdown} from './ui/features/notes/markdown-engine.mjs';
 import {queryView} from './ui/app/model/view-queries.mjs';
 import {mergeConfirmedRecords} from './ui/app/model/record-cache.mjs';
@@ -20,13 +19,12 @@ const named=make('d','Named','[[Target]]');
 test('plain journal entries skip optional Markdown passes until their markers appear', t => {
   const lexer = t.mock.method(markdown, 'lexer');
   const body = 'Ежедневные записи\n\n'.repeat(25000) + 'Цена $50';
-  assert.deepEqual(formulaRanges(body), []);
+  assert.deepEqual(analyzeMarkdown(body), { formulas: [], diagrams: [] });
   assert.deepEqual(wikiTargets(body), []);
-  assert.deepEqual(diagramSources(body), []);
   assert.equal(lexer.mock.callCount(), 0);
-  assert.deepEqual(formulaRanges('Сумма $a+b$').map(item => item.text), ['a+b']);
+  assert.deepEqual(analyzeMarkdown('Сумма $a+b$').formulas.map(item => item.text), ['a+b']);
   assert.deepEqual(wikiTargets('[[Пример]]'), ['Пример']);
-  assert.deepEqual(diagramSources('~~~Mermaid\nflowchart LR\n~~~'), ['flowchart LR']);
+  assert.deepEqual(analyzeMarkdown('~~~Mermaid\nflowchart LR\n~~~').diagrams, ['flowchart LR']);
 });
 
 test('backlinks use parsed links, do not count code or ambiguous truncated titles',()=>{
@@ -72,5 +70,5 @@ test('attachment links and export names are inert and stable; diagram tokens exc
  assert.equal(attachmentId('https://example.invalid'),null);
  assert.equal(attachmentMarkdown(file),'[File  one .pdf](attachment:'+file.id+')');
  assert.equal(markdownFilename('../A:B'),'_A_B.md');
- assert.deepEqual(diagramSources('~~~mermaid\nflowchart LR\n A-->B\n~~~\n\n`mermaid`\n\n~~~text\nmermaid\n~~~'),['flowchart LR\n A-->B']);
+ assert.deepEqual(analyzeMarkdown('~~~mermaid\nflowchart LR\n A-->B\n~~~\n\n`mermaid`\n\n~~~text\nmermaid\n~~~').diagrams,['flowchart LR\n A-->B']);
 });

@@ -15,6 +15,26 @@ test('workspace config rejected for unsafe, malformed and unsupported operations
 test('MCP can configure pages via same schema and audited transport; no extra tool or migration',async()=>{const f=fixture();const r=await callLifeOSTool('lifeos_create',{name:'lifeos_create',arguments:{kind:'WorkspacePage',title:'Page',mutation_key:'mcp_stage03_page',data_json:JSON.stringify({layout:[b()]})}},f.req('status'),f.env);assert.equal(r.status,'ok',JSON.stringify(r));assert.equal(audit(f,r).channel,'mcp');assert.deepEqual((await f.call('get',{id:r.record.id})).record,r.record);assert.equal(count(f,'lifeos_records'),1)});
 test('data-only formulas, null handling, sort/filter, grouping, aggregate, date-only semantics',()=>{const rows=[{title:'B',data:{points:8,max:10,state:'open'}},{title:'A',data:{points:0,max:0,state:'closed'}},{title:'C',data:{points:5,max:10,state:'open'}},{title:'D',data:{points:null,max:10,state:'open'}}];const cfg=b({kind:'Task'},{formulas:[{key:'ratio',label:'Percent',op:'percent',left:'data.points',right:'data.max'}],filters:[{field:'data.state',op:'eq',value:'open'}],sort:{field:'calc.ratio',direction:'desc'},columns:[{field:'calc.ratio'}]});validateLayout([cfg],KINDS);assert.deepEqual(selectRows(rows,cfg).map(r=>r.title),['B','C','D']);assert.equal(getValue(rows[1],'calc.ratio',cfg.formulas),null);assert.equal(getValue(rows[0],'data.constructor'),null);assert.equal(aggregate(rows,{...cfg,aggregation:'avg',value_field:'calc.ratio'}),65);assert.equal(aggregate([],{aggregation:'sum',value_field:'data.points'}),null);assert.deepEqual(groupRows(rows,{group_by:'data.state'}).map(x=>[x[0],x[1].length]),[['closed',1],['open',3]]);assert.equal(localDate('2026-12-05'),'2026-12-05')});
 
+test('Markdown analysis worker requires owner access and cannot fetch or import resources', async () => {
+  const f = fixture();
+  try {
+    f.env.LIFEOS_UI_ENABLED = '1';
+    const request = (owner) => new Request(base + '/lifeos/assets/markdown-worker.js', {
+      headers: { 'oai-authenticated-user-id': owner },
+    });
+    assert.equal(uiResponse(request('other'), f.env).status, 401);
+    const script = uiResponse(request('synthetic-owner'), f.env);
+    assert.equal(script.status, 200);
+    assert.match(script.headers.get('content-type'), /^text\/javascript/);
+    const policy = script.headers.get('content-security-policy');
+    assert.ok(policy.includes("default-src 'none'"));
+    assert.ok(policy.includes("connect-src 'none'"));
+    assert.equal(await script.text(), assets['markdown-worker.js']);
+  } finally {
+    f.sqlite.close();
+  }
+});
+
 test('diagram renderer is owner-only and sandboxed with an exact parent frame route',async()=>{
  const f=fixture(),w=withLifeOSUI(f.worker);f.env.LIFEOS_UI_ENABLED='1';
  const req=(path,who='synthetic-owner')=>new Request(base+path,{headers:{'oai-authenticated-user-id':who}});

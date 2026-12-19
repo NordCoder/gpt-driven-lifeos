@@ -51,6 +51,15 @@ export function uiResponse(request, env) {
   const site = request.headers.get('sec-fetch-site');
   if (site && site === 'cross-site' && request.headers.get('sec-fetch-mode') !== 'navigate')
     return res('Access denied', 403);
+  if (path === '/lifeos/assets/markdown-worker.js') {
+    // Dedicated local parser. The worker needs no network or other assets.
+    return res(
+      assets['markdown-worker.js'],
+      200,
+      'text/javascript',
+      "default-src 'none'; connect-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    );
+  }
   if (path === '/lifeos/diagram-renderer') {
     // Opaque origin, no storage/network access, no navigation privileges.
     // Inline styles are permitted only inside this dedicated sandbox.

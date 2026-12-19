@@ -89,8 +89,11 @@ with sync_playwright() as pw:
                 body:JSON.stringify(args)})).json()""",dict(op=op,args=args))
             assert response["status"]=="ok",response.get("error")
             return response["record"]
+        workers=[]
+        page.on("worker", lambda worker: workers.append(worker.url))
         title="Long document "+engine.name
-        text=("## Автор\r\n\r\n"+"Текст. "*32+"\r\n\r\n")*180 + "End of long text.\r\n"
+        features="Цена $x^2$.\r\n\r\n~~~mermaid\r\nflowchart LR\r\n A-->B\r\n~~~\r\n\r\n"
+        text=features+("## Автор\r\n\r\n"+"Текст. "*32+"\r\n\r\n")*180 + "End of long text.\r\n"
         assert len(text.encode())>65536
         record=call('note_import',dict(kind="JournalEntry",title=title,data=dict(date="2026-11-30",body=text),mutation_key="published_"+engine.name))
         assert record["body_omitted"] and "body" not in record["data"]
@@ -134,11 +137,16 @@ with sync_playwright() as pw:
         assert continuation["current"] and continuation["id"]==record["id"]
         assert continuation["revision"]==1 and continuation["cursor"]
         position=preview.get_by_role('heading', name=title, exact=True).bounding_box()
+        parser="/lifeos/assets/markdown-worker.js"
+        assert not any(url.endswith(parser) for url in workers), "Analyzed an incomplete body"
         tails[0].continue_()
         page.unroute("**/api/lifeos/v1/get",wait_for_get)
         editor=notes.locator(".cm-content")
         expect(editor).to_be_visible()
         expect(preview).to_have_count(0)
+        expect(editor.locator(".lifeos-formula-widget math").first).to_be_visible()
+        expect(notes.get_by_role("region", name="Mermaid diagrams")).to_be_visible()
+        assert sum(url.endswith(parser) for url in workers)==1
         assert len(tails)==1
         assert not sections, "Changing documents repeated the task section query"
         page.remove_listener("request",track_sections)

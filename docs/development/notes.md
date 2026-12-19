@@ -62,6 +62,10 @@ If a linked note has changed since its list loaded or while the browser is fetch
 
 The workspace keeps one confirmed index per note space in memory. An index with folder protections is excluded from the route cache. Reopening a document always requests a fresh authorized window. A matching confirmed body may replace the remaining downloads only after verifying its bytes and digest. The editor and draft registry never receive a partial document. Within the open workspace, a confirmed metadata update (such as adding a favorite) can use the existing complete text when the ID, owner, folder, byte count and SHA-256 are unchanged. No draft or preview can supply that text.
 
+### Editing large documents
+
+The editor analyzes optional formulas and Mermaid diagrams only once a complete body is available. Plain text does not need these extra Markdown passes. For documents of at least 24,576 UTF-16 code units with matching delimiters, a dedicated same-origin Web Worker runs the same Marked tokenizer away from keyboard input. Its response is bound to the current editor document. Only the most recent pending edit waits for analysis, and switching documents terminates the worker. Source mode skips these decorations. The worker has no network access. If a browser cannot start it, analysis runs locally after a typing pause. Markdown saving, revision checks and the tab's recovery data remain independent of preview work.
+
 ### Version storage
 
 The body for a revision is the most recent immutable BLOB for that note at or before that revision. Metadata-only changes reuse it. Body changes store a complete snapshot, so many small appends to long notes cost more D1 space than a single staged replacement. Audit history identifies versions by ID and revision. The CAS update, body snapshot, audit, mutation key and staged cleanup share a D1 batch. Migration 0011 extracts historical and active bodies, including archived records. Existing hashes are computed from the original bytes and cached on first use. New versions store their hash at publication. See the [backup and cutover procedure](../deployment/README.md#versioned-markdown-0011).

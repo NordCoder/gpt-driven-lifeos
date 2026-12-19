@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Marked } from 'marked';
 import { markdown } from './ui/features/notes/markdown-engine.mjs';
-import { formulaRanges } from './ui/features/notes/live-math.mjs';
+import { analyzeMarkdown } from './ui/features/notes/markdown-analysis.mjs';
 import { resolveNoteLink, suggestNoteLinks } from './ui/features/notes/note-links.mjs';
 
 const id = char => 'los_' + char.repeat(32);
@@ -48,7 +48,7 @@ test('block prechecks preserve GFM tokens including multiline and indented const
 
 test('math ranges are obtained from Marked tokens and preserve code and exact Markdown offsets', () => {
   const source = 'Formula $x^2$.\n\n$$\n\\frac{1}{2}\n$$\n\n`$literal$`\n\n~~~text\n$code$\n~~~\n';
-  const ranges = formulaRanges(source);
+  const ranges = analyzeMarkdown(source).formulas;
   assert.deepEqual(ranges.map(r => [source.slice(r.from,r.to),r.text,r.block]), [
     ['$x^2$','x^2',false],
     ['$$\n\\frac{1}{2}\n$$','\\frac{1}{2}',true],

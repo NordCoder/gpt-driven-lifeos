@@ -14,7 +14,8 @@ import {
 } from '@atomic-editor/editor';
 import '@atomic-editor/editor/styles.css';
 import styles from './NotesWorkspace.module.css';
-import { liveMath } from './live-math.mjs';
+import { applyFormulas, liveMath } from './live-math.mjs';
+import { createNoteAnalyzer } from './note-analyzer.mjs';
 import { attachmentId } from './attachment-links.mjs';
 
 function openLink(raw) {
@@ -45,7 +46,10 @@ function liveExtensions(links) {
   ];
 }
 
-export function AtomicMarkdownEditor({ controller, body, mode, wiki, editorApi }) {
+export function AtomicMarkdownEditor({ controller, body, mode, wiki, editorApi, onDiagrams }) {
+  const [analyzer] = useState(createNoteAnalyzer);
+  const sourceMode = mode === 'source';
+  const hadDiagrams = useRef(false);
   const links = useRef(wiki);
   useEffect(() => {
     links.current = wiki;
@@ -202,10 +206,26 @@ export function AtomicMarkdownEditor({ controller, body, mode, wiki, editorApi }
   useEffect(() => {
     const view = instance.current?.view;
     if (!view) return;
-    view.dispatch({ effects: preview.reconfigure(mode === 'source' ? [] : liveExtensions(links)) });
+    if (sourceMode !== (view.dom.dataset.editorMode === 'source')) {
+      view.dispatch({ effects: preview.reconfigure(sourceMode ? [] : liveExtensions(links)) });
+    }
     view.dom.dataset.editorMode = mode;
     if (mode !== 'reading') view.requestMeasure();
-  }, [mode, preview]);
+  }, [mode, preview, sourceMode]);
+
+  useEffect(() => () => analyzer.dispose(), [analyzer]);
+  useEffect(() => {
+    if (sourceMode) return;
+    const view = instance.current?.view;
+    const snapshot = view?.state.doc;
+    // Use CodeMirror's line offsets for widgets, never rewrite the saved Markdown.
+    return analyzer.read(snapshot?.toString() ?? body, ({ formulas, diagrams }) => {
+      if (view && view.state.doc !== snapshot) return;
+      if (view) applyFormulas(view, formulas);
+      if (hadDiagrams.current || diagrams.length) onDiagrams(diagrams);
+      hadDiagrams.current = diagrams.length > 0;
+    });
+  }, [analyzer, body, sourceMode, onDiagrams]);
 
   return (
     <div className={styles.editorHost + ' atomic-cm-editor'} hidden={mode === 'reading'}>

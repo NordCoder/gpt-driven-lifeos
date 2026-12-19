@@ -1,5 +1,4 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { diagramSources } from './diagram-sources.mjs';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import styles from './NotesWorkspace.module.css';
 
 function Diagram({ source, number }) {
@@ -72,8 +71,7 @@ function Diagram({ source, number }) {
   );
 }
 
-export function MermaidDiagrams({ source }) {
-  const diagrams = useMemo(() => diagramSources(source), [source]);
+export function MermaidDiagrams({ diagrams }) {
   if (!diagrams.length) return null;
   return (
     <section aria-label="Mermaid diagrams">
