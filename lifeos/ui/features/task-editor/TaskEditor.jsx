@@ -47,7 +47,7 @@ import { OptionButton, MobileTaskOptions } from './ui/OptionButton.jsx';
 import { TaskChoiceSelect } from './ui/TaskChoiceSelect.jsx';
 import { ParentPicker } from './ui/ParentPicker.jsx';
 import { changedParentFields } from './model/parent-options.mjs';
-import { readAll } from '../../shared/api/pagination.mjs';
+import { useTaskChoices } from './model/useTaskChoices.mjs';
 import {
   sectionMatchesTaskScope,
   sectionAfterScopeChange,
@@ -145,8 +145,6 @@ export default function TaskEditor({
   );
   const [tableChoice, setSubjectTable] = useState('');
   const [keepLinks, setKeepLinks] = useState(false);
-  const [subjectRows, setSubjectRows] = useState(null);
-  const [subjectAttempt, setSubjectAttempt] = useState(0);
   const [selectedParent, setSelectedParent] = useState(
     cached?.selectedParent ?? initial.parent_id ?? '',
   );
@@ -290,23 +288,14 @@ export default function TaskEditor({
   const subjectTable =
     subjectTables.find((table) => table.id === tableChoice)?.id ||
     (subjectTables.length === 1 ? subjectTables[0].id : '');
-  useEffect(() => {
-    if (!subjectTable || activeOption !== 'project') return;
-    let active = true;
-    setSubjectRows(null);
-    readAll({ kind: 'CollectionRecord', collection_id: subjectTable }).then(
-      (result) => {
-        if (active) setSubjectRows({ table: subjectTable, ...result });
-      },
-      () => {
-        if (active) setSubjectRows({ table: subjectTable, error: true, items: [] });
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [subjectTable, subjectAttempt, activeOption]);
-  const currentSubjectRows = subjectRows?.table === subjectTable ? subjectRows : null;
+  const subjectSource = useMemo(
+    () => (subjectTable ? { kind: 'CollectionRecord', collection_id: subjectTable } : null),
+    [subjectTable],
+  );
+  const { result: currentSubjectRows, retry: retrySubjects } = useTaskChoices(
+    subjectSource,
+    activeOption === 'project',
+  );
 
   const selectedSection = temporal.sectionId;
   const eligibleSections = sections.filter((section) => sectionMatchesTaskScope(section, scope));
@@ -1255,6 +1244,7 @@ export default function TaskEditor({
                   <TaskChoiceSelect
                     mobile={compact || desktopMode}
                     aria-label="Subject"
+                    key={subjectTable}
                     searchable={currentSubjectRows?.items.length > 8}
                     value={selectedSubject}
                     onValueChange={(value) => changeScope('subject_id', value)}
@@ -1283,7 +1273,7 @@ export default function TaskEditor({
                 <p className="planning-caption">Subject list is partial.</p>
               )}
               {currentSubjectRows?.error && (
-                <button type="button" onClick={() => setSubjectAttempt((value) => value + 1)}>
+                <button type="button" onClick={retrySubjects}>
                   Retry subjects
                 </button>
               )}

@@ -2304,13 +2304,26 @@ with sync_playwright() as playwright:
             grandchild=make_tree_task("grandchild",{"parent_id":child["id"]})
             visit("project:"+linked_project["id"],".project-view")
             activate(page.locator(".project-view").get_by_role("button",name=child["title"],exact=True))
-            parent_panel=option("Parent task")
+            with page.expect_response(lambda response:
+                    response.url.endswith("/api/lifeos/v1/list") and
+                    response.request.post_data_json.get("exact_task_scope") is True) as parents:
+                parent_panel=option("Parent task")
+            scope_request=parents.value.request.post_data_json
+            assert scope_request["project_id"]==child["project_id"]
+            assert scope_request["area_id"]==child["area_id"] and "subject_id" not in scope_request
             expect(choice(parent_panel, "Parent", other_parent["id"])).to_have_count(1)
             expect(choice(parent_panel, "Parent", linked_task["id"])).to_have_attribute("aria-selected", "true")
             for prohibited in (child, grandchild):
                 expect(choice(parent_panel, "Parent", prohibited["id"])).to_have_count(0)
-            parent_panel.get_by_label("Search parent tasks", exact=True).fill(other_parent["title"])
-            activate(parent_panel.get_by_role("button", name="Find tasks", exact=True))
+            expect(parent_panel.get_by_role("textbox")).to_have_count(1)
+            search_parent=parent_panel.get_by_label("Search parent tasks", exact=True)
+            search_parent.fill(other_parent["title"].upper())
+            expect(choice(parent_panel, "Parent", linked_task["id"])).to_have_count(0)
+            expect(choice(parent_panel, "Parent", other_parent["id"])).to_have_count(1)
+            search_parent.press("Escape")
+            expect(search_parent).to_have_value("")
+            expect(choice(parent_panel, "Parent", linked_task["id"])).to_have_attribute("aria-selected", "true")
+            search_parent.fill(other_parent["title"])
             scope_field(parent_panel, "Parent", other_parent["id"])
             save_property(parent_panel)
             close_detail()

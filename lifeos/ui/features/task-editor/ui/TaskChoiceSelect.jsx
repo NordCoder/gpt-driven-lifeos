@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
 import { SearchField } from '../../../shared/ui/SearchField.jsx';
 
@@ -6,12 +6,25 @@ import { SearchField } from '../../../shared/ui/SearchField.jsx';
 export function TaskChoiceSelect({
   mobile,
   searchable = true,
+  searchLabel,
   value,
   onValueChange,
   children,
   'aria-label': label,
 }) {
   const [query, setQuery] = useState('');
+  const items = useMemo(
+    () =>
+      mobile
+        ? React.Children.toArray(children)
+            .filter(React.isValidElement)
+            .map((child) => ({
+              value: child.props.value,
+              title: React.Children.toArray(child.props.children).join(''),
+            }))
+        : [],
+    [children, mobile],
+  );
   if (!mobile)
     return (
       <select
@@ -22,21 +35,17 @@ export function TaskChoiceSelect({
         {children}
       </select>
     );
-  const items = React.Children.toArray(children)
-    .filter(React.isValidElement)
-    .map((child) => ({
-      value: child.props.value,
-      title: React.Children.toArray(child.props.children).join(''),
-    }));
-  const visible = items.filter((item) =>
-    item.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
-  );
+  const prompt = searchLabel || 'Search ' + label.toLowerCase();
+  const needle = searchable ? query.trim().toLocaleLowerCase() : '';
+  const visible = needle
+    ? items.filter((item) => item.title.toLocaleLowerCase().includes(needle))
+    : items;
   return (
     <div className="mobile-task-choice">
       {searchable && (
         <SearchField
-          aria-label={'Search ' + label.toLowerCase()}
-          placeholder={'Search ' + label.toLowerCase()}
+          aria-label={prompt}
+          placeholder={prompt}
           value={query}
           onChange={setQuery}
           onSubmit={(input) => input.blur()}
