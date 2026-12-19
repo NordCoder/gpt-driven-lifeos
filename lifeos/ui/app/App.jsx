@@ -6,7 +6,6 @@ import {
   FilterPreferences,
   useFilterPreferences,
 } from '../features/task-filters/useFilterPreferences.mjs';
-import { CommandPalette } from '../features/workspace-search/CommandPalette.jsx';
 import { AppShell } from './layout/AppShell.jsx';
 import { normalizeRoute, viewSupportsFilter } from './navigation.mjs';
 import {
@@ -24,7 +23,6 @@ import { createFolderMutations } from '../features/notes/folder-mutations.mjs';
 import { noteMutationPending } from '../features/notes/note-mutation-outcome.mjs';
 import { FolderMutationNotice } from '../features/notes/FolderMutationNotice.jsx';
 import { PendingNoteCreation } from '../features/notes/NewNoteForm.jsx';
-import { rememberSearchResult } from '../features/workspace-search/command-model.mjs';
 import { WorkspaceRoutes } from './WorkspaceRoutes.jsx';
 import { WorkspaceEditors } from './WorkspaceEditors.jsx';
 import { useSpaceFavorite } from '../features/workspace-navigation/useSpaceFavorite.mjs';
@@ -78,8 +76,7 @@ export function App() {
   const [sectionCreate, setSectionCreate] = useState(null);
   const [notice, setNotice] = useNotice();
   const [addMenu, setAddMenu] = useState(false);
-  const [palette, setPalette] = useState(false);
-  const [recentSearch, setRecentSearch] = useState([]);
+  const palette = useRef(null);
   const today = useLocalDay();
   const workspace = useWorkspaceData({ onNotice: setNotice });
   const {
@@ -147,7 +144,7 @@ export function App() {
     function changed(event) {
       if (event.key !== 'lifeos.folder-access') return;
       // The open palette holds a separate snapshot of titles and excerpts.
-      setPalette(false);
+      palette.current?.close();
       noteCreation.invalidateAccess();
       folderMutations.invalidateAccess();
       checkNoteAccess();
@@ -163,7 +160,7 @@ export function App() {
     // Transient selectors belong to the old route. Keep an actual editor mounted:
     // it may contain an unsaved draft or the only receipt-retry key.
     setAddMenu(false);
-    setPalette(false);
+    palette.current?.close();
   }, [active]);
   const projectId = active.startsWith('project:') ? active.slice(8) : null;
   const projectView = taskViewPreferences(projectPreferences, projectId);
@@ -259,7 +256,6 @@ export function App() {
       sectionLifecycle.pending.size ||
       editor ||
       addMenu ||
-      palette ||
       sectionCreate,
   );
   const openSectionCreate = (invoker) => {
@@ -503,13 +499,18 @@ export function App() {
       throw error;
     }
   };
-  const shortcutActions = useRef({});
-  shortcutActions.current = {
-    search: () => setPalette(true),
-    quickAdd: isNotesRoute(active) ? null : () => void add('Task'),
+  const openSearch = () => {
+    if (!editor && !addMenu) palette.current?.open();
   };
+  const shortcutActions = useRef({});
+  useLayoutEffect(() => {
+    shortcutActions.current = {
+      search: openSearch,
+      quickAdd: isNotesRoute(active) ? null : () => void add('Task'),
+    };
+  });
   useEffect(() => {
-    if (editor || addMenu || palette) return;
+    if (editor || addMenu) return;
     return bindWorkspaceShortcuts(window, {
       get search() {
         return shortcutActions.current.search;
@@ -518,7 +519,7 @@ export function App() {
         return shortcutActions.current.quickAdd;
       },
     });
-  }, [editor, addMenu, palette]);
+  }, [editor, addMenu]);
 
   const saved = (record, changedRecords) => {
     applyRecords(changedRecords || [record]);
@@ -582,9 +583,7 @@ export function App() {
     navigate: select,
     initialFolderId,
     exitNotes,
-    search: () => {
-      if (!editor && !addMenu) setPalette(true);
-    },
+    search: openSearch,
     open,
     add,
     complete,
@@ -676,12 +675,20 @@ export function App() {
                       return route ? () => select(route) : undefined;
                     })()}
                     onNavigate={select}
-                    onSearch={() => {
-                      if (!editor && !addMenu) setPalette(true);
+                    onSearch={openSearch}
+                    search={{
+                      ref: palette,
+                      loadedRecords:
+                        workspace.loadedView === active && !workspace.error
+                          ? workspace.records
+                          : {},
+                      viewFilter: viewSupportsFilter(active) ? query : null,
+                      onOpen: open,
+                      onAdd: add,
                     }}
                     catalog={catalog}
                     onAdd={(event) => {
-                      if (!editor && !palette && canCreateHere()) {
+                      if (!editor && canCreateHere()) {
                         setAddMenu({
                           pointer: event?.detail
                             ? { x: event.clientX, y: event.clientY, at: performance.now() }
@@ -690,7 +697,7 @@ export function App() {
                       }
                     }}
                     onDrafts={() => {
-                      if (!editor && !palette && !addMenu) setAddMenu({ drafts: true });
+                      if (!editor && !addMenu) setAddMenu({ drafts: true });
                     }}
                     query={query}
                     onQueryChange={setQuery}
@@ -751,27 +758,6 @@ export function App() {
                             request={sectionCreate}
                             change={changeSection}
                             onClose={() => setSectionCreate(null)}
-                          />
-                        )}
-                        {palette && (
-                          <CommandPalette
-                            catalog={catalog.records}
-                            loadedRecords={
-                              workspace.loadedView === active && !workspace.error
-                                ? workspace.records
-                                : {}
-                            }
-                            recent={recentSearch}
-                            onRemember={(entry) =>
-                              setRecentSearch((previous) => rememberSearchResult(previous, entry))
-                            }
-                            viewFilter={viewSupportsFilter(active) ? query : null}
-                            viewTitle={heading?.title}
-                            onFilter={setQuery}
-                            onClose={() => setPalette(false)}
-                            onNavigate={select}
-                            onOpen={open}
-                            onAdd={add}
                           />
                         )}
                         <WorkspaceEditors

@@ -195,6 +195,7 @@ export function CommandPalette({
       ref={dialog}
       className="command-palette workspace-search"
       aria-label="Command palette"
+      aria-modal="true"
       onCancel={(event) => {
         event.preventDefault();
         close();

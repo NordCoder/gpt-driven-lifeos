@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useImperativeHandle, useState } from 'react';
 import { IconButton } from '../../shared/ui/Button.jsx';
 import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import { readSidebarPreference, writeSidebarPreference } from './sidebar-preference.mjs';
@@ -7,6 +7,8 @@ import { Header, LargeTitle } from './Header.jsx';
 import { Sidebar } from './Sidebar.jsx';
 import { MobileNavigation } from './MobileNavigation.jsx';
 import { RecoveryNotice } from './RecoveryNotice.jsx';
+import { CommandPalette } from '../../features/workspace-search/CommandPalette.jsx';
+import { rememberSearchResult } from '../../features/workspace-search/command-model.mjs';
 import { isNotesRoute } from '../../features/notes/notes-routes.mjs';
 
 function actionNotice(retry, undo, favoriteRetry) {
@@ -24,6 +26,7 @@ export function AppShell({
   catalog,
   onNavigate,
   onSearch,
+  search,
   onAdd,
   onDrafts,
   query,
@@ -47,6 +50,18 @@ export function AppShell({
   children,
   overlays,
 }) {
+  // Opening search keeps the route's existing React children intact, including
+  // large task trees and editors. The workspace can dismiss it on access changes.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [recent, setRecent] = useState([]);
+  useImperativeHandle(
+    search.ref,
+    () => ({
+      open: () => setSearchOpen(true),
+      close: () => setSearchOpen(false),
+    }),
+    [],
+  );
   const [collapsed, setCollapsed] = useState(readSidebarPreference);
   useEffect(() => writeSidebarPreference(collapsed), [collapsed]);
   const notesMode = isNotesRoute(active);
@@ -92,8 +107,8 @@ export function AppShell({
               favorite={favorite}
               onNavigate={onNavigate}
               onSearch={onSearch}
-              onAdd={onAdd}
-              onDrafts={onDrafts}
+              onAdd={(event) => !searchOpen && onAdd(event)}
+              onDrafts={() => !searchOpen && onDrafts()}
               query={query}
               onQueryChange={onQueryChange}
               onRefresh={onRefresh}
@@ -103,7 +118,9 @@ export function AppShell({
               onInboxSortChange={onInboxSortChange}
               inboxSortDisabled={inboxSortDisabled}
               projectMenu={projectMenu}
-              sectionMenu={sectionMenu}
+              sectionMenu={
+                searchOpen && sectionMenu ? { ...sectionMenu, sectionDisabled: true } : sectionMenu
+              }
               onOpenNotes={onOpenNotes}
             />
           )}
@@ -159,6 +176,21 @@ export function AppShell({
         </main>
         {!notesMode && (
           <MobileNavigation active={active} catalog={catalog} onNavigate={onNavigate} />
+        )}
+        {searchOpen && (
+          <CommandPalette
+            catalog={catalog.records}
+            loadedRecords={search.loadedRecords}
+            recent={recent}
+            onRemember={(entry) => setRecent((previous) => rememberSearchResult(previous, entry))}
+            viewFilter={search.viewFilter}
+            viewTitle={heading?.title}
+            onFilter={onQueryChange}
+            onClose={() => setSearchOpen(false)}
+            onNavigate={onNavigate}
+            onOpen={search.onOpen}
+            onAdd={search.onAdd}
+          />
         )}
         {overlays}
       </div>

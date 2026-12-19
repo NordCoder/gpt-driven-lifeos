@@ -276,7 +276,20 @@ with sync_playwright() as playwright:
         page.keyboard.press("Escape")
         expect(palette).to_have_count(0)
         assert page.url == previous_url
+        # The search dialog owns a snapshot. A change to folder access must
+        # dismiss it even when the route and the underlying task list stay put.
+        page.keyboard.down("AltRight")
+        page.keyboard.press("f")
+        page.keyboard.up("AltRight")
+        expect(search).to_be_focused()
+        expect(palette).to_have_attribute("aria-modal", "true")
+        search.fill("Synthetic")
+        page.evaluate("window.dispatchEvent(new StorageEvent('storage', {key: 'lifeos.folder-access'}))")
+        expect(palette).to_have_count(0)
+        expect(page.locator(".overview-greeting")).to_be_visible()
+        assert page.url == previous_url
         sidebar.get_by_role("button", name="Search", exact=True).click()
+        expect(search).to_have_value("")
         expect(palette).to_be_visible()
         search.fill("SYNTHETIC GOAL")
         expect(palette.get_by_role("button", name="Synthetic goal")).to_be_visible()
