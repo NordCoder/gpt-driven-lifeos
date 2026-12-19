@@ -130,6 +130,18 @@ with sync_playwright() as pw:
             visit("calendar",".calendar-view")
             calendar = page.locator(".calendar-view")
             agenda = calendar.locator(".calendar-agenda")
+            if not touch:
+                dates = calendar.locator(".calendar-day-select")
+                assert dates.evaluate_all("buttons => buttons.filter(b => b.tabIndex === 0).length") == 1
+                current = calendar.locator(".month-day.current .calendar-day-select")
+                current.focus()
+                for key, offset in [("ArrowRight", 1), ("ArrowDown", 8), ("ArrowLeft", 7), ("ArrowUp", 0)]:
+                    page.keyboard.press(key)
+                    label = (today + timedelta(days=offset)).isoformat()
+                    selected = calendar.locator(f'.month-day[data-calendar-day="{label}"] .calendar-day-select')
+                    expect(selected).to_be_focused()
+                    expect(selected).to_have_attribute("aria-pressed", "true")
+                print("PASS Calendar arrows select dates, one tab stop per grid", flush=True)
             expect(agenda.get_by_title("Event: "+event["title"],exact=True)).to_contain_text("Continues")
             activate(calendar.get_by_role("button",name="Deadlines",exact=True))
             activate(calendar.get_by_role("button",name="Scheduled",exact=True))

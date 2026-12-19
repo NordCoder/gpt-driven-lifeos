@@ -162,6 +162,7 @@
 }
 
 .calendar-day-select {
+  scroll-margin-block: calc(var(--layout-header) + var(--space-3)) var(--space-4);
   display: flex;
   align-items: center;
   gap: var(--space-1);
@@ -357,6 +358,7 @@
   }
 
   .calendar-day-select {
+    scroll-margin-bottom: calc(var(--tab-clearance) + var(--space-2));
     font-size: var(--font-size-16);
     min-height: 48px;
     color: var(--color-text-primary);

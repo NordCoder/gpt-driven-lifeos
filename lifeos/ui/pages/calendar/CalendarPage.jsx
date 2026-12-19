@@ -18,7 +18,7 @@ import {
   rectIntersection,
 } from '@dnd-kit/core';
 import { projectWeekTasks } from '../week/week-model.mjs';
-import { CalendarDayTarget } from './CalendarDayTarget.jsx';
+import { CalendarMonth } from './CalendarMonth.jsx';
 import { localDate } from '../../config.mjs';
 import { useLocalDay } from '../../shared/lib/local-clock.mjs';
 import { matchesRecord } from '../../entities/task/query.mjs';
@@ -50,7 +50,6 @@ const quickActions = {
   scheduled: 'Quick add task',
   deadlines: 'Quick add deadline',
 };
-const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const modes = [
   ['month', 'Month'],
   ['week', 'Week'],
@@ -226,67 +225,16 @@ export function CalendarPage({
       >
         <div className={'calendar-workspace calendar-mode-' + mode}>
           {mode === 'month' ? (
-            <div className="month-scroll">
-              <div className="month-grid">
-                {weekdays.map((day) => (
-                  <strong key={day}>{day}</strong>
-                ))}
-                {days.map(({ date, key, outside }) => {
-                  const items = byDay.get(key) || [];
-                  return (
-                    <CalendarDayTarget
-                      key={key}
-                      day={key}
-                      className={
-                        'month-day' +
-                        (outside ? ' outside' : '') +
-                        (key === today ? ' current' : '') +
-                        (key === activeDay ? ' selected' : '')
-                      }
-                    >
-                      <button
-                        type="button"
-                        className="calendar-day-select"
-                        aria-label={
-                          dayLabel(key) +
-                          ', ' +
-                          items.length +
-                          ' items' +
-                          (partial.Event || partial.Task ? ' in loaded records' : '')
-                        }
-                        aria-current={key === today ? 'date' : undefined}
-                        aria-pressed={key === activeDay}
-                        onClick={() => selectDay(key)}
-                      >
-                        <time dateTime={key}>{date.getDate()}</time>
-                        <span className="calendar-day-markers" aria-hidden="true">
-                          {calendarLayers
-                            .filter(([layer]) => items.some((item) => item.type === layer))
-                            .map(([layer]) => (
-                              <i key={layer} className={'calendar-' + layer} />
-                            ))}
-                        </span>
-                      </button>
-                      <div className="calendar-day-entries">
-                        {items.slice(0, 3).map((entry) => (
-                          <CalendarEntry
-                            key={entry.key}
-                            entry={entry}
-                            onOpen={onOpen}
-                            {...entryProps(entry)}
-                          />
-                        ))}
-                        {items.length > 3 && (
-                          <button className="calendar-more" onClick={() => selectDay(key)}>
-                            +{items.length - 3} more
-                          </button>
-                        )}
-                      </div>
-                    </CalendarDayTarget>
-                  );
-                })}
-              </div>
-            </div>
+            <CalendarMonth
+              days={days}
+              byDay={byDay}
+              today={today}
+              activeDay={activeDay}
+              selectDay={selectDay}
+              onOpen={onOpen}
+              partial={partial}
+              entryProps={entryProps}
+            />
           ) : (
             <CalendarTimeline
               days={visibleDays}

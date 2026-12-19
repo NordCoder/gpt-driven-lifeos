@@ -1,3 +1,5 @@
+import { focusWithInset } from '../../shared/ui/focusWithInset.mjs';
+
 const title = 'button.task-row-title';
 const check = 'button.task-row-check';
 
@@ -23,18 +25,6 @@ function neighbor(buttons, start, step) {
   }
 }
 
-function focus(button) {
-  button.focus({ preventScroll: true, focusVisible: true });
-  // A row under the toolbar can still be fully inside the browser viewport.
-  // In that case 'nearest' alone won't reveal it in Chromium.
-  const box = button.getBoundingClientRect();
-  const style = getComputedStyle(button);
-  let block = 'nearest';
-  if (box.top < parseFloat(style.scrollMarginTop)) block = 'start';
-  else if (box.bottom > window.innerHeight - parseFloat(style.scrollMarginBottom)) block = 'end';
-  button.scrollIntoView({ block, inline: 'nearest', behavior: 'instant' });
-}
-
 // Move in the rendered order, including subtasks and adjacent sections.
 // Keep regular Tab order and leave all editor and drag-handle keys alone.
 export function navigateTaskRow(event) {
@@ -52,7 +42,7 @@ export function navigateTaskRow(event) {
     const other = button.closest('.task-row')?.querySelector(key === 'ArrowLeft' ? check : title);
     if (other !== button && available(other)) {
       event.preventDefault();
-      focus(other);
+      focusWithInset(other);
     }
     return;
   }
@@ -64,7 +54,7 @@ export function navigateTaskRow(event) {
   const step = key === 'ArrowDown' || key === 'Home' ? 1 : -1;
   const start = key === 'Home' ? 0 : key === 'End' ? buttons.length - 1 : index + step;
   const next = neighbor(buttons, start, step);
-  if (next) focus(next);
+  if (next) focusWithInset(next);
 }
 
 export function advanceAfterCompletion(button) {
@@ -77,6 +67,6 @@ export function advanceAfterCompletion(button) {
   requestAnimationFrame(() => {
     if (document.activeElement !== document.body || available(button)) return;
     const next = neighbor(controls, index + 1, 1) ?? neighbor(controls, index - 1, -1);
-    if (next) focus(next);
+    if (next) focusWithInset(next);
   });
 }
