@@ -200,7 +200,13 @@
   cursor: pointer;
 }
 
-.week-header-navigation button:hover {
+@media (hover: hover) {
+  .week-header-navigation button:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+.week-header-navigation button:active {
   background: var(--color-surface-hover);
 }
 

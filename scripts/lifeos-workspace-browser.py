@@ -433,9 +433,12 @@ with sync_playwright() as pw:
     days = page.locator(".week-day-jump")
     expect(days).to_be_visible()
     initial_top = days.bounding_box()["y"]
+    next_week = button("Next week")
+    resting_color = next_week.evaluate("el => getComputedStyle(el).backgroundColor")
     for expected in ["7–13 Dec 2026", "14–20 Dec 2026", "21–27 Dec 2026", "28 Dec 2026 – 3 Jan 2027"]:
-        button("Next week").tap()
+        next_week.tap()
         expect(week_range).to_have_text(expected)
+        expect(next_week).to_have_css("background-color", resting_color)
         assert abs(days.bounding_box()["y"] - initial_top) < 2, expected
         assert week_range.evaluate("""label => {
             const box = label.parentElement.getBoundingClientRect();
