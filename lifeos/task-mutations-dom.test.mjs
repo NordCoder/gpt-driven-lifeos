@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildDomBundle } from './test-ui-bundle.mjs';
-import { createMutationWindow } from './test-mutation-window.mjs';
+import { createRequestWindow } from './test-request-window.mjs';
 
 const bundle = buildDomBundle({
   stdin: {
@@ -30,7 +30,7 @@ const bundle = buildDomBundle({
 });
 
 function setup(t, records) {
-  const { win, requests } = createMutationWindow(t);
+  const { win, requests } = createRequestWindow(t);
   const receipts = [];
   win.matchMedia = (query) => ({ matches: query === '(prefers-reduced-motion: reduce)' });
   win.records = records;

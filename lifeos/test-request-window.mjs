@@ -2,7 +2,7 @@ import { JSDOM } from 'jsdom';
 
 // Run the real React hook and client in an isolated browser. The test owns
 // each response so it can also exercise overlap, retry and unknown outcomes.
-export function createMutationWindow(t) {
+export function createRequestWindow(t) {
   const dom = new JSDOM('<div id="root"></div>', {
     runScripts: 'outside-only',
     url: 'https://lifeos.test/lifeos',
@@ -30,6 +30,7 @@ export function createMutationWindow(t) {
       requests.push({
         op: url.split('/').at(-1),
         body: options.body,
+        signal: options.signal,
         finish: (payload) => resolve({ ok: true, status: 200, json: async () => payload }),
       }),
     );

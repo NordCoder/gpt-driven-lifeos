@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMutationWindow } from './test-mutation-window.mjs';
+import { createRequestWindow } from './test-request-window.mjs';
 import { buildDomBundle } from './test-ui-bundle.mjs';
 import {
   previewWorkspace,
@@ -76,7 +76,7 @@ function setupInlineEditor(t) {
       loader: 'jsx',
     },
   });
-  const { win, requests } = createMutationWindow(t);
+  const { win, requests } = createRequestWindow(t);
   const resolutions = [];
   win.resolveDefaults = (value) => {
     resolutions.push(value);
