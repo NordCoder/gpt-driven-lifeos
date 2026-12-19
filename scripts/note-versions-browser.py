@@ -29,6 +29,11 @@ with sync_playwright() as pw:
         explorer=page.locator('#notes-file-explorer').element_handle()
         held=[]
         tails=[]
+        sections=[]
+        def track_sections(request):
+            if request.url.endswith("/api/lifeos/v1/list") and request.post_data_json.get("kind")=="Section":
+                sections.append(request)
+        page.on("request",track_sections)
         page.route("**/api/lifeos/v1/note_read", lambda route: tails.append(route))
         def wait_for_get(route):
             if route.request.post_data_json["id"]==record["id"]:
@@ -61,6 +66,8 @@ with sync_playwright() as pw:
         expect(editor).to_be_visible()
         expect(preview).to_have_count(0)
         assert len(tails)==1
+        assert not sections, "Changing documents repeated the task section query"
+        page.remove_listener("request",track_sections)
         page.unroute("**/api/lifeos/v1/note_read")
         rendered=notes.get_by_role('heading', name=title, exact=True).bounding_box()
         assert all(abs(position[axis]-rendered[axis])<1.5 for axis in ['x','y'])
@@ -109,10 +116,22 @@ with sync_playwright() as pw:
         expect(editor).to_have_count(0)
         expect(notes.get_by_text(title,exact=True)).to_have_count(0)
         assert len(held)==1
-        held[0].continue_()
-        expect(editor).to_be_visible()
-        expect(notes.get_by_role("heading",name=renamed,exact=True)).to_be_visible()
+        interrupted=[]
+        page.route("**/api/lifeos/v1/note_read",lambda route:interrupted.append(route),times=1)
+        with page.expect_request("**/api/lifeos/v1/note_read"):
+            held[0].continue_()
         page.unroute("**/api/lifeos/v1/get",wait_for_get)
+        expect(notes.locator("[data-note-preview] article")).to_contain_text("Текст.")
+        latest="Current complete body "+engine.name
+        call("note_replace",dict(id=record["id"],expected_revision=3,data=dict(body=latest),
+                                 mutation_key="during_read_"+engine.name))
+        with page.expect_response("**/api/lifeos/v1/note_read") as stale:
+            interrupted[0].continue_()
+        assert stale.value.json()["error"]["code"]=="STALE_CURSOR"
+        expect(editor).to_be_visible()
+        expect(editor).to_have_text(latest)
+        expect(notes.get_by_role("heading",name=renamed,exact=True)).to_be_visible()
+        assert call("get",{"id":record["id"]})["revision"]==4
         if engine==pw.chromium:
             page.keyboard.down("AltRight")
             page.keyboard.press("f")

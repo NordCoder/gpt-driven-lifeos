@@ -56,7 +56,9 @@ The explorer loads a selected long document on demand. Web list results inline a
 
 ### Progressive opening in the browser
 
-Send `get({id, note_window: true})` for an active note. Short notes have a complete `record.data.body`. Otherwise the response contains metadata with `body_omitted: true` and a separate `note_chunk` of up to 8,192 bytes for read-only preview. Follow its cursor using `note_read({id, revision, cursor, current: true})` for up to 256 KiB per response. Every continuation requires the same current revision and rechecks folder access. Discard slices on failure, then start again with get. Only publish an editable document after matching all offsets, the complete byte count and SHA-256. These flags are web-only. Ordinary pinned history reads and the MCP envelope limits are unchanged.
+Send `get({id, note_window: true})` for an active note. Short notes have a complete `record.data.body`. Otherwise the response contains metadata with `body_omitted: true` and a separate `note_chunk` of up to 8,192 bytes for read-only preview. Follow its cursor using `note_read({id, revision, cursor, current: true})` for up to 256 KiB per response. Every continuation requires the same current revision and rechecks folder access. Discard slices on failure. When a direct note read returns \`STALE_CURSOR\`, drop the preview and restart once at byte zero, including the owner and folder checks. A lock reported by the index immediately cancels the preview even while the body request is pending. Only publish an editable document after matching all offsets, the complete byte count and SHA-256. These flags are web-only. Ordinary pinned history reads and the MCP envelope limits are unchanged.
+
+The workspace keeps one confirmed index per note space in memory. An index with folder protections is excluded from the route cache. Reopening a document always requests a fresh authorized window. A matching confirmed body may replace the remaining downloads only after verifying its bytes and digest. The editor and draft registry never receive a partial document.
 
 ### Version storage
 

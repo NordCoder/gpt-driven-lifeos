@@ -129,7 +129,7 @@ export function useWorkspaceData({ onNotice }) {
                 return prior?.records.JournalEntry?.find((note) => note.id === record.id);
               },
           onNotePreview: (record, text) => {
-            if (valid() && !retainSnapshot) setNotePreview({ record, text });
+            if (valid() && !retainSnapshot) setNotePreview(record ? { record, text } : null);
           },
           onHeading: (record) => {
             if (valid() && !retainSnapshot) setHeadingRecord(record);
@@ -143,13 +143,17 @@ export function useWorkspaceData({ onNotice }) {
         });
         const metadata = Promise.all([
           schemaRef.current ? Promise.resolve(schemaRef.current) : api('schema', {}),
-          readAll({ kind: 'Section' }),
+          // Switching notes never edits task sections. Keep the last confirmed
+          // metadata for search results until the next non-document load.
+          schemaRef.current && parseDocumentRoute(view) ? null : readAll({ kind: 'Section' }),
         ]).then(([currentSchema, sectionsResult]) => {
           if (!valid()) return;
           schemaRef.current = currentSchema;
           setSchema(currentSchema);
-          setSections(sectionsResult.items);
-          setSectionPartial(sectionsResult.partial);
+          if (sectionsResult) {
+            setSections(sectionsResult.items);
+            setSectionPartial(sectionsResult.partial);
+          }
           metadataReady = true;
           publishAvailable();
         });

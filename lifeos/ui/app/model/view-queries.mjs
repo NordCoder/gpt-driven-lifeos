@@ -191,7 +191,13 @@ async function queryArea(areaId, expandedSubjects, request, list, onHeading) {
   };
 }
 
-async function queryNoteIndex(type, ownerId, request, list) {
+function lockedNote(folders, record) {
+  return folders.folder_locks?.some(
+    (lock) => lock.locked && pathWithin(record.data?.folder, lock.path),
+  );
+}
+
+async function queryNoteIndex(type, ownerId, request, list, selected) {
   let noteOwner = null;
   let noteAreaId = null;
   if (ownerId) {
@@ -208,11 +214,86 @@ async function queryNoteIndex(type, ownerId, request, list) {
         noteAreaId = collection.area_id || null;
     }
   }
-  const [notes, folders] = await Promise.all([
-    list(noteScopeSource(type, ownerId)),
-    list(noteFolderSource(type, ownerId)),
-  ]);
+  async function loadFolders() {
+    const folders = await list(noteFolderSource(type, ownerId));
+    // A folder may have been locked after the authorized prefix was sent.
+    if (selected && lockedNote(folders, selected)) throw new LifeOSApiError('NOTE_UNAVAILABLE');
+    return folders;
+  }
+
+  const [notes, folders] = await Promise.all([list(noteScopeSource(type, ownerId)), loadFolders()]);
   return { noteOwner, noteAreaId, notes, folders };
+}
+
+async function queryNoteView(
+  view,
+  documentId,
+  { request, list, isCurrent, onNotePreview, cachedDocument },
+) {
+  let opening = null;
+  if (documentId) {
+    opening = await request('get', { id: documentId, note_window: true });
+    if (isCurrent && !isCurrent()) throw new LifeOSApiError('NOTE_UNAVAILABLE');
+    requireRouteRecord(opening.record, documentId, 'JournalEntry', 'NOTE_UNAVAILABLE');
+  }
+  const spaceRoute = opening ? noteSpaceRoute(opening.record) : view;
+  const noteScope = parseNotesRoute(spaceRoute);
+  if (!noteScope) throw new LifeOSApiError('NOTE_SPACE_UNAVAILABLE');
+  const { type, ownerId } = noteScope;
+  let reading = true;
+  const [{ noteOwner, noteAreaId, notes, folders }, document] = await Promise.all([
+    queryNoteIndex(type, ownerId, request, list, opening?.record),
+    opening &&
+      readDocument(opening, {
+        request,
+        isCurrent: () => reading && (!isCurrent || isCurrent()),
+        onPreview: onNotePreview,
+        previous: cachedDocument?.(opening.record, spaceRoute),
+      }),
+  ]).finally(() => {
+    // Stop requesting further chunks if the parallel index read failed.
+    reading = false;
+  });
+  const scoped = notes.items.filter((record) => {
+    const scope = noteScopeOf(record);
+    return (
+      !record.archived_at &&
+      !lockedNote(folders, record) &&
+      scope?.type === type &&
+      scope.ownerId === ownerId
+    );
+  });
+  if (document) {
+    // The selected note may be outside the bounded list. Never lose a direct
+    // link because of pagination, or replace its revision with an older row.
+    const index = scoped.findIndex((record) => record.id === document.id);
+    if (index < 0) {
+      if (!notes.partial) throw new LifeOSApiError('NOTE_UNAVAILABLE');
+      scoped.unshift(document);
+    } else if (scoped[index].revision <= document.revision) {
+      scoped[index] = document;
+    }
+  }
+  return {
+    noteOwner,
+    noteAreaId,
+    noteSpaceRoute: spaceRoute,
+    ...(folders.folder_locks && { folderLocks: folders.folder_locks }),
+    records: {
+      JournalEntry: scoped,
+      NoteFolder: folders.items.filter((record) => {
+        const scope = vaultScopeOf(record);
+        return (
+          record.kind === 'NoteFolder' &&
+          !lockedNote(folders, record) &&
+          !record.archived_at &&
+          scope?.type === type &&
+          scope.ownerId === ownerId
+        );
+      }),
+    },
+    partial: { JournalEntry: notes.partial, NoteFolder: folders.partial },
+  };
 }
 
 /**
@@ -232,70 +313,18 @@ export async function queryView(
   } = {},
 ) {
   const documentId = parseDocumentRoute(view);
-  let opening = null;
-  if (documentId) {
-    opening = await request('get', { id: documentId, note_window: true });
-    if (isCurrent && !isCurrent()) throw new LifeOSApiError('NOTE_UNAVAILABLE');
-    requireRouteRecord(opening.record, documentId, 'JournalEntry', 'NOTE_UNAVAILABLE');
-  }
-  const spaceRoute = opening ? noteSpaceRoute(opening.record) : view;
-  const noteScope = parseNotesRoute(spaceRoute);
-  if (noteScope) {
-    const { type, ownerId } = noteScope;
-    const [{ noteOwner, noteAreaId, notes, folders }, document] = await Promise.all([
-      queryNoteIndex(type, ownerId, request, list),
-      opening &&
-        readDocument(opening, {
-          request,
-          isCurrent,
-          onPreview: onNotePreview,
-          previous: cachedDocument?.(opening.record, spaceRoute),
-        }),
-    ]);
-    // These reads run concurrently. A lock may have been set between the
-    // document, listing and folder responses, even for a paginated index.
-    const hidden = (record) =>
-      folders.folder_locks?.some(
-        (lock) => lock.locked && pathWithin(record.data?.folder, lock.path),
-      );
-    const scoped = notes.items.filter((record) => {
-      const scope = noteScopeOf(record);
-      return (
-        !record.archived_at && !hidden(record) && scope?.type === type && scope.ownerId === ownerId
-      );
-    });
-    if (document) {
-      if (hidden(document)) throw new LifeOSApiError('NOTE_UNAVAILABLE');
-      // The selected note may be outside the bounded list. Never lose a direct
-      // link because of pagination, or replace its revision with an older row.
-      const index = scoped.findIndex((record) => record.id === document.id);
-      if (index < 0) {
-        if (!notes.partial) throw new LifeOSApiError('NOTE_UNAVAILABLE');
-        scoped.unshift(document);
-      } else if (scoped[index].revision <= document.revision) {
-        scoped[index] = document;
-      }
+  if (documentId || parseNotesRoute(view)) {
+    const read = () =>
+      queryNoteView(view, documentId, { request, list, isCurrent, onNotePreview, cachedDocument });
+    try {
+      return await read();
+    } catch (error) {
+      if (!documentId || error.code !== 'STALE_CURSOR' || (isCurrent && !isCurrent())) throw error;
+      // A concurrent edit invalidated the web cursor. Drop its prefix and
+      // reauthorize from byte zero once, including any new owner or locks.
+      onNotePreview?.(null);
+      return read();
     }
-    return {
-      noteOwner,
-      noteAreaId,
-      noteSpaceRoute: spaceRoute,
-      ...(folders.folder_locks && { folderLocks: folders.folder_locks }),
-      records: {
-        JournalEntry: scoped,
-        NoteFolder: folders.items.filter((record) => {
-          const scope = vaultScopeOf(record);
-          return (
-            record.kind === 'NoteFolder' &&
-            !hidden(record) &&
-            !record.archived_at &&
-            scope?.type === type &&
-            scope.ownerId === ownerId
-          );
-        }),
-      },
-      partial: { JournalEntry: notes.partial, NoteFolder: folders.partial },
-    };
   }
   if (view === 'search') {
     const { records, failed, partial } = await loadSearchIndex(list, isCurrent);
