@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Compartment, EditorState, Transaction } from '@codemirror/state';
-import { EditorView, drawSelection, keymap } from '@codemirror/view';
+import { EditorView, ViewPlugin, drawSelection, keymap } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, isolateHistory } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { search, searchKeymap } from '@codemirror/search';
@@ -28,6 +28,17 @@ function openLink(raw) {
   }
 }
 
+// Atomic renders native checkboxes without labels and recycles them on scroll.
+// Read the rendered line so markup and link targets stay out of the name.
+function labelChecklist(view) {
+  for (const box of view.contentDOM.querySelectorAll('input.cm-atomic-task-checkbox')) {
+    const label = box.closest('.cm-line')?.textContent?.trim() || 'Checklist item';
+    if (box.getAttribute('aria-label') !== label) box.setAttribute('aria-label', label);
+  }
+}
+
+const checklistLabels = ViewPlugin.define(() => ({ docViewUpdate: labelChecklist }));
+
 function liveExtensions(links) {
   const onLinkClick = (raw) => {
     if (attachmentId(raw)) links.current.openAttachment?.(raw);
@@ -36,6 +47,7 @@ function liveExtensions(links) {
   return [
     atomicMarkdownSyntax,
     inlinePreview({ onLinkClick }),
+    checklistLabels,
     tables({ onLinkClick }),
     wikiLinks({
       suggest: async (query) => links.current.suggest(query),
@@ -104,6 +116,7 @@ export function AtomicMarkdownEditor({ controller, body, mode, wiki, editorApi, 
         ],
       }),
     });
+    labelChecklist(view);
     instance.current = {
       view,
       replace(next) {

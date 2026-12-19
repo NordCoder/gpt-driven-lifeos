@@ -264,6 +264,12 @@ def verify_knowledge_features(page, record, core):
         expect(article.locator("a", has_text="Open linked note")).to_be_visible()
         choose_document_mode(page,"live")
         expect(notes.locator(".cm-atomic-table table")).to_be_visible()
+        for label, checked in [
+            ("Read the chapter", False), ("Add questions", True),
+            ("Follow up", False), ("Save the draft", True),
+        ]:
+            item = notes.get_by_role("checkbox", name=label, exact=True)
+            expect(item).to_be_checked(checked=checked)
         expect(notes.locator(".lifeos-formula-widget math").last).to_be_visible()
         expect(notes.locator(".cm-editor img[src], .cm-editor img[srcset]")).to_have_count(0)
         cell = notes.locator(".cm-atomic-table tbody tr").first.locator(".cm-atomic-table-cell-source").last
