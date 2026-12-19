@@ -141,6 +141,75 @@ test('concurrent completion, lost receipt and undo lock only the affected tasks'
   assert.equal(receipts.length, 2);
 });
 
+test('reopening a recurring task uses the confirmed undo group including its successor', async (t) => {
+  const recurring = { ...root, data: { ...root.data, repeat: 'every day' } };
+  const { win, requests, respond, checkLocks } = setup(t, [recurring, child, done, independent]);
+  win.act(() => win.tasks.complete(recurring));
+  const finished = [recurring, child].map((row) => ({
+    ...row,
+    revision: 2,
+    data: { ...row.data, status: 'done' },
+  }));
+  const successor = { ...recurring, id: 'next' };
+  await respond(0, { status: 'ok', records: [...finished, successor] });
+  const group = win.tasks.undo;
+  const ids = ['root', 'child', 'next'];
+  assert.equal(group.phase, 'available');
+  win.records = [...finished, successor, done, independent];
+  win.redraw();
+  win.act(() => {
+    win.tasks.complete(finished[0]);
+    win.tasks.complete(finished[1]);
+    void win.tasks.moveTaskDate(successor, '2027-01-03');
+  });
+  assert.deepEqual(
+    requests.map(({ op }) => op),
+    ['complete_tree', 'restore_tree'],
+  );
+  checkLocks(ids, ids);
+  assert.equal(JSON.parse(requests[1].body).mutation_key, group.args.mutation_key);
+  await respond(1, {});
+  checkLocks(ids, []);
+  win.act(() => {
+    assert.equal(win.tasks.archiveTask(successor), false);
+    void win.tasks.undoCompletion();
+  });
+  assert.equal(requests[2].body, requests[1].body);
+  await respond(2, {
+    status: 'ok',
+    records: [
+      ...[recurring, child].map((row) => ({ ...row, revision: 3 })),
+      { ...successor, revision: 2, archived_at: '2027-01-01T12:00:00Z' },
+    ],
+  });
+  checkLocks([], []);
+  assert.equal(win.tasks.undo, null);
+});
+
+test('an ordinary reopen and a newer recurring revision never reuse an old completion group', async (t) => {
+  const { win, requests, respond, checkLocks } = setup(t, [root, child]);
+  for (const [index, repeat] of [null, 'every day'].entries()) {
+    const row = { ...root, data: { ...root.data, repeat } };
+    win.act(() => win.tasks.complete(row));
+    const finished = [row, child].map((record) => ({
+      ...record,
+      revision: 2,
+      data: { ...record.data, status: 'done' },
+    }));
+    await respond(index * 2, { status: 'ok', records: finished });
+    const undoKey = win.tasks.undo.args.mutation_key;
+    const target = repeat ? { ...finished[0], revision: 3 } : finished[0];
+    win.act(() => win.tasks.complete(target));
+    checkLocks(['root'], ['root']);
+    const request = requests[index * 2 + 1];
+    assert.equal(request.op, repeat ? 'restore_tree' : 'update');
+    assert.equal(JSON.parse(request.body).expected_revision, target.revision);
+    assert.notEqual(JSON.parse(request.body).mutation_key, undoKey);
+    await respond(index * 2 + 1, { status: 'error', error: { code: 'REVISION_CONFLICT' } });
+    checkLocks([], []);
+  }
+});
+
 test('moving a section protects even terminal descendants until the move is reconciled', async (t) => {
   const cancelled = task('cancelled', 'done', 'cancelled');
   const { win, requests, respond, checkLocks } = setup(t, [root, child, done, cancelled]);

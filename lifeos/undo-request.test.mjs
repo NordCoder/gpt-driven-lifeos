@@ -9,12 +9,12 @@ test('undo uses the confirmed tree revision including a recurrent successor', ()
     { id: 'child', title: 'Child', revision: 7, data: { status: 'done' } },
   ] };
   assert.deepEqual(completionUndoRequest(operation, result, 'undo_key'), {
-    title: 'Root', ids: ['root', 'child'],
+    op: 'restore_tree', title: 'Root', ids: ['root', 'child'],
     args: { id: 'root', expected_revision: 4, mutation_key: 'undo_key' },
   });
   const successor = { id: 'successor', title: 'Root', revision: 1, data: { status: 'todo', repeat: 'weekly' } };
   assert.deepEqual(completionUndoRequest(operation, { records: [...result.records, successor] }, 'key'), {
-    title: 'Root', ids: ['root', 'child', 'successor'],
+    op: 'restore_tree', title: 'Root', ids: ['root', 'child', 'successor'],
     args: { id: 'root', expected_revision: 4, mutation_key: 'key' },
   });
   assert.equal(completionUndoRequest({ ...operation, operation: 'update' }, result, 'key'), null);

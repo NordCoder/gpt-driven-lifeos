@@ -10,6 +10,7 @@ export function completionUndoRequest(operation, result, key = mutationKey()) {
     return null;
   }
   return {
+    op: 'restore_tree',
     title: root.title,
     ids: records.map((record) => record.id),
     args: { id: root.id, expected_revision: root.revision, mutation_key: key },

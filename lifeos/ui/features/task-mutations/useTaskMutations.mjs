@@ -113,7 +113,7 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
     publishUndo({ ...operation, phase: 'saving' });
     begin(operation.ids);
     try {
-      const result = await api(operation.op || 'restore_tree', operation.args);
+      const result = await api(operation.op, operation.args);
       applyRecords(result.records || [result.record]);
       publishUndo(null);
       success(operation.op === 'restore' ? 'Task restored' : 'Completion undone', 2200);
@@ -269,6 +269,19 @@ export function useTaskMutations({ applyRecords, refresh, onNotice, taskRecords 
   function complete(record) {
     if (completionJournal.current.has(record.id)) return;
     const operation = completionRequest(record);
+    // Reopening a recurring task reverses the whole completion, just like Undo.
+    // Only the matching receipt knows which children and successor it changed.
+    const group = undoJournal.current;
+    if (
+      operation.operation === 'restore_tree' &&
+      group?.phase === 'available' &&
+      group.op === operation.operation &&
+      group.args.id === record.id &&
+      group.args.expected_revision === record.revision
+    ) {
+      void undoCompletion();
+      return;
+    }
     operation.targets =
       operation.operation === 'complete_tree' ? completionTargets(record, taskRecords) : [record];
     if (conflicts(operation.targets.map((target) => target.id))) return;
