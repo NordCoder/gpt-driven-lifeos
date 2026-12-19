@@ -112,6 +112,30 @@
   cursor: pointer;
 }
 
+.task-row :is(.task-row-title, .task-row-check) {
+  scroll-margin-block: calc(var(--week-day-inset, var(--layout-header)) + var(--space-3))
+    var(--space-4);
+}
+
+@media (max-width: 760px) {
+  .task-row :is(.task-row-title, .task-row-check) {
+    scroll-margin-bottom: calc(var(--tab-clearance) + var(--page-add-size, 0px) + var(--space-2));
+  }
+}
+
+@supports selector(:has(*)) {
+  .task.task-row:has(.task-row-title:focus-visible) {
+    background: var(--color-accent-soft);
+    outline: 2px solid var(--color-accent);
+    outline-offset: 0;
+    border-radius: var(--radius-8);
+  }
+
+  .task-row:has(.task-row-title:focus-visible) .task-row-title {
+    outline: none;
+  }
+}
+
 .task-row-name {
   display: block;
   min-width: 0;

@@ -2,6 +2,7 @@ import React from 'react';
 import { Check } from 'lucide-react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { isTaskDone, isTaskCancelled } from './status.mjs';
+import { advanceAfterCompletion, navigateTaskRow } from './row-navigation.mjs';
 import { taskPriority } from './presentation.mjs';
 
 export function TaskRowCheck({
@@ -30,7 +31,22 @@ export function TaskRowCheck({
       }
       disabled={preview ? undefined : !onComplete || pending || cancelled}
       aria-busy={activeWrite || undefined}
-      onClick={preview ? undefined : () => onComplete?.(record)}
+      onKeyDown={
+        preview
+          ? undefined
+          : (event) => {
+              if (event.key === 'Enter' && event.repeat) event.preventDefault();
+              else navigateTaskRow(event);
+            }
+      }
+      onClick={
+        preview
+          ? undefined
+          : (event) => {
+              if (event.detail === 0) advanceAfterCompletion(event.currentTarget);
+              onComplete?.(record);
+            }
+      }
     >
       {activeWrite ? (
         <Spinner />

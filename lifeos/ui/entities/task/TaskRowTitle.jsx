@@ -3,6 +3,7 @@ import { isTaskDone } from './status.mjs';
 import { statusText } from '../record/presentation.mjs';
 import { taskDurationLabel, taskLabels } from './presentation.mjs';
 import { taskRepeatLabel } from './recurrence-label.mjs';
+import { navigateTaskRow } from './row-navigation.mjs';
 import { TaskMetadata } from './TaskMetadata.jsx';
 
 export function TaskRowTitle({
@@ -43,7 +44,14 @@ export function TaskRowTitle({
       aria-describedby={!preview && details.length ? details.join(' ') : undefined}
       disabled={preview ? undefined : disabled}
       onClick={preview ? undefined : onClick}
-      onKeyDown={preview ? undefined : onKeyDown}
+      onKeyDown={
+        preview
+          ? undefined
+          : (event) => {
+              onKeyDown?.(event);
+              navigateTaskRow(event);
+            }
+      }
     >
       <span className="task-row-name" id={id}>
         {record.title}

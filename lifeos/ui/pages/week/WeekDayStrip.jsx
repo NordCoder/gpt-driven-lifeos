@@ -24,17 +24,16 @@ function useAgendaDay(strip, dates) {
       setCurrent(dates[last]?.key ?? null);
     }
     function measure() {
-      if (!node.offsetHeight) {
-        starts = [];
-        return;
-      }
       // A sheet temporarily locks scrolling and unpins the toolbar. Its height
       // is stable even when its bottom moves out of the viewport.
       const top = header?.getBoundingClientRect().height ?? 0;
-      const origin = window.scrollY - weekDayInset(top, node.getBoundingClientRect().height);
+      const height = node.getBoundingClientRect().height;
+      const inset = weekDayInset(top, height);
+      const origin = window.scrollY - inset;
       // Coordinates are stable between resizes. Only read scrollY while panning.
-      starts = days.map((day) => day.getBoundingClientRect().top + origin);
+      starts = height ? days.map((day) => day.getBoundingClientRect().top + origin) : [];
       week.style.setProperty('--week-header-height', top + 'px');
+      week.style.setProperty('--week-day-inset', inset + 'px');
       followScroll();
     }
     if (previousWeek.current !== dates[0].key) {
