@@ -138,6 +138,7 @@
 }
 .spaceTitle {
   display: block;
+  margin: 0;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;

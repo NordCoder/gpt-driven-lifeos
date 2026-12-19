@@ -402,12 +402,12 @@ def verify_extended_knowledge(page, record, core):
 
 def verify_notes_header(notes):
     header=notes.locator('header')
-    expect(header.locator("strong")).to_be_visible()
+    expect(header.get_by_role("heading", level=1)).to_be_visible()
     assert header.evaluate("""el => {
         const bar=el.getBoundingClientRect();
-        const title=el.querySelector('strong').getBoundingClientRect();
+        const title=el.querySelector('h1').getBoundingClientRect();
         const glass=getComputedStyle(el,'::before');
-        const label=el.querySelector('strong').closest('.glass-caption');
+        const label=el.querySelector('h1').closest('.glass-caption');
         return Math.abs(title.left+title.right-bar.left-bar.right)<2 &&
             label && getComputedStyle(label).boxShadow !== 'none' &&
             (glass.backdropFilter||glass.webkitBackdropFilter||'').includes('blur(') &&
@@ -424,6 +424,7 @@ def verify_journal_document(page, core):
     title = "Diary editor " + uuid.uuid4().hex[:8]
     journal = page.locator(".journal-list")
     verify_notes_header(journal)
+    expect(journal.get_by_role("heading", name="Notes", level=1, exact=True)).to_be_visible()
     journal.get_by_role("button", name="New note", exact=True).click()
     form = journal.get_by_role("form", name="New document", exact=True)
     form.get_by_label("Title", exact=True).fill(title)
@@ -463,7 +464,7 @@ def verify_journal_document(page, core):
         metadata.get_by_role("button", name="Cancel", exact=True).click()
         expect(notes.locator("article strong")).to_have_text("Diary")
         verify_inline_title(page,core,note_id,title)
-        verify_clean_document(page,core,note_id)
+        verify_clean_document(page,core,note_id,title)
         back_to_notes(page)
         expect(journal).to_be_visible()
         verify_folder_explorer(page,core,note_id,title)
@@ -516,8 +517,8 @@ def verify_context_exit(page, core):
         scope="notes:"+kind+":"+owner["id"]
         page.goto(base+scope)
         expect(notes).to_have_attribute("data-note-space",scope)
-        expect(notes.locator("header strong")).to_have_text(owner["title"])
-        expect(notes.locator("header strong")).to_be_visible()
+        expect(notes.locator("header h1")).to_have_text(owner["title"])
+        expect(notes.locator("header h1")).to_be_visible()
         notes.get_by_role("button",name="Exit notes",exact=True).click()
         expect(page.locator(selector)).to_be_visible()
         assert page.url.endswith("#"+kind+":"+owner["id"])
@@ -552,19 +553,19 @@ def verify_inline_title(page,core,note_id,title):
     phase=notes.get_by_role("status",name="Document save status",exact=True)
     renamed=title+" renamed"
     before=core("get",{"id":note_id})["record"]
-    notes.get_by_role("button",name="Rename note",exact=True).click()
+    notes.get_by_role("button",name=title+" · Rename note",exact=True).click()
     field=notes.get_by_role("textbox",name="Note title",exact=True)
     expect(field).to_be_focused()
     field.fill(renamed)
     field.press("Enter")
-    expect(notes.get_by_role("heading",name=renamed,exact=True)).to_be_visible()
+    expect(notes.get_by_role("heading",name=renamed,level=2,exact=True)).to_be_visible()
     expect(phase).to_have_attribute("data-save-phase","clean")
     saved=core("get",{"id":note_id})["record"]
     assert saved["title"]==renamed and saved["data"]["body"]==before["data"]["body"]
     assert saved["revision"]==before["revision"]+1
     page.reload()
-    expect(notes.get_by_role("heading",name=renamed,exact=True)).to_be_visible()
-    notes.get_by_role("button",name="Rename note",exact=True).click()
+    expect(notes.get_by_role("heading",name=renamed,level=2,exact=True)).to_be_visible()
+    notes.get_by_role("button",name=renamed+" · Rename note",exact=True).click()
     field.fill(title)
     field.press("Enter")
     expect(phase).to_have_attribute("data-save-phase","clean")
@@ -928,14 +929,14 @@ def verify_duplicate_note_identity(page,core,note_id,title):
     print("PASS duplicate note titles retain independent identity, menus and body",flush=True)
 
 
-def verify_clean_document(page,core,note_id):
+def verify_clean_document(page,core,note_id,note_title):
     from editing_viewport_acceptance import verify_note_keyboard_geometry
     notes=page.locator("[data-notes-workspace]")
     content=notes.locator(".cm-content")
     phase=notes.get_by_role("status",name="Document save status",exact=True)
     tools=notes.get_by_role("toolbar",name="Markdown tools",exact=True)
     editor=content.element_handle()
-    title=notes.get_by_role("button",name="Rename note",exact=True)
+    title=notes.get_by_role("button",name=note_title+" · Rename note",exact=True)
     def aligned(body):
         expect(body).to_be_visible()
         # Wait for the applied editor mode and browser layout; measure actual

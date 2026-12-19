@@ -63,7 +63,7 @@ export function NotesFeedback({ onExit, preview, children }) {
     <section className={styles.workspace} data-document-selected={Boolean(preview)}>
       <header className={styles.workspaceHeader + ' glass-header'}>
         <ExitNotes onExit={onExit} />
-        <strong className={styles.spaceTitle + ' glass-caption'}>Notes</strong>
+        <h1 className={styles.spaceTitle + ' glass-caption'}>Notes</h1>
         {!children && !preview && <Spinner label="Loading notes" />}
       </header>
       {preview && !children && (
@@ -360,9 +360,9 @@ export function NotesWorkspace({
           <PanelLeft size={23} aria-hidden="true" />
         </button>
         <div className={styles.owner + ' glass-caption'}>
-          <strong className={styles.spaceTitle} title={title}>
+          <h1 className={styles.spaceTitle} title={title}>
             {title}
-          </strong>
+          </h1>
           {owner?.archived_at && <small>Archived workspace</small>}
         </div>
         <div className={styles.headerActions}>

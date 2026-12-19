@@ -184,6 +184,7 @@ function DocumentBody({
       setReloadError(error.code || 'Could not load note');
     }
   }
+  const displayTitle = state.title.trim() || 'Untitled';
   return (
     <div className={styles.document} data-document-mode={mode}>
       {controlsHost &&
@@ -302,7 +303,7 @@ function DocumentBody({
           controlsHost,
         )}
       <div className={styles.documentContent}>
-        <h2 className={styles.documentTitle} aria-label={state.title.trim() || 'Untitled'}>
+        <h2 className={styles.documentTitle} aria-label={displayTitle}>
           {editingTitle ? (
             <input
               ref={titleInput}
@@ -324,11 +325,11 @@ function DocumentBody({
           ) : (
             <button
               type="button"
-              aria-label="Rename note"
+              aria-label={displayTitle + ' · Rename note'}
               title="Edit note title"
               onClick={beginTitle}
             >
-              {state.title.trim() || 'Untitled'}
+              {displayTitle}
             </button>
           )}
         </h2>
