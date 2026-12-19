@@ -100,6 +100,9 @@ def assert_week_swipe(page):
     assert native_scroll_allowed(2)
     strip.evaluate("""async el=>{
         const r=el.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+Math.min(20,r.height/2);
+        let phaseChanges=0;
+        const observer=new MutationObserver(changes=>{phaseChanges+=changes.length});
+        observer.observe(el.closest('[data-week-slide]'),{attributeFilter:['data-week-slide']});
         for(let step=1;step<=5;step++){
             await new Promise(resolve=>setTimeout(resolve,60));
             el.dispatchEvent(new PointerEvent('pointermove',{
@@ -109,6 +112,9 @@ def assert_week_swipe(page):
             const left=el.querySelector('.week-slide-current').getBoundingClientRect().left;
             if(Math.abs(left-r.left+20+step*20)>2)throw Error('Week slipped while dragging');
         }
+        phaseChanges+=observer.takeRecords().length;
+        observer.disconnect();
+        if(phaseChanges)throw Error('Week drag rewrote the phase while tracking the pointer');
         el.dispatchEvent(new PointerEvent('pointerup',{
             bubbles:true,pointerType:'touch',pointerId:17,isPrimary:true,
             clientX:x-120,clientY:y+100

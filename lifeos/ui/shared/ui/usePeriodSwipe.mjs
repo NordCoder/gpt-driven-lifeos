@@ -4,6 +4,7 @@ import { releaseSwipe, swipeProgress, singleSwipeDirection } from './page-pan.mj
 
 const SETTLE_MS = 180;
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+const prefersReducedMotion = () => window.matchMedia?.(REDUCED_MOTION).matches ?? false;
 
 // Imperative CSSOM updates keep pointermove off React's rendering path. Only
 // the two read-only previews mount at axis lock; the real agenda never clones
@@ -15,7 +16,7 @@ export function usePeriodSwipe(
   const phaseKey = unit + 'Slide';
   const timer = useRef(null);
   const settling = useRef(false);
-  const motionPreference = useRef(null);
+  const reducedMotion = useRef(false);
   const [previewing, setPreviewing] = useState(false);
 
   const clearPreview = useCallback(() => {
@@ -42,31 +43,29 @@ export function usePeriodSwipe(
 
   useLayoutEffect(() => () => clearTimeout(timer.current), []);
 
-  // Retain a live media query and cancel an active animation if the system
-  // preference changes. Do not rely on a newly created query for every move.
+  // Read the current setting at the start and end of each gesture. Between
+  // those points the listener handles changes, including while a finger rests.
   useLayoutEffect(() => {
     const query = window.matchMedia?.(REDUCED_MOTION);
-    motionPreference.current = query;
-    const onChange = (event) => {
-      // A late media-query event must not cancel a pointer that is still held.
-      // Let an already committed settlement finish on its existing timer.
-      if (event.matches) clearPreview();
+    const onChange = () => {
+      reducedMotion.current = prefersReducedMotion();
+      // Keep pointer ownership and the commit timer even if previews disappear.
+      if (reducedMotion.current) clearPreview();
     };
     query?.addEventListener('change', onChange);
-    return () => {
-      query?.removeEventListener('change', onChange);
-      motionPreference.current = null;
-    };
+    return () => query?.removeEventListener('change', onChange);
   }, [clearPreview]);
-
-  const prefersReducedMotion = () =>
-    window.matchMedia?.(REDUCED_MOTION).matches ?? motionPreference.current?.matches ?? false;
 
   const setPan = (value, phase) => {
     const node = root.current;
     if (!node) return;
-    node.dataset[phaseKey] = phase;
-    node.style.setProperty('--period-pan', value + '%');
+    if (node.dataset[phaseKey] !== phase) {
+      node.dataset[phaseKey] = phase;
+      if (phase === 'dragging') setPreviewing(true);
+    }
+    const offset = value + '%';
+    if (node.style.getPropertyValue('--period-pan') !== offset)
+      node.style.setProperty('--period-pan', offset);
   };
 
   const finish = (direction, animated) => {
@@ -95,6 +94,7 @@ export function usePeriodSwipe(
     settling,
     canStart,
     onStart(current) {
+      reducedMotion.current = prefersReducedMotion();
       if (settling.current) {
         const frame = current.surface.getBoundingClientRect();
         const page = current.surface
@@ -106,8 +106,7 @@ export function usePeriodSwipe(
       }
     },
     onMove({ dx, width }) {
-      if (prefersReducedMotion()) return clearPreview();
-      setPreviewing(true);
+      if (reducedMotion.current) return;
       setPan(swipeProgress(dx, width), 'dragging');
     },
     onRelease({ dx, width, velocity, singleDy }) {
