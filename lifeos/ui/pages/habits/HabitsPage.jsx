@@ -319,7 +319,7 @@ export function TodayHabits({ rows, tracker, today, onOpen }) {
   if (!rows.length) return null;
   return (
     <section className="today-group today-habits">
-      <h3>Habits</h3>
+      <h2>Habits</h2>
       {rows.map((row) => {
         const operation = tracker.operations.get(row.id);
         const habit =

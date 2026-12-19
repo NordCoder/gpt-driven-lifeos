@@ -8,13 +8,13 @@ import { Plus } from 'lucide-react';
 function DayHeading({ date, count }) {
   return (
     <header className="week-view-day-head">
-      <h3 className="week-view-day-label">
+      <h2 className="week-view-day-label">
         <time dateTime={date.key}>{monthDay.format(date.date)}</time>
         {date.key === date.today && <span className="week-today-label">· Today</span>}
         <span className="week-day-name">
           · {date.date.toLocaleDateString('en-US', { weekday: 'long' })}
         </span>
-      </h3>
+      </h2>
       {count > 0 && <span className="week-view-count">{count}</span>}
     </header>
   );

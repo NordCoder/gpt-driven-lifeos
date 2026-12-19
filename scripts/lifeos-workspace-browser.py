@@ -165,7 +165,7 @@ with sync_playwright() as pw:
     expect(payment).to_be_visible()
     bank = page.get_by_role("region", name="Bank history")
     expect(bank.get_by_text("Example refund", exact=True)).to_be_visible()
-    expect(bank.locator('h3 time[datetime="2026-03-07"]')).to_have_count(1)
+    expect(bank.locator('h2 time[datetime="2026-03-07"]')).to_have_count(1)
     assert payment.evaluate("el => !el.closest('button, a, [role=button]')")
     page.get_by_text("LifeOS", exact=True).last.click()
     expect(payment).to_have_count(0)

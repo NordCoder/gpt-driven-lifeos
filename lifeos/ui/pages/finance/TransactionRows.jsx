@@ -11,9 +11,9 @@ export function TransactionRows({ rows, today, onOpen }) {
     return (
       <React.Fragment key={record.id ?? record.reference}>
         {rows[index - 1]?.due !== due && (
-          <h3 className={styles.day} id={day}>
+          <h2 className={styles.day} id={day}>
             <time dateTime={due}>{historyDateLabel(due, today)}</time>
-          </h3>
+          </h2>
         )}
         <Row
           className={styles.row}

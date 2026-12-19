@@ -83,7 +83,7 @@ with sync_playwright() as pw:
             expect(today_view.locator('.today-overdue .task-row[data-task-id="'+late["id"]+'"]')).to_be_visible()
             expect(today_view.locator('.today-overdue .task-row[data-task-id="'+missed["id"]+'"]')).to_be_visible()
             expect(today_view.locator('.task-row[data-task-id="'+missed["id"]+'"]')).to_have_count(1)
-            overdue_toggle=today_view.locator(".today-overdue h3 button")
+            overdue_toggle=today_view.locator(".today-overdue h2 button")
             overdue_rows=today_view.locator(".today-overdue .animated-disclosure")
             expect(overdue_rows).to_have_attribute("id",overdue_toggle.get_attribute("aria-controls"))
             activate(overdue_toggle)

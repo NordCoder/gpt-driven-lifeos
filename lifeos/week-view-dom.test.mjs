@@ -85,7 +85,7 @@ test('WeekView renders seven day sections, groups scheduled dates, moves tasks, 
 
     await waitFor(()=>window.document.querySelectorAll('.week-view-day').length===7);
     const lane=key=>window.document.getElementById('week-day-'+key);
-    assert.equal(window.document.querySelectorAll('.week-view-day h3 time').length,7);
+    assert.equal(window.document.querySelectorAll('.week-view-day h2 time').length,7);
     assert.equal(window.document.querySelectorAll('.week-view-day.is-today .week-today-label').length,1);
     assert.equal(lane(tuesday).querySelector('.week-view-count').textContent,'1');
     assert.equal(lane(monday).querySelector('.week-view-count'),null);

@@ -62,7 +62,7 @@ export function TodayPage({
       {partial.Event && <p className="warning">Only the first 250 events are shown.</p>}
       {overdue.length > 0 && (
         <section className="today-group today-overdue">
-          <h3>
+          <h2>
             <button
               type="button"
               aria-expanded={!collapsed}
@@ -72,18 +72,18 @@ export function TodayPage({
               Overdue <span>{overdue.length}</span>
               <ChevronDown size={18} aria-hidden="true" />
             </button>
-          </h3>
+          </h2>
           <AnimatedDisclosure open={!collapsed} id={overdueId}>
             {overdue.map((task) => row(task))}
           </AnimatedDisclosure>
         </section>
       )}
       <section className="today-group">
-        <h3 aria-label="Tasks">
+        <h2 aria-label="Tasks">
           <time dateTime={today}>
             {shortDateLabel(today)} · {weekday}
           </time>
-        </h3>
+        </h2>
         {orderDayTasks(due, today).map((task) => row(task, today))}
         {!due.length && (partial.Task || query || otherwiseEmpty) && (
           <p className="planning-empty">
@@ -99,7 +99,7 @@ export function TodayPage({
       <TodayHabits rows={habits} {...{ tracker, today, onOpen }} />
       <section className="today-group today-events">
         <div className="planning-toolbar">
-          <h3>Events</h3>
+          <h2>Events</h2>
           <button
             className="ghost-button"
             type="button"

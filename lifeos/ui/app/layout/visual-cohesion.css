@@ -100,7 +100,7 @@
 
 .section-heading h3,
 .space-links-heading h3,
-.today-group h3 {
+.today-group h2 {
   font-weight: var(--font-weight-600);
 }
 

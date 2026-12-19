@@ -173,7 +173,7 @@ with sync_playwright() as pw:
         expect(check).to_have_attribute("aria-pressed","true")
         page.clock.set_fixed_time("2026-12-02T10:00:00Z")
         page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
-        expect(page.locator('.today-page h3[aria-label="Tasks"] time')).to_have_attribute("datetime","2026-12-02")
+        expect(page.locator('.today-page h2[aria-label="Tasks"] time')).to_have_attribute("datetime","2026-12-02")
         expect(check).to_have_text("0/2")
         print("PASS habit create, count, reload and month history", engine.name, flush=True)
         browser.close()

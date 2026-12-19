@@ -57,7 +57,7 @@ export function Unscheduled({
       aria-label={mobile ? 'Task pool' : 'Unscheduled tasks'}
     >
       <div className="week-pool-heading">
-        {!mobile && <h3>Unscheduled</h3>}
+        {!mobile && <h2>Unscheduled</h2>}
         <button
           type="button"
           className="ghost-button"
