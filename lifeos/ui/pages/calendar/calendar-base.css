@@ -491,6 +491,18 @@
   scrollbar-width: thin;
 }
 
+.is-day .timeline-all-day .timeline-cell:has(.calendar-entry) {
+  position: relative;
+  padding-inline-end: calc(var(--control-touch) + 3px);
+}
+.is-day .timeline-all-day .timeline-cell:has(.calendar-entry) .timeline-add {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--control-touch);
+  height: var(--control-touch);
+}
+
 .timeline-cell {
   display: grid;
   align-content: start;
@@ -557,7 +569,19 @@
     gap: var(--space-1);
     margin-bottom: var(--space-1);
   }
+  /* A floating action would cover the last column of the scrolling hour grid. */
+  .calendar-controls.is-timeline {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-2);
+  }
+  .calendar-controls.is-timeline [data-page-add] {
+    position: static;
+    width: var(--control-touch);
+    height: var(--control-touch);
+    box-shadow: none;
+  }
   .calendar-controls .calendar-layers {
+    grid-column: 1 / -1;
     justify-content: space-evenly;
     gap: 0;
   }

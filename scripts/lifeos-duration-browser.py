@@ -78,6 +78,14 @@ def check(browser, mobile):
     page.goto(root + "calendar")
     button(page.locator(".calendar-modes"), "Day").click()
     timeline = page.locator(".calendar-timeline.is-day")
+    if mobile:
+        quick_add = page.locator(".calendar-view [data-page-add]")
+        expect(quick_add).to_be_visible()
+        assert quick_add.evaluate("""button => {
+            const grid = document.querySelector('.calendar-timeline-scroll').getBoundingClientRect();
+            const r = button.getBoundingClientRect();
+            return r.width >= 44 && r.height >= 44 && r.bottom <= grid.top && r.right <= innerWidth;
+        }""")
     slot = timeline.locator('[data-hour="9"] .timeline-add')
     title = platform + " duration test"
     description = "Review design notes and check the new task details. " * 8

@@ -126,7 +126,6 @@ export function CalendarPage({
   }
   return (
     <section className="calendar-view" aria-busy={loading || undefined}>
-      {!loading && <PageAdd label={quickActions[quickLayer]} onClick={() => create(quickLayer)} />}
       <div className="planning-toolbar">
         <h2 className="planning-title" aria-live="polite">
           {title}
@@ -140,7 +139,7 @@ export function CalendarPage({
           onNext={() => selectDay(navigateCalendar(activeDay, mode, 1))}
         />
       </div>
-      <div className="calendar-controls">
+      <div className={'calendar-controls' + (mode !== 'month' ? ' is-timeline' : '')}>
         <SegmentedControl
           className="calendar-modes"
           label="Calendar period"
@@ -148,6 +147,9 @@ export function CalendarPage({
           options={modes}
           onChange={setMode}
         />
+        {!loading && (
+          <PageAdd label={quickActions[quickLayer]} onClick={() => create(quickLayer)} />
+        )}
         <div className="calendar-layers" role="group" aria-label="Calendar view">
           {calendarLayers.map(([key, label]) => {
             const Glyph = layerIcons[key];
