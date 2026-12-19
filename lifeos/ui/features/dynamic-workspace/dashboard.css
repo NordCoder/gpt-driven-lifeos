@@ -237,12 +237,12 @@
 }
 
 .dashboard-month button[aria-pressed='true'] {
-  border-color: var(--color-label-purple);
+  border-color: var(--color-accent);
   background: var(--color-surface-hover);
 }
 
 .dashboard-month button small {
-  color: var(--color-label-purple);
+  color: var(--color-accent);
   font-size: var(--font-size-10);
 }
 

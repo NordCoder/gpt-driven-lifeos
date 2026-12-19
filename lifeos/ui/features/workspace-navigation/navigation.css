@@ -56,7 +56,7 @@
 }
 
 .sidebar-tree-children .nav-item .icon {
-  color: var(--color-label-purple);
+  color: var(--color-accent);
 }
 
 .workspace-search-field {
@@ -201,7 +201,7 @@
   min-height: var(--control-height);
   border: 0;
   background: transparent;
-  color: var(--color-label-purple);
+  color: var(--color-accent);
   cursor: pointer;
 }
 

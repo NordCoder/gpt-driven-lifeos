@@ -1,10 +1,20 @@
-"""Verify the reversible workspace style and the shared duration editor."""
+"""Verify accent preferences and the shared duration editor."""
 import sys
 from playwright.sync_api import expect, sync_playwright
 
 
 def button(scope, name):
     return scope.get_by_role("button", name=name, exact=True)
+
+
+def assert_primary(button):
+    expect(button).to_be_enabled()
+    expect(button).to_have_css("color", "rgb(255, 255, 255)")
+    expect(button).to_have_css("opacity", "1")
+    assert button.evaluate("""el => {
+        const s=getComputedStyle(el);
+        return ['rgb(181, 38, 81)', 'rgb(197, 43, 89)'].includes(s.backgroundColor);
+    }"""), "Active confirmations should use the saturated accent"
 
 
 def check_week_navigation(page):
@@ -55,19 +65,40 @@ def check(browser, mobile):
     root = sys.argv[1] + "/lifeos#"
     page.goto(root + ("browse" if mobile else "inbox"))
     html = page.locator("html")
-    expect(html).to_have_attribute("data-appearance", "burgundy")
+    expect(html).to_have_attribute("data-accent", "burgundy")
     nav = page.locator(".main-scroll-browse" if mobile else ".sidebar")
     if not mobile:
         button(nav, "More").click()
-    switch = nav.get_by_role("switch", name="Burgundy")
-    switch.click()
-    expect(html).to_have_attribute("data-appearance", "classic")
+    trigger = button(nav, "Accent color")
+    menu = page.get_by_role("group", name="Accent color", exact=True)
+    expect(trigger).to_be_visible()
+    stable = """el => {
+        const style=getComputedStyle(el);
+        return ['--color-canvas', '--color-surface-panel', '--color-surface-rail',
+                '--color-date-overdue', '--color-priority-high', '--layout-list',
+                '--layout-header', '--layout-sidebar'].map(key=>style.getPropertyValue(key));
+    }"""
+    baseline = html.evaluate(stable)
+    initial = html.evaluate("el=>getComputedStyle(el).getPropertyValue('--color-action-bg')")
+    trigger.click()
+    expect(menu.locator("button")).to_have_count(9)
+    expect(button(menu, "Burgundy")).to_have_attribute("aria-pressed","true")
+    page.keyboard.press("Escape")
+    expect(menu).to_have_count(0)
+    trigger.click()
+    button(menu, "Blue").click()
+    expect(html).to_have_attribute("data-accent", "blue")
+    assert html.evaluate(stable)==baseline
+    assert html.evaluate("el=>getComputedStyle(el).getPropertyValue('--color-action-bg')") != initial
     page.reload()
-    expect(html).to_have_attribute("data-appearance", "classic")
+    expect(html).to_have_attribute("data-accent", "blue")
     if not mobile:
         button(nav, "More").click()
-    switch.click()
-    expect(html).to_have_attribute("data-appearance", "burgundy")
+    trigger.click()
+    expect(button(menu, "Blue")).to_have_attribute("aria-pressed","true")
+    button(menu, "Burgundy").click()
+    expect(html).to_have_attribute("data-accent", "burgundy")
+    assert html.evaluate(stable)==baseline
 
     if not mobile:
         page.set_viewport_size({"width": 790, "height": 780})
@@ -92,6 +123,7 @@ def check(browser, mobile):
     slot.click(position={"x": slot.bounding_box()["width"] - 12, "y": 12})
     form = page.get_by_role("dialog", name="Create task", exact=True)
     form.get_by_role("textbox", name="Task name", exact=True).fill(title)
+    assert_primary(button(form, "Add task"))
     button(form, "Description").click()
     form.get_by_role("textbox", name="Description", exact=True).fill(description)
     expect(form.locator(".quick-add-footer > span")).to_have_count(0)
@@ -139,6 +171,7 @@ def check(browser, mobile):
             field.get_by_label("Minutes").fill(str(value))
         else:
             button(field, "No duration").click()
+        assert_primary(button(field, "Done"))
         with page.expect_response(lambda r: r.url.endswith("/api/lifeos/v1/update")) as saved:
             button(field, "Done").click()
         assert saved.value.request.post_data_json["data"] == {"estimate_minutes": value}

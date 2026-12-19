@@ -125,14 +125,14 @@
 }
 
 .check:hover {
-  border-color: var(--palette-red-e4766d);
-  background: var(--palette-red-402827);
+  border-color: var(--color-accent);
+  background: var(--color-selection);
   color: var(--palette-blue-d4c8ff);
 }
 
 .check:disabled {
-  background: var(--palette-red-e4766d);
-  border-color: var(--palette-red-e4766d);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
   color: var(--palette-neutral-15121f);
 }
 
@@ -148,7 +148,7 @@
 .task-labels span {
   border-radius: var(--radius-5);
   background: var(--palette-blue-25223a);
-  color: var(--palette-red-efaaa2);
+  color: var(--color-accent-hover);
   padding: 3px var(--space-1-5);
   font-size: var(--font-size-10);
 }

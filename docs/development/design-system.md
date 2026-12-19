@@ -2,7 +2,7 @@
 
 ## Tokens
 
-The exact pre-refactor dark palette is centralized in `lifeos/ui/shared/styles/tokens/`.
+The dark palette and accent choices are centralized in `lifeos/ui/shared/styles/tokens/`.
 
 - `palette.css`: primitive color values, including alpha colors. These are compatibility values, not a recommended palette for new work.
 - `theme.css`: semantic roles (canvas, surfaces, borders, text, accent, status and feature-specific roles).
@@ -33,7 +33,9 @@ The CSS token extraction statically checked the original rule order and resolved
 
 ## UX 2.0 — premium foundation
 
-The product has two surfaces: stable Todoist-inspired task workflows and a GPT-configurable workspace, implemented in subsequent stages. The visual foundation uses neutral black and white, warm red for selected actions, and orange/purple/blue/green/pink/yellow/cyan label roles. Primary buttons are white with dark text; destructive actions use semantic danger text.
+The workspace uses the same dark surfaces, large headings and navigation geometry for all accents. More → Accent color stores the choice in `lifeos.accent` on this device and updates other open tabs. Burgundy is the default. The former experiment switch has been retired.
+
+Use `--color-accent` for text or icons, `--color-selection` for tinted rows and `--color-action-bg` with `--color-action-text` for primary actions. Each palette has a dedicated hover fill. Check the contrast of both fills against white. Priority, due date, danger, label and user-selected project colors have separate meanings and remain independent of the accent.
 
 - Shell geometry and responsive navigation belong exclusively to `app/layout/shell-base.css`.
 - Common control classes `add`, `cancel`, `danger-button`, `ghost-button` are owned by `shared/ui/controls.css`; the React Button primitive exposes these variants.

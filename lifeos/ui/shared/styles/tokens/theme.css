@@ -1,47 +1,27 @@
 /* Semantic theme roles and component-specific roles. */
-:root[data-appearance='burgundy'] {
-  --color-canvas: var(--color-black);
-  --color-canvas-raised: var(--palette-graphite-950);
-  --color-surface-panel: var(--palette-graphite-950);
-  --color-surface-rail: var(--palette-graphite-950);
-  --color-surface-card: var(--palette-graphite-950);
-  --color-surface-control: var(--palette-graphite-900);
-  --color-accent: var(--palette-burgundy-300);
-  --color-accent-hover: var(--palette-burgundy-200);
-  --color-editor-accent-hover: var(--color-accent-hover);
-  --color-editor-submit: var(--palette-burgundy-700);
-  --color-editor-submit-hover: var(--palette-burgundy-600);
-  --color-editor-send: var(--palette-burgundy-600);
-  --color-editor-highlight: var(--color-accent);
-  --color-week-drop-border: var(--color-accent);
-  --color-week-today-border: var(--palette-burgundy-600);
-  --color-selection: var(--palette-burgundy-900);
-  --layout-sidebar: 268px;
-  --layout-header: 56px;
-  --layout-list: calc(800px + 2 * var(--layout-gutter));
-}
-
 :root {
-  --color-accent: var(--palette-red-ff786d);
-  --color-accent-hover: var(--palette-red-f07870);
+  --color-accent: var(--palette-accent-ink);
+  --color-accent-hover: color-mix(in srgb, var(--color-accent) 76%, white);
+  --color-accent-border: color-mix(in srgb, var(--color-accent) 42%, transparent);
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 14%, transparent);
   --color-black: var(--palette-neutral-000000);
   --color-border: color-mix(in srgb, var(--color-white) 14%, transparent);
   --color-border-strong: var(--palette-neutral-303034);
   --color-border-subtle: color-mix(in srgb, var(--color-white) 9%, transparent);
-  --color-canvas: var(--palette-neutral-0d0d0f);
-  --color-canvas-raised: var(--palette-neutral-101012);
+  --color-canvas: var(--color-black);
+  --color-canvas-raised: var(--palette-graphite-950);
   --color-danger-text: var(--palette-red-ed7771);
   --color-editor-accent: var(--color-accent);
-  --color-editor-accent-hover: var(--palette-red-f07870);
-  --color-editor-submit: var(--palette-red-c94946);
-  --color-editor-submit-hover: var(--palette-red-a7504d);
+  --color-editor-accent-hover: var(--color-accent-hover);
+  --color-editor-submit: var(--color-action-bg);
+  --color-editor-submit-hover: var(--color-action-hover);
   --color-editor-border: var(--palette-neutral-303034);
   --color-editor-control-border: var(--palette-neutral-303034);
-  --color-editor-highlight: var(--palette-red-ff786d);
+  --color-editor-highlight: var(--color-accent);
   --color-editor-hover: var(--palette-neutral-262629);
   --color-editor-muted: var(--palette-neutral-a4a4ac);
   --color-editor-surface: var(--palette-neutral-1f1f22);
-  --color-editor-send: var(--palette-red-e34146);
+  --color-editor-send: var(--color-action-bg);
   --color-editor-text: var(--palette-neutral-f5f5f5);
   --color-focus: var(--palette-neutral-92929b);
   --color-date-overdue: var(--palette-red-ff7878);
@@ -64,11 +44,11 @@
   --color-study-warning-text: var(--palette-warm-f0cb7f);
   --color-success-indicator: var(--palette-green-7dd8ac);
   --color-success-text: var(--palette-green-81c6a0);
-  --color-surface-card: var(--palette-neutral-1f1f22);
-  --color-surface-control: var(--palette-neutral-171719);
+  --color-surface-card: var(--palette-graphite-950);
+  --color-surface-control: var(--palette-graphite-900);
   --color-surface-hover: var(--palette-neutral-262629);
-  --color-surface-panel: var(--palette-neutral-1f1f22);
-  --color-surface-rail: var(--palette-neutral-171719);
+  --color-surface-panel: var(--palette-graphite-950);
+  --color-surface-rail: var(--palette-graphite-950);
   --color-text-high: var(--palette-neutral-f5f5f5);
   --color-text-muted: var(--palette-neutral-a4a4ac);
   --color-text-primary: var(--palette-neutral-f5f5f5);
@@ -77,16 +57,16 @@
   --color-warning-text: var(--palette-warm-f2c37b);
   --color-week-border: var(--palette-neutral-303034);
   --color-week-card: var(--palette-neutral-1f1f22);
-  --color-week-drop-bg: var(--palette-neutral-2a1c1d);
-  --color-week-drop-border: var(--palette-red-de665e);
+  --color-week-drop-bg: var(--color-selection);
+  --color-week-drop-border: var(--color-accent);
   --color-week-surface: var(--palette-neutral-171719);
   --color-week-text: var(--palette-neutral-f5f5f5);
-  --color-week-today-bg: var(--palette-neutral-1d1718);
-  --color-week-today-border: var(--palette-red-a7504d);
+  --color-week-today-bg: color-mix(in srgb, var(--color-action-bg) 8%, var(--color-surface-rail));
+  --color-week-today-border: var(--color-action-bg);
   --color-white: var(--palette-neutral-ffffff);
-  --color-action-bg: var(--color-text-primary);
-  --color-action-text: var(--color-canvas);
-  --color-action-hover: var(--color-text-secondary);
+  --color-action-bg: var(--palette-accent-solid);
+  --color-action-text: var(--color-white);
+  --color-action-hover: var(--palette-accent-hover);
   --color-label-orange: var(--palette-warm-ff963d);
   --color-label-purple: var(--palette-violet-ad7aff);
   --color-label-blue: var(--palette-blue-589fff);
@@ -98,7 +78,7 @@
 
   --color-navigation: var(--color-surface-panel);
   --color-navigation-mark: color-mix(in srgb, var(--color-white) 12%, transparent);
-  --color-selection: color-mix(in srgb, var(--color-accent) 13%, var(--color-surface-rail));
+  --color-selection: color-mix(in srgb, var(--color-action-bg) 26%, var(--color-surface-rail));
   --color-positive: var(--color-success-indicator);
   --color-sheet: var(--color-surface-panel);
   --navigation-blur: none;

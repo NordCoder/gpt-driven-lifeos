@@ -54,7 +54,7 @@ test('premium neutral surfaces and label roles maintain readable contrast', asyn
     const values = [luminance(resolve(a)), luminance(resolve(b))].sort((x, y) => y - x);
     return (values[0] + 0.05) / (values[1] + 0.05);
   };
-  assert.equal(resolve('--color-canvas'), '#0d0d0f');
+  assert.equal(resolve('--color-canvas'), '#000000');
   assert.equal(resolve('--color-text-primary'), '#f5f5f5');
   for (const role of ['primary', 'secondary', 'muted']) {
     assert.ok(contrast('--color-text-' + role, '--color-canvas') >= 4.5, role);
@@ -66,6 +66,19 @@ test('premium neutral surfaces and label roles maintain readable contrast', asyn
   assert.ok(contrast('--color-action-text', '--color-action-bg') >= 4.5);
   assert.ok(contrast('--color-white', '--color-editor-submit') >= 4.5);
   assert.ok(contrast('--color-white', '--color-editor-submit-hover') >= 4.5);
+  const variants = [...css.matchAll(/\[data-accent='(\w+)'\]\s*\{([^}]+)\}/g)];
+  assert.equal(variants.length, 9);
+  for (const [, name, declarations] of variants) {
+    const values = [...declarations.matchAll(/(--[\w-]+):\s*([^;{}]+);/g)];
+    assert.deepEqual(values.map((match) => match[1]), [
+      '--palette-accent-ink', '--palette-accent-solid', '--palette-accent-hover',
+    ]);
+    for (const [, key, value] of values) tokens.set(key, value.trim());
+    for (const bg of ['--color-canvas', '--color-surface-panel', '--color-border-strong'])
+      assert.ok(contrast('--color-accent', bg) >= 4.5, name + ' text on ' + bg);
+    for (const bg of ['--color-action-bg', '--color-editor-submit', '--color-editor-submit-hover', '--color-editor-send'])
+      assert.ok(contrast('--color-white', bg) >= 4.5, name + ' button on ' + bg);
+  }
 });
 
 

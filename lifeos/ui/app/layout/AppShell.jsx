@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import { readSidebarPreference, writeSidebarPreference } from './sidebar-preference.mjs';
-import { StyleProvider, useWorkspaceStyle } from './WorkspaceStyle.jsx';
+import { AccentProvider } from './AccentPicker.jsx';
 import { Header, LargeTitle } from './Header.jsx';
 import { Sidebar } from './Sidebar.jsx';
 import { MobileNavigation } from './MobileNavigation.jsx';
@@ -41,8 +41,7 @@ export function AppShell({
   const [collapsed, setCollapsed] = useState(readSidebarPreference);
   useEffect(() => writeSidebarPreference(collapsed), [collapsed]);
   const notesMode = isNotesRoute(active);
-  const style = useWorkspaceStyle();
-  const largeTitle = !notesMode && !query && (active === 'inbox' || style.enabled);
+  const largeTitle = !notesMode && !query;
   const sidebarClass = collapsed && !notesMode ? ' is-sidebar-collapsed' : '';
   const notesClass = notesMode ? ' is-notes-workspace' : '';
   const layoutClass =
@@ -57,7 +56,7 @@ export function AppShell({
     (active.startsWith('page:') ? ' main-scroll-overview' : '');
 
   return (
-    <StyleProvider value={style}>
+    <AccentProvider>
       <div className={'app-shell' + sidebarClass + notesClass}>
         {!notesMode && (
           <Sidebar
@@ -155,6 +154,6 @@ export function AppShell({
         )}
         {overlays}
       </div>
-    </StyleProvider>
+    </AccentProvider>
   );
 }

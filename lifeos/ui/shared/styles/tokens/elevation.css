@@ -11,8 +11,8 @@
   --shadow-editor: 0 24px 80px var(--palette-alpha-000000aa);
   --shadow-editor-inset: inset 0 0 0 1px var(--palette-neutral-88898f);
   --shadow-editor-popover: 0 12px 35px var(--palette-alpha-00000099);
-  --shadow-focus: 0 0 0 2px var(--palette-alpha-df706a22);
-  --shadow-focus-wide: 0 0 0 3px var(--palette-alpha-df706a22);
+  --shadow-focus: 0 0 0 2px var(--color-accent-soft);
+  --shadow-focus-wide: 0 0 0 3px var(--color-accent-soft);
   --shadow-menu: 0 12px 30px var(--palette-alpha-00000099);
   --shadow-overlay: 0 16px 50px var(--palette-alpha-000000bb);
   --shadow-panel: 0 12px 40px var(--palette-alpha-00000088);

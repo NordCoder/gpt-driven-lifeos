@@ -200,7 +200,7 @@
   padding: 0 12px;
   border: 0;
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: var(--color-action-bg);
   color: var(--color-white);
   font-size: 13px;
   font-weight: 600;
@@ -208,7 +208,7 @@
 
 .desktop-task-composer .quick-add-footer button[type='submit']:not(:disabled):hover,
 .desktop-task-field .quick-add-footer button[type='submit']:not(:disabled):hover {
-  background: var(--color-accent-hover);
+  background: var(--color-action-hover);
 }
 
 .desktop-task-composer .quick-add-footer .composer-cancel,

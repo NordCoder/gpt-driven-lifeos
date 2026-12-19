@@ -3,10 +3,10 @@
   height: 64px;
   margin: 0 auto var(--space-6);
   border-radius: var(--radius-22);
-  background: var(--palette-red-392626);
+  background: var(--color-selection);
   display: grid;
   place-items: center;
-  color: var(--palette-blue-b29bff);
+  color: var(--color-accent);
   font-size: var(--font-size-28);
 }
 

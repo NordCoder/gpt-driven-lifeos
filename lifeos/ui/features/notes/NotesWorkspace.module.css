@@ -235,7 +235,7 @@
   padding: var(--space-2);
 }
 .markdown a {
-  color: var(--color-label-purple);
+  color: var(--color-accent);
 }
 @media (max-width: 760px) {
   .workspaceHeader {
@@ -434,8 +434,8 @@
   --atomic-editor-bg-surface: var(--color-surface-card);
   --atomic-editor-bg-panel: var(--color-surface-panel);
   --atomic-editor-border: var(--color-border-subtle);
-  --atomic-editor-accent-bright: var(--color-label-purple);
-  --atomic-editor-link: var(--color-label-purple);
+  --atomic-editor-accent-bright: var(--color-accent);
+  --atomic-editor-link: var(--color-accent);
   min-width: 0;
 }
 .editorHost[hidden] {
@@ -466,7 +466,7 @@
   padding-block: 0;
   color: var(--notes-body-ink);
   line-height: 1.6;
-  caret-color: var(--color-label-purple);
+  caret-color: var(--color-accent);
   overflow-wrap: anywhere;
 }
 /* Preserve Atomic's per-line nesting and hanging list indentation. */

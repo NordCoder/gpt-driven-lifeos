@@ -1,12 +1,12 @@
 :root {
-  --layout-sidebar: 240px;
+  --layout-sidebar: 268px;
   --tab-inset: max(10px, env(safe-area-inset-bottom, 0px));
   --tab-height: 62px;
   --tab-clearance: calc(var(--tab-height) + var(--tab-inset) + var(--space-3));
   --layout-rail: 72px;
-  --layout-header: 64px;
+  --layout-header: 56px;
   --layout-gutter: clamp(24px, 3vw, 48px);
-  --layout-list: 1000px;
+  --layout-list: calc(800px + 2 * var(--layout-gutter));
   --layout-dashboard: 1440px;
   --layout-calendar: 1680px;
   --layout-reading: 860px;

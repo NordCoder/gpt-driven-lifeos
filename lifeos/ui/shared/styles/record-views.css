@@ -293,7 +293,7 @@
 }
 
 .checkbox-field input {
-  accent-color: var(--palette-red-e4766d);
+  accent-color: var(--color-action-bg);
 }
 
 .form-error {
@@ -383,7 +383,7 @@ button.day {
 }
 
 button.day.selected {
-  background: var(--palette-red-392626);
+  background: var(--color-selection);
 }
 
 .week-board {

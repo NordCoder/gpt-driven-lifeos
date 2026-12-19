@@ -83,12 +83,12 @@
 }
 
 .task-section-today .section-title b {
-  color: var(--palette-red-f2b3a9);
+  color: var(--color-accent-hover);
 }
 
 .task-section-today .section-count {
-  background: var(--palette-red-4b2927);
-  color: var(--palette-red-f2b3a9);
+  background: var(--color-selection);
+  color: var(--color-accent-hover);
 }
 
 .section-rows {
@@ -130,7 +130,7 @@
 }
 
 .section-add:hover {
-  color: var(--palette-red-f1b3a9);
+  color: var(--color-accent-hover);
 }
 
 .section-add .icon {
@@ -193,8 +193,8 @@
 
 .status-active {
   color: var(--palette-blue-bcaeff);
-  background: var(--palette-red-412726);
-  border-color: var(--palette-red-754743);
+  background: var(--color-selection);
+  border-color: var(--color-accent-border);
 }
 
 .status-in-progress {
@@ -288,7 +288,7 @@
 }
 
 .week-day.current {
-  border-color: var(--palette-red-854b47);
+  border-color: var(--color-week-today-border);
   background: linear-gradient(180deg, var(--palette-neutral-1b1824), var(--color-surface-control));
   box-shadow: var(--shadow-card);
 }
@@ -321,7 +321,7 @@
 
 .week-day.current .week-day-head span,
 .week-day.current .week-day-head b {
-  color: var(--palette-red-f6bbb0);
+  color: var(--color-accent-hover);
 }
 
 .week-day-head small {
@@ -338,7 +338,7 @@
   border: 1px solid var(--palette-neutral-3b3848);
   border-radius: var(--radius-7);
   background: var(--palette-neutral-2c2221);
-  color: var(--palette-red-edaaa2);
+  color: var(--color-accent);
   cursor: pointer;
 }
 
@@ -372,7 +372,7 @@
 }
 
 .week-task:hover {
-  border-color: var(--palette-red-79504c);
+  border-color: var(--color-accent-border);
   background: var(--palette-neutral-211e28);
   transform: translateY(-1px);
 }

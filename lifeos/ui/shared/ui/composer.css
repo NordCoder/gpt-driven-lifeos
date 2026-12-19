@@ -184,12 +184,9 @@
   }
 }
 
-/* Quick Add owns the accent. Keep navigation actions independent. */
+/* Keep confirmation shapes consistent across all composers. */
 :is([role='dialog'], dialog, form, .section-form, .modal-backdrop, .saved-filters) .add {
   border-radius: var(--radius-pill);
-  --color-action-bg: var(--color-editor-submit);
-  --color-action-hover: var(--color-editor-submit-hover);
-  --color-action-text: var(--color-white);
 }
 :is(.modal-footer, .section-form, [data-notes-workspace] form) .cancel {
   border-radius: var(--radius-pill);

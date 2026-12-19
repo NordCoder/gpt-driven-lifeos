@@ -27,7 +27,7 @@
 
 .task .check:hover {
   border-color: var(--color-accent-hover);
-  background: var(--palette-alpha-de4c4a22);
+  background: var(--color-accent-soft);
 }
 
 .task.is-complete .check {
@@ -54,24 +54,24 @@
 }
 
 .week-day.current {
-  border-color: var(--palette-red-a1504f);
-  background: var(--palette-neutral-20191b);
+  border-color: var(--color-week-today-border);
+  background: var(--color-week-today-bg);
 }
 
 .week-day.current .week-day-head span,
 .week-day.current .week-day-head b {
-  color: var(--palette-red-f59e91);
+  color: var(--color-accent-hover);
 }
 
 .week-day.drop-target {
   border-color: var(--color-accent);
-  background: var(--palette-red-392426);
+  background: var(--color-week-drop-bg);
 }
 
 .day-add {
-  color: var(--palette-red-f3a099);
-  background: var(--palette-red-392324);
-  border-color: var(--palette-red-6b3837);
+  color: var(--color-accent-hover);
+  background: var(--color-selection);
+  border-color: var(--color-accent-border);
 }
 
 .task-editor-actions button[type='submit'] {

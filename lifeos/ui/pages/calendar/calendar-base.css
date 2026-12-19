@@ -857,9 +857,9 @@
 .timeline-block .calendar-scheduled > small.tone-overdue {
   color: inherit;
 }
-[data-appearance='burgundy'] .calendar-scheduled {
+:root .calendar-scheduled {
   --layer-color: var(--color-accent);
 }
-[data-appearance='burgundy'] .timeline-day-heading.is-current {
+:root .timeline-day-heading.is-current {
   color: var(--color-accent);
 }

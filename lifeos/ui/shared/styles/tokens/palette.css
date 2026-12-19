@@ -1,19 +1,11 @@
 /* Use semantic aliases in component styles. */
 :root {
-  --palette-burgundy-900: #37121f;
-  --palette-burgundy-700: #84203e;
-  --palette-burgundy-600: #a12c50;
-  --palette-burgundy-300: #e58ba7;
-  --palette-burgundy-200: #f4aac2;
   --palette-graphite-950: #101012;
   --palette-graphite-900: #19191b;
-  --palette-neutral-101012: #101012;
   --palette-neutral-171719: #171719;
   --palette-neutral-1f1f22: #1f1f22;
   --palette-neutral-a4a4ac: #a4a4ac;
-  --palette-red-ff786d: #ff786d;
   --palette-neutral-202020: #202020;
-  --palette-red-e34146: #e34146;
   --palette-green-45df88: #45df88;
   --palette-warm-ffa342: #ffa342;
   --palette-violet-b38aff: #b38aff;
@@ -34,9 +26,6 @@
   --palette-alpha-111113c7: #111113c7;
   --palette-alpha-111116ef: #111116ef;
   --palette-alpha-dc514c77: #dc514c77;
-  --palette-alpha-de4c4a22: #de4c4a22;
-  --palette-alpha-de4c4a2a: #de4c4a2a;
-  --palette-alpha-df706a22: #df706a22;
   --palette-alpha-ffffff12: #ffffff12;
   --palette-alpha-ffffff22: #ffffff22;
   --palette-blue-1e2d45: #1e2d45;
@@ -59,7 +48,6 @@
   --palette-blue-8072bb: #8072bb;
   --palette-blue-9b93b8: #9b93b8;
   --palette-blue-9bc5ff: #9bc5ff;
-  --palette-blue-b29bff: #b29bff;
   --palette-blue-b4a1ff: #b4a1ff;
   --palette-blue-b9a7ff: #b9a7ff;
   --palette-blue-b9b1d7: #b9b1d7;
@@ -118,10 +106,8 @@
   --palette-neutral-1b1824: #1b1824;
   --palette-neutral-1b1922: #1b1922;
   --palette-neutral-1c1a21: #1c1a21;
-  --palette-neutral-1d1718: #1d1718;
   --palette-neutral-1d1d23: #1d1d23;
   --palette-neutral-1f1f24: #1f1f24;
-  --palette-neutral-20191b: #20191b;
   --palette-neutral-202026: #202026;
   --palette-neutral-202027: #202027;
   --palette-neutral-202125: #202125;
@@ -152,7 +138,6 @@
   --palette-neutral-29292e: #29292e;
   --palette-neutral-29292f: #29292f;
   --palette-neutral-292930: #292930;
-  --palette-neutral-2a1c1d: #2a1c1d;
   --palette-neutral-2a2930: #2a2930;
   --palette-neutral-2a2a30: #2a2a30;
   --palette-neutral-2a2b30: #2a2b30;
@@ -341,72 +326,41 @@
   --palette-red-322020: #322020;
   --palette-red-362122: #362122;
   --palette-red-372628: #372628;
-  --palette-red-392324: #392324;
-  --palette-red-392426: #392426;
-  --palette-red-392626: #392626;
   --palette-red-3a2425: #3a2425;
-  --palette-red-402827: #402827;
-  --palette-red-412726: #412726;
   --palette-red-493030: #493030;
-  --palette-red-4b2927: #4b2927;
-  --palette-red-4c3331: #4c3331;
-  --palette-red-56302f: #56302f;
   --palette-red-563539: #563539;
-  --palette-red-573a38: #573a38;
   --palette-red-69404a: #69404a;
-  --palette-red-6a4845: #6a4845;
-  --palette-red-6b3837: #6b3837;
-  --palette-red-754743: #754743;
-  --palette-red-79504c: #79504c;
-  --palette-red-854b47: #854b47;
-  --palette-red-a1504f: #a1504f;
-  --palette-red-a7504d: #a7504d;
   --palette-red-c26c64: #c26c64;
-  --palette-red-c94946: #c94946;
-  --palette-red-cf615a: #cf615a;
   --palette-red-d77b73: #d77b73;
   --palette-red-d94343: #d94343;
   --palette-red-dc514c: #dc514c;
   --palette-red-de4c4a: #de4c4a;
-  --palette-red-de665e: #de665e;
-  --palette-red-de6a60: #de6a60;
   --palette-red-df504d: #df504d;
   --palette-red-e18b83: #e18b83;
-  --palette-red-e4766d: #e4766d;
   --palette-red-e99a9a: #e99a9a;
   --palette-red-eb625d: #eb625d;
   --palette-red-ed6760: #ed6760;
   --palette-red-ed7771: #ed7771;
   --palette-red-ed8175: #ed8175;
   --palette-red-ed8a80: #ed8a80;
-  --palette-red-edaaa2: #edaaa2;
-  --palette-red-ee766c: #ee766c;
   --palette-red-ef9696: #ef9696;
   --palette-red-ef9999: #ef9999;
   --palette-red-ef9a9a: #ef9a9a;
-  --palette-red-efaaa2: #efaaa2;
   --palette-red-efadad: #efadad;
   --palette-red-f08c7d: #f08c7d;
   --palette-red-f08f87: #f08f87;
   --palette-red-f0a0a0: #f0a0a0;
-  --palette-red-f0a49a: #f0a49a;
-  --palette-red-f0aaa1: #f0aaa1;
   --palette-red-f0b7a9: #f0b7a9;
   --palette-red-f1877e: #f1877e;
   --palette-red-f1b0a9: #f1b0a9;
-  --palette-red-f1b3a9: #f1b3a9;
   --palette-red-f28a80: #f28a80;
   --palette-red-f28f86: #f28f86;
   --palette-red-f2a0a0: #f2a0a0;
-  --palette-red-f2b3a9: #f2b3a9;
   --palette-red-f39187: #f39187;
   --palette-red-f39b92: #f39b92;
   --palette-red-f39d9d: #f39d9d;
-  --palette-red-f3a099: #f3a099;
   --palette-red-f3a3a1: #f3a3a1;
   --palette-red-f4d1cc: #f4d1cc;
-  --palette-red-f59e91: #f59e91;
-  --palette-red-f6bbb0: #f6bbb0;
   --palette-red-ff9e9e: #ff9e9e;
   --palette-red-ffb4ad: #ffb4ad;
   --palette-red-ffb5aa: #ffb5aa;
@@ -443,7 +397,6 @@
   --palette-warm-f2c37b: #f2c37b;
   --palette-warm-f2c981: #f2c981;
   --palette-warm-ffd18e: #ffd18e;
-  --palette-neutral-0d0d0f: #0d0d0f;
   --palette-neutral-141416: #141416;
   --palette-neutral-1b1b1e: #1b1b1e;
   --palette-neutral-262629: #262629;
@@ -452,7 +405,6 @@
   --palette-neutral-b5b5bd: #b5b5bd;
   --palette-neutral-92929b: #92929b;
   --palette-red-e25d56: #e25d56;
-  --palette-red-f07870: #f07870;
   --palette-warm-e9a15b: #e9a15b;
   --palette-violet-b49af1: #b49af1;
   --palette-blue-83b1f2: #83b1f2;
@@ -460,4 +412,52 @@
   --palette-rose-de94b9: #de94b9;
   --palette-warm-e5ca79: #e5ca79;
   --palette-cyan-79c9ce: #79c9ce;
+}
+
+/* The accent is the only user-selectable part of the theme. */
+:root,
+[data-accent='burgundy'] {
+  --palette-accent-ink: #fb82a4;
+  --palette-accent-solid: #b52651;
+  --palette-accent-hover: #c52b59;
+}
+[data-accent='tomato'] {
+  --palette-accent-ink: #ff887d;
+  --palette-accent-solid: #c3342d;
+  --palette-accent-hover: #ce3c36;
+}
+[data-accent='amber'] {
+  --palette-accent-ink: #ffb65c;
+  --palette-accent-solid: #b15905;
+  --palette-accent-hover: #b95a06;
+}
+[data-accent='jade'] {
+  --palette-accent-ink: #6dd7a1;
+  --palette-accent-solid: #08774e;
+  --palette-accent-hover: #108359;
+}
+[data-accent='teal'] {
+  --palette-accent-ink: #63d9d4;
+  --palette-accent-solid: #087879;
+  --palette-accent-hover: #078080;
+}
+[data-accent='blue'] {
+  --palette-accent-ink: #79b3ff;
+  --palette-accent-solid: #245fc7;
+  --palette-accent-hover: #306ada;
+}
+[data-accent='violet'] {
+  --palette-accent-ink: #b39aff;
+  --palette-accent-solid: #7242ce;
+  --palette-accent-hover: #7d4fde;
+}
+[data-accent='pink'] {
+  --palette-accent-ink: #ff91cc;
+  --palette-accent-solid: #b52b77;
+  --palette-accent-hover: #c12d81;
+}
+[data-accent='graphite'] {
+  --palette-accent-ink: #cdd1dd;
+  --palette-accent-solid: #585c67;
+  --palette-accent-hover: #656976;
 }

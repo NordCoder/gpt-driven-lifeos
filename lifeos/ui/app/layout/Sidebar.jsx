@@ -15,7 +15,7 @@ import {
   writeSidebarGroup,
 } from './sidebar-preference.mjs';
 import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
-import { StyleSwitch } from './WorkspaceStyle.jsx';
+import { AccentPicker } from './AccentPicker.jsx';
 import { SidebarDate } from './SidebarDate.jsx';
 import { ProjectTree } from '../../features/workspace-navigation/ProjectTree.jsx';
 import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
@@ -238,7 +238,7 @@ export function Sidebar({ active, catalog, onNavigate, onSearch, collapsed, onTo
                 {label}
               </button>
             ))}
-            <StyleSwitch />
+            <AccentPicker />
             <a href="/admin">
               <Icon name="integrations" />
               Telegram settings

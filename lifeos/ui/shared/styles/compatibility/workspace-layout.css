@@ -77,13 +77,13 @@
 }
 
 .task .check:hover {
-  border-color: var(--palette-red-f0a49a);
-  background: var(--palette-alpha-de4c4a2a);
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-soft);
 }
 
 .task.is-complete .check {
-  background: var(--palette-red-cf615a);
-  border-color: var(--palette-red-cf615a);
+  background: var(--color-action-bg);
+  border-color: var(--color-action-bg);
   color: var(--color-white);
 }
 
@@ -142,13 +142,13 @@
 
 .week-day.current {
   background: var(--palette-neutral-1b1922);
-  border-color: var(--palette-red-854b47);
+  border-color: var(--color-week-today-border);
   box-shadow: none;
 }
 
 .week-day.drop-target {
   background: var(--palette-violet-292438);
-  border-color: var(--palette-red-de6a60);
+  border-color: var(--color-week-drop-border);
 }
 
 .week-day-head {

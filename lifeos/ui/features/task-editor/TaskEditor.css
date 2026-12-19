@@ -248,7 +248,7 @@
 }
 
 .quick-add-suggestions > button svg {
-  color: var(--palette-red-ee766c);
+  color: var(--color-editor-accent);
 }
 
 .quick-add-custom-status {
@@ -437,7 +437,7 @@
   font: inherit;
   font-size: var(--font-size-12);
   --rdp-accent-color: var(--color-editor-accent);
-  --rdp-accent-background-color: var(--palette-red-56302f);
+  --rdp-accent-background-color: var(--color-selection);
   --rdp-day-height: 30px;
   --rdp-day-width: 30px;
 }

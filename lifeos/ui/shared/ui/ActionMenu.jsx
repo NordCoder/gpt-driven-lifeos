@@ -22,6 +22,7 @@ export function PopoverActionMenu({
   variant,
   busy = false,
   triggerIcon: TriggerIcon = Ellipsis,
+  triggerContent,
 }) {
   const [open, setOpen] = useState(false);
   const [path, setPath] = useState([]);
@@ -139,7 +140,14 @@ export function PopoverActionMenu({
     const buttons = [...(panel.current?.querySelectorAll('button:not(:disabled)') || [])];
     const target = buttons.find((button) => button.dataset.menuItem === returnFocus.current);
     const selected = buttons.find((button) => button.getAttribute('aria-pressed') === 'true');
-    (target || selected || buttons[0])?.focus({ preventScroll: true });
+    const focused = target || selected || buttons[0];
+    focused?.focus({ preventScroll: true });
+    if (focused && panel.current && panel.current.scrollHeight > panel.current.clientHeight) {
+      panel.current.scrollTop = Math.max(
+        0,
+        focused.offsetTop - (panel.current.clientHeight - focused.offsetHeight) / 2,
+      );
+    }
     returnFocus.current = null;
   }, [visible, path]);
 
@@ -190,7 +198,7 @@ export function PopoverActionMenu({
           }
         }}
       >
-        {busy ? <Spinner /> : <TriggerIcon size={18} aria-hidden="true" />}
+        {busy ? <Spinner /> : (triggerContent ?? <TriggerIcon size={18} aria-hidden="true" />)}
       </button>
       {visible &&
         createPortal(
