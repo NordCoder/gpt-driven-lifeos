@@ -8,7 +8,7 @@ import React, {
 } from 'react';
 import { api } from '../../shared/api/client.mjs';
 import { MarkdownPreview } from '../record-editor/JournalBody.jsx';
-import { readDocument } from './read-document.mjs';
+import { readDocument, retainConfirmedBody } from './read-document.mjs';
 import { useNarrowScreen } from '../../shared/ui/useNarrowScreen.mjs';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { ArrowLeft, PanelLeft, Search, X } from 'lucide-react';
@@ -138,11 +138,18 @@ export function NotesWorkspace({
   const [detail, setDetail] = useState(null);
   const [attempt, retry] = useState(0);
   const omitted = !opening && selected?.body_omitted ? selected : null;
+  // Linked spaces keep large selections outside the index.
+  const full = useMemo(() => {
+    if (!omitted) return selected;
+    if (detail?.source === omitted) return detail.record ?? null;
+    return retainConfirmedBody(omitted, detail?.record);
+  }, [selected, omitted, detail]);
   useEffect(() => {
     if (!omitted) {
       setDetail(null);
       return;
     }
+    if (full) return;
     let active = true;
     api('get', { id: omitted.id, note_window: true })
       .then(async (result) => {
@@ -166,9 +173,8 @@ export function NotesWorkspace({
     return () => {
       active = false;
     };
-  }, [omitted, scope, attempt]);
+  }, [omitted, scope, attempt, full]);
   const pending = opening ? preview : detail?.source === omitted ? detail.preview : null;
-  const full = omitted ? (detail?.source === omitted ? detail.record : null) : selected;
   useLayoutEffect(() => {
     setMobileOpen(false);
     setCreating(false);

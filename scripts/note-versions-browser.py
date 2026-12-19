@@ -1,6 +1,7 @@
 """Long Markdown read/save, persistent explorer and physical shortcut keys."""
 import sys
 from playwright.sync_api import sync_playwright,expect
+from notes_document_acceptance import document_option
 
 with sync_playwright() as pw:
     for engine in (pw.chromium,pw.webkit):
@@ -132,6 +133,35 @@ with sync_playwright() as pw:
         expect(editor).to_have_text(latest)
         expect(notes.get_by_role("heading",name=renamed,exact=True)).to_be_visible()
         assert call("get",{"id":record["id"]})["revision"]==4
+        # A metadata-only receipt must keep a verified long body and its
+        # reading position. A later write must still advance from the new revision.
+        long_again=call("note_replace",dict(id=record["id"],expected_revision=4,data=dict(body=text),
+                              mutation_key="long_again_"+engine.name))
+        assert long_again["revision"]==5
+        page.reload()
+        expect(editor).to_be_visible()
+        original_editor=editor.element_handle()
+        reader=notes.locator('[aria-label="Document"]')
+        reader.evaluate("el=>el.scrollTop=950")
+        expect(reader).to_have_js_property("scrollTop",950)
+        reads=[]
+        def track_reloads(request):
+            if request.url.endswith(("/v1/get","/v1/note_read")):
+                reads.append(request.url.rsplit("/",1)[-1])
+        page.on("request",track_reloads)
+        for expected, action, inverse in [
+            (6,"Add to Favorites","Remove from Favorites"),
+            (7,"Remove from Favorites","Add to Favorites"),
+        ]:
+            with page.expect_response("**/v1/update") as changed:
+                document_option(page,action)
+            receipt=changed.value.json()["record"]
+            assert receipt["revision"]==expected and receipt["body_omitted"]
+            document_option(page,inverse,inspect_only=True)
+            assert original_editor.evaluate("el=>el.isConnected")
+            expect(reader).to_have_js_property("scrollTop",950)
+            assert not reads, reads
+        page.remove_listener("request",track_reloads)
         if engine==pw.chromium:
             page.keyboard.down("AltRight")
             page.keyboard.press("f")

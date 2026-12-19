@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readDocument } from './ui/features/notes/read-document.mjs';
+import { mergeConfirmedRecords } from './ui/app/model/record-cache.mjs';
 import { queryView } from './ui/app/model/view-queries.mjs';
 
 const prefix = '\ufeff' + 'Я'.repeat(4094);
@@ -191,4 +192,42 @@ test('a confirmed body can skip the tail on refresh only after a fresh hash chec
   });
   assert.equal(downloads, 1);
   assert.equal(fresh.data.body === body, true);
+});
+
+test('metadata receipts keep the confirmed editor body only for the same document and digest', () => {
+  const prior = { ...record, body_omitted: false, data: { ...record.data, body } };
+  const receipt = {
+    ...record,
+    revision: 4,
+    title: 'Pinned',
+    data: { ...record.data, favorite: true },
+  };
+  const merge = (previous, next) =>
+    mergeConfirmedRecords(
+      { JournalEntry: [previous] },
+      [next],
+      'note:' + prior.id,
+      'journal',
+    ).JournalEntry.find((item) => item.id === next.id);
+  const updated = merge(prior, receipt);
+  assert.deepEqual(updated, {
+    ...receipt,
+    body_omitted: false,
+    data: { ...receipt.data, body },
+  });
+  assert.equal(receipt.data.body, undefined);
+  assert.equal(prior.data.favorite, undefined);
+  for (const change of [
+    { id: 'los_' + 'd'.repeat(32) },
+    { body_sha256: 'a'.repeat(64) },
+    { body_sha256: null },
+    { body_bytes: meta.body_bytes - 1 },
+    { data: { ...receipt.data, folder: 'Other' } },
+  ]) {
+    const next = { ...receipt, ...change };
+    assert.deepEqual(merge(prior, next), next);
+  }
+  assert.deepEqual(merge({ ...prior, area_id: 'los_' + '1'.repeat(32) }, receipt), receipt);
+  assert.deepEqual(merge(record, receipt), receipt);
+  assert.deepEqual(merge({ ...prior, body_omitted: true }, receipt), receipt);
 });

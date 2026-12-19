@@ -1,5 +1,6 @@
 import { listForRoute } from '../../../domain/task-lists.mjs';
 import { vaultScopeOf } from '../../../domain/journal.mjs';
+import { retainConfirmedBody } from '../../features/notes/read-document.mjs';
 import { parseNotesRoute, parseDocumentRoute } from '../../features/notes/notes-routes.mjs';
 
 // A document response includes the entire index. Retain one per space, never
@@ -50,10 +51,11 @@ export function mergeConfirmedRecords(current, items, view, resolvedNoteSpace = 
       const moved =
         !relevant &&
         (listForRoute(view) || noteSpace || /^(project|collection|subject):/.test(view));
+      const updated = retainConfirmedBody(item, existing) || item;
       next[item.kind] =
         Boolean(item.archived_at) !== archivedView || moved
           ? list.filter((row) => row.id !== item.id)
-          : list.map((row) => (row.id === item.id ? item : row));
+          : list.map((row) => (row.id === item.id ? updated : row));
     } else if (relevant && Boolean(item.archived_at) === archivedView) {
       next[item.kind] = [item, ...list];
     }

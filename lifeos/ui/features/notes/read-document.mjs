@@ -5,6 +5,32 @@ import {
   NOTE_WEB_CHUNK_BYTES,
 } from '../../../domain/note-limits.mjs';
 import { api, LifeOSApiError } from '../../shared/api/client.mjs';
+import { noteSpaceRoute } from './notes-routes.mjs';
+
+// Both operands are confirmed records. This is only for a metadata receipt in
+// the open workspace. A new document load still requires an authorized window.
+export function retainConfirmedBody(record, previous) {
+  if (
+    record?.kind !== 'JournalEntry' ||
+    !record.body_omitted ||
+    record.archived_at ||
+    record.data?.body !== undefined ||
+    previous?.kind !== 'JournalEntry' ||
+    previous.archived_at ||
+    previous.body_omitted ||
+    previous.id !== record.id ||
+    previous.revision > record.revision ||
+    typeof previous.data?.body !== 'string' ||
+    previous.body_bytes !== record.body_bytes ||
+    !Number.isSafeInteger(record.body_bytes) ||
+    previous.body_sha256 !== record.body_sha256 ||
+    !/^[a-f0-9]{64}$/.test(record.body_sha256) ||
+    previous.data.folder !== record.data?.folder ||
+    noteSpaceRoute(record) !== noteSpaceRoute(previous)
+  )
+    return null;
+  return { ...record, body_omitted: false, data: { ...record.data, body: previous.data.body } };
+}
 
 function unavailable() {
   throw new LifeOSApiError('NOTE_UNAVAILABLE');
