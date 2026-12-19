@@ -564,6 +564,7 @@
   .mobile-nav {
     --rail-inner: 5px;
     --tab-index: 0;
+    --segment-track: var(--tab-index);
     touch-action: pan-y pinch-zoom;
     -webkit-user-select: none;
     user-select: none;

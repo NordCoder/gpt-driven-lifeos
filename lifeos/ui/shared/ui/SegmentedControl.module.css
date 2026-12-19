@@ -1,6 +1,7 @@
 .group {
   min-width: 0;
   --inset: 3px;
+  --segment-track: var(--selected);
   position: relative;
   touch-action: pan-y pinch-zoom;
   isolation: isolate;
