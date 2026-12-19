@@ -39,7 +39,9 @@ User requirement: desktop metadata below the title shares one line as long as it
 
 Use one deterministic engine, synchronous, offline, no LLM, no requests per keystroke. Existing public create/update calls continue to receive explicit values; never parse literal titles at API/MCP boundaries. New creation paths (global, inline, section, subject, Week/Today defaults, subtask, generic Task form) use the same engine. Existing title-only edits remain literal by default; optional smart editing must be explicit, not change other properties invisibly. Date and repeat property editors reuse the same temporal grammar in field mode.
 
-Proposed modules under lifeos/ui/entities/task/intent/ (names may be adapted after review):
+Core, finance and the task composer share the civil clock, dictionaries and frequency grammar in `lifeos/domain/time/`. Only the composer interprets free-form titles. Its parser and shortcut modules live in `lifeos/ui/entities/task/intent/`.
+
+The original module outline follows.
 - lexicon.mjs: RU/EN normalized token dictionaries, weekdays/months with cases/abbreviations, units, numerals, punctuation. Normalize only for matching; map back to original UTF-16 spans; Unicode boundaries.
 - calendar.mjs: pure civil-date operations, explicit reference instant, zone, weekStart (Monday), weekendStart (Saturday), numericDateOrder (DMY for RU/default; configurable for EN), DST validation. Reuse existing helpers where correct; do not use Date.parse on arbitrary human strings. Month addition clamps without losing recurrence anchor; explicit invalid dates reject.
 - date.mjs, recurrence.mjs, shortcuts.mjs: return candidates with start/end, kind, normalized semantic value and status (valid, ambiguous, invalid, unsupported). Longest meaningful grammar first, including entire recurrence and braced deadline; no independent date parsing inside a matched recurrence, email, URL, quoted/escaped span or shortcut token.

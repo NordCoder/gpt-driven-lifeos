@@ -7,7 +7,7 @@ import {
   makeClock,
   wallInstants,
   weekday,
-} from './calendar.mjs';
+} from '../../../../domain/time/calendar.mjs';
 import {
   alternatives,
   dayParts,
@@ -16,7 +16,7 @@ import {
   relativeDays,
   units,
   weekdays,
-} from './lexicon.mjs';
+} from '../../../../domain/time/lexicon.mjs';
 
 import { readExtendedDate } from './extended-calendar.mjs';
 

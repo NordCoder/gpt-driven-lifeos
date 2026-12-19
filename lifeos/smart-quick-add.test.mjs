@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { literalRanges, parseTaskInput, resolveTaskInput } from './ui/entities/task/intent/one-off.mjs';
-import { addMonths, civilDay, makeClock, wallInstants } from './ui/entities/task/intent/calendar.mjs';
+import { addMonths, civilDay, makeClock, wallInstants } from './domain/time/calendar.mjs';
 
 const fixture = JSON.parse(readFileSync(new URL('../docs/development/smart-quick-add-cases.json', import.meta.url), 'utf8'));
 

@@ -25,7 +25,7 @@ For browser testing, install [the pinned Playwright version](../../scripts/requi
 - Use two spaces, LF, single quotes for JavaScript, a preferred width of 100 columns and trailing commas.
 - Fix unused values and hook dependencies at the source. Review what an effect synchronizes and when it should clean up. Keep stateful child components at module scope so their identity survives parent renders.
 - Give list items stable keys. Check mutation retries, stale responses, unmount and error paths with controlled requests. Keep assertions tied to observable state and record identity.
-- Format active UI source only. The formatter excludes generated assets, font binaries, historical docs and synthetic attachment fixtures. Commit mechanical formatting separately.
+- Format active UI source and the shared modules in domain subdirectories. Keep domain imports free of UI dependencies. The formatter excludes generated assets, font binaries, historical docs and synthetic attachment fixtures. Commit mechanical formatting separately.
 - Group components by feature and responsibility. Keep the shell and navigation in `lifeos/ui/app`, record creation in `features/record-editor` and reusable primitives in `shared/ui`. Prefer direct module imports in tests.
 - Use adjacent CSS Modules and semantic theme tokens for new isolated UI styles. Follow the [design system](design-system.md) when migrating compatibility styles.
 

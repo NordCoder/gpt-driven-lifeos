@@ -1,5 +1,5 @@
 import { legacyNextDate } from '../domain/legacy-recurrence.mjs';
-import { legacyRepeatCadence } from './entities/task/intent/recurrence.mjs';
+import { legacyRepeatCadence } from '../domain/time/cadence.mjs';
 
 const weekdayNames = {
   понедельник: 1,

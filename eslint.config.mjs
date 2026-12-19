@@ -7,12 +7,24 @@ export default [
     ignores: ['dist/**', 'node_modules/**', 'lifeos/ui/assets.generated.mjs'],
   },
   {
+    files: ['lifeos/domain/**/*.mjs'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['**/ui/**'], message: 'Keep domain rules independent of UI code.' }] },
+      ],
+    },
+  },
+  {
     files: ['lifeos/ui/**/*.{js,mjs,jsx}'],
+    languageOptions: { globals: { ...globals.browser } },
+  },
+  {
+    files: ['lifeos/ui/**/*.{js,mjs,jsx}', 'lifeos/domain/*/*.mjs'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
       parserOptions: { ecmaFeatures: { jsx: true } },
-      globals: { ...globals.browser },
     },
     plugins: { react, 'react-hooks': reactHooks },
     settings: { react: { version: 'detect' } },

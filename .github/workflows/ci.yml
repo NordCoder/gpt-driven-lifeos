@@ -124,7 +124,7 @@ jobs:
         if: always() && steps.format.outcome == 'failure'
         run: |
           npm run format
-          git diff -- lifeos/ui
+          git diff -- lifeos/ui lifeos/domain
       - name: API typecheck
         if: always()
         run: npm run typecheck

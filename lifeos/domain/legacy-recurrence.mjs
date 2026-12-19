@@ -1,7 +1,7 @@
 // Historical repeat strings use the deadline first, otherwise the planned day.
 // Keep their calendar semantics separate from structured recurrence rules.
-import { addDays, civilDay, makeClock, wallInstants, weekday } from '../ui/entities/task/intent/calendar.mjs'
-import { legacyRepeatCadence } from '../ui/entities/task/intent/recurrence.mjs'
+import { addDays, civilDay, makeClock, wallInstants, weekday } from './time/calendar.mjs'
+import { legacyRepeatCadence } from './time/cadence.mjs'
 
 const DAY=86400000
 const validDay=day=>typeof day==='string'&&/^\d{4}-\d{2}-\d{2}$/u.test(day)&&civilDay(...day.split('-').map(Number))===day

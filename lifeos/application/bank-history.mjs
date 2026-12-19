@@ -1,6 +1,6 @@
 import { fail } from '../schema.mjs';
 import { majorToMinor } from '../ui/config.mjs';
-import { civilDay } from '../ui/entities/task/intent/calendar.mjs';
+import { civilDay } from '../domain/time/calendar.mjs';
 
 const endpoint='https://api.zenmoney.ru/v8/diff/';
 const limit=8*1024*1024;

@@ -1,6 +1,6 @@
 import { parseTaskInput } from '../../entities/task/intent/one-off.mjs';
 import { parseRecurrencePhrase } from '../../entities/task/intent/recurrence.mjs';
-import { makeClock, wallInstants } from '../../entities/task/intent/calendar.mjs';
+import { makeClock, wallInstants } from '../../../domain/time/calendar.mjs';
 import { isMonthly } from '../../../domain/finance.mjs';
 
 const aliases = {

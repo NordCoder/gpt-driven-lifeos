@@ -7,7 +7,7 @@ import {
   makeClock,
   wallInstants,
   weekday,
-} from '../ui/entities/task/intent/calendar.mjs';
+} from './time/calendar.mjs';
 
 const DAY = 86_400_000;
 const MINUTE = 60_000;

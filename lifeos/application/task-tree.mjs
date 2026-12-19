@@ -4,7 +4,7 @@ import { digest, now } from '../persistence/identity.mjs'
 import { first, all, q } from '../persistence/d1.mjs'
 import { getRecord, columns, toRecord } from '../persistence/records.mjs'
 import { insertSuccessor, planSuccessor } from './task-recurrence.mjs'
-import { makeClock } from '../ui/entities/task/intent/calendar.mjs'
+import { makeClock } from '../domain/time/calendar.mjs'
 
 const treeSql="WITH RECURSIVE tree(id) AS (SELECT ? UNION SELECT child.id FROM lifeos_records child JOIN tree p ON json_extract(child.data_json,'$.parent_id')=p.id WHERE child.kind='Task') ";
 

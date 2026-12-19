@@ -1,6 +1,6 @@
 import { dsvFormat } from 'd3-dsv';
 import { majorToMinor } from '../../config.mjs';
-import { civilDay } from '../../entities/task/intent/calendar.mjs';
+import { civilDay } from '../../../domain/time/calendar.mjs';
 
 export const statementLimit = 2 * 1024 * 1024;
 const invalid = () =>

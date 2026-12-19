@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeClock } from './ui/entities/task/intent/calendar.mjs';
+import { makeClock } from './domain/time/calendar.mjs';
 import { calendarTaskCounts } from './ui/features/task-editor/temporal-picker/calendar-load.mjs';
 
 const clock = makeClock({ now: '2026-12-11T12:00:00Z', zone: 'Europe/Helsinki' });

@@ -5,7 +5,7 @@ import {
   makeClock,
   wallInstants,
   weekday,
-} from '../../../entities/task/intent/calendar.mjs';
+} from '../../../../domain/time/calendar.mjs';
 
 export function isCalendarDay(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;

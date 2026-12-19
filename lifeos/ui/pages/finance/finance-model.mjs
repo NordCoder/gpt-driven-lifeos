@@ -1,7 +1,7 @@
 import { isMonthly, nextMonthlyDate } from '../../../domain/finance.mjs';
 import { firstOccurrence } from '../../../domain/recurrence.mjs';
 import { recurrenceLabel } from '../../entities/task/recurrence-label.mjs';
-import { makeClock, wallInstants } from '../../entities/task/intent/calendar.mjs';
+import { makeClock, wallInstants } from '../../../domain/time/calendar.mjs';
 import { matchesRecord } from '../../entities/task/query.mjs';
 import { moneyFormat } from '../../config.mjs';
 import { historyDateLabel } from '../../shared/lib/planning-dates.mjs';

@@ -1,6 +1,6 @@
 import { isDoneStatus } from '../../../entities/task/status.mjs';
 import { MAX_TASK_TITLE_JSON_BYTES } from '../../../../domain/task-title-limits.mjs';
-import { makeClock, wallInstants } from '../../../entities/task/intent/calendar.mjs';
+import { makeClock, wallInstants } from '../../../../domain/time/calendar.mjs';
 import { readDayOfMonthField } from '../../../entities/task/intent/extended-calendar.mjs';
 import { parseTaskInput, resolveTaskInput } from '../../../entities/task/intent/one-off.mjs';
 import { isSupportedRepeat } from '../../../task-intent.mjs';

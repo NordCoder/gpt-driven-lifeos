@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Clock, Repeat2, X } from 'lucide-react';
-import { makeClock } from '../../../entities/task/intent/calendar.mjs';
+import { makeClock } from '../../../../domain/time/calendar.mjs';
 import { TemporalFieldInput } from '../ui/TemporalFieldInput.jsx';
 import { parseTemporalField, temporalFieldOverrides } from '../model/temporal-draft.mjs';
 import { CalendarMonths } from './CalendarMonths.jsx';

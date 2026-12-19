@@ -1,8 +1,20 @@
 // Extended civil-calendar grammar. Only fixed-date holidays are recognized.
 // Named months without a year select the next matching occurrence, whereas
 // an explicitly named year or "this month" never silently rolls forward.
-import { addDays, addMonths, civilDay, dateWithoutYear, weekday } from './calendar.mjs';
-import { alternatives, months, normalizeWord, units, weekdays } from './lexicon.mjs';
+import {
+  addDays,
+  addMonths,
+  civilDay,
+  dateWithoutYear,
+  weekday,
+} from '../../../../domain/time/calendar.mjs';
+import {
+  alternatives,
+  months,
+  normalizeWord,
+  units,
+  weekdays,
+} from '../../../../domain/time/lexicon.mjs';
 
 const pattern = (source) => new RegExp('^(?:' + source + ')(?![\\p{L}\\p{N}_])', 'iu');
 const monthNames = alternatives(months);

@@ -1,4 +1,4 @@
-import { makeClock, wallInstants, addDays } from '../ui/entities/task/intent/calendar.mjs';
+import { makeClock, wallInstants, addDays } from './time/calendar.mjs';
 
 function validReminder(reminder) {
   if (!shape(reminder,['time','zone']) || typeof reminder.time!=='string' ||
