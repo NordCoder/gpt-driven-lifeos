@@ -330,8 +330,17 @@ export function useWorkspaceData({ onNotice }) {
         setReminderRevision((previous) => previous + 1);
       recordsVersion.current++;
       subjectMutationVersion.current++;
+
+      // A late save can invalidate the next page before its first read settles.
+      // Let an explicit refresh or another navigation take precedence.
+      if (loadedViewRef.current === null) {
+        const interrupted = requestId.current;
+        queueMicrotask(() => {
+          if (requestId.current === interrupted) void load();
+        });
+      }
     },
-    [prefetch],
+    [load, prefetch],
   );
 
   const applyRecords = useCallback(

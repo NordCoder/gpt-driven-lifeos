@@ -16,13 +16,18 @@ with sync_playwright() as pw:
 
     def add_favorite(menu):
         control = page.get_by_label(menu, exact=True).first
-        with page.expect_response("**/v1/update") as result:
-            if control.evaluate("e=>e.tagName") == "SELECT":
-                control.select_option(label="Add to Favorites")
-            else:
-                control.click()
-                page.get_by_text("Add to Favorites", exact=True).click()
-        assert result.value.ok
+        if control.evaluate("e=>e.tagName") == "SELECT":
+            option = control.locator("option").filter(has_text="Add to Favorites")
+            expect(option).to_be_enabled()
+            control.select_option(label="Add to Favorites")
+        else:
+            control.click()
+            page.get_by_text("Add to Favorites", exact=True).click()
+
+    def favorite_response(response):
+        return response.url.endswith("/v1/update") and response.request.post_data_json.get(
+            "data", {}
+        ).get("favorite") is True
 
     visit("browse")
     nav = page.locator(".mobile-nav")
@@ -69,7 +74,9 @@ with sync_playwright() as pw:
     button("New folder").click()
     page.get_by_label("Folder name", exact=True).fill("Favourite folder")
     button("Apply").click()
-    add_favorite("Folder options: Favourite folder")
+    with page.expect_response(favorite_response) as result:
+        add_favorite("Folder options: Favourite folder")
+    assert result.value.ok and result.value.json()["record"]["data"]["favorite"]
     visit("favorites")
     page.get_by_text("Favourite folder", exact=True).first.click()
     expect(page.locator("[data-folder-open]").first).to_have_attribute(
@@ -88,9 +95,33 @@ with sync_playwright() as pw:
         assert marker.bounding_box()["x"] >= editor.bounding_box()["x"]
         expect(editor.locator(".cm-line")).to_have_count(1)
     print("PASS first line markdown")
+    # Open Favorites while the command is still in flight. Its first list is
+    # already out of date by the time the write receipt reaches the browser.
+    expect(page.locator('[data-save-phase]')).to_have_attribute("data-save-phase", "clean")
+    pending, stale = [], []
+
+    def hold_list(route):
+        args = route.request.post_data_json
+        if not stale and args.get("kind") == "JournalEntry" and args.get("favorites_only"):
+            stale.append((route, route.fetch()))
+            pending.pop().continue_()
+        else:
+            route.continue_()
+
+    page.route("**/v1/update", lambda route: pending.append(route), times=1)
+    page.route("**/v1/list", hold_list)
     add_favorite("Document options")
-    visit("favorites")
-    page.get_by_text("Note A", exact=True).first.click()
+    with page.expect_response(favorite_response) as result:
+        visit("favorites")
+    assert result.value.ok and result.value.json()["record"]["data"]["favorite"]
+    assert len(stale) == 1
+    route, earlier = stale[0]
+    assert earlier.ok and not earlier.json()["items"]
+    favorite = page.get_by_text("Note A", exact=True).first
+    expect(favorite).to_be_visible()
+    route.fulfill(response=earlier)
+    page.unroute("**/v1/list", hold_list)
+    favorite.click()
     expect(editor).to_be_visible()
     print("PASS Favorite folder and note")
 
