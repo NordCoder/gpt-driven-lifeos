@@ -29,6 +29,12 @@ def check(browser, mobile):
     switch.click()
     expect(html).to_have_attribute("data-appearance", "burgundy")
 
+    if not mobile:
+        page.set_viewport_size({"width": 790, "height": 780})
+        expect(nav.locator(".sidebar-date")).to_be_hidden()
+        page.set_viewport_size({"width": 1440, "height": 850})
+        expect(nav.locator(".sidebar-date")).to_be_visible()
+
     page.goto(root + "calendar")
     button(page.locator(".calendar-modes"), "Day").click()
     timeline = page.locator(".calendar-timeline.is-day")
@@ -43,7 +49,11 @@ def check(browser, mobile):
     expect(form.locator(".quick-add-footer > span")).to_have_count(0)
     button(form, "Duration").click()
     panel = form.get_by_role("group", name="Duration", exact=True)
-    panel.get_by_label("Minutes").fill("10081")
+    minutes = panel.get_by_label("Minutes")
+    if mobile:
+        assert minutes.evaluate("""el => el.clientHeight >= 42 &&
+            parseFloat(getComputedStyle(el).fontSize) >= 16""")
+    minutes.fill("10081")
     expect(panel.get_by_role("alert")).to_be_visible()
     expect(form.locator('.quick-add-footer [type="submit"]')).to_be_disabled()
     button(panel, "1h 30m").click()

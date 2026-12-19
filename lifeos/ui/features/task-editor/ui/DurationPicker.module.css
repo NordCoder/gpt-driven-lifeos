@@ -31,10 +31,25 @@
   gap: var(--space-2);
   color: var(--color-text-secondary);
 }
-.custom input {
-  max-width: 110px;
+.picker .custom input {
+  min-width: 0;
+  width: 7em;
+  min-height: 36px;
+  padding-inline: var(--space-2);
+  background: var(--color-surface-control);
+  color: var(--color-text-primary);
+  border: 1px solid transparent;
+  border-radius: var(--radius-7);
   text-align: right;
+  font: inherit;
   font-variant-numeric: tabular-nums;
+}
+.picker .custom input:focus {
+  outline: none;
+  border-color: var(--color-focus);
+}
+.picker .custom input[aria-invalid='true'] {
+  border-color: var(--color-danger-text);
 }
 .picker .clear {
   background: transparent;
@@ -42,7 +57,11 @@
 .picker small {
   color: var(--color-danger-text);
 }
-@media (pointer: coarse) {
+@media (pointer: coarse), (max-width: 760px) {
+  .picker .custom input {
+    min-height: 44px;
+    font-size: var(--font-size-16);
+  }
   .picker button {
     min-height: 44px;
   }
