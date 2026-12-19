@@ -229,52 +229,61 @@ function HabitHeading({
           {subtitle && <small>{subtitle}</small>}
         </span>
       </button>
-      {operation?.saving ? (
-        <Spinner label="Saving habit" />
-      ) : operation ? (
+      {operation && !operation.saving ? (
         <button className="ghost-button" onClick={() => tracker.retry(row.id)}>
           Retry
         </button>
+      ) : active && current && state.planned && (!weekly || state.target > 1) ? (
+        <HabitActions
+          title={row.title}
+          state={state}
+          saving={Boolean(operation?.saving)}
+          log={(value) => tracker.log(row, today, value)}
+        />
       ) : (
-        active &&
-        current &&
-        state.planned &&
-        (!weekly || state.target > 1) && (
-          <div className="habit-actions">
-            {state.target > 1 && (
-              <button
-                className="browse-group-add"
-                aria-label={'Decrease ' + row.title}
-                disabled={!state.count}
-                onClick={() => tracker.log(row, today, state.count - 1)}
-              >
-                <Minus size={14} />
-              </button>
-            )}
-            <button
-              className="browse-group-add habit-check"
-              aria-label={'Log ' + row.title}
-              aria-pressed={state.done}
-              disabled={state.done && state.target > 1}
-              onClick={() => tracker.log(row, today, state.done ? 0 : state.count + 1)}
-            >
-              {state.done ? (
-                <Check size={18} />
-              ) : state.target > 1 ? (
-                <>
-                  {state.count + '/' + state.target}
-                  <Plus size={15} aria-hidden="true" />
-                </>
-              ) : (
-                <Plus size={16} />
-              )}
-            </button>
-          </div>
-        )
+        operation?.saving && <Spinner label="Saving habit" />
       )}
     </div>
   );
 }
+
+function HabitActions({ title, state, saving, log }) {
+  const multiple = state.target > 1;
+  const progress = state.count + '/' + state.target;
+  return (
+    <div className="habit-actions">
+      {multiple && (
+        <button
+          className="browse-group-add"
+          aria-label={'Decrease ' + title}
+          disabled={saving || !state.count}
+          onClick={() => log(state.count - 1)}
+        >
+          <Minus size={16} aria-hidden="true" />
+        </button>
+      )}
+      <button
+        className="browse-group-add habit-check"
+        aria-label={'Log ' + title}
+        aria-description={multiple ? progress : undefined}
+        aria-pressed={state.done}
+        aria-busy={saving}
+        disabled={saving || (state.done && multiple)}
+        onClick={() => log(state.done ? 0 : state.count + 1)}
+      >
+        {multiple && <span className="habit-count">{progress}</span>}
+        {saving ? (
+          <Spinner label="Saving habit" />
+        ) : state.done ? (
+          <Check size={18} aria-hidden="true" />
+        ) : (
+          <Plus size={16} aria-hidden="true" />
+        )}
+      </button>
+    </div>
+  );
+}
+
 export function habitsForDay(records, today, matches) {
   return habitRecords(records).filter(
     (row) =>

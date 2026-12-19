@@ -109,8 +109,27 @@ with sync_playwright() as pw:
         expect(page.get_by_text("Nothing scheduled or due today.", exact=True)).to_have_count(0)
         assert_plain_habit(page, title)
         expect(check).to_have_text("1/2")
-        with page.expect_response("**/api/lifeos/v1/update") as logged:
+        # A long response must leave the count, buttons and title column in place.
+        def controls():
+            return page.locator(".today-habits .habit-check").evaluate_all("""buttons => buttons.map(button => {
+                const right = button.lastElementChild.getBoundingClientRect();
+                return [button.getBoundingClientRect().x, right.x + right.width / 2];
+            })""")
+        before = controls()
+        assert len(before) >= 2 and max(x for _, x in before) - min(x for _, x in before) < 1
+        pending = []
+        page.route("**/api/lifeos/v1/update", lambda route: pending.append(route), times=1)
+        with page.expect_request("**/api/lifeos/v1/update"):
             check.click()
+        expect(check).to_have_attribute("aria-busy","true")
+        expect(check).to_be_disabled()
+        expect(check).to_have_text("2/2")
+        expect(check.locator(".ui-spinner")).to_be_visible()
+        assert controls() == before and len(pending) == 1
+        with page.expect_response("**/api/lifeos/v1/update") as logged:
+            pending[0].continue_()
+        expect(check).to_have_attribute("aria-busy","false")
+        assert controls() == before
         assert logged.value.json()["record"]["data"]["habit"]["reminder"]["time"]=="12:45"
         expect(check).to_have_attribute("aria-pressed","true")
         page.reload()
