@@ -15,3 +15,23 @@ export function samplePan(samples, x, time) {
   const elapsed = time - samples[0].time;
   return elapsed >= 12 ? (x - samples[0].x) / elapsed : 0;
 }
+
+export function swipeProgress(dx, width) {
+  return Math.max(-100, Math.min(100, (dx / Math.max(1, width)) * 100));
+}
+
+// Once locked, vertical drift cannot cancel a deliberate horizontal drag.
+// Project a short distance ahead so a reversal can brake the current slide.
+export function releaseSwipe(dx, width, velocity) {
+  const threshold = Math.min(88, Math.max(48, width * 0.18));
+  const projection = Math.max(-72, Math.min(72, velocity * 100));
+  if (Math.abs(dx) < 28) return 0;
+  if (Math.sign(dx) * (dx + projection) < threshold) return 0;
+  return dx < 0 ? 1 : -1;
+}
+
+// A quick pointerup with no intervening move still needs an axis check.
+export function singleSwipeDirection(dx, dy) {
+  if (Math.abs(dx) < 56 || Math.abs(dx) <= Math.abs(dy) * 1.5) return 0;
+  return dx < 0 ? 1 : -1;
+}

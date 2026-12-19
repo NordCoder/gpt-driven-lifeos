@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { usePagePan } from '../../shared/ui/usePagePan.mjs';
-import { releaseWeekDrag, weekSwipeProgress, weekSwipeDirection } from './week-gestures.mjs';
+import { usePagePan } from './usePagePan.mjs';
+import { releaseSwipe, swipeProgress, singleSwipeDirection } from './page-pan.mjs';
 
 const SETTLE_MS = 180;
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
@@ -8,7 +8,11 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 // Imperative CSSOM updates keep pointermove off React's rendering path. Only
 // the two read-only previews mount at axis lock; the real agenda never clones
 // its interactive rows, focus targets or dnd registrations.
-export function useWeekSwipe(root, { weekKey, blocked, dragging, onPrevious, onNext }) {
+export function usePeriodSwipe(
+  root,
+  { unit, identity, blocked, dragging, canStart, onPrevious, onNext },
+) {
+  const phaseKey = unit + 'Slide';
   const timer = useRef(null);
   const settling = useRef(false);
   const motionPreference = useRef(null);
@@ -17,11 +21,11 @@ export function useWeekSwipe(root, { weekKey, blocked, dragging, onPrevious, onN
   const clearPreview = useCallback(() => {
     const node = root.current;
     if (node) {
-      delete node.dataset.weekSlide;
-      node.style.removeProperty('--week-pan');
+      delete node.dataset[phaseKey];
+      node.style.removeProperty('--period-pan');
     }
     setPreviewing(false);
-  }, [root]);
+  }, [root, phaseKey]);
 
   const reset = useCallback(() => {
     clearTimeout(timer.current);
@@ -30,11 +34,11 @@ export function useWeekSwipe(root, { weekKey, blocked, dragging, onPrevious, onN
     clearPreview();
   }, [clearPreview]);
 
-  // A header action, an external week change or a long-press drag must win
-  // over a pending swipe. Reset before painting the newly committed week.
+  // A header action, an external date change or a long-press drag must win
+  // over a pending swipe. Reset before painting the newly committed period.
   useLayoutEffect(() => {
     reset();
-  }, [weekKey, blocked, dragging, reset]);
+  }, [identity, blocked, dragging, reset]);
 
   useLayoutEffect(() => () => clearTimeout(timer.current), []);
 
@@ -61,8 +65,8 @@ export function useWeekSwipe(root, { weekKey, blocked, dragging, onPrevious, onN
   const setPan = (value, phase) => {
     const node = root.current;
     if (!node) return;
-    node.dataset.weekSlide = phase;
-    node.style.setProperty('--week-pan', value + '%');
+    node.dataset[phaseKey] = phase;
+    node.style.setProperty('--period-pan', value + '%');
   };
 
   const finish = (direction, animated) => {
@@ -87,19 +91,15 @@ export function useWeekSwipe(root, { weekKey, blocked, dragging, onPrevious, onN
     enabled: !blocked && !dragging,
     dragging,
     scrollRoot: root,
-    identity: weekKey,
+    identity,
     settling,
-    canStart(event) {
-      const control = event.target.closest('button, input, select, textarea, a, [contenteditable]');
-      return (
-        !control ||
-        control.matches('.week-view-title, .week-view-empty, .week-strip-current button')
-      );
-    },
+    canStart,
     onStart(current) {
       if (settling.current) {
         const frame = current.surface.getBoundingClientRect();
-        const page = current.surface.querySelector('.week-slide-current').getBoundingClientRect();
+        const page = current.surface
+          .querySelector('.' + unit + '-slide-current')
+          .getBoundingClientRect();
         clearTimeout(timer.current);
         settling.current = false;
         current.x -= page.left - frame.left;
@@ -108,11 +108,11 @@ export function useWeekSwipe(root, { weekKey, blocked, dragging, onPrevious, onN
     onMove({ dx, width }) {
       if (prefersReducedMotion()) return clearPreview();
       setPreviewing(true);
-      setPan(weekSwipeProgress(dx, width), 'dragging');
+      setPan(swipeProgress(dx, width), 'dragging');
     },
     onRelease({ dx, width, velocity, singleDy }) {
-      if (singleDy !== null) return finish(weekSwipeDirection(dx, singleDy), false);
-      finish(releaseWeekDrag(dx, width, velocity), true);
+      if (singleDy !== null) return finish(singleSwipeDirection(dx, singleDy), false);
+      finish(releaseSwipe(dx, width, velocity), true);
     },
     onCancel() {
       finish(0, true);

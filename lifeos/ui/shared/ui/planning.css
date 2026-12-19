@@ -163,3 +163,58 @@
     width: var(--control-touch);
   }
 }
+
+/* Only the active period can receive input or register drop targets.
+   Resting content retains its normal layout and popover overflow. */
+.week-slide-viewport,
+.month-slide-viewport {
+  position: relative;
+  min-width: 0;
+}
+
+.week-slide-preview,
+.month-slide-preview {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .week-slide-viewport,
+  .month-slide-viewport {
+    touch-action: pan-y pinch-zoom;
+  }
+}
+
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  [data-week-slide] .week-slide-viewport,
+  [data-month-slide] .month-slide-viewport {
+    overflow: clip;
+  }
+
+  [data-week-slide] .week-slide-current,
+  [data-month-slide] .month-slide-current {
+    translate: var(--period-pan, 0%) 0;
+  }
+
+  :is(.week-slide-preview, .month-slide-preview).is-previous {
+    translate: calc(-100% + var(--period-pan, 0%)) 0;
+  }
+
+  :is(.week-slide-preview, .month-slide-preview).is-next {
+    translate: calc(100% + var(--period-pan, 0%)) 0;
+  }
+
+  [data-week-slide='settling'] :is(.week-slide-current, .week-slide-preview),
+  [data-month-slide='settling'] :is(.month-slide-current, .month-slide-preview) {
+    transition: translate 180ms ease-out;
+  }
+}
+
+@media (min-width: 761px), (prefers-reduced-motion: reduce) {
+  .week-slide-viewport .week-slide-preview,
+  .month-slide-viewport .month-slide-preview {
+    display: none;
+  }
+}

@@ -17,7 +17,7 @@ import { WeekTask, WeekTaskCard } from './WeekTask.jsx';
 import { taskDestination } from '../../entities/task/presentation.mjs';
 import { createTaskActionSource } from '../../entities/task/context-actions.mjs';
 import { WeekDayStrip } from './WeekDayStrip.jsx';
-import { useWeekSwipe } from './useWeekSwipe.mjs';
+import { usePeriodSwipe } from '../../shared/ui/usePeriodSwipe.mjs';
 import { useTaskSourceCatalog } from '../../entities/task/useTaskSourceCatalog.mjs';
 import { WeekDay, WeekDayPreview } from './WeekDay.jsx';
 import { Unscheduled } from './Unscheduled.jsx';
@@ -159,8 +159,16 @@ function WeekPage({
   });
   useLayoutEffect(() => () => poolActionSource.publish(null), [poolActionSource]);
   const firstDay = keys[0];
-  const { previewing, handlers: swipeHandlers } = useWeekSwipe(weekRoot, {
-    weekKey: firstDay,
+  const { previewing, handlers: swipeHandlers } = usePeriodSwipe(weekRoot, {
+    unit: 'week',
+    identity: firstDay,
+    canStart(event) {
+      const control = event.target.closest('button, input, select, textarea, a, [contenteditable]');
+      return (
+        !control ||
+        control.matches('.week-view-title, .week-view-empty, .week-strip-current button')
+      );
+    },
     blocked: !mobile || Boolean(showBacklog || choosing),
     dragging: Boolean(dragging),
     onPrevious: weekNavigation.onPrevious,
