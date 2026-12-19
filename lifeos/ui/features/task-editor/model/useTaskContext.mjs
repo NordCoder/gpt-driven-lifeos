@@ -8,7 +8,7 @@ async function readContext(id, signal) {
   if (task) return { task, items };
   // An archive in another tab removes the whole context. Confirm the archived
   // revision before disabling edits, rather than treating a failed list as empty.
-  const { record } = await api('get', { id });
+  const { record } = await api('get', { id }, { signal });
   if (record?.id !== id || record.kind !== 'Task' || !record.archived_at)
     throw new Error('Task context changed');
   return { task: record, items: [] };

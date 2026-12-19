@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { api } from '../../shared/api/client.mjs';
 import {
   categoryKinds,
   createCommandList,
@@ -11,16 +12,31 @@ import {
 const pendingIndex = { records: {}, partial: [], failed: [] };
 
 export function useCommandIndex(dialog, recent, category) {
-  const [list] = useState(() => createCommandList(() => dialog.current?.open));
+  const session = useRef(null);
   const [recentLookup, setRecentLookup] = useState(null);
   const [denied, setDenied] = useState(false);
   const [result, setResult] = useState(null);
   const [attempt, setAttempt] = useState(0);
 
+  // A category change can reuse work. Closing the dialog or losing access
+  // must cancel the whole session, including its current pages and recents.
   useEffect(() => {
-    if (!recent.length) return;
+    if (denied) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const request = (op, args) => api(op, args, { signal });
+    const list = createCommandList(() => dialog.current?.open, request);
+    session.current = { list, request, signal };
+    return () => {
+      session.current = null;
+      controller.abort();
+    };
+  }, [dialog, denied]);
+
+  useEffect(() => {
+    if (!recent.length || denied) return;
     let active = true;
-    void loadRecentRecords(recent).then(
+    void loadRecentRecords(recent, session.current.request).then(
       (records) => {
         if (active) setRecentLookup(records);
       },
@@ -31,23 +47,24 @@ export function useCommandIndex(dialog, recent, category) {
     return () => {
       active = false;
     };
-  }, [recent]);
+  }, [recent, dialog, denied]);
 
   useEffect(() => {
     if (!category || denied) return;
+    const { list, signal } = session.current;
     let active = true;
     void loadCommandIndex(list, () => active, categoryKinds(category)).then(
       (index) => {
         if (active) setResult({ category, attempt, index });
       },
       () => {
-        if (dialog.current?.open) setDenied(true);
+        if (!signal.aborted && dialog.current?.open) setDenied(true);
       },
     );
     return () => {
       active = false;
     };
-  }, [category, denied, list, attempt, dialog]);
+  }, [category, denied, attempt, dialog]);
 
   const index = result && result.category === category ? result.index : null;
   const loading = category
@@ -59,5 +76,6 @@ export function useCommandIndex(dialog, recent, category) {
     denied,
     loading: !denied && loading,
     retry: () => setAttempt((n) => n + 1),
+    getRecord: async (id) => (await session.current.request('get', { id })).record,
   };
 }

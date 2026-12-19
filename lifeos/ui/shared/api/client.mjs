@@ -53,11 +53,15 @@ export class LifeOSApiError extends Error {
  * @template {ApiOperation} Op
  * @param {Op} operation
  * @param {import('./contracts.ts').ApiArgs<Op>} args
- * @param {{signal?: AbortSignal}} [options] Only list reads are cancellable.
+ * @param {{signal?: AbortSignal}} [options] Only list and record lookups are cancellable.
  * @returns {Promise<import('./contracts.ts').ApiResult<Op>>}
  */
 export async function api(operation, args, options) {
-  const signal = operation === 'list' ? options?.signal : undefined;
+  const signal =
+    operation === 'list' || operation === 'get' || operation === 'note_stat'
+      ? options?.signal
+      : undefined;
+  signal?.throwIfAborted();
   if (operation === 'create') {
     const input = /** @type {import('./contracts.ts').CreateArgs} */ (args);
     if (input?.kind === 'Section' || input?.kind === 'Task') {
@@ -96,6 +100,7 @@ export async function api(operation, args, options) {
     throw new LifeOSApiError('NETWORK_UNKNOWN');
   }
 
+  signal?.throwIfAborted();
   if (response.status === 401 || response.status === 403) {
     if (marker?.prior) throw new LifeOSApiError('OUTCOME_UNKNOWN');
     if (marker) settleMutation(marker.key);

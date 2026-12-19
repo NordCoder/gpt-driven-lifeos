@@ -161,3 +161,18 @@ test('list cancellation reaches fetch without interrupting an acknowledged write
   assert.equal(reply.record.revision, 3);
   assert.deepEqual(signals, [controller.signal, undefined]);
 });
+
+test('cancelled record lookups neither start nor publish late responses', async (t) => {
+  const calls = [];
+  const controller = new AbortController();
+  t.mock.method(globalThis, 'fetch', async (url, { signal }) => {
+    assert.equal(signal, controller.signal);
+    calls.push(url);
+    controller.abort();
+    return Response.json({ status: 'ok', record: { id: 'one' } });
+  });
+  const options = { signal: controller.signal };
+  await assert.rejects(api('get', { id: 'one' }, options), { name: 'AbortError' });
+  await assert.rejects(api('note_stat', { id: 'two' }, options), { name: 'AbortError' });
+  assert.deepEqual(calls, ['/api/lifeos/v1/get']);
+});

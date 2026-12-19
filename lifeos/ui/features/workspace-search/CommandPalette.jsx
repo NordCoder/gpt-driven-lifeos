@@ -6,7 +6,6 @@ import { Circle, FileText, ArrowRight, Plus, Search, ListFilter, X } from 'lucid
 import { SearchMatch, SearchExcerpt } from './SearchMatch.jsx';
 import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
 import { supportsAppearance } from '../../../domain/appearance.mjs';
-import { api } from '../../shared/api/client.mjs';
 import {
   commandResults,
   mergeSearchSources,
@@ -41,7 +40,7 @@ export function CommandPalette({
   const [category, setCategory] = useState('all');
   const [localQuery, setLocalQuery] = useState(viewFilter || '');
   const showResults = mode === 'workspace';
-  const { index, recentLookup, denied, loading, retry } = useCommandIndex(
+  const { index, recentLookup, denied, loading, retry, getRecord } = useCommandIndex(
     dialog,
     recent,
     showResults && query.trim() ? category : null,
@@ -152,7 +151,7 @@ export function CommandPalette({
     if (entry.record?.kind === 'CollectionRecord') {
       setLocked(true);
       try {
-        collection = (await api('get', { id: entry.record.collection_id })).record;
+        collection = await getRecord(entry.record.collection_id);
         if (collection?.kind !== 'Collection' || collection.archived_at) throw Error();
       } catch {
         if (selection.current !== token || !dialog.current?.isConnected) return;
