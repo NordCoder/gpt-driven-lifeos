@@ -1,5 +1,15 @@
 import { localDate } from '../../config.mjs';
 
+// Overlapping results may contain an earlier revision after the newest one.
+export function latestTasksById(rows) {
+  const byId = new Map();
+  for (const row of rows) {
+    const previous = byId.get(row.id);
+    if (!previous || (row.revision || 0) >= (previous.revision || 0)) byId.set(row.id, row);
+  }
+  return byId;
+}
+
 export function groupTasksBySection(tasks, sections) {
   const grouped = new Map([
     ['unsectioned', { key: 'unsectioned', title: 'Tasks', rows: [] }],
@@ -8,7 +18,7 @@ export function groupTasksBySection(tasks, sections) {
       { key: section.id, title: section.title, record: section, rows: [] },
     ]),
   ]);
-  const visibleById = new Map(tasks.map((task) => [task.id, task]));
+  const visibleById = latestTasksById(tasks);
 
   const rootsById = new Map();
   function visibleRoot(task) {
@@ -38,7 +48,7 @@ export function groupTasksBySection(tasks, sections) {
     return root;
   }
 
-  for (const task of tasks) {
+  for (const task of visibleById.values()) {
     const root = visibleRoot(task);
     const section = grouped.get(root.data?.section_id);
     const key =
@@ -103,22 +113,27 @@ export function orderDayTasks(rows, day) {
 /** Preserve visible orphan/cyclic tasks instead of silently dropping them. */
 export function buildTaskTree(rows, compare = compareTaskOrder) {
   const byParent = new Map();
-  const ids = new Set(rows.map((row) => row.id));
-  for (const row of rows) {
-    const parent = ids.has(row.data?.parent_id) ? row.data.parent_id : null;
+  const byId = latestTasksById(rows);
+  for (const row of byId.values()) {
+    const parent = byId.has(row.data?.parent_id) ? row.data.parent_id : null;
     if (!byParent.has(parent)) byParent.set(parent, []);
     byParent.get(parent).push(row);
   }
-  const reachable = new Set();
-  function walk(id) {
-    if (reachable.has(id)) return;
-    reachable.add(id);
-    for (const child of byParent.get(id) || []) walk(child.id);
-  }
   for (const siblings of byParent.values()) siblings.sort(compare);
   const roots = byParent.get(null) || [];
-  for (const row of roots) walk(row.id);
-  return { byParent, roots, unrooted: rows.filter((row) => !reachable.has(row.id)) };
+  // Set iteration visits newly added IDs too. With one parent per ID a
+  // cycle cannot be reached from a root, so those rows stay in the fallback.
+  const reachable = new Set(roots.map((row) => row.id));
+  for (const id of reachable) {
+    for (const child of byParent.get(id) || []) reachable.add(child.id);
+  }
+  const unrooted = [];
+  if (reachable.size < byId.size) {
+    for (const row of byId.values()) {
+      if (!reachable.has(row.id)) unrooted.push(row);
+    }
+  }
+  return { byParent, roots, unrooted };
 }
 
 export function childTaskDefaults(parent) {

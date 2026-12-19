@@ -1,3 +1,4 @@
+import { latestTasksById } from '../../../entities/task/tree.mjs';
 import { isOpenTask } from '../../../entities/task/status.mjs';
 
 // Cache only within this snapshot. The first visit resolves the whole path,
@@ -20,11 +21,7 @@ function ancestryCheck(byId, taskId) {
 const same = (left, right) => (left || null) === (right || null);
 
 export function parentOptions(rows, taskId, scope, knownRows = []) {
-  const byId = new Map();
-  for (const row of [...knownRows, ...rows]) {
-    const previous = byId.get(row.id);
-    if (!previous || (row.revision || 0) >= (previous.revision || 0)) byId.set(row.id, row);
-  }
+  const byId = latestTasksById([...knownRows, ...rows]);
   const eligiblePath = ancestryCheck(byId, taskId);
   const candidates = new Set(rows.map((row) => row.id));
   return [...candidates]

@@ -86,3 +86,31 @@ test('visual sorting preserves sibling groups, manual order and stored records',
   assert.deepEqual(buildTaskTree(rows).roots, [root, other]);
   assert.equal(JSON.stringify(rows), before);
 });
+
+test('a long imported chain can be grouped and traversed without recursion', () => {
+  const count = 15_000;
+  const rows = Array.from({ length: count }, (_, index) =>
+    task(String(index), index ? { parent_id: String(index - 1) } : { section_id: 's' }),
+  ).reverse();
+  const grouped = groupTasksBySection(rows, [{ id: 's', title: 'Section' }]);
+  const tree = buildTaskTree(grouped.get('s').rows);
+  assert.deepEqual(tree.roots, [rows.at(-1)]);
+  assert.deepEqual(tree.byParent.get(String(count - 2)), [rows[0]]);
+  assert.deepEqual(tree.unrooted, []);
+});
+
+test('overlapping pages cannot place a task at two levels or in two sections', () => {
+  const parent = task('parent', { section_id: 'new' });
+  const older = task('child', { section_id: 'old' }, { revision: 1 });
+  const newer = task('child', { parent_id: parent.id }, { revision: 2 });
+  const sections = [{ id: 'old' }, { id: 'new' }];
+  for (const rows of [[parent, newer, older], [parent, older, newer]]) {
+    const grouped = groupTasksBySection(rows, sections);
+    assert.deepEqual(grouped.get('old').rows, []);
+    assert.deepEqual(grouped.get('new').rows, [parent, newer]);
+    const tree = buildTaskTree(rows);
+    assert.deepEqual(tree.roots, [parent]);
+    assert.deepEqual(tree.byParent.get(parent.id), [newer]);
+    assert.deepEqual(tree.unrooted, []);
+  }
+});
