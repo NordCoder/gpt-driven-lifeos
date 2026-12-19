@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseTaskInput, resolveTaskInput } from './ui/entities/task/intent/one-off.mjs';
+import { literalRanges, parseTaskInput, resolveTaskInput } from './ui/entities/task/intent/one-off.mjs';
 import { addMonths, civilDay, makeClock, wallInstants } from './ui/entities/task/intent/calendar.mjs';
 
 const fixture = JSON.parse(readFileSync(new URL('../docs/development/smart-quick-add-cases.json', import.meta.url), 'utf8'));
@@ -22,6 +22,23 @@ for (const item of fixture.cases.filter(({ phase }) => ['C1', 'C2'].includes(pha
       assert.equal(item.input.slice(span.start, span.end), span.text);
   });
 }
+
+test('protected runs keep UTF-16 offsets after a long paste, an escape and adjacent literals', () => {
+  const word = 'Длинно'.repeat(1000);
+  const title =
+    word + ' 🗓️ \\word.завтра+1@почта.рф 1.2.3"p1"https://host/today tomorrow «unfinished';
+  const ranges = literalRanges(title);
+  assert.deepEqual(ranges.map(({ start, end }) => title.slice(start, end)), [
+    '\\word',
+    '.завтра+1@почта.рф',
+    '1.2.3',
+    '"p1"',
+    'https://host/today',
+    '«unfinished',
+  ]);
+  const { candidates } = parseTaskInput(title, fixture.reference);
+  assert.deepEqual(candidates.map(({ start, end }) => title.slice(start, end)), ['tomorrow']);
+});
 
 test('civil arithmetic handles leap years and month ends without normalization', () => {
   assert.equal(civilDay(2027, 2, 29), null);

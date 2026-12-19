@@ -232,15 +232,25 @@ function checked(result, clock, kind) {
   return result;
 }
 
+// Start the email branch only at the beginning of a possible address. Retrying
+// the same suffix at every letter stalls the editor on long words without '@'.
+const literalPattern =
+  /https?:\/\/[^\s]+|(?<![\p{L}\d._%+-])[\p{L}\d._%+-]+@[\p{L}\d.-]+\.[\p{L}]{2,}|["“][^"”]*(?:["”]|$)|«[^»]*(?:»|$)|\\(?:\{[^}]*\}|[\p{L}\d_]+)|(?<![\d.])\d{1,3}\.\d{1,3}\.\d(?![\d.])/iu;
+
 export function literalRanges(raw) {
   // URLs, emails, quoted/escaped text and dotted versions stay literal.
   // An unfinished quote protects the rest of the draft, too.
-  const protectedPattern =
-    /https?:\/\/[^\s]+|[\p{L}\d._%+-]+@[\p{L}\d.-]+\.[\p{L}]{2,}|["“][^"”]*(?:["”]|$)|«[^»]*(?:»|$)|\\(?:\{[^}]*\}|[\p{L}\d_]+)|(?<![\d.])\d{1,3}\.\d{1,3}\.\d(?![\d.])/giu;
-  return [...raw.matchAll(protectedPattern)].map((match) => ({
-    start: match.index,
-    end: match.index + match[0].length,
-  }));
+  const ranges = [];
+  let offset = 0;
+  while (offset < raw.length) {
+    // An escape can end mid-word. Start a fresh boundary after each literal.
+    const match = literalPattern.exec(raw.slice(offset));
+    if (!match) break;
+    const start = offset + match.index;
+    offset = start + match[0].length;
+    ranges.push({ start, end: offset });
+  }
+  return ranges;
 }
 
 function protectedRanges(raw) {
