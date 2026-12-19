@@ -357,10 +357,28 @@ def verify_extended_knowledge(page, record, core):
         })
 
 
+def verify_notes_header(notes):
+    header=notes.locator('header')
+    expect(header.locator("strong")).to_be_visible()
+    assert header.evaluate("""el => {
+        const bar=el.getBoundingClientRect();
+        const title=el.querySelector('strong').getBoundingClientRect();
+        const glass=getComputedStyle(el,'::before');
+        return Math.abs(title.left+title.right-bar.left-bar.right)<2 &&
+            (glass.backdropFilter||glass.webkitBackdropFilter||'').includes('blur(') &&
+            (glass.maskImage||glass.webkitMaskImage||'').includes('gradient') &&
+            [...el.querySelectorAll('button, select')].every(button=>{
+                const r=button.getBoundingClientRect();
+                return !r.width || r.right<=title.left+1 || r.left>=title.right-1;
+            });
+    }"""), "The centered Notes title must clear the controls on both sides"
+
+
 def verify_journal_document(page, core):
     """The diary uses the same full document editor, with its own date and scope."""
     title = "Diary editor " + uuid.uuid4().hex[:8]
     journal = page.locator(".journal-list")
+    verify_notes_header(journal)
     journal.get_by_role("button", name="New note", exact=True).click()
     form = journal.get_by_role("form", name="New document", exact=True)
     form.get_by_label("Title", exact=True).fill(title)
@@ -939,7 +957,9 @@ def verify_explorer_controls(page,notes,note_id,title,path):
     expect(commands).to_be_visible()
     expect(explorer.locator("footer")).to_have_text("")
     expect(explorer.locator("footer button")).to_have_count(4)
-    expect(explorer.locator("ul.browse-card").first).to_be_visible()
+    tree=explorer.locator("[data-note-tree-scroll] > ul")
+    expect(tree).to_be_visible()
+    assert tree.evaluate("node=>getComputedStyle(node).backgroundColor==='rgba(0, 0, 0, 0)'")
     entry=note_entry(notes,note_id,title)
     timestamp=entry.locator("time")
     expect(timestamp).to_have_attribute("datetime","2026-12-10")
@@ -970,6 +990,7 @@ def verify_explorer_controls(page,notes,note_id,title,path):
 
 
 def verify_floating_chrome(page,notes,content):
+    verify_notes_header(notes)
     toggle=notes.get_by_role("button",name="Toggle file explorer",exact=True)
     controls=notes.get_by_role("group",name="Document controls",exact=True)
     expect(controls).to_be_visible()
@@ -1016,6 +1037,7 @@ def verify_floating_chrome(page,notes,content):
         page.emulate_media(reduced_motion=motion)
         page.wait_for_function("motion=>matchMedia('(prefers-reduced-motion: '+motion+')').matches",arg=motion)
         assert_slide_policy(motion)
+        verify_notes_header(notes)
         original=reader.bounding_box()
         toggle.click()
         expect(toggle).to_have_attribute("aria-expanded","true")

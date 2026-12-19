@@ -74,7 +74,7 @@ function OpeningDocument({ title, text }) {
 export function NotesFeedback({ onExit, preview, children }) {
   return (
     <section className={styles.workspace} data-document-selected={Boolean(preview)}>
-      <header className={styles.workspaceHeader}>
+      <header className={styles.workspaceHeader + ' glass-header'}>
         <ExitNotes onExit={onExit} />
         <strong className={styles.spaceTitle}>Notes</strong>
         {!children && !preview && <Spinner label="Loading notes" />}
@@ -326,7 +326,7 @@ export function NotesWorkspace({
       data-drawer-open={drawerOpen}
     >
       <header
-        className={styles.workspaceHeader}
+        className={styles.workspaceHeader + ' glass-header'}
         data-has-document={Boolean(selected && !newDocument)}
       >
         {!drawerOpen && exitButton}
@@ -355,18 +355,20 @@ export function NotesWorkspace({
           </strong>
           {owner?.archived_at && <small>Archived workspace</small>}
         </div>
-        {(!selected || newDocument) && (
-          <button
-            type="button"
-            className="ghost-button"
-            aria-label="Search workspace"
-            onClick={onSearch}
-          >
-            <Search size={19} aria-hidden="true" />
-          </button>
-        )}
-        <div className={styles.documentControls} ref={setDocumentControls} />
-        {!drawerOpen && progress}
+        <div className={styles.headerActions}>
+          {(!selected || newDocument) && (
+            <button
+              type="button"
+              className="ghost-button"
+              aria-label="Search workspace"
+              onClick={onSearch}
+            >
+              <Search size={19} aria-hidden="true" />
+            </button>
+          )}
+          <div className={styles.documentControls} ref={setDocumentControls} />
+          {!drawerOpen && progress}
+        </div>
       </header>
       <div className={styles.workspaceBody}>
         <aside

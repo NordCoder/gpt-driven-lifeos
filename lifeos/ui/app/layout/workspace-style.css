@@ -12,7 +12,8 @@
   -webkit-backdrop-filter: none;
 }
 .header.page-header::before,
-.header.inbox-header::before {
+.header.inbox-header::before,
+.glass-header::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -196,7 +197,8 @@
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .header.page-header::before,
-  .header.inbox-header::before {
+  .header.inbox-header::before,
+  .glass-header::before {
     background: var(--color-canvas);
     mask-image: none;
     -webkit-mask-image: none;

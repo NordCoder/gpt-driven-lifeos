@@ -447,7 +447,7 @@ export function FolderExplorer({
             </form>
           )}
           {partial && <small>Partial index. Folder rename and removal are unavailable.</small>}
-          <ul className={styles.treeRoot + ' browse-card'}>
+          <ul className={styles.treeRoot}>
             {tree.root.children.map(renderNode)}
             {tree.root.notes.filter((note) => visibleIds.has(note.id)).map(renderNote)}
           </ul>

@@ -2,12 +2,11 @@
   --notes-font: var(--font-family-ui);
   --notes-drawer-width: min(84%, 360px, calc(100% - 56px));
   --notes-control-size: 44px;
-  --notes-header-inset: 12px;
+  --notes-header-inset: 6px;
   --notes-header-height: calc(
     env(safe-area-inset-top, 0px) + var(--notes-header-inset) + var(--notes-header-inset) +
       var(--notes-control-size)
   );
-  --notes-chrome: var(--color-border-strong);
   --notes-body-ink: var(--palette-neutral-d6d6d9);
   position: relative;
   overflow: hidden;
@@ -40,23 +39,45 @@
   font-size: var(--type-body);
 }
 .workspaceHeader {
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
   display: flex;
-  flex: none;
   align-items: center;
+  flex: none;
   gap: var(--space-1);
-  padding: calc(var(--space-1) + env(safe-area-inset-top, 0px)) var(--space-4) var(--space-1);
-  border-bottom: 1px solid var(--color-border-subtle);
-  background: var(--color-canvas);
+  height: var(--notes-header-height);
+  padding: env(safe-area-inset-top, 0px) max(var(--space-3), env(safe-area-inset-right, 0px)) 0
+    max(var(--space-3), env(safe-area-inset-left, 0px));
+  pointer-events: none;
 }
-.workspaceHeader[data-has-document='true'] {
-  border-bottom: 0;
-  padding: calc(var(--notes-header-inset) + env(safe-area-inset-top, 0px)) var(--notes-header-inset)
-    var(--notes-header-inset);
+.workspaceHeader :is(button, select, .documentPill, .saveState) {
+  pointer-events: auto;
 }
-.workspace[data-document-selected='true'] .reader,
-.workspaceHeader[data-has-document='true'] {
+.workspaceHeader > .spaceTitle,
+.workspaceHeader .owner {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(52%, calc(100% - 176px));
+  text-align: center;
+}
+.workspaceHeader[data-has-document='true'] .owner {
+  max-width: min(45%, calc(100% - 280px));
+}
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.workspace[data-document-selected='true'] .reader {
   --color-canvas: var(--color-black);
   background: var(--color-canvas);
+}
+.workspaceBody,
+.workspace > .reader {
+  margin-top: calc(-1 * var(--notes-header-height));
 }
 .workspaceHeader .explorerToggle[hidden] {
   display: none;
@@ -68,9 +89,9 @@
   width: var(--notes-control-size);
   height: var(--notes-control-size);
   padding: 0;
-  border: 1px solid var(--palette-alpha-ffffff12);
+  border: 0;
   border-radius: 50%;
-  background: var(--notes-chrome);
+  background: transparent;
   color: var(--notes-body-ink);
 }
 .workspaceBody {
@@ -88,8 +109,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3);
-  padding-bottom: max(var(--space-3), env(safe-area-inset-bottom, 0px));
+  padding: calc(var(--notes-header-height) + var(--space-2)) var(--space-3)
+    max(var(--space-3), env(safe-area-inset-bottom, 0px));
   border-right: 1px solid var(--color-border-subtle);
   background: var(--color-canvas);
   color: var(--color-text-primary);
@@ -111,7 +132,6 @@
   gap: var(--space-2);
 }
 .owner {
-  flex: 1;
   min-width: 0;
   display: grid;
   gap: var(--space-1);
@@ -123,7 +143,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: var(--font-size-18);
+  font-size: var(--font-size-16);
   font-weight: var(--font-weight-600);
   letter-spacing: -0.02em;
 }
@@ -140,9 +160,10 @@
   pointer-events: auto;
   color: var(--color-text-primary);
 }
-.workspaceHeader[data-has-document='true'] .exitNotes {
-  border-radius: 50%;
-  background: var(--notes-chrome);
+.workspaceHeader .owner small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .owner small,
 .toolbar small,
@@ -174,7 +195,8 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
-  padding: 0 var(--space-4);
+  padding: var(--notes-header-height) var(--space-4);
+  scroll-padding-top: calc(var(--notes-header-height) + var(--space-2));
   padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
   overflow: auto;
   overflow-wrap: anywhere;
@@ -222,16 +244,11 @@
   .workspaceHeader button {
     min-height: var(--control-touch);
   }
-  .workspaceHeader[data-has-document='false'] {
-    position: relative;
+  .workspaceHeader[data-has-document='true'] .owner {
+    max-width: calc(100% - 260px);
   }
-  .workspaceHeader[data-has-document='false'] .owner {
-    text-align: center;
-    padding-inline: var(--space-6);
-  }
-  .workspaceHeader[data-has-document='false'] > :global(.ui-spinner) {
-    position: absolute;
-    inset-inline-end: calc(var(--control-touch) + var(--space-4));
+  .headerActions > :global(.ui-spinner) {
+    order: -1;
   }
   .list:global(.browse-list) {
     flex: 1;
@@ -256,7 +273,7 @@
     background: var(--palette-alpha-000000bb);
   }
   .reader {
-    padding: 0 max(clamp(16px, 6vw, 24px), env(safe-area-inset-right, 0px))
+    padding: var(--notes-header-height) max(clamp(16px, 6vw, 24px), env(safe-area-inset-right, 0px))
       calc(var(--space-6) + env(safe-area-inset-bottom, 0px))
       max(clamp(16px, 6vw, 24px), env(safe-area-inset-left, 0px));
   }
@@ -376,8 +393,7 @@
   height: var(--notes-control-size);
   border: 0;
   border-radius: 999px;
-  box-shadow: inset 0 0 0 1px var(--palette-alpha-ffffff12);
-  background: var(--notes-chrome);
+  background: transparent;
   color: var(--notes-body-ink);
 }
 .readingToggle,
@@ -487,31 +503,9 @@
   padding-block: var(--space-2);
 }
 @media (max-width: 760px) {
-  .workspace[data-document-selected='true'] .workspaceHeader {
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: 3;
-    background: transparent;
-    pointer-events: none;
-  }
-  .workspace[data-document-selected='true'] .explorerToggle,
-  .workspace[data-document-selected='true'] .documentPill,
-  .workspace[data-document-selected='true'] .saveState {
-    pointer-events: auto;
-  }
-  .workspaceHeader[data-has-document='true'] .owner {
-    display: none;
-  }
-  .workspaceHeader[data-has-document='true'] .documentControls {
-    flex: 1;
-  }
   .workspace[data-document-selected='true'] .workspaceBody {
     position: static;
     overflow: visible;
-  }
-  .workspace[data-document-selected='true'] .reader {
-    padding-top: var(--notes-header-height);
-    scroll-padding-top: calc(var(--notes-header-height) + 8px);
   }
   .workspace[data-document-selected='true'] :is(.reader, .treeScroll) {
     touch-action: pan-y pinch-zoom;
@@ -544,13 +538,6 @@
   .workspace[data-drawer-pan] .list {
     clip-path: inset(0 calc(100% - var(--drawer-offset, 0px)) 0 0);
     pointer-events: none;
-  }
-  .workspace[data-viewport-occluded='true'] .workspaceHeader[data-has-document='true'] {
-    /* Keep the same inset while the native keyboard is displayed. */
-    padding-bottom: var(--notes-header-inset);
-  }
-  .documentToolbar {
-    justify-content: flex-end;
   }
   .saveState > span:last-child {
     position: absolute;
@@ -767,6 +754,12 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
+/* When no filters or notices precede the tree, let rows scroll behind the header. */
+.list > .explorerTree:first-child .treeScroll {
+  margin-top: calc(-1 * (var(--notes-header-height) + var(--space-2)));
+  padding-top: calc(var(--notes-header-height) + var(--space-2));
+  scroll-padding-top: calc(var(--notes-header-height) + var(--space-2));
+}
 .treeRoot,
 .treeBranch {
   min-width: 0;
@@ -783,11 +776,14 @@
 }
 .treeRoot {
   container-type: inline-size;
+  --browse-row-padding: var(--space-2);
+  --browse-row-gap: var(--space-2-5);
 }
 .list .treeBranch [data-note-open]:global(.browse-row) {
   padding-inline-start: var(--control-touch);
 }
 .treeRow {
+  border-radius: var(--radius-8);
   display: flex;
   align-items: center;
   min-width: 0;
@@ -798,6 +794,7 @@
   background: var(--color-surface-hover);
 }
 .list .treeRow > :global(.browse-row) {
+  border-radius: var(--radius-8);
   flex: 1;
   width: auto;
   min-width: 0;
@@ -845,6 +842,12 @@
   color: var(--color-text-muted);
 }
 @media (hover: hover) and (pointer: fine) {
+  .treeRow:hover {
+    background: var(--color-surface-hover);
+  }
+  .list .treeRow > :global(.browse-row):hover {
+    background: transparent;
+  }
   .treeRow:not(:hover):not(:focus-within) :global(.action-menu) {
     opacity: 0;
   }
@@ -985,15 +988,21 @@
   line-height: 1.75;
 }
 /* Match the spacing of the live Markdown editor before it mounts. */
-.previewBody article > :is(h1, h2, h3, h4, p, ul, ol) {
+.documentContent .previewBody article > :is(h1, h2, h3, h4, p, ul, ol) {
   margin-block: 0 28px;
   line-height: 28px;
 }
-.previewBody article > h2 {
+.documentContent .previewBody article > h2 {
   font-size: 1.2em;
 }
-.previewBody article > h3 {
+.documentContent .previewBody article > h3 {
   font-size: 1.1em;
+}
+.documentContent .previewBody article :is(ul, ol) {
+  padding-inline-start: 2.2em;
+}
+.documentContent .previewBody article li {
+  margin-block: 0;
 }
 .loadingDocument {
   display: grid;
@@ -1004,13 +1013,6 @@
   .workspace {
     --notes-control-size: 44px;
     --notes-header-inset: 8px;
-  }
-  .workspaceHeader,
-  .workspaceHeader[data-has-document='true'] {
-    padding: var(--space-2) var(--space-4);
-    min-height: 56px;
-    border-bottom: 1px solid var(--color-border-subtle);
-    background: var(--color-canvas);
   }
   .workspaceHeader[data-has-document='true'] .exitNotes,
   .workspace .exitNotes,
@@ -1031,15 +1033,9 @@
     background: var(--color-surface-hover);
     border-radius: var(--radius-8);
   }
-  .owner {
-    padding-inline-start: var(--space-2);
-  }
-  .spaceTitle {
-    font-size: var(--type-body);
-  }
   .list:global(.browse-list) {
     flex-basis: clamp(256px, 23vw, 324px);
-    padding: var(--space-3) var(--space-2);
+    padding-inline: var(--space-2);
     background: var(--color-surface-rail);
   }
   .treeScroll {
@@ -1047,26 +1043,20 @@
     scrollbar-color: var(--color-border-strong) transparent;
   }
   .list .treeRoot {
-    background: transparent;
-    border: 0;
-    box-shadow: none;
-    border-radius: 0;
     --browse-row-height: 36px;
     --browse-row-gap: var(--space-2);
-    --browse-row-padding: var(--space-2);
   }
   .list .treeRoot .treeRow::after {
     display: none;
   }
   .treeRow {
-    border-radius: var(--radius-8);
     margin-block: 1px;
   }
-  .treeRow:hover {
-    background: var(--color-surface-hover);
-  }
   .treeRow:has(> [aria-current='true']) {
-    background: var(--color-border-strong);
+    background: var(--color-selection);
+  }
+  .treeRow [aria-current='true'] :global(.browse-icon) {
+    color: var(--color-accent);
   }
   .list .treeRow > [data-note-open]:global(.browse-row),
   .list .treeRow > :global(.browse-row) {
