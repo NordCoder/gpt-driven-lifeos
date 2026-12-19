@@ -93,7 +93,10 @@ with sync_playwright() as pw:
         page.on("worker", lambda worker: workers.append(worker.url))
         title="Long document "+engine.name
         features="Цена $x^2$.\r\n\r\n~~~mermaid\r\nflowchart LR\r\n A-->B\r\n~~~\r\n\r\n"
-        text=features+("## Автор\r\n\r\n"+"Текст. "*32+"\r\n\r\n")*180 + "End of long text.\r\n"
+        text = features + "".join(
+            ("## Автор" if i == 0 else f"## Раздел {i}") + "\r\n\r\n" + "Текст. " * 32 + "\r\n\r\n"
+            for i in range(180)
+        ) + "End of long text.\r\n"
         assert len(text.encode())>65536
         record=call('note_import',dict(kind="JournalEntry",title=title,data=dict(date="2026-11-30",body=text),mutation_key="published_"+engine.name))
         assert record["body_omitted"] and "body" not in record["data"]
@@ -154,6 +157,32 @@ with sync_playwright() as pw:
         rendered=notes.get_by_role('heading', name=title, exact=True).bounding_box()
         assert all(abs(position[axis]-rendered[axis])<1.5 for axis in ['x','y'])
         assert explorer.evaluate("node=>node.isConnected")
+
+        # Returning to a virtualized document must reveal the same paragraph,
+        # even though its measured height changes as CodeMirror renders it.
+        pane = notes.locator('[aria-label="Document"]')
+        marker = pane.evaluate("""async r => {
+            r.scrollTop = Math.floor(r.scrollHeight * 0.4);
+            for (let i=0; i<20; i++) {
+                await new Promise(resolve => requestAnimationFrame(resolve));
+                const line = Array.from(r.querySelectorAll('.cm-line')).find(n => {
+                    const y=n.getBoundingClientRect().top;
+                    return n.textContent.includes('Раздел ') && y>125 && y<innerHeight-100;
+                });
+                if (line) return line.textContent.match(/Раздел [0-9]+/)[0];
+            }
+        }""")
+        assert marker
+        notes.get_by_role("button", name=sibling, exact=True).click()
+        expect(notes.get_by_role("heading", name=sibling, exact=True)).to_be_visible()
+        expect(editor).to_have_text("Example")
+        assert pane.evaluate("node => node.scrollTop") == 0
+        item.click()
+        expect(editor.locator(".cm-line").filter(has_text=marker).first).to_be_in_viewport()
+        assert explorer.evaluate("node=>node.isConnected")
+        pane.evaluate("node => node.scrollTop = 0")
+        expect(editor.locator(".lifeos-formula-widget math").first).to_be_visible()
+        print("PASS Return to the same part of a long note", engine.name, flush=True)
         editor.click()
         page.keyboard.press("Control+End")
         writes=[]

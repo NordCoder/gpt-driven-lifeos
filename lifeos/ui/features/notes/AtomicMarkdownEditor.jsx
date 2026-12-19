@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Compartment, EditorState, Transaction } from '@codemirror/state';
 import { EditorView, ViewPlugin, drawSelection, keymap } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, isolateHistory } from '@codemirror/commands';
@@ -102,7 +102,7 @@ export function AtomicMarkdownEditor({ controller, body, mode, wiki, editorApi, 
   const heldSelection = useRef(null);
   const composition = useRef(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const nonce = document.querySelector('meta[name="lifeos-style-nonce"]')?.content;
     if (!/^[a-f0-9]{32}$/.test(nonce || '')) {
       setUnavailable(true);
@@ -164,6 +164,18 @@ export function AtomicMarkdownEditor({ controller, body, mode, wiki, editorApi, 
       },
     };
     const bridge = {
+      readAnchor(edge) {
+        if (edge < view.documentTop) return null;
+        const x = view.contentDOM.getBoundingClientRect().left + 6;
+        const from = view.posAtCoords({ x, y: edge + 12 });
+        const box = from === null ? null : view.coordsAtPos(from);
+        return box ? { from, offset: edge - box.top } : null;
+      },
+      anchorDelta({ from, offset }, edge) {
+        if (!view.dom.getClientRects().length || from > view.state.doc.length) return null;
+        const top = view.coordsAtPos(from)?.top ?? view.documentTop + view.lineBlockAt(from).top;
+        return top + offset - edge;
+      },
       holdSelection() {
         heldSelection.current = null;
         if (

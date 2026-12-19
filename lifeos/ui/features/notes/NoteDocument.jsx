@@ -17,6 +17,7 @@ import { api } from '../../shared/api/client.mjs';
 import { MarkdownPreview } from '../record-editor/JournalBody.jsx';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
+import { useReadingPlace } from './useReadingPlace.mjs';
 import { AtomicMarkdownEditor } from './AtomicMarkdownEditor.jsx';
 import styles from './NotesWorkspace.module.css';
 import { exportMarkdown } from './note-export.mjs';
@@ -48,6 +49,8 @@ const phaseLabels = {
 export function NoteDocument({
   record,
   privateNote,
+  places,
+  reader,
   registry,
   onBack,
   onMetadata,
@@ -71,6 +74,8 @@ export function NoteDocument({
   return (
     <DocumentBody
       record={record}
+      reader={reader}
+      places={places}
       controller={controller}
       onBack={onBack}
       onMetadata={onMetadata}
@@ -87,6 +92,8 @@ export function NoteDocument({
 
 function DocumentBody({
   record,
+  places,
+  reader,
   controller,
   onBack,
   onMetadata,
@@ -99,19 +106,19 @@ function DocumentBody({
   onSearch,
 }) {
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
-  const [mode, setMode] = useState('live');
+  const editorApi = useRef(null);
+  const { mode, editingMode, changeMode } = useReadingPlace({
+    places,
+    reader,
+    id: record.id,
+    revision: state.revision,
+    editorApi,
+  });
   const [diagrams, setDiagrams] = useState([]);
-  const [editingMode, setEditingMode] = useState('live');
-
-  function changeMode(next) {
-    if (next !== 'reading') setEditingMode(next);
-    setMode(next);
-  }
   const [reloadError, setReloadError] = useState('');
   const [fileError, setFileError] = useState('');
   const [editingTitle, setEditingTitle] = useState(false);
   const titleInput = useRef(null);
-  const editorApi = useRef(null);
   const [panel, setPanel] = useState(null);
   const panelRef = useRef(null);
   const attachmentPhase = useAttachmentPhase(record.id);

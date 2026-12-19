@@ -12,6 +12,7 @@ import { readDocument, retainConfirmedBody } from './read-document.mjs';
 import { useNarrowScreen } from '../../shared/ui/useNarrowScreen.mjs';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { ArrowLeft, PanelLeft, Search, X } from 'lucide-react';
+import { useReadingPlaces } from './useReadingPlace.mjs';
 import { pathWithin, prepareJournal } from '../../../domain/journal.mjs';
 import { attachmentPending } from '../attachments/Attachments.jsx';
 import { NoteDocument } from './NoteDocument.jsx';
@@ -250,6 +251,8 @@ export function NotesWorkspace({
     [records, folders, sort, snapshotLocks, partial],
   );
   const { locks } = tree;
+  const places = useReadingPlaces(records, locks);
+  const privateNote = selected && locks.some((lock) => pathWithin(selected.data.folder, lock.path));
   const visiblePreview =
     pending &&
     pending.record.id === selected?.id &&
@@ -588,7 +591,9 @@ export function NotesWorkspace({
             <NoteDocument
               key={selected.id}
               record={full}
-              privateNote={locks.some((lock) => pathWithin(selected.data.folder, lock.path))}
+              privateNote={privateNote}
+              places={privateNote ? null : places}
+              reader={reader}
               registry={registry}
               onBack={backToList}
               onMetadata={() => onEdit(full)}
