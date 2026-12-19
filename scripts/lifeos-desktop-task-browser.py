@@ -113,6 +113,7 @@ with sync_playwright() as pw:
         # Inbox display preferences: no toolbar; nested menu, keyboard and exact rank preservation.
         first=create("Task","menu Z",{"position":1000,"priority":"low"})
         second=create("Task","menu A",{"position":2000,"priority":"urgent"})
+        keyboard_task = create("Task","keyboard undo",{"status":"todo"})
         snapshot=[read(first),read(second)]
         page.goto(url+"/lifeos#inbox")
         expect(row(first)).to_be_visible()
@@ -144,7 +145,24 @@ with sync_playwright() as pw:
         page.keyboard.press("Escape")
         expect(trigger).to_be_focused()
         expect(panel).to_have_count(0)
-        for task in snapshot:
+        complete = row(keyboard_task).get_by_role("button", name="Complete " + keyboard_task["title"], exact=True)
+        complete.click()
+        undo = page.get_by_title("Undo completion of " + keyboard_task["title"], exact=True)
+        expect(undo).to_be_visible()
+        trigger.click()
+        expect(panel).to_be_visible()
+        page.keyboard.press("Control+z")
+        page.keyboard.press("Escape")
+        expect(undo).to_be_visible()
+        with page.expect_response(lambda r:r.url.endswith("/restore_tree") and
+                                  r.request.post_data_json.get("id")==keyboard_task["id"]) as restored:
+            page.keyboard.press("Control+z")
+        assert restored.value.json()["status"] == "ok"
+        expect(complete).to_be_visible()
+        restored_task = read(keyboard_task)
+        assert restored_task["data"]["status"] == "todo"
+        print("PASS DESKTOP Ctrl+Z respects the active menu and restores only the confirmed task", flush=True)
+        for task in [*snapshot, restored_task]:
             core("archive",{"id":task["id"],"expected_revision":task["revision"],"mutation_key":uuid.uuid4().hex})
         page.goto(url+"/lifeos#project:"+project["id"])
         expect(page.locator(".project-view")).to_be_visible()

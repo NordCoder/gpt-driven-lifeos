@@ -506,10 +506,20 @@ export function App() {
     if (!editor && !addMenu) palette.current?.open();
   };
   const shortcutActions = useRef({});
+  const supersededUndo = useRef(null);
   useLayoutEffect(() => {
+    // After navigating or saving something else the named button is still
+    // safe to use, but a generic Undo command would now be ambiguous.
+    if (!undo || notice || shortcutActions.current.active !== active) supersededUndo.current = undo;
+    const notes = isNotesRoute(active);
     shortcutActions.current = {
+      active,
       search: openSearch,
-      quickAdd: isNotesRoute(active) ? null : () => void add('Task'),
+      quickAdd: notes ? null : () => void add('Task'),
+      undo:
+        !notes && undo?.phase === 'available' && undo !== supersededUndo.current
+          ? undoCompletion
+          : null,
     };
   });
   useEffect(() => {
@@ -520,6 +530,9 @@ export function App() {
       },
       get quickAdd() {
         return shortcutActions.current.quickAdd;
+      },
+      get undo() {
+        return shortcutActions.current.undo;
       },
     });
   }, [editor, addMenu]);

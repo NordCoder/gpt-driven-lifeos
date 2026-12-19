@@ -14,12 +14,21 @@ export function bindWorkspaceShortcuts(target, actions) {
       return;
     }
     if (event.isComposing || event.repeat || event.defaultPrevented || event.shiftKey) return;
-    const command =
-      (event.ctrlKey || event.metaKey) &&
-      !event.altKey &&
-      !rightAlt &&
-      (event.code === 'KeyK' || event.key?.toLowerCase() === 'k');
-    const editable = event.target?.closest?.('input, textarea, select, [contenteditable="true"]');
+    const command = (event.ctrlKey || event.metaKey) && !event.altKey && !rightAlt;
+    const search = command && (event.code === 'KeyK' || event.key?.toLowerCase() === 'k');
+    const editable = event.target?.closest?.(
+      'input, textarea, select, [role="textbox"], [contenteditable]:not([contenteditable="false"])',
+    );
+    // Support Cyrillic keyboards without stealing Ctrl+Y on QWERTZ layouts.
+    const undoKey =
+      event.key?.toLowerCase() === 'z' || (event.code === 'KeyZ' && !/^[a-z]$/i.test(event.key));
+    const undo =
+      command &&
+      undoKey &&
+      !editable &&
+      !target.document.querySelector(
+        '.action-menu-panel, form.task-editor, [role="dialog"], [role="menu"], [role="listbox"]',
+      );
     const desktop = target.matchMedia?.('(min-width: 761px)').matches;
     const altSearch =
       desktop &&
@@ -36,7 +45,10 @@ export function bindWorkspaceShortcuts(target, actions) {
       !event.ctrlKey &&
       !event.altKey &&
       (event.code === 'KeyQ' || event.key?.toLowerCase() === 'q');
-    const action = command || altSearch ? actions.search : quickAdd ? actions.quickAdd : null;
+    let action;
+    if (search || altSearch) action = actions.search;
+    else if (quickAdd) action = actions.quickAdd;
+    else if (undo) action = actions.undo;
     if (action && !target.document.querySelector('[aria-modal="true"]')) {
       event.preventDefault();
       action();
