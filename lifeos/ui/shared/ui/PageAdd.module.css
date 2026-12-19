@@ -44,7 +44,8 @@
     --page-add-size: 60px;
   }
   :global(.main-scroll):has(.button:not(.inline)) {
-    padding-bottom: calc(var(--tab-clearance) + var(--page-add-size) + var(--space-4));
+    --page-add-clearance: calc(var(--tab-clearance) + var(--page-add-size) + var(--space-4));
+    padding-bottom: var(--page-add-clearance);
   }
   :global(.app-shell):has(.button:not(.inline)) :global(.notice) {
     --notice-right: calc(var(--page-add-right) + var(--page-add-size) + var(--space-3));

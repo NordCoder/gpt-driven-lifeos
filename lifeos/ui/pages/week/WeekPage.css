@@ -196,6 +196,32 @@
 }
 
 @media (max-width: 760px) {
+  /* Even an empty week can land with the date strip still pinned. */
+  .week-view {
+    min-height: calc(
+      100dvh - var(--week-header-height) - var(--page-add-clearance, var(--tab-clearance))
+    );
+  }
+
+  /* Only the current agenda sets the scroll extent. Its neighbors start at
+     the first day below the strip, regardless of the outgoing scroll offset. */
+  [data-week-slide] .week-agenda-viewport {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .week-agenda-viewport > :is(.week-view-grid, .week-preview-grid) {
+    grid-area: 1 / 1;
+  }
+
+  .week-agenda-viewport .week-preview-grid {
+    position: sticky;
+    top: var(--week-day-inset);
+    height: 0;
+    grid-auto-rows: max-content;
+  }
+
   .week-view-task-main > .week-task-menu {
     display: none;
   }

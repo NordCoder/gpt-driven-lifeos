@@ -29,7 +29,7 @@ export function WeekDayPreview({ date, tasks, destination, canAdd }) {
       <div className="week-view-day-tasks">
         {tasks.map((task) => (
           <div key={task.id} className="week-view-task">
-            <div className="week-task-body">
+            <div className="week-task-body task task-row">
               <WeekTaskCard record={task} destination={destination(task)} overlay dragDisabled />
             </div>
           </div>

@@ -3,6 +3,20 @@ from datetime import date, timedelta
 from playwright.sync_api import expect
 
 
+def day_positions(grid):
+    return grid.locator(".week-view-day-head").evaluate_all(
+        "days => days.map(day => day.getBoundingClientRect().top)"
+    )
+
+
+def assert_landing(agenda, preview):
+    expect(agenda.locator(".week-slide-preview")).to_have_count(0)
+    actual = day_positions(agenda.locator(".week-view-grid"))
+    assert len(preview) == len(actual) == 7 and all(
+        abs(before - after) < 2 for before, after in zip(preview, actual)
+    ), ("Dates must stay at the same height when a swipe lands", preview, actual)
+
+
 def assert_week_swipe(page):
     strip=page.locator(".week-day-jump")
     agenda=page.locator(".week-agenda-viewport")
@@ -50,9 +64,11 @@ def assert_week_swipe(page):
             Math.abs(current.right-next.left)<2 &&
             document.documentElement.scrollWidth<=innerWidth+1;
     }"""),"Next week must follow the finger beside the current agenda"
+    positions = day_positions(following)
     strip.evaluate("el=>el.__finishWeekGesture('pointerup')")
     expect(label).not_to_have_text(initial)
     expect(root.locator(".week-slide-preview")).to_have_count(0)
+    assert_landing(agenda, positions)
     expect(page.locator(".week-view-day:visible")).to_have_count(7)
     expect(page.locator(".week-view-day time").first).to_have_attribute("datetime",next_day)
 
@@ -65,9 +81,11 @@ def assert_week_swipe(page):
         return current.left>frame.left+70 && prev.right>frame.left+70 &&
             Math.abs(prev.right-current.left)<2;
     }""")
+    positions = day_positions(previous)
     agenda.evaluate("el=>el.__finishWeekGesture('pointerup')")
     expect(label).to_have_text(initial)
     expect(root.locator(".week-slide-preview")).to_have_count(0)
+    assert_landing(agenda, positions)
     assert page.locator(".week-view-day time").evaluate_all("nodes=>nodes.map(n=>n.dateTime)")==initial_days
 
     # A small initial wobble must not cancel an intentional diagonal swipe.
@@ -201,7 +219,11 @@ def assert_week_touch_lock(page, task):
             current=agenda.locator(".week-slide-current").bounding_box()
             assert abs(frame["y"]-top)<2 and abs(current["x"]-frame["x"]-direction*98)<2
             expect(label).to_have_text(start_label)
+            side = ".is-next" if direction < 0 else ".is-previous"
+            positions = day_positions(agenda.locator(".week-preview-grid" + side))
             touch.end()
+            expect(label).not_to_have_text(start_label)
+            assert_landing(agenda, positions)
         finally:
             touch.close()
 

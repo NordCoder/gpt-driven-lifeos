@@ -39,7 +39,10 @@ function useAgendaDay(strip, dates) {
     if (previousWeek.current !== dates[0].key) {
       previousWeek.current = dates[0].key;
       jumpTarget.current = null;
-      if (node.offsetHeight) week.scrollIntoView({ block: 'start', behavior: 'instant' });
+      // A horizontal change keeps the large title where it was. Only reset
+      // the agenda when the first day has already scrolled behind the strip.
+      if (node.offsetHeight && week.getBoundingClientRect().top < node.getBoundingClientRect().top)
+        week.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     for (const element of [header, node, ...days]) if (element) observer?.observe(element);
