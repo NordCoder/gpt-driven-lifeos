@@ -201,6 +201,22 @@
   overflow-wrap: anywhere;
   overscroll-behavior: contain;
 }
+.workspace .linkNotice {
+  position: absolute;
+  z-index: 2;
+  right: max(var(--space-4), env(safe-area-inset-right, 0px));
+  bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  flex-wrap: nowrap;
+  padding: 0 0 0 var(--space-3);
+}
+.workspace .linkNotice button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--control-touch);
+  height: var(--control-touch);
+  color: var(--color-text-secondary);
+}
 .toolbar small {
   flex: 1;
   min-width: 0;

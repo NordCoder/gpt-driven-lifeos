@@ -32,7 +32,7 @@ import { useNavigationCatalog } from '../features/workspace-navigation/useNaviga
 import { CATALOG_KINDS } from '../features/workspace-navigation/catalog-loader.mjs';
 import { previewWorkspace } from '../features/task-editor/model/task-write-preview.mjs';
 import { useInlineTaskCreation } from '../features/task-editor/model/useInlineTaskCreation.mjs';
-import { useNotice } from './model/useNotice.mjs';
+import { useNotice } from '../shared/ui/useNotice.mjs';
 import { useWorkspaceData } from './model/useWorkspaceData.mjs';
 import { overviewTasks } from '../overview.mjs';
 import { localDate } from '../config.mjs';

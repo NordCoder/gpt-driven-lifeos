@@ -215,7 +215,7 @@ export function NotesWorkspace({
     if ((diary || documentId) && note.id !== documentId) onNavigate(documentRouteFor(note));
     else setSelectedId(note.id);
   }
-  const { wiki, linkError } = useWikiNavigation({
+  const { wiki, linkError, dismissLinkError } = useWikiNavigation({
     sourceId: newDocument ? null : documentId || selectedId,
     records,
     onNavigate,
@@ -544,7 +544,14 @@ export function NotesWorkspace({
           hidden={narrow && !hasDocument}
           inert={drawerOpen || deletingSelected}
         >
-          {linkError && <p role="alert">{linkError}</p>}
+          {linkError && !drawerOpen && (
+            <div className={'notice ' + styles.linkNotice} role="alert">
+              <span>{linkError}</span>
+              <button type="button" aria-label="Dismiss link error" onClick={dismissLinkError}>
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+          )}
           {newDocument ? (
             <NewNoteForm
               creation={creation}

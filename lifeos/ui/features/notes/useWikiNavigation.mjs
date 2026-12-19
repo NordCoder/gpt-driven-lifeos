@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { useNotice } from '../../shared/ui/useNotice.mjs';
 import { createWikiIndex } from './wiki-index.mjs';
 import { unresolvedNoteLink } from './note-links.mjs';
 import { documentRouteFor } from './notes-routes.mjs';
 
 export function useWikiNavigation({ sourceId, records, onNavigate, onLocal }) {
   const [index] = useState(createWikiIndex);
-  const [linkError, setLinkError] = useState('');
+  const [linkError, setLinkError] = useNotice();
   const lifecycle = useRef({ alive: true, generation: 0 });
   // The explorer stays mounted when the user changes documents. Invalidate the previous
   // document's pending navigation before a late answer can replace the new selection.
@@ -17,7 +18,7 @@ export function useWikiNavigation({ sourceId, records, onNavigate, onLocal }) {
       lifetime.alive = false;
       lifetime.generation++;
     };
-  }, [sourceId]);
+  }, [sourceId, setLinkError]);
   const wiki = {
     suggest: async (query) => {
       try {
@@ -39,7 +40,7 @@ export function useWikiNavigation({ sourceId, records, onNavigate, onLocal }) {
         if (!lifecycle.current.alive || current !== lifecycle.current.generation) return;
         const route = documentRouteFor(note);
         if (!route) {
-          setLinkError('Note unavailable, ambiguous, or outside the loaded title index.');
+          setLinkError('Note unavailable or name ambiguous.', 6000);
           return;
         }
         setLinkError('');
@@ -47,10 +48,10 @@ export function useWikiNavigation({ sourceId, records, onNavigate, onLocal }) {
         else onNavigate(route);
       } catch {
         if (lifecycle.current.alive && current === lifecycle.current.generation)
-          setLinkError('Could not open linked note.');
+          setLinkError('Could not open linked note.', 6000);
       }
     },
     backlinks: (record) => index.backlinks(record),
   };
-  return { wiki, linkError };
+  return { wiki, linkError, dismissLinkError: () => setLinkError('') };
 }
