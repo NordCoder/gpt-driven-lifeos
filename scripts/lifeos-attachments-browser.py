@@ -76,7 +76,13 @@ def open_record(page, record, navigate=True):
         dialog = page.get_by_role("dialog",name="Edit projects",exact=True)
     else:
         page.goto(base + "area:" + record["id"])
-        page.get_by_role("button",name="Edit area",exact=True).click()
+        expect(page.locator(".area-detail")).to_be_visible()
+        native = page.get_by_role("combobox",name="Area options",exact=True)
+        if native.count():
+            native.select_option(label="Edit area")
+        else:
+            page.get_by_role("button",name="Area options",exact=True).click()
+            page.get_by_role("group",name="Area options",exact=True).get_by_role("button",name="Edit area",exact=True).click()
         dialog = page.get_by_role("dialog",name="Edit areas",exact=True)
     expect(dialog).to_be_visible()
     return dialog

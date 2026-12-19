@@ -16,16 +16,16 @@ def verify_appearance(page, core, url, mobile=False):
         page.goto(url+"/lifeos#"+record["kind"].lower()+":"+record["id"])
         expect(page.locator(".header h1")).to_have_text(record["title"])
     def edit(record):
-        if record["kind"]=="Project":
-            trigger=page.get_by_role("combobox" if mobile else "button",name="Project options",exact=True)
-            expect(trigger).to_be_enabled()
-            if mobile:
-                trigger.select_option(label="Edit project")
-            else:
-                trigger.click()
-                page.get_by_role("group",name="Project options",exact=True).get_by_role("button",name="Edit project",exact=True).click()
+        label = record["kind"] + " options"
+        action = "Edit " + record["kind"].lower()
+        expect(page.locator(".project-view" if record["kind"] == "Project" else ".area-detail")).to_be_visible()
+        trigger = page.get_by_role("combobox" if mobile else "button", name=label, exact=True)
+        expect(trigger).to_be_enabled()
+        if mobile:
+            trigger.select_option(label=action)
         else:
-            activate(page.get_by_role("button",name="Edit area",exact=True))
+            trigger.click()
+            page.get_by_role("group", name=label, exact=True).get_by_role("button", name=action, exact=True).click()
         modal=page.get_by_role("dialog",name="Edit "+("projects" if record["kind"]=="Project" else "areas"),exact=True)
         expect(modal).to_be_visible()
         activate(modal.get_by_role("button",name="Choose icon and color",exact=True))

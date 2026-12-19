@@ -173,3 +173,22 @@ test('Browse consumes the shared navigation catalog without issuing view-specifi
   });
   assert.deepEqual(snapshot, { records: {}, partial: {} });
 });
+
+test('project and area publish validated titles before the scoped lists settle', async () => {
+  for (const kind of ['Area', 'Project']) {
+    const record = { id: 'early', kind, title: 'First', data: { area_view: 'tasks' } };
+    const names = [];
+    let release, reads = 0;
+    const pending = new Promise((resolve) => { release = resolve; });
+    const load = queryView(kind.toLowerCase() + ':early', {
+      request: async () => { reads++; return { record }; },
+      onHeading: (item) => names.push(item),
+      list: () => pending,
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(names, [record]);
+    release(result([]));
+    await load;
+    assert.equal(reads, 1);
+  }
+});

@@ -231,3 +231,10 @@
 [data-appearance='burgundy'] .overview-greeting h2 {
   font-size: var(--font-size-20);
 }
+
+.heading-placeholder {
+  width: min(8em, 55%);
+  height: 0.75em;
+  border-radius: var(--radius-7);
+  background: var(--color-surface-control);
+}

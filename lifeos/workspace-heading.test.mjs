@@ -28,3 +28,21 @@ test('custom Overview uses page title, standard Overview retains route label', (
   assert.equal(workspaceHeading(home).title, 'Overview');
   assert.equal(workspaceHeading({ ...home, dashboard: { page: { title: 'My dashboard' } } }).title, 'My dashboard');
 });
+
+test('loading headers use the exact catalog entry and then its verified route response', () => {
+  for (const kind of ['Area', 'Project']) {
+    const active = kind.toLowerCase() + ':new';
+    const current = { kind, id: 'new', title: 'Math', data: { icon: 'book-open', color: 'blue' } };
+    const catalog = { records: { [kind]: [current] } };
+    const workspace = { active, loadedView: null, loading: true };
+    assert.deepEqual(workspaceHeading(workspace), { title: '', parents: [], pending: true });
+    assert.equal(workspaceHeading(workspace, catalog).title, 'Math');
+    assert.equal(workspaceHeading(workspace, catalog).appearance.icon, 'book-open');
+    const changed = { ...current, title: 'Algebra' };
+    assert.equal(workspaceHeading({ ...workspace, headingRecord: changed }, catalog).title, 'Algebra');
+    for (const invalid of [{ id: 'old' }, { kind: 'Goal' }, { archived_at: 'yesterday' }]) {
+      assert.equal(workspaceHeading({ ...workspace, headingRecord: { ...changed, ...invalid } }).pending, true);
+    }
+    assert.equal(workspaceHeading({ ...workspace, error: 'NOT_FOUND' }, catalog).title, kind);
+  }
+});

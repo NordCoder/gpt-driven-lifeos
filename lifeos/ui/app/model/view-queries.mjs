@@ -86,9 +86,15 @@ function requireRouteRecord(record, id, kind, code) {
   return record;
 }
 
-async function queryArea(areaId, expandedSubjects, request, list) {
-  const { record: area } = await request('get', { id: areaId });
-  requireRouteRecord(area, areaId, 'Area', 'AREA_UNAVAILABLE');
+async function readHeading(request, id, kind, code, onHeading) {
+  const { record } = await request('get', { id });
+  requireRouteRecord(record, id, kind, code);
+  onHeading?.(record);
+  return record;
+}
+
+async function queryArea(areaId, expandedSubjects, request, list, onHeading) {
+  const area = await readHeading(request, areaId, 'Area', 'AREA_UNAVAILABLE', onHeading);
   const scope = { area_id: areaId };
   const [tables, tasks] = await Promise.all([
     list({ kind: 'Collection', ...scope }),
@@ -190,7 +196,7 @@ async function queryArea(areaId, expandedSubjects, request, list) {
  */
 export async function queryView(
   view,
-  { expandedSubjects = () => [], request = api, list = readAll, isCurrent } = {},
+  { expandedSubjects = () => [], request = api, list = readAll, isCurrent, onHeading } = {},
 ) {
   const documentId = parseDocumentRoute(view);
   let document = null;
@@ -327,18 +333,15 @@ export async function queryView(
   if (view.startsWith('project:')) {
     const id = view.slice(8);
     const [project, state] = await Promise.all([
-      request('get', { id }),
+      readHeading(request, id, 'Project', 'PROJECT_UNAVAILABLE', onHeading),
       queryKinds(['Task'], { project_id: id }, list),
     ]);
-    return {
-      project: requireRouteRecord(project.record, id, 'Project', 'PROJECT_UNAVAILABLE'),
-      ...state,
-    };
+    return { project, ...state };
   }
   if (view.startsWith('area:')) {
     const listArea = listForRoute(view);
     if (listArea) return queryKinds(['Task'], { area_id: listArea.id }, list);
-    return queryArea(view.slice(5), expandedSubjects, request, list);
+    return queryArea(view.slice(5), expandedSubjects, request, list, onHeading);
   }
   if (view.startsWith('collection:')) {
     const id = view.slice(11);

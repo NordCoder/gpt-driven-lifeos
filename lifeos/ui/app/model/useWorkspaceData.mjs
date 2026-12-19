@@ -19,6 +19,7 @@ export function useWorkspaceData({ onNotice }) {
   const [collections, setCollections] = useState([]);
   const [sections, setSections] = useState([]);
   const [sectionPartial, setSectionPartial] = useState(false);
+  const [headingRecord, setHeadingRecord] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadedView, setLoadedView] = useState(null);
@@ -52,6 +53,7 @@ export function useWorkspaceData({ onNotice }) {
     (view) => {
       if (view === activeRef.current) return;
       activeRef.current = view;
+      setHeadingRecord(null);
       setRefreshing(false);
       requestId.current++;
       expandedSubjects.current.clear();
@@ -85,6 +87,7 @@ export function useWorkspaceData({ onNotice }) {
         loadedViewRef.current = null;
         setLoadedView(null);
         setState(EMPTY_VIEW);
+        setHeadingRecord(null);
       }
       const request = ++requestId.current;
       const version = recordsVersion.current;
@@ -109,6 +112,18 @@ export function useWorkspaceData({ onNotice }) {
           setLoading(false);
           setRefreshing(true);
         };
+        const route = queryView(view, {
+          isCurrent: valid,
+          onHeading: (record) => {
+            if (valid() && !retainSnapshot) setHeadingRecord(record);
+          },
+          expandedSubjects: () => expandedSubjects.current,
+          list: async (source) => {
+            const result = await prefetch.read(source);
+            publishAvailable();
+            return result;
+          },
+        });
         const metadata = Promise.all([
           schemaRef.current ? Promise.resolve(schemaRef.current) : api('schema', {}),
           readAll({ kind: 'Section' }),
@@ -121,18 +136,7 @@ export function useWorkspaceData({ onNotice }) {
           metadataReady = true;
           publishAvailable();
         });
-        const [snapshot] = await Promise.all([
-          queryView(view, {
-            isCurrent: valid,
-            expandedSubjects: () => expandedSubjects.current,
-            list: async (source) => {
-              const result = await prefetch.read(source);
-              publishAvailable();
-              return result;
-            },
-          }),
-          metadata,
-        ]);
+        const [snapshot] = await Promise.all([route, metadata]);
         if (!valid()) return;
         const available = prefetch.snapshot(view);
         const confirmed =
@@ -398,6 +402,7 @@ export function useWorkspaceData({ onNotice }) {
     selectedNoteOwner: showNotes ? state.noteOwner || null : null,
     noteAreaId: showNotes ? state.noteAreaId || null : null,
     noteSpaceRoute: showNotes ? state.noteSpaceRoute || null : null,
+    headingRecord: !confirmedView && loading && !error ? headingRecord : null,
     selectedArea: confirmedView ? state.area || null : null,
     areaMode: state.areaMode || null,
     areaIssue: state.areaIssue || '',

@@ -1,3 +1,4 @@
+import { listForRoute } from '../../../domain/task-lists.mjs';
 import { getRouteTitle } from '../navigation.mjs';
 import { projectAncestors } from '../../features/workspace-navigation/project-tree.mjs';
 import { recordAppearance } from '../../../domain/appearance.mjs';
@@ -10,7 +11,10 @@ import {
 export function workspaceHeading(workspace, catalog = {}) {
   const { active, loadedView, error } = workspace;
   const fallback = { title: getRouteTitle(active), parents: [] };
-  if (loadedView !== active || error) return fallback;
+  const [route, id] = active.split(':');
+  const kind = route === 'project' ? 'Project' : route === 'area' ? 'Area' : null;
+  const opening = loadedView !== active && workspace.loading && kind && !listForRoute(active);
+  if (error || (loadedView !== active && !opening)) return fallback;
 
   const documentId = parseDocumentRoute(active);
   if (documentId) {
@@ -36,17 +40,24 @@ export function workspaceHeading(workspace, catalog = {}) {
   const records = catalog.records || {};
   const find = (kind, id) =>
     id && (records[kind] || []).find((record) => record.id === id && !record.archived_at);
-  const [route, id] = active.split(':');
-  const record =
-    {
-      area: workspace.selectedArea,
-      project: workspace.selectedProject,
-      goal: workspace.selectedGoal,
-      subject: workspace.selectedSubject,
-      collection: workspace.selectedCollection,
-      page: workspace.dashboard?.page,
-      home: workspace.dashboard?.page,
-    }[route] || null;
+  // A fast title is presentation only. Editors and mutations still require
+  // the fully loaded workspace, including its scope and sections.
+  const early = workspace.headingRecord;
+  const pending = opening && (early?.kind === kind && early.id === id ? early : find(kind, id));
+  if (opening && (!pending || pending.archived_at)) {
+    return { title: '', parents: [], pending: true };
+  }
+  const record = opening
+    ? pending
+    : {
+        area: workspace.selectedArea,
+        project: workspace.selectedProject,
+        goal: workspace.selectedGoal,
+        subject: workspace.selectedSubject,
+        collection: workspace.selectedCollection,
+        page: workspace.dashboard?.page,
+        home: workspace.dashboard?.page,
+      }[route] || null;
   if (!record || record.archived_at || (id && record.id !== id)) return fallback;
 
   const parents = [];

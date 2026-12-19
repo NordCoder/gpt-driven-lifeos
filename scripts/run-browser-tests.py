@@ -83,3 +83,5 @@ else:
     with fixture("scripts/lifeos-ui-browser-fixture.mjs", "--active-ui") as url:
         run("scripts/lifeos-browser-performance.py", url)
         run("scripts/lifeos-browser-smoke.py", url)
+    with fixture("scripts/lifeos-ui-browser-fixture.mjs", "--active-ui") as url:
+        run("scripts/lifeos-progressive-browser.py", url)

@@ -3,7 +3,6 @@ import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { DataView } from '../../widgets/record-views/DataView.jsx';
 import { FinancePage } from '../finance/FinancePage.jsx';
 import { organizeArea } from '../../entities/goal/progress.mjs';
-import { SpaceHeader } from '../../shared/ui/SpaceHeader.jsx';
 import { AreaGoals } from './AreaGoals.jsx';
 import { SpaceLinks } from '../../features/workspace-navigation/SpaceLinks.jsx';
 import { DashboardPage } from '../../features/dynamic-workspace/DashboardPage.jsx';
@@ -45,11 +44,7 @@ export function AreaPage({
   );
   return (
     <section className="area-detail">
-      <SpaceHeader kind="Area" record={area} onEdit={onEdit}>
-        <p className="planning-caption">
-          {mode === 'study' ? 'Study' : mode === 'finance' ? 'Finance' : 'Tasks'} workspace
-        </p>
-      </SpaceHeader>
+      {area.data?.description && <p className="space-description">{area.data.description}</p>}
       {dashboardError && (
         <p className="warning" role="alert">
           Linked layout unavailable ({dashboardError}). You can unlink it in Edit area.

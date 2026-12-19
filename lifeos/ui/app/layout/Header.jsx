@@ -6,6 +6,7 @@ import {
   ChevronRight,
   FileText,
   Plus,
+  Pencil,
   RefreshCw,
   Star,
   X,
@@ -62,7 +63,11 @@ export function LargeTitle({ active, heading, onNavigate }) {
           </span>
         )}
         {heading?.appearance && <RecordAppearance appearance={heading.appearance} size={22} />}
-        {heading?.title || getRouteTitle(active)}
+        {heading?.pending ? (
+          <span className="heading-placeholder" />
+        ) : (
+          heading?.title || getRouteTitle(active)
+        )}
       </div>
       {heading?.subtitle && <small>{heading.subtitle}</small>}
     </div>
@@ -162,9 +167,12 @@ export function Header({
     >
       <div className="header-title">
         {!largeTitle && <Breadcrumbs heading={heading} onNavigate={onNavigate} />}
-        <h1>
+        <h1
+          aria-busy={heading?.pending || undefined}
+          aria-label={heading?.pending ? 'Loading workspace' : undefined}
+        >
           {heading?.appearance && <RecordAppearance appearance={heading.appearance} size={20} />}
-          {heading?.title || getRouteTitle(active)}
+          {!heading?.pending && (heading?.title || getRouteTitle(active))}
         </h1>
         {!largeTitle && heading?.subtitle && !query && <small>{heading.subtitle}</small>}
         {query && (
@@ -223,6 +231,9 @@ export function Header({
             busy={refreshing || savingFavorite}
             disabled={savingFavorite}
             actions={[
+              ...(sectionMenu?.onEditArea
+                ? [{ label: 'Edit area', icon: Pencil, onSelect: sectionMenu.onEditArea }]
+                : []),
               ...favoriteActions,
               ...(onOpenNotes ? [{ label: 'Notes', icon: FileText, onSelect: onOpenNotes }] : []),
               ...(sectionMenu

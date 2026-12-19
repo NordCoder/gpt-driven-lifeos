@@ -691,6 +691,10 @@ export function App() {
                       sectionMenuLabel
                         ? {
                             label: sectionMenuLabel,
+                            onEditArea:
+                              selectedArea && active === 'area:' + selectedArea.id
+                                ? () => actions.edit(selectedArea)
+                                : undefined,
                             onAddSection: openSectionCreate,
                             sectionDisabled: sectionCreateDisabled,
                           }
