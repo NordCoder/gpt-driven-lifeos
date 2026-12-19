@@ -234,6 +234,7 @@ with sync_playwright() as pw:
         assert_header()
         assert abs(large.bounding_box()["y"] - header.bounding_box()["height"]) < 1
         expect(header.locator(".header-title")).to_have_css("opacity","0")
+        expect(large).to_have_css("opacity","1")
     assert_expanded()
     page.evaluate("window.scrollTo(0,24)")
     page.wait_for_function("window.scrollY===24")
@@ -243,10 +244,30 @@ with sync_playwright() as pw:
         page.evaluate("y => window.scrollTo(0,y)",distance)
         page.wait_for_function("y => window.scrollY===y",arg=distance)
         expect(header.locator(".header-title")).to_have_css("opacity","1")
+        expect(large).to_have_css("opacity","0")
         assert_header()
         assert abs(title.bounding_box()["x"] + title.bounding_box()["width"]/2 - page.viewport_size["width"]/2) < 1
     page.evaluate("window.scrollTo(0,0)")
     page.wait_for_function("window.scrollY===0")
     assert_expanded()
     print("PASS Inbox large title, blurred header, centered title and reverse scroll")
+    page.set_viewport_size({"width":390, "height":510})
+    visit("week")
+    expect(page.locator(".week-day-jump")).to_be_visible()
+    week = page.locator(".week-header")
+    large = page.locator(".page-heading-title")
+    expect(large).to_have_css("opacity","1")
+    page.evaluate("window.scrollTo(0,120)")
+    expect(week.locator(".header-title")).to_have_css("opacity","1")
+    expect(large).to_have_css("opacity","0")
+    assert week.evaluate("""el => {
+        const header = el.getBoundingClientRect();
+        const text = el.querySelector('[data-week-range]').getBoundingClientRect();
+        const style = getComputedStyle(el, '::before');
+        return text.top > el.querySelector('h1').getBoundingClientRect().bottom &&
+            text.bottom <= header.bottom - 16 && style.backgroundImage.includes('linear-gradient');
+    }""")
+    page.evaluate("window.scrollTo(0,0)")
+    expect(large).to_have_css("opacity","1")
+    print("PASS two-row Week toolbar stays separate from the scrolling title")
     browser.close()

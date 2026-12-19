@@ -22,8 +22,9 @@
   background: color-mix(in srgb, var(--color-canvas) 19%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  mask-image: linear-gradient(black 8%, rgb(0 0 0 / 80%) 38%, transparent 100%);
-  -webkit-mask-image: linear-gradient(black 8%, rgb(0 0 0 / 80%) 38%, transparent 100%);
+  --glass-fade: linear-gradient(black 8%, rgb(0 0 0 / 80%) 38%, transparent 100%);
+  mask-image: var(--glass-fade);
+  -webkit-mask-image: var(--glass-fade);
 }
 .header.page-header,
 .header.page-header.is-tab-root:not(:has(.view-filter-chip)) {
@@ -39,6 +40,11 @@
 }
 .header.page-header .header-title {
   grid-area: 1/2;
+  /* Keep the title legible even when the browser skips backdrop compositing. */
+  --title-shade: color-mix(in srgb, var(--color-canvas) 76%, transparent);
+  background: var(--title-shade);
+  box-shadow: 0 0 8px 10px var(--title-shade);
+  border-radius: var(--radius-7);
   max-width: min(460px, calc(100vw - 212px));
   opacity: 0;
   transform: translateY(5px);
@@ -70,11 +76,15 @@
   align-items: center;
   gap: var(--space-2);
   min-height: 58px;
+  transition: opacity 150ms ease-out;
   font-size: var(--font-size-32);
   line-height: 1.15;
   font-weight: var(--font-weight-800);
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
+}
+.header.page-header.is-condensed ~ .main-scroll .page-heading-title {
+  opacity: 0;
 }
 .page-heading small {
   display: block;
@@ -157,6 +167,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .page-heading-title,
   .header.page-header .header-title {
     transition: none;
     transform: none;
@@ -174,6 +185,16 @@
 
 .header.page-header.week-header .week-header-navigation {
   grid-area: 2 / 1 / 3 / -1;
+}
+@media (max-width: 1000px) {
+  /* The range sits on a second row. Fade the glass below its text. */
+  .header.page-header.week-header::before {
+    --glass-fade: linear-gradient(black calc(100% - 20px), transparent);
+    background-image: linear-gradient(
+      transparent calc(100% - 50px),
+      color-mix(in srgb, var(--color-canvas) 68%, transparent) calc(100% - 36px)
+    );
+  }
 }
 @media (min-width: 1001px) {
   :root .sidebar-date {
