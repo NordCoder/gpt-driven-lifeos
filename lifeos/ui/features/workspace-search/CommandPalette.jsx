@@ -2,7 +2,7 @@ import React, { useContext, useLayoutEffect, useMemo, useRef, useState } from 'r
 import { SegmentedControl } from '../../shared/ui/SegmentedControl.jsx';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
-import { Circle, FileText, ArrowRight, Plus, Search, X } from 'lucide-react';
+import { Circle, FileText, ArrowRight, Plus, Search, ListFilter, X } from 'lucide-react';
 import { SearchMatch, SearchExcerpt } from './SearchMatch.jsx';
 import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
 import { supportsAppearance } from '../../../domain/appearance.mjs';
@@ -99,6 +99,7 @@ export function CommandPalette({
       if (!viewport) return;
       node.style.setProperty('--search-viewport-height', viewport.height + 'px');
       node.style.setProperty('--search-viewport-top', viewport.offsetTop + 'px');
+      node.toggleAttribute('data-low', viewport.height < 410);
     };
     fit();
     viewport?.addEventListener('resize', fit);
@@ -197,63 +198,69 @@ export function CommandPalette({
       }}
     >
       <div className="command-search-row">
-        <label className="search workspace-search-field">
-          <Search size={20} aria-hidden="true" />
-          <input
-            ref={input}
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            enterKeyHint="search"
-            aria-label={showResults ? 'Search all records' : 'Filter this view'}
-            placeholder={
-              showResults ? 'Search workspace…' : 'Filter ' + (viewTitle || 'this view') + '…'
-            }
-            value={showResults ? query : localQuery}
-            disabled={locked}
-            onChange={(event) => {
-              if (!showResults) {
-                setLocalQuery(event.target.value);
-                return;
+        <div className="command-input">
+          <label className="search workspace-search-field">
+            <span className="command-glyph">
+              {locked ? (
+                <Spinner label="Loading record" />
+              ) : showResults && loading ? (
+                <Spinner label="Searching workspace" />
+              ) : (
+                <Search size={20} aria-hidden="true" />
+              )}
+            </span>
+            <input
+              ref={input}
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              enterKeyHint="search"
+              aria-label={showResults ? 'Search all records' : 'Filter this view'}
+              placeholder={
+                showResults ? 'Search workspace…' : 'Filter ' + (viewTitle || 'this view') + '…'
               }
-              setQuery(event.target.value);
-              setSelectedId(null);
-              setError('');
-            }}
-            onKeyDown={(event) => {
-              if (event.nativeEvent?.isComposing) return;
-              if (showResults && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-                event.preventDefault();
-                move(event.key === 'ArrowDown' ? 1 : -1);
-              } else if (event.key === 'Enter') {
-                event.preventDefault();
-                if (showResults) void choose(results[selected]);
-                else applyFilter(localQuery.trim());
-              }
-            }}
-          />
-        </label>
-        {(showResults ? query : localQuery) && !locked && (
-          <button
-            type="button"
-            className="ghost-button search-clear"
-            aria-label="Clear search text"
-            onClick={() => {
-              if (showResults) {
-                setQuery('');
+              value={showResults ? query : localQuery}
+              disabled={locked}
+              onChange={(event) => {
+                if (!showResults) {
+                  setLocalQuery(event.target.value);
+                  return;
+                }
+                setQuery(event.target.value);
                 setSelectedId(null);
-              } else setLocalQuery('');
-              input.current?.focus();
-            }}
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
-        )}
-        {locked ? (
-          <Spinner label="Loading record" />
-        ) : showResults && loading ? (
-          <Spinner label="Searching workspace" />
-        ) : null}
+                setError('');
+              }}
+              onKeyDown={(event) => {
+                if (event.nativeEvent?.isComposing) return;
+                if (showResults && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+                  event.preventDefault();
+                  move(event.key === 'ArrowDown' ? 1 : -1);
+                } else if (event.key === 'Enter') {
+                  event.preventDefault();
+                  if (showResults) void choose(results[selected]);
+                  else applyFilter(localQuery.trim());
+                }
+              }}
+            />
+          </label>
+          {(showResults ? query : localQuery) && !locked && (
+            <button
+              type="button"
+              className="ghost-button search-clear"
+              aria-label="Clear search text"
+              onClick={() => {
+                if (showResults) {
+                  setQuery('');
+                  setError('');
+                  setSelectedId(null);
+                } else setLocalQuery('');
+                input.current?.focus();
+              }}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          )}
+        </div>
         <button
           type="button"
           className="ghost-button command-close"
@@ -264,27 +271,35 @@ export function CommandPalette({
           <span>Cancel</span>
         </button>
       </div>
-      {viewFilter !== null && (
-        <div className="command-modes" role="group" aria-label="Search scope">
-          <button
-            type="button"
-            aria-pressed={showResults}
-            disabled={locked}
-            onClick={() => switchMode('workspace')}
-          >
-            Workspace
-          </button>
-          <button
-            type="button"
-            aria-pressed={!showResults}
-            disabled={locked}
-            onClick={() => switchMode('view')}
-          >
-            This view
-            {viewFilter && <span className="search-active-dot" aria-label="Active filter" />}
-          </button>
-        </div>
-      )}
+      <div className="command-band">
+        <SegmentedControl
+          className="command-categories"
+          label="Search category"
+          options={searchCategories}
+          value={showResults ? category : null}
+          disabled={locked}
+          onChange={(id) => {
+            setCategory(id);
+            switchMode('workspace');
+          }}
+        />
+        {viewFilter !== null && (
+          <div className="command-modes" role="group" aria-label="Search scope">
+            <button
+              type="button"
+              aria-pressed={!showResults}
+              aria-label="This view"
+              title="Filter this view"
+              disabled={locked}
+              onClick={() => switchMode(showResults ? 'view' : 'workspace')}
+            >
+              <ListFilter aria-hidden="true" size={18} />
+              <span className="command-mode-label">This view</span>
+              {viewFilter && <span className="search-active-dot" aria-label="Active filter" />}
+            </button>
+          </div>
+        )}
+      </div>
       {denied && (
         <p className="form-error" role="alert">
           Search unavailable. Check your access and reopen search.
@@ -297,16 +312,6 @@ export function CommandPalette({
       )}
       {showResults ? (
         <>
-          <SegmentedControl
-            label="Search category"
-            options={searchCategories}
-            value={category}
-            disabled={locked}
-            onChange={(id) => {
-              setCategory(id);
-              setSelectedId(null);
-            }}
-          />
           <div className="command-results">
             {recentResults.length > 0 && <p className="command-section-label">Recent</p>}
             {results.map((entry, position) => {
@@ -367,35 +372,35 @@ export function CommandPalette({
                 {query.trim() ? 'No matches.' : 'Type to search your workspace.'}
               </p>
             )}
+            {!query.trim() && recentLookup?.failed && (
+              <p className="command-index-warning">Some recent items could not be loaded.</p>
+            )}
+            {query.trim() && !denied && index?.failed.length > 0 && (
+              <div className="command-index-warning">
+                <span role="status">Some results couldn’t be loaded.</span>
+                <button
+                  type="button"
+                  className="ghost-button"
+                  disabled={locked || loading}
+                  onClick={retry}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+            {query.trim() && !denied && index?.partial.length > 0 && (
+              <p className="command-index-warning">
+                {index.partial.includes('JournalEntry')
+                  ? 'Some records or long notes may be missing.'
+                  : 'Some records are outside the search index.'}
+              </p>
+            )}
           </div>
-          {!query.trim() && recentLookup?.failed && (
-            <p className="warning">Some recent items could not be loaded.</p>
-          )}
-          {query.trim() && !denied && index?.failed.length > 0 && (
-            <div className="command-index-warning">
-              <span role="status">Some results couldn’t be loaded.</span>
-              <button
-                type="button"
-                className="ghost-button"
-                disabled={locked || loading}
-                onClick={retry}
-              >
-                Retry
-              </button>
-            </div>
-          )}
-          {query.trim() && !denied && index?.partial.length > 0 && (
-            <p className="command-index-warning">
-              {index.partial.includes('JournalEntry')
-                ? 'Some records or long notes may be missing.'
-                : 'Some records are outside the search index.'}
-            </p>
-          )}
           <div className="command-hint">↑ ↓ Navigate · Enter Open · Esc Close</div>
         </>
       ) : (
         <div className="command-local-filter">
-          <p>Filter only the current view. Other pages and records are unchanged.</p>
+          <p>Filter this view without changing other pages.</p>
           <div>
             <button className="cancel" type="button" onClick={() => applyFilter('')}>
               Clear filter

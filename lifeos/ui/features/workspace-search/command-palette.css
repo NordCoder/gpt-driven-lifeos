@@ -28,10 +28,33 @@
   gap: var(--space-2);
 }
 
-.command-search-row label {
+.command-input,
+.command-band .command-categories {
   flex: 1;
   min-width: 0;
-  max-width: none;
+}
+
+.command-input {
+  position: relative;
+}
+
+.command-glyph {
+  display: grid;
+  place-items: center;
+  flex: 0 0 20px;
+}
+
+.command-palette .command-input input:not(:placeholder-shown) {
+  padding-inline-end: var(--control-touch);
+}
+
+.command-input .search-clear {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--control-touch);
+  min-height: var(--control-touch);
+  padding: 0;
+  border-radius: 50%;
 }
 
 .command-search-row input {
@@ -47,21 +70,37 @@
   display: none;
 }
 
-.command-modes {
+.command-band {
   display: flex;
+  align-items: center;
   flex: none;
-  flex-wrap: wrap;
   gap: var(--space-1);
 }
 
 .command-modes button {
-  min-height: 32px;
-  padding: var(--space-1) var(--space-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  position: relative;
+  min-height: 36px;
+  min-width: var(--control-touch);
+  padding: 0 var(--space-2);
   border: 0;
-  border-radius: var(--radius-7);
+  border-radius: var(--radius-11);
   background: transparent;
   color: var(--color-text-secondary);
   font-size: var(--font-size-13);
+  cursor: pointer;
+}
+
+.command-modes button[aria-pressed='true'] {
+  background: var(--color-editor-hover);
+  color: var(--color-editor-accent);
+}
+
+.command-band .command-categories button {
+  padding-inline: var(--space-1);
 }
 
 .command-results {
@@ -95,14 +134,7 @@
   color: var(--color-editor-accent);
 }
 
-.command-modes button[aria-pressed='true'] {
-  background: transparent;
-  color: var(--color-editor-accent);
-  font-weight: var(--font-weight-600);
-}
-
-.command-palette .command-search-row:focus-within > label {
-  border-color: var(--color-focus);
+.command-input:focus-within .command-glyph {
   color: var(--color-editor-accent);
 }
 .command-search-row input {
@@ -180,8 +212,8 @@
 }
 
 .search-active-dot {
-  display: inline-block;
-  margin-inline-start: var(--space-1);
+  position: absolute;
+  inset: var(--space-1) var(--space-1) auto auto;
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -206,10 +238,16 @@
     font-size: var(--font-size-16);
   }
 
+  .command-palette .command-close {
+    color: var(--color-editor-accent);
+    background: transparent;
+  }
+
   .command-close span {
     display: inline;
   }
 
+  .command-mode-label,
   .command-close > svg,
   .command-hint {
     display: none;
@@ -223,6 +261,34 @@
   .command-result.workspace-search-result {
     min-height: var(--control-touch);
   }
+}
+
+@media (max-width: 375px) {
+  .command-band .command-categories button {
+    padding-inline: 0;
+    font-size: var(--font-size-13);
+  }
+}
+
+.command-palette[data-low] {
+  --search-inset: max(8px, env(safe-area-inset-top, 0px));
+  position: fixed;
+  inset: calc(var(--search-viewport-top, 0px) + var(--search-inset)) 0 auto;
+  margin: 0 auto;
+  max-width: calc(
+    100vw - 2 * max(8px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))
+  );
+  max-height: calc(var(--search-viewport-height, 100dvh) - var(--search-inset) - 8px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.command-palette[data-low] .command-hint {
+  display: none;
+}
+
+.command-palette[data-low] :is(.command-results, .command-local-filter) {
+  min-height: 60px;
 }
 
 .saved-filters {

@@ -299,6 +299,26 @@ with sync_playwright() as pw:
                     check_width()
                     rect=palette.bounding_box()
                     assert rect["x"]>=0 and rect["y"]>=0 and rect["x"]+rect["width"]<=width+1 and rect["y"]+rect["height"]<=height+1,rect
+                if route=="today":
+                    width_before=search.bounding_box()["width"]
+                    palette.get_by_role("button", name="Clear search text", exact=True).tap()
+                    expect(search).to_be_focused()
+                    assert search.bounding_box()["width"] == width_before
+                    search.fill(parent["title"])
+                    with viewport_geometry(page) as viewport:
+                        viewport(218, 26)
+                        expect(palette).to_have_attribute("data-low", "")
+                        assert palette.evaluate("""node=>{
+                            const results=node.querySelector('.command-results');
+                            const bounds=node.getBoundingClientRect();
+                            return bounds.top>=26 && bounds.bottom<=245 && results.clientHeight>=58 &&
+                              results.scrollWidth<=results.clientWidth+1;
+                        }""")
+                    palette.get_by_role("button",name="This view",exact=True).tap()
+                    expect(palette.get_by_role("textbox",name="Filter this view",exact=True)).to_be_focused()
+                    palette.get_by_role("button",name="Tasks",exact=True).tap()
+                    expect(search).to_be_focused()
+                    expect(search).to_have_value(parent["title"])
                 palette.get_by_role("button",name="Close command palette",exact=True).tap()
                 expect(palette).to_have_count(0)
                 expect(search_trigger).to_be_focused()
