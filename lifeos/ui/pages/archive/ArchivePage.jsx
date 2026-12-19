@@ -1,6 +1,7 @@
 import React, { useContext, useState } from 'react';
 import { BusyContent } from '../../shared/ui/Spinner.jsx';
-import { ArchiveRestore } from 'lucide-react';
+import { ArchiveRestore, ListFilter } from 'lucide-react';
+import { ChoiceParameter } from '../../features/record-editor/Parameters.jsx';
 import {
   CompletionContext,
   PendingContext,
@@ -53,7 +54,7 @@ function ArchiveRow({ record, className = 'archive-record', phase, error, ...res
           <span className="task-row-title">{record.title}</span>
           <div className="task-row-meta">
             <span>
-              {archiveLabel(record.kind)}
+              {archiveLabel(record.kind).replace(/s$/, '')}
               {folder && ' · ' + folder}
               {' · '}
               <time dateTime={record.archived_at}>{clockLabel(record.archived_at)}</time>
@@ -117,29 +118,33 @@ export function ArchivePage({
   onRefresh,
 }) {
   const [kind, setKind] = useState('');
-  const archived = archiveKinds
+  const available = archiveKinds.filter(
+    (item) => item === kind || records[item]?.some((record) => record.archived_at),
+  );
+  const archived = available
     .filter((item) => !kind || item === kind)
     .flatMap((item) => records[item] || [])
     .filter((record) => record.archived_at && matchesRecord(record, query));
   return (
     <section className="archive-page" aria-label="Archived records">
-      <label className="field-label">
-        Record type
-        <select
-          aria-label="Record type"
-          value={kind}
-          onChange={(event) => setKind(event.target.value)}
-        >
-          <option value="">All record types</option>
-          {archiveKinds
-            .filter((item) => !legacyLabels[item] || records[item]?.length)
-            .map((item) => (
-              <option key={item} value={item}>
-                {archiveLabel(item)}
-              </option>
-            ))}
-        </select>
-      </label>
+      {(available.length > 1 || kind) && (
+        <div className="parameter-strip" data-filtered={Boolean(kind)}>
+          <ChoiceParameter icon={ListFilter} label="All types">
+            <select
+              aria-label="Record type"
+              value={kind}
+              onChange={(event) => setKind(event.target.value)}
+            >
+              <option value="">All record types</option>
+              {available.map((item) => (
+                <option key={item} value={item}>
+                  {archiveLabel(item)}
+                </option>
+              ))}
+            </select>
+          </ChoiceParameter>
+        </div>
+      )}
       {partial && <p className="warning">Some archived records are missing from this view.</p>}
       {Object.keys(errors).length > 0 && (
         <div className="warning" role="status">
@@ -174,7 +179,11 @@ export function ArchivePage({
                 ? 'No matching records'
                 : 'Archive is empty'
           }
-          detail="Restore records here. Related records are not automatically archived or restored."
+          detail={
+            query || kind
+              ? 'Try another search or record type.'
+              : 'Archived items will appear here.'
+          }
         />
       )}
     </section>

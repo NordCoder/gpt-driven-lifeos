@@ -71,7 +71,17 @@ with sync_playwright() as pw:
                         button.scrollWidth<=button.clientWidth+1;
                 });
             }""")
-            print("PASS archive restore alignment for tasks, sections and long record titles",device,flush=True)
+            kind_filter=page.get_by_role("combobox",name="Record type",exact=True)
+            assert kind_filter.evaluate('''el=>{
+                const r=el.getBoundingClientRect();
+                return r.height>=44 && document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el;
+            }''')
+            kind_filter.select_option("Section")
+            expect(page.locator(".archive-section").first).to_be_visible()
+            expect(page.locator(".archive-task,.archive-record")).to_have_count(0)
+            kind_filter.select_option("")
+            expect(page.locator(".archive-task").first).to_be_visible()
+            print("PASS archive order, filters and aligned restore actions",device,flush=True)
             visit("collections",".collection-view")
             area=create("Area","area",{})
             project=create("Project","project",{},area_id=area["id"])

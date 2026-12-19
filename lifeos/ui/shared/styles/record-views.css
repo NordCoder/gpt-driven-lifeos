@@ -565,6 +565,16 @@ button.day.selected {
   text-align: left;
 }
 
+.archive-page .parameter-strip {
+  margin-bottom: var(--space-3);
+}
+.archive-page [data-filtered='true'] .native-parameter > span {
+  color: var(--color-accent);
+  border-color: var(--color-accent-border);
+}
+.archive-page [data-filtered='true'] .native-parameter svg {
+  color: currentColor;
+}
 .archive-page .task.task-row {
   --task-row-text-offset: 0px;
 }
