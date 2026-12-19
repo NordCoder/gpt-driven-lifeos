@@ -2317,6 +2317,12 @@ with sync_playwright() as playwright:
                 expect(choice(parent_panel, "Parent", prohibited["id"])).to_have_count(0)
             expect(parent_panel.get_by_role("textbox")).to_have_count(1)
             search_parent=parent_panel.get_by_label("Search parent tasks", exact=True)
+            parent_results=parent_panel.get_by_role("listbox", name="Parent", exact=True)
+            unfiltered_height=parent_results.bounding_box()["height"]
+            search_parent.fill("No such parent "+device)
+            expect(parent_results.get_by_role("option")).to_have_count(0)
+            expect(parent_results.get_by_text("No matches", exact=True)).to_be_visible()
+            assert abs(parent_results.bounding_box()["height"]-unfiltered_height)<1
             search_parent.fill(other_parent["title"].upper())
             expect(choice(parent_panel, "Parent", linked_task["id"])).to_have_count(0)
             expect(choice(parent_panel, "Parent", other_parent["id"])).to_have_count(1)

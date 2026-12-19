@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 import { SearchField } from '../../../shared/ui/SearchField.jsx';
 
@@ -12,7 +12,17 @@ export function TaskChoiceSelect({
   children,
   'aria-label': label,
 }) {
-  const [query, setQuery] = useState('');
+  const list = useRef(null);
+  const [{ query, height }, setFilter] = useState({ query: '', height: 0 });
+  function filter(query) {
+    const node = list.current;
+    // Keep a compact sheet or floating panel anchored as matches disappear.
+    // The destination sheet scrolls all its lists together and has no height cap.
+    const reserved =
+      height || (getComputedStyle(node).maxHeight === 'none' ? 0 : node.clientHeight);
+    node.scrollTop = 0;
+    setFilter({ query, height: query.trim() ? reserved : 0 });
+  }
   const items = useMemo(
     () =>
       mobile
@@ -47,11 +57,17 @@ export function TaskChoiceSelect({
           aria-label={prompt}
           placeholder={prompt}
           value={query}
-          onChange={setQuery}
+          onChange={filter}
           onSubmit={(input) => input.blur()}
         />
       )}
-      <div role="listbox" aria-label={label} className="mobile-task-choice-list">
+      <div
+        ref={list}
+        role="listbox"
+        aria-label={label}
+        className="mobile-task-choice-list"
+        style={needle && height ? { minHeight: height, alignContent: 'start' } : undefined}
+      >
         {visible.map((item) => (
           <button
             type="button"
