@@ -1,5 +1,6 @@
 /** @typedef {import('./contracts.ts').ApiOperation} ApiOperation */
 
+import { matchesRecordReceipt } from './record-receipt.mjs';
 import { tabHeaders } from './tab-session.mjs';
 import { taskLists, listAreaArgs } from '../../../domain/task-lists.mjs';
 import { beginMutation, settleMutation } from './mutation-markers.mjs';
@@ -102,20 +103,16 @@ export async function api(operation, args, options) {
   }
 
   if (response.ok && payload?.status === 'ok') {
-    if (['create', 'update', 'note_replace', 'archive', 'restore'].includes(operation)) {
-      if (typeof payload.record?.id !== 'string') throw new LifeOSApiError('NETWORK_UNKNOWN');
-    } else if (
-      [
-        'complete_tree',
-        'restore_tree',
-        'move_tree',
-        'move_note_folder',
-        'archive_note_folder',
-      ].includes(operation)
+    if (
+      (operation === 'get' || operation === 'note_stat') &&
+      (!args ||
+        !('id' in args) ||
+        (operation === 'get' ? payload.record?.id : payload.id) !== args.id)
     ) {
-      if (!Array.isArray(payload.records) || !payload.records.length)
-        throw new LifeOSApiError('NETWORK_UNKNOWN');
+      throw new LifeOSApiError('INVALID_RESPONSE');
     }
+    if (!matchesRecordReceipt(operation, args ?? {}, payload))
+      throw new LifeOSApiError('NETWORK_UNKNOWN');
     // A partial catalog can confirm an Area's presence, never absence.
     if (operation === 'list' && Array.isArray(payload.items) && payload.items[0]?.kind === 'Area') {
       for (const list of taskLists) {
