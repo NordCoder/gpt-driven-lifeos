@@ -1,3 +1,4 @@
+import { isTaskDone } from '../domain/task-status.mjs'
 import { taskLists, listAreaArgs } from '../domain/task-lists.mjs'
 import { automationIdentity, checkAutomationEvolution } from '../automation.mjs'
 import { integrationIdentity, checkIntegrationEvolution } from '../integrations.mjs'
@@ -16,18 +17,17 @@ import { cleanupSubjectNotes } from './subject-notes-cleanup.mjs'
 import { noteFolderGuard } from '../domain/note-folders.mjs'
 import { mutateNoteFolder } from './move-note-folder.mjs'
 
-const doneTask=r=>['done','completed'].includes(String(r.data.status||'').toLowerCase())
 function guardRecurrenceStatus(previous,next){
  if(next.kind!=='Task')return
- if(!previous){if(next.data.recurrence&&doneTask(next))throw fail('INVALID_STATE','recurrence.status');return}
- if((previous.data.recurrence||next.data.recurrence)&&doneTask(previous)!==doneTask(next))throw fail('INVALID_STATE','recurrence.use_complete_tree');
- if(doneTask(previous)&&(previous.data.recurrence||next.data.recurrence)&&canonical(previous.data.recurrence??null)!==canonical(next.data.recurrence??null))throw fail('INVALID_STATE','recurrence.completed');
+ if(!previous){if(next.data.recurrence&&isTaskDone(next))throw fail('INVALID_STATE','recurrence.status');return}
+ if((previous.data.recurrence||next.data.recurrence)&&isTaskDone(previous)!==isTaskDone(next))throw fail('INVALID_STATE','recurrence.use_complete_tree');
+ if(isTaskDone(previous)&&(previous.data.recurrence||next.data.recurrence)&&canonical(previous.data.recurrence??null)!==canonical(next.data.recurrence??null))throw fail('INVALID_STATE','recurrence.completed');
 }
 
 async function guardLegacyStatus(db,previous,next){
  if(previous.kind!=='Task'||!(previous.data.repeat||next.data.repeat))return
- if(!doneTask(previous)&&doneTask(next))throw fail('INVALID_STATE','recurrence.use_complete_tree')
- if(doneTask(previous)&&(!doneTask(next)||previous.data.repeat!==next.data.repeat)){
+ if(!isTaskDone(previous)&&isTaskDone(next))throw fail('INVALID_STATE','recurrence.use_complete_tree')
+ if(isTaskDone(previous)&&(!isTaskDone(next)||previous.data.repeat!==next.data.repeat)){
   const prior=await latestRootCompletion(db,previous.id)
   if(hasCreatedOccurrence(prior))throw fail('INVALID_STATE','recurrence.use_restore_tree')
   if(await historicalLegacySuccessor(db,previous,prior))throw fail('INVALID_STATE','recurrence.historical_successor')

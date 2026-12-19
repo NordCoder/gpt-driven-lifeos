@@ -1,3 +1,4 @@
+import { isOpenTask } from '../domain/task-status.mjs'
 import { fail } from '../schema.mjs'
 import { digest } from '../persistence/identity.mjs'
 import { first, q } from '../persistence/d1.mjs'
@@ -7,7 +8,6 @@ import { validateRecord } from '../domain/record-validation.mjs'
 import { nextOccurrence, recurrenceSchedulePatch } from '../domain/recurrence.mjs'
 import { legacyOccurrence } from '../domain/legacy-recurrence.mjs'
 
-const terminal=r=>['done','completed','cancelled'].includes(String(r.data.status||'').toLowerCase())
 
 // Called only for an open recurrent root. The successor is a sibling,
 // never part of the tree being completed. No child is cloned.
@@ -30,7 +30,7 @@ export async function planSuccessor(db,root,timestamp,legacyZone){
  }
  if(data.parent_id){
   parent=await getRecord(db,data.parent_id)
-  if(!parent||parent.kind!=='Task'||parent.archived_at||terminal(parent)||
+  if(parent?.kind!=='Task'||!isOpenTask(parent)||
     !await first(db,parentChainSql,[parent.id,after.id]))throw fail('INVALID_STATE','parent_id')
  }
  const encoded=await validateRecord(db,after)

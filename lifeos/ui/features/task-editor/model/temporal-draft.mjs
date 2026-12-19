@@ -1,3 +1,4 @@
+import { isDoneStatus } from '../../../entities/task/status.mjs';
 import { MAX_TASK_TITLE_JSON_BYTES } from '../../../../domain/task-title-limits.mjs';
 import { makeClock, wallInstants } from '../../../entities/task/intent/calendar.mjs';
 import { readDayOfMonthField } from '../../../entities/task/intent/extended-calendar.mjs';
@@ -218,11 +219,8 @@ export function resolveTemporalDraft({
   }
   if (recurrence && !schedule.at)
     repeatError = 'Remove the recurrence before clearing its scheduled date.';
-  if (
-    explicitRepeat &&
-    ['done', 'completed'].includes(String(initial.status || '').toLowerCase()) &&
-    (initial.recurrence || recurrence)
-  )
+  const wasDone = isDoneStatus(initial.status);
+  if (explicitRepeat && wasDone && (initial.recurrence || recurrence))
     repeatError = 'Undo completion before editing a structured recurrence.';
 
   const properties = resolveShortcuts(parsed.candidates, {
@@ -237,8 +235,7 @@ export function resolveTemporalDraft({
     (a, b) => a.start - b.start,
   );
   const cleanTitle = cleanShortcutTitle(title, allApplied);
-  const wasDone = ['done', 'completed'].includes(String(initial.status || '').toLowerCase());
-  const isDone = ['done', 'completed'].includes(String(properties.status).toLowerCase());
+  const isDone = isDoneStatus(properties.status);
   if ((recurrence || repeat || initial.recurrence || initial.repeat) && wasDone !== isDone)
     repeatError = isDone
       ? 'Complete a recurring task through its completion control.'

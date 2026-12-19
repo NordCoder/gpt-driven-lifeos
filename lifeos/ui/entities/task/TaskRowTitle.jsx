@@ -1,4 +1,5 @@
 import React, { useId } from 'react';
+import { isTaskDone } from './status.mjs';
 import { statusText } from '../record/presentation.mjs';
 import { taskDurationLabel, taskLabels } from './presentation.mjs';
 import { taskRepeatLabel } from './recurrence-label.mjs';
@@ -22,7 +23,7 @@ export function TaskRowTitle({
   const description = text && text !== record.title.trim() ? text : '';
   const labels = taskLabels(data.labels);
   const status =
-    data.status && !['todo', 'done', 'completed'].includes(data.status.toLowerCase())
+    data.status && data.status.toLowerCase() !== 'todo' && !isTaskDone(record)
       ? statusText(data.status)
       : undefined;
   const repeat = taskRepeatLabel(data);

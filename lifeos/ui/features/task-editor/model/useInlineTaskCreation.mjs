@@ -104,10 +104,7 @@ export function useInlineTaskCreation({
     if (journal.current) return;
     const draft = drafts.get(key);
     if (!draft) return;
-    if (
-      ['done', 'completed'].includes(String(values.data?.status || '').toLowerCase()) &&
-      !isTaskDone(draft.record || {})
-    ) {
+    if (isTaskDone(values) && !isTaskDone(draft.record || {})) {
       change(key, { ...draft, error: 'Complete the task using its circle.' });
       return;
     }

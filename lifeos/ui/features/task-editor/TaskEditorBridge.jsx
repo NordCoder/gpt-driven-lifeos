@@ -130,10 +130,7 @@ export function TaskEditorBridge({
       setError('Enter a task name');
       return;
     }
-    if (
-      ['done', 'completed'].includes(String(data.status || '').toLowerCase()) &&
-      !isTaskDone(record || {})
-    ) {
+    if (isTaskDone(values) && !isTaskDone(record || {})) {
       setError('Complete the task using its circle so subtasks are completed too.');
       return;
     }

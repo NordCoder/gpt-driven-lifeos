@@ -1,3 +1,4 @@
+import { isOpenTask, isTaskDone } from '../domain/task-status.mjs'
 import { only, key, id, integer, fail, bytes, MAX_PAGE_BYTES } from '../schema.mjs'
 import { digest, now } from '../persistence/identity.mjs'
 import { first, all, q } from '../persistence/d1.mjs'
@@ -6,7 +7,6 @@ import { insertSuccessor, planSuccessor } from './task-recurrence.mjs'
 import { makeClock } from '../ui/entities/task/intent/calendar.mjs'
 
 const treeSql="WITH RECURSIVE tree(id) AS (SELECT ? UNION SELECT child.id FROM lifeos_records child JOIN tree p ON json_extract(child.data_json,'$.parent_id')=p.id WHERE child.kind='Task') ";
-const openTask=r=>!r.archived_at&&!['done','completed','cancelled'].includes(String(r.data.status||'').toLowerCase());
 
 async function groupReceipt(db,mutationKey,hash,rootId,requestId){
  const saved=await first(db,'SELECT request_id,intent_hash,changes_json FROM lifeos_change_groups WHERE mutation_key=?',[mutationKey]);
@@ -69,7 +69,7 @@ export async function treeMutation(db,op,args,request_id){
    // An old completed record may have been imported or completed by the
    // split-write client. Reopen just the root only if no old successor is
    // recorded. Never pretend that an old split write is an atomic undo.
-   if(args.legacy_reopen!==true||!['done','completed'].includes(String(root.data.status||'').toLowerCase()))throw fail('INVALID_STATE');
+   if(args.legacy_reopen!==true||!isTaskDone(root))throw fail('INVALID_STATE');
    if(await historicalLegacySuccessor(db,root,prior))throw fail('INVALID_STATE','recurrence.historical_successor');
    targets.push(root);
    restoreSources.set(rootId,{...root,data:{...root.data,status:'todo',completed_at:null}});
@@ -93,7 +93,7 @@ export async function treeMutation(db,op,args,request_id){
   if(snapshot.length>250)throw fail('LIMIT_EXCEEDED');
   if(snapshot[0]?.revision!==root.revision)throw fail('REVISION_CONFLICT');
   if(root.data.parent_id&&snapshot.some(row=>row.id===root.data.parent_id))throw fail('INVALID_STATE','parent_id');
-  targets=snapshot.filter(openTask);
+  targets=snapshot.filter(isOpenTask);
   // Recurrent descendants are independent series. Complete them explicitly
   // rather than silently ending them as part of an ancestor completion.
   if(targets.some(row=>row.id!==root.id&&(row.data.recurrence||row.data.repeat)))throw fail('INVALID_STATE','recurrence.descendant');
@@ -105,7 +105,7 @@ export async function treeMutation(db,op,args,request_id){
   const after={...prev,revision:prev.revision+1,updated_at:timestamp,archived_at:original===null?timestamp:original?original.archived_at:prev.archived_at,data:op==='complete_tree'?{...prev.data,status:'done',completed_at:timestamp}:original===null?prev.data:original.data};
   return {before:prev,after};
  });
- const successor=op==='complete_tree'&&openTask(root)&&(root.data.recurrence||legacy)?await planSuccessor(db,root,timestamp,args.legacy_zone):null;
+ const successor=op==='complete_tree'&&isOpenTask(root)&&(root.data.recurrence||legacy)?await planSuccessor(db,root,timestamp,args.legacy_zone):null;
  if(successor){
   if(changes.length>=50)throw fail('LIMIT_EXCEEDED');
   changes.push(successor.change);

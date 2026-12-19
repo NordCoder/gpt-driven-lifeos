@@ -1,3 +1,4 @@
+import { isOpenTask, isTaskDone } from '../domain/task-status.mjs'
 import { fail, only, id, key, integer, recordTitle, object, bytes, MAX_PAGE_BYTES } from '../schema.mjs'
 import { checkAutomationEvolution } from '../automation.mjs'
 import { checkIntegrationEvolution } from '../integrations.mjs'
@@ -9,7 +10,6 @@ import { nullableId, validateRecord } from '../domain/record-validation.mjs'
 
 const treeSql="WITH RECURSIVE tree(id) AS (SELECT ? UNION SELECT child.id FROM lifeos_records child JOIN tree p ON json_extract(child.data_json,'$.parent_id')=p.id WHERE child.kind='Task') ";
 const same=(a,b)=>(a??null)===(b??null);
-const completed=data=>['done','completed'].includes(String(data?.status||'').toLowerCase());
 const sectionFits=(section,task)=>section?.kind==='Section'&&(
  section.data.scope_type==='global'||
  section.data.scope_type==='project'&&section.data.scope_id===task.project_id||
@@ -29,7 +29,7 @@ async function groupReceipt(db,mutationKey,hash,requestId){
 // sibling_positions array means the moving task already fits in a rank gap.
 const sameScope=(a,b)=>same(a.area_id,b.area_id)&&same(a.project_id,b.project_id)&&
  same(a.data.subject_id,b.data.subject_id)&&same(a.data.section_id,b.data.section_id)&&!b.data.section;
-const movable=r=>r?.kind==='Task'&&!r.archived_at&&!completed(r.data)&&String(r.data.status).toLowerCase()!=='cancelled';
+const movable=r=>r?.kind==='Task'&&isOpenTask(r);
 
 async function hierarchyPlan(db,args,moved,rows,section){
  const parentId=nullableId(args.data.parent_id,'parent_id');
@@ -81,7 +81,7 @@ export async function moveTaskTree(db,args,requestId){
  if(own(args,'project_id'))moved.project_id=nullableId(args.project_id,'project_id');
  if(!hierarchy&&!same(root.data.parent_id,moved.data.parent_id))throw fail('INVALID_ARGUMENT','parent_id');
  // Completion belongs to complete_tree, never to a scope edit.
- if(completed(root.data)!==completed(moved.data))throw fail('INVALID_STATE','status');
+ if(isTaskDone(root)!==isTaskDone(moved))throw fail('INVALID_STATE','status');
  const projectChanged=!same(root.project_id,moved.project_id),areaChanged=!same(root.area_id,moved.area_id),
  subjectChanged=!same(root.data.subject_id,moved.data.subject_id),
  sectionChanged=!same(root.data.section_id,moved.data.section_id)||!same(root.data.section,moved.data.section);
