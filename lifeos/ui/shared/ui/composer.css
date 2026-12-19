@@ -91,7 +91,7 @@
 }
 .command-palette .workspace-search-field {
   gap: var(--space-2);
-  border: 0;
+  border-width: 0;
   background: transparent;
   padding-inline: var(--space-2);
   min-height: var(--control-touch);
