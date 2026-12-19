@@ -1,6 +1,7 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useRef, useState } from 'react';
 import {
   RotateCcw,
+  BookmarkPlus,
   ArrowDownUp,
   CalendarDays,
   Tags,
@@ -25,6 +26,9 @@ import { isTaskCancelled } from '../../entities/task/status.mjs';
 export function FiltersPage({ records, catalog, onAdd, ...props }) {
   const [localSettings, setLocalSettings] = useState(defaultFilter);
   const preferences = useContext(FilterPreferences);
+  const [nameEditor, setNameEditor] = useState(null);
+  const creating = nameEditor?.mode === 'create';
+  const saveButton = useRef(null);
   const { ordering, batchPending } = useContext(SectionsContext);
   const settings = preferences?.settings || localSettings;
   const setSettings = preferences?.onSettings || setLocalSettings;
@@ -79,6 +83,19 @@ export function FiltersPage({ records, catalog, onAdd, ...props }) {
         >
           <RotateCcw size={17} aria-hidden="true" />
         </button>
+        {preferences && (
+          <button
+            ref={saveButton}
+            className="ghost-button"
+            aria-label="Save current filter"
+            title="Save current filter"
+            aria-expanded={creating}
+            type="button"
+            onClick={() => setNameEditor(creating ? null : { mode: 'create' })}
+          >
+            <BookmarkPlus size={19} aria-hidden="true" />
+          </button>
+        )}
       </div>
       <div className={'parameter-strip ' + styles.criteria}>
         <ChoiceParameter label="Tasks" icon={CalendarDays}>
@@ -201,7 +218,14 @@ export function FiltersPage({ records, catalog, onAdd, ...props }) {
           A selected label or project is not in the loaded catalog. Its exact filter is retained.
         </p>
       )}
-      <SavedFilters />
+      <SavedFilters
+        editor={nameEditor}
+        onEdit={(id) => setNameEditor({ mode: 'rename', id })}
+        onClose={() => {
+          setNameEditor(null);
+          if (creating) saveButton.current?.focus({ preventScroll: true });
+        }}
+      />
       {active && !filtered.length && (
         <p className="planning-caption">
           New tasks use normal creation defaults. Clear search and filters to find them.

@@ -387,6 +387,7 @@ with sync_playwright() as playwright:
         page.get_by_label("Label", exact=True).select_option("synthetic")
         expect(page.get_by_text("Synthetic root task", exact=True)).to_be_visible()
         expect(page.get_by_text("Synthetic study task", exact=True)).to_have_count(0)
+        page.get_by_role("button", name="Save current filter", exact=True).click()
         page.get_by_label("Filter name", exact=True).fill("Synthetic saved filter")
         page.get_by_role("button", name="Save filter", exact=True).click()
         page.get_by_role("button", name="Pin Synthetic saved filter", exact=True).click()
@@ -3211,9 +3212,11 @@ with sync_playwright() as playwright:
 
             saved_name=prefix+" saved criteria"
             saved=panel.get_by_role("region",name="Saved filters",exact=True)
+            activate(panel.get_by_role("button",name="Save current filter",exact=True))
             saved.get_by_label("Filter name",exact=True).fill(saved_name)
             activate(saved.get_by_role("button",name="Save filter",exact=True))
             expect(saved.get_by_role("button",name=saved_name,exact=True)).to_be_visible()
+            activate(panel.get_by_role("button",name="Save current filter",exact=True))
             saved.get_by_label("Filter name",exact=True).fill(saved_name)
             activate(saved.get_by_role("button",name="Save filter",exact=True))
             expect(page.get_by_text("A saved filter already uses this name.",exact=True)).to_be_visible()
@@ -3331,6 +3334,7 @@ with sync_playwright() as playwright:
             project_field.select_option(missing_project["id"])
             label_field.select_option(missing_tag)
             missing_name=prefix+" missing references"
+            activate(panel.get_by_role("button",name="Save current filter",exact=True))
             saved.get_by_label("Filter name",exact=True).fill(missing_name)
             activate(saved.get_by_role("button",name="Save filter",exact=True))
             expect(saved.get_by_role("button",name=missing_name,exact=True)).to_be_visible()

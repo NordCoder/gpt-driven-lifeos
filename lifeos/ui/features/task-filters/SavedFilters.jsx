@@ -1,14 +1,50 @@
 import React, { useContext, useState } from 'react';
-import { Pencil, Save, Star, Trash2 } from 'lucide-react';
+import { Pencil, Save, Star, Trash2, X } from 'lucide-react';
 import { Button } from '../../shared/ui/Button.jsx';
 import { FilterPreferences } from './useFilterPreferences.mjs';
 import { filterSettingsEqual } from './saved-filters.mjs';
+import styles from './SavedFilters.module.css';
 
-export function SavedFilters() {
+function FilterNameForm({ filter, onSubmit, onClose }) {
+  const [name, setName] = useState(filter?.name || '');
+  return (
+    <form
+      className={'saved-filter-form ' + styles.form}
+      aria-label={filter ? 'Rename filter ' + filter.name : 'Save current filter'}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (onSubmit(name)) onClose();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && !event.nativeEvent?.isComposing) {
+          event.stopPropagation();
+          onClose();
+        }
+      }}
+    >
+      <input
+        autoFocus
+        aria-label={filter ? 'New filter name' : 'Filter name'}
+        placeholder="Name this filter"
+        maxLength={80}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
+      <Button variant="ghost" aria-label="Cancel" title="Cancel" onClick={onClose}>
+        <X size={17} aria-hidden="true" />
+      </Button>
+      <Button type="submit" disabled={!name.trim()}>
+        {filter ? 'Save name' : 'Save filter'}
+      </Button>
+    </form>
+  );
+}
+
+export function SavedFilters({ editor, onEdit, onClose }) {
   const preferences = useContext(FilterPreferences);
-  const [name, setName] = useState('');
-  const [rename, setRename] = useState(null);
-  if (!preferences) return null;
+  const creating = editor?.mode === 'create';
+  const rename = editor?.id;
+  if (!preferences || (!creating && !preferences.filters.length)) return null;
   const {
     filters,
     settings,
@@ -21,68 +57,41 @@ export function SavedFilters() {
     onUpdate,
   } = preferences;
   return (
-    <section className="saved-filters" aria-label="Saved filters">
-      <form
-        className="saved-filter-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (onSave(name)) setName('');
-        }}
-      >
-        <input
-          aria-label="Filter name"
-          placeholder="Name this filter"
-          maxLength={80}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <Button type="submit" variant="primary" disabled={!name.trim() || filters.length >= 40}>
-          Save filter
-        </Button>
-      </form>
+    <section className={styles.saved} aria-label="Saved filters">
+      {creating &&
+        (filters.length >= 40 ? (
+          <p role="status" className="planning-caption">
+            Remove a filter to save another. This browser can store 40 filters.
+          </p>
+        ) : (
+          <FilterNameForm onSubmit={onSave} onClose={onClose} />
+        ))}
       {filters.length > 0 && (
-        <div className="saved-filter-list">
+        <div className={styles.list}>
           {filters.map((filter) => (
-            <div className="saved-filter-entry" key={filter.id}>
-              {rename?.id === filter.id ? (
-                <form
-                  className="saved-filter-form"
-                  title="Rename filter"
-                  aria-label={'Rename filter ' + filter.name}
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    if (onRename(filter.id, rename.name)) setRename(null);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape' && !event.nativeEvent?.isComposing) {
-                      event.stopPropagation();
-                      setRename(null);
-                    }
-                  }}
-                >
-                  <input
-                    autoFocus
-                    aria-label="New filter name"
-                    maxLength={80}
-                    value={rename.name}
-                    onChange={(event) => setRename({ ...rename, name: event.target.value })}
-                  />
-                  <Button type="submit" variant="primary" disabled={!rename.name.trim()}>
-                    Save name
-                  </Button>
-                  <Button variant="ghost" onClick={() => setRename(null)}>
-                    Cancel
-                  </Button>
-                </form>
+            <div className={styles.entry} key={filter.id}>
+              {rename === filter.id ? (
+                <FilterNameForm
+                  filter={filter}
+                  onSubmit={(name) => onRename(filter.id, name)}
+                  onClose={onClose}
+                />
               ) : (
                 <>
-                  <Button variant="ghost" title={filter.name} onClick={() => onApply(filter)}>
+                  <Button
+                    variant="ghost"
+                    title={filter.name}
+                    aria-pressed={
+                      activeFilterId === filter.id && filterSettingsEqual(filter.settings, settings)
+                    }
+                    onClick={() => onApply(filter)}
+                  >
                     <span>{filter.name}</span>
                   </Button>
                   <Button
                     variant="ghost"
                     aria-label={'Rename filter ' + filter.name}
-                    onClick={() => setRename({ id: filter.id, name: filter.name })}
+                    onClick={() => onEdit(filter.id)}
                   >
                     <Pencil size={16} aria-hidden="true" />
                   </Button>
@@ -116,7 +125,7 @@ export function SavedFilters() {
                 title="Remove filter"
                 aria-label={'Remove filter ' + filter.name}
                 onClick={() => {
-                  if (onRemove(filter.id) && rename?.id === filter.id) setRename(null);
+                  if (onRemove(filter.id) && rename === filter.id) onClose();
                 }}
               >
                 <Trash2 size={16} aria-hidden="true" />
@@ -125,9 +134,7 @@ export function SavedFilters() {
           ))}
         </div>
       )}
-      {(filters.length > 0 || name) && (
-        <p className="planning-caption">Saved on this browser only. Record data is not copied.</p>
-      )}
+      <p className="planning-caption">Saved on this browser only. Record data is not copied.</p>
     </section>
   );
 }

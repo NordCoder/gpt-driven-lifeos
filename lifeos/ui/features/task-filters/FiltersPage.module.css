@@ -1,6 +1,6 @@
 .search {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--space-1);
 }
@@ -12,6 +12,11 @@
   border-radius: 50%;
 }
 
+.search > button[aria-expanded='true'] {
+  background: var(--color-accent-soft);
+}
+
+.search > button[aria-expanded='true'],
 .search > button[data-active] {
   color: var(--color-accent);
 }

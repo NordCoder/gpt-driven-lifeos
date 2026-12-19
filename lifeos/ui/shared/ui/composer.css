@@ -185,7 +185,7 @@
 }
 
 /* Keep confirmation shapes consistent across all composers. */
-:is([role='dialog'], dialog, form, .section-form, .modal-backdrop, .saved-filters) .add {
+:is([role='dialog'], dialog, form, .section-form, .modal-backdrop) .add {
   border-radius: var(--radius-pill);
 }
 :is(.modal-footer, .section-form, [data-notes-workspace] form) .cancel {
