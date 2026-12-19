@@ -1195,7 +1195,7 @@ with sync_playwright() as playwright:
                 ("tasks", "Filters & Labels", ".task-list-view", False),
                 ("journal", "Notes", ".journal-list", False),
                 ("archive", "Archive", ".archive-page", True),
-                ("completed", "Completed", ".view-toolbar", True),
+                ("completed", "Completed", 'section[aria-label="Completed tasks"]', True),
                 ("activity", "Activity", 'section[aria-label="Recent changes"]', True),
                 ("finance", "Finance", ".data-view", False),
                 ("habits", "Habits", ".habits", False),
@@ -2650,7 +2650,7 @@ with sync_playwright() as playwright:
                     activate(area_button)
                     expect(page.locator(".area-detail")).to_be_visible()
                     for route,label,selector in (
-                            ("archive","Archive",".archive-page"),("completed","Completed",".view-toolbar"),
+                            ("archive","Archive",".archive-page"),("completed","Completed",'section[aria-label="Completed tasks"]'),
                             ("activity","Activity",'section[aria-label="Recent changes"]')):
                         more = rail.get_by_role("button",name="More",exact=True)
                         if more.get_attribute("aria-expanded") != "true":
@@ -3162,7 +3162,9 @@ with sync_playwright() as playwright:
             expect(task_row(cancelled)).to_have_count(0)
             assert core_call("get",{"id":cancelled["id"]})["record"]["data"]["status"]=="cancelled"
             visit("completed",".header h1")
-            expect(page.get_by_role("heading",name="Completed tasks",exact=True)).to_be_visible()
+            expect(page.locator(".header h1")).to_have_text("Completed")
+            expect(page.get_by_role("region",name="Completed tasks",exact=True)).to_be_visible()
+            expect(page.get_by_role("heading",name="Completed tasks",exact=True)).to_have_count(0)
             expect(task_row(cancelled)).to_have_count(0)
             visit("tasks",".filters-page")
             panel=page.locator(".filters-page")

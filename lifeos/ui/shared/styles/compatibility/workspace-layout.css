@@ -356,17 +356,6 @@
   min-width: 0;
 }
 
-.completed-group {
-  margin-bottom: 30px;
-}
-
-.completed-group h3 {
-  font-size: var(--font-size-13);
-  color: var(--palette-neutral-a8a1b2);
-  border-bottom: 1px solid var(--palette-neutral-34333c);
-  padding-bottom: var(--space-3);
-}
-
 .task-tree-line {
   display: flex;
   align-items: center;

@@ -53,6 +53,24 @@ export function shortDateLabel(key) {
   return shortDay.format(new Date(key + 'T12:00:00'));
 }
 
+// The transport orders records by ID. Compare instants (including their UTC offsets)
+// before grouping by local day, keeping undated legacy rows visible at the end.
+export function historyDays(records, timestampOf) {
+  const entries = records.map((record) => {
+    const value = timestampOf(record);
+    const time = Date.parse(value);
+    return Number.isFinite(time)
+      ? { record, time, day: localDate(value) }
+      : { record, time: -Infinity, day: '' };
+  });
+  const days = new Map();
+  for (const { record, day } of entries.sort((a, b) => b.time - a.time)) {
+    if (!days.has(day)) days.set(day, []);
+    days.get(day).push(record);
+  }
+  return [...days];
+}
+
 export function historyDateLabel(date, today) {
   if (date === today) return 'Today';
   if (!date) return '';

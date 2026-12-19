@@ -1,10 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { localDate } from './ui/config.mjs';
-import { monthDays, monthAtOffset, weekRangeLabel, scheduleAtDay } from './ui/shared/lib/planning-dates.mjs';
+import { historyDays, monthDays, monthAtOffset, weekRangeLabel, scheduleAtDay } from './ui/shared/lib/planning-dates.mjs';
 import { calendarEntries, calendarWeek, navigateCalendar, calendarDaySchedule, calendarCreateDefaults } from './ui/pages/calendar/calendar-model.mjs';
 import { overviewTasks } from './ui/overview.mjs';
 import { getDraftKey } from './ui/features/task-editor/model/draft-store.mjs';
+
+test('history follows actual completion time, local midnight and unknown legacy dates', () => {
+  const before = new Date(2026, 11, 2, 23, 55).toISOString();
+  const after = new Date(2026, 11, 3, 0, 5).toISOString();
+  const rows = Object.freeze([null, before, 'invalid', after, after]);
+  assert.deepEqual(historyDays(rows, value => value), [
+    ['2026-12-03', [after, after]],
+    ['2026-12-02', [before]],
+    ['', [null, 'invalid']],
+  ]);
+  const offsets = ['2026-12-03T11:00:00+03:00', '2026-12-03T09:00:00Z'];
+  assert.deepEqual(historyDays(offsets, value => value).flatMap(([, items]) => items), [...offsets].reverse());
+});
 
 test('month grid uses 42 unique local days from Monday and handles year rollover', () => {
   const month = monthAtOffset(new Date(2026, 11, 31, 12), 1);
