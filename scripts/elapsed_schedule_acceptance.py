@@ -25,6 +25,9 @@ def verify_elapsed_schedule(page, core, url, mobile=False):
     future = create("Task", "future", {
         "scheduled_at": "2026-12-07T12:05:00.000Z", "scheduled_has_time": True,
     }, project_id=project["id"])
+    midnight = create("Task", "midnight", {
+        "scheduled_at": "2026-12-07T00:00:00.000Z", "scheduled_has_time": True,
+    }, project_id=project["id"])
     all_day = create("Task", "all day", {
         "scheduled_at": "2026-12-07T00:00:00.000Z", "scheduled_has_time": False,
     }, project_id=project["id"])
@@ -46,7 +49,7 @@ def verify_elapsed_schedule(page, core, url, mobile=False):
             expect(target).to_have_class(re.compile(r"\btone-" + name + r"\b"))
             expect(target).to_have_text(label)
         def assert_day_order(selector):
-            expected = [past["id"], future["id"], all_day["id"]]
+            expected = [midnight["id"], past["id"], future["id"], all_day["id"]]
             rows = check.locator(selector).evaluate_all("""(items, ids) => items.map(
                 el => el.dataset.taskId).filter(id => ids.includes(id))""", expected)
             assert rows == expected, (selector, rows)
@@ -59,6 +62,7 @@ def verify_elapsed_schedule(page, core, url, mobile=False):
         tone(schedule(row(past)), "overdue", "Today · 09:00")
         tone(row(past).locator('time[aria-label^="Deadline:"]'), "today", "Today")
         tone(schedule(row(future)), "today", "Today · 12:05")
+        tone(schedule(row(midnight)), "overdue", "Today · 00:00")
         tone(schedule(row(all_day)), "today", "Today")
 
         # Stay on the same screen: no mutation, navigation or manual refresh.
