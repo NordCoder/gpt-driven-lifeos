@@ -85,3 +85,37 @@ test('completion can return only open descendants of an already terminal task', 
     assert.deepEqual(result.records, [child]);
   }
 });
+
+for (const [status, code] of [
+  [401, 'AUTH_REQUIRED'],
+  [403, 'ACCESS_DENIED'],
+]) {
+  test(
+    'HTTP ' +
+      status +
+      ' rejects immediately without waiting for a body or clearing a prior unknown outcome',
+    async (t) => {
+      const input = { ...base, mutation_key: 'access_response_' + status };
+      let parseAttempts = 0;
+      let result;
+      t.mock.method(globalThis, 'fetch', async () => result);
+      const denied = {
+        status,
+        ok: false,
+        json: () => {
+          parseAttempts++;
+          throw new Error('Bad error page');
+        },
+      };
+      result = denied;
+      await assert.rejects(api('update', input), { code });
+      result = Response.json({ status: 'ok', record: child });
+      await assert.rejects(api('update', input), { code: 'NETWORK_UNKNOWN' });
+      result = denied;
+      await assert.rejects(api('update', input), { code: 'OUTCOME_UNKNOWN' });
+      result = Response.json({ status: 'ok', record: task, replayed: true });
+      assert.equal((await api('update', input)).record.id, input.id);
+      assert.equal(parseAttempts, 0);
+    },
+  );
+}

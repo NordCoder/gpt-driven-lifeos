@@ -89,24 +89,20 @@ export async function api(operation, args, options) {
       },
       body: JSON.stringify(args ?? {}),
     });
-    payload = await response.json();
+    // Sites can return an HTML login or denial page. The HTTP status alone is
+    // authoritative and follows the same prior-receipt rules as a JSON error.
+    if (response.status === 401 || response.status === 403) {
+      const code = response.status === 401 ? 'AUTH_REQUIRED' : 'ACCESS_DENIED';
+      payload = { status: 'error', error: { code } };
+    } else {
+      payload = await response.json();
+    }
   } catch {
     signal?.throwIfAborted();
-    if (response?.status === 401 || response?.status === 403) {
-      if (marker?.prior) throw new LifeOSApiError('OUTCOME_UNKNOWN');
-      if (marker) settleMutation(marker.key);
-      throw new LifeOSApiError(response.status === 401 ? 'AUTH_REQUIRED' : 'ACCESS_DENIED');
-    }
     throw new LifeOSApiError('NETWORK_UNKNOWN');
   }
 
   signal?.throwIfAborted();
-  if (response.status === 401 || response.status === 403) {
-    if (marker?.prior) throw new LifeOSApiError('OUTCOME_UNKNOWN');
-    if (marker) settleMutation(marker.key);
-    throw new LifeOSApiError(response.status === 401 ? 'AUTH_REQUIRED' : 'ACCESS_DENIED');
-  }
-
   if (response.ok && payload?.status === 'ok') {
     if (
       (operation === 'get' || operation === 'note_stat') &&
