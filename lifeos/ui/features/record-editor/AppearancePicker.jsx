@@ -31,19 +31,38 @@ function moveFocus(event) {
   next?.focus();
 }
 
+// Arrows explore choices without selecting them. Tab leaves the group in
+// one step and returns to the saved choice on the next visit.
+function useChoiceNavigation(selected) {
+  const [focused, setFocused] = useState(null);
+  return {
+    active: focused ?? selected,
+    handlers: {
+      onKeyDown: moveFocus,
+      onFocus: (event) => setFocused(event.target.value),
+      onBlur: (event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null);
+      },
+    },
+  };
+}
+
 function IconChoices({ icon, color, onChange }) {
   const [query, setQuery] = useState('');
   const input = useRef(null);
   const grid = useRef(null);
   const groups = iconGroups(query);
-  const active = groups.some((group) => group.icons.some((entry) => entry.icon === icon))
-    ? icon
-    : groups[0]?.icons[0].icon;
+  const navigation = useChoiceNavigation(
+    groups.some((group) => group.icons.some((entry) => entry.icon === icon))
+      ? icon
+      : groups[0]?.icons[0].icon,
+  );
   useLayoutEffect(() => {
     const box = grid.current;
     const revealSelection = () => {
-      const current = box.querySelector('[aria-pressed="true"]');
-      if (query || !current) {
+      const focused = box.querySelector('button:focus');
+      const current = focused || box.querySelector('[aria-pressed="true"]');
+      if ((!focused && query) || !current) {
         box.scrollTop = 0;
         return;
       }
@@ -107,7 +126,7 @@ function IconChoices({ icon, color, onChange }) {
         role="group"
         aria-label="Project or area icon"
         className={styles.icons}
-        onKeyDown={moveFocus}
+        {...navigation.handlers}
       >
         {groups.map((group) => (
           <div className={styles.categoryGrid} key={group.label}>
@@ -119,7 +138,8 @@ function IconChoices({ icon, color, onChange }) {
                 aria-label={label}
                 aria-pressed={icon === value}
                 title={label}
-                tabIndex={active === value ? 0 : -1}
+                value={value}
+                tabIndex={navigation.active === value ? 0 : -1}
                 onClick={() => onChange({ icon: value })}
               >
                 <RecordAppearance appearance={{ icon: value, color }} size={24} />
@@ -143,6 +163,7 @@ export function AppearancePicker({ kind, data, onChange, nameField }) {
   const trigger = useRef(null);
   const color = APPEARANCE_COLORS.includes(data.color) ? data.color : 'neutral';
   const icon = APPEARANCE_ICONS.includes(data.icon) ? data.icon : null;
+  const colors = useChoiceNavigation(color);
   const fallback = kind === 'Area' ? 'areas' : 'projects';
   const close = () => {
     setOpen(false);
@@ -178,7 +199,7 @@ export function AppearancePicker({ kind, data, onChange, nameField }) {
       </div>
       {open && (
         <div className={'appearance-panel ' + styles.panel} id={id}>
-          <div className={styles.colors} role="group" aria-label="Icon color" onKeyDown={moveFocus}>
+          <div className={styles.colors} role="group" aria-label="Icon color" {...colors.handlers}>
             {APPEARANCE_COLORS.map((value) => (
               <button
                 type="button"
@@ -186,7 +207,8 @@ export function AppearancePicker({ kind, data, onChange, nameField }) {
                 aria-label={appearanceLabel(value)}
                 aria-pressed={color === value}
                 title={appearanceLabel(value)}
-                tabIndex={color === value ? 0 : -1}
+                value={value}
+                tabIndex={colors.active === value ? 0 : -1}
                 onClick={() => onChange({ color: value })}
               >
                 <span className={styles.swatch} style={{ backgroundColor: appearanceColor(value) }}>
