@@ -6,6 +6,10 @@ import {
   loadRecentRecords,
 } from './command-model.mjs';
 
+// A mounted palette always has a remote index, initially with no confirmed
+// notes. A missing index is reserved for standalone, in-memory command lookup.
+const pendingIndex = { records: {}, partial: [], failed: [] };
+
 export function useCommandIndex(dialog, recent, category) {
   const [list] = useState(() => createCommandList(() => dialog.current?.open));
   const [recentLookup, setRecentLookup] = useState(null);
@@ -45,12 +49,12 @@ export function useCommandIndex(dialog, recent, category) {
     };
   }, [category, denied, list, attempt, dialog]);
 
-  const index = result?.category === category ? result.index : null;
+  const index = result && result.category === category ? result.index : null;
   const loading = category
     ? !index || result.attempt !== attempt
     : recent.length > 0 && !recentLookup;
   return {
-    index,
+    index: index ?? pendingIndex,
     recentLookup,
     denied,
     loading: !denied && loading,

@@ -59,6 +59,13 @@ export function createCommandList(isOpen, request = api) {
 export function mergeSearchSources(catalog = {}, loaded = {}, index = null) {
   const records = {};
   for (const kind of searchKinds) {
+    // A folder may have been locked in another session since the view loaded.
+    // Even a partial search (omitted bodies or pagination) confirms access only
+    // to the notes it returned. Never supplement it with cached titles or text.
+    if (kind === 'JournalEntry' && index) {
+      records[kind] = index.records?.[kind] ?? [];
+      continue;
+    }
     const immediate = new Map(
       [...(catalog[kind] || []), ...(loaded[kind] || [])].map((record) => [record.id, record]),
     );
