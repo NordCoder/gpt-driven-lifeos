@@ -721,8 +721,30 @@
   font-size: 15px;
 }
 
+.mobile-subtasks-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.mobile-subtasks-heading {
+  width: auto;
+  flex: 1 1 auto;
+}
+
+.mobile-subtasks-bar .mobile-task-text-button {
+  flex: none;
+  text-align: end;
+}
+
+.mobile-subtasks-heading svg {
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+
 .mobile-subtasks-heading small {
   color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .mobile-subtasks-heading .is-folded {

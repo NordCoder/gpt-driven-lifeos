@@ -510,24 +510,27 @@ export function MobileTaskView({
               <Attachments key={record.id} record={record} writesDisabled={disabled} />
             )}
             <div className="mobile-subtasks">
-              <button
-                type="button"
-                className="mobile-subtasks-heading"
-                aria-expanded={expanded}
-                disabled={Boolean(editingField)}
-                onClick={() => setExpanded((value) => !value)}
-              >
-                <ChevronDown size={17} className={expanded ? '' : 'is-folded'} aria-hidden="true" />
-                <strong>Subtasks</strong>
-                {loading && expanded && <Spinner label="Loading subtasks" />}
-                <small>
-                  {childDone}/{children.length}
-                  {error ? '+' : ''}
-                </small>
-              </button>
-              {expanded && (
-                <>
-                  {childDone > 0 && (
+              {children.length > 0 && (
+                <div className="mobile-subtasks-bar">
+                  <button
+                    type="button"
+                    className="mobile-subtasks-heading"
+                    aria-expanded={expanded}
+                    disabled={Boolean(editingField)}
+                    onClick={() => setExpanded((value) => !value)}
+                  >
+                    <ChevronDown
+                      size={17}
+                      className={expanded ? '' : 'is-folded'}
+                      aria-hidden="true"
+                    />
+                    <strong>Subtasks</strong>
+                    <small>
+                      {childDone}/{children.length}
+                      {error ? '+' : ''}
+                    </small>
+                  </button>
+                  {expanded && childDone > 0 && (
                     <button
                       type="button"
                       className="mobile-task-text-button"
@@ -537,6 +540,10 @@ export function MobileTaskView({
                       {showDone ? 'Hide completed' : 'Show completed'}
                     </button>
                   )}
+                </div>
+              )}
+              {(expanded || !children.length) && (
+                <>
                   {children
                     .filter((row) => showDone || !isTaskDone(row))
                     .map((row) => (
