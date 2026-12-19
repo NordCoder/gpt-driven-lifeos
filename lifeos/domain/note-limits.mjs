@@ -2,6 +2,7 @@ export const MAX_NOTE_BODY_BYTES = 1024 * 1024;
 export const MAX_NOTE_BODY_CHARACTERS = MAX_NOTE_BODY_BYTES;
 export const MAX_NOTE_DATA_BYTES = 16384;
 export const NOTE_CHUNK_BYTES = 8192;
+export const NOTE_WEB_CHUNK_BYTES = 256 * 1024;
 export const NOTE_INLINE_BYTES = 8192;
 export const NOTE_JSON_BYTES = 32768;
 export const NOTE_EDIT_TTL_SECONDS = 3600;

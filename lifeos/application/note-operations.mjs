@@ -1,6 +1,7 @@
 import { fail, id, only, integer, key, bytes } from '../schema.mjs';
 import {
   NOTE_CHUNK_BYTES,
+  NOTE_WEB_CHUNK_BYTES,
   NOTE_JSON_BYTES,
   NOTE_EDIT_TTL_SECONDS,
   NOTE_EDIT_SLOTS,
@@ -76,7 +77,18 @@ async function cursorFor(id, revision, offset, hash) {
     [revision, offset, (await digest([id, revision, offset, hash])).slice(0, 32)].join(':'),
   );
 }
-async function readNote(db, record, args, access) {
+// The first web response carries metadata plus a short prefix. Never expose a
+// prefix in data.body, which older clients treat as a complete editable note.
+export async function openNoteWindow(db, record, access) {
+  if (!access || record.kind !== 'JournalEntry' || record.archived_at) throw fail('NOT_FOUND');
+  const page = await readNote(db, record, {}, access, NOTE_CHUNK_BYTES);
+  const { body_bytes, body_sha256 } = page;
+  const meta = { ...record, body_bytes, body_sha256 };
+  if (page.eof) return { record: { ...meta, data: { ...record.data, body: page.text } } };
+  return { record: { ...meta, body_omitted: true }, note_chunk: page };
+}
+
+async function readNote(db, record, args, access, webWindow = 0) {
   let revision = args.revision === undefined ? record.revision : integer(args.revision, 'revision');
   let offset = 0;
   if (args.cursor != null) {
@@ -99,23 +111,25 @@ async function readNote(db, record, args, access) {
     revision = rev;
     offset = pos;
   }
+  if (webWindow && (revision !== record.revision || record.archived_at)) throw fail('STALE_CURSOR');
+  const max =
+    webWindow || integer(args.max_bytes ?? NOTE_CHUNK_BYTES, 'max_bytes', 4, NOTE_CHUNK_BYTES);
   await checkSnapshot(db, record, revision, access);
-  const meta = await version(db, record.id, revision);
+  const meta = await version(db, record.id, revision, { offset, length: max + 1 });
   if (
     offset &&
     (offset >= meta.body_bytes ||
       args.cursor !== (await cursorFor(record.id, revision, offset, meta.body_sha256)))
   )
     throw fail('STALE_CURSOR');
-  const max = integer(args.max_bytes ?? NOTE_CHUNK_BYTES, 'max_bytes', 4, NOTE_CHUNK_BYTES);
-  const data = await bodyBytes(db, record.id, meta.revision, offset, max + 1);
+  const data = new Uint8Array(meta.slice);
   let length = Math.min(data.length, max);
   // Reserve space for two copies, JSON escaping, cursors and the JSON-RPC envelope.
   for (;;) {
     while ((data[length] & 192) === 128) length--;
     const text = decode(data.subarray(0, length));
-    const encoded = JSON.stringify(text);
-    if (bytes(encoded) + bytes(JSON.stringify(encoded)) <= NOTE_JSON_BYTES - 3072) {
+    const encoded = webWindow ? '' : JSON.stringify(text);
+    if (webWindow || bytes(encoded) + bytes(JSON.stringify(encoded)) <= NOTE_JSON_BYTES - 3072) {
       const next = offset + length,
         eof = next === meta.body_bytes;
       return {
@@ -259,6 +273,15 @@ export async function collectExpiredEdits(db) {
   return run(db, 'DELETE FROM lifeos_note_edits WHERE expires_at<=unixepoch()');
 }
 export async function noteOperation(db, op, args, requestId, access) {
+  if (access && op === 'note_read' && args?.current === true) {
+    only(args, ['id', 'revision', 'cursor', 'current']);
+    if (!args.cursor || args.revision === undefined) throw fail('INVALID_ARGUMENT');
+    const record = await requireNote(db, args.id, access);
+    return {
+      target: record.id,
+      value: await readNote(db, record, args, access, NOTE_WEB_CHUNK_BYTES),
+    };
+  }
   only(args, fields[op]);
   if (op === 'note_stat' || op === 'note_read') {
     const record = await requireNote(db, args.id, access);

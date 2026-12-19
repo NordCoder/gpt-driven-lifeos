@@ -50,8 +50,14 @@ Only commit publishes. An empty replacement uses the empty digest and zero chunk
 
 ## Web and storage
 
-[OpenAPI 3.1](notes.openapi.json) covers the owner-only POST operations under `/api/lifeos/v1/`. The web uses the existing session, same-origin and folder checks. Owner MCP retains the existing private access policy. Web get returns the complete document. Web note_import accepts create arguments with data.body. Web note_replace accepts update arguments with expected_revision and data.body. Both publish atomically and return compact record metadata. These two endpoints allow up to six times the body limit plus 65,536 bytes for JSON escaping and framing. Other HTTP operations retain their 65,536-byte request limit.
+[OpenAPI 3.1](notes.openapi.json) covers the owner-only POST operations under `/api/lifeos/v1/`. The web uses the existing session, same-origin and folder checks. Owner MCP retains the existing private access policy. Web get returns the complete document by default. Web note_import accepts create arguments with data.body. Web note_replace accepts update arguments with expected_revision and data.body. Both publish atomically and return compact record metadata. These two endpoints allow up to six times the body limit plus 65,536 bytes for JSON escaping and framing. Other HTTP operations retain their 65,536-byte request limit.
 
 The explorer loads a selected long document on demand. Web list results inline at most 48 KiB per body within the page budget. Search and backlinks report partial results when bodies are omitted. Desktop shortcuts are Right Alt + F or Ctrl/Cmd + K for search and Q for Quick Add outside text inputs.
+
+### Progressive opening in the browser
+
+Send `get({id, note_window: true})` for an active note. Short notes have a complete `record.data.body`. Otherwise the response contains metadata with `body_omitted: true` and a separate `note_chunk` of up to 8,192 bytes for read-only preview. Follow its cursor using `note_read({id, revision, cursor, current: true})` for up to 256 KiB per response. Every continuation requires the same current revision and rechecks folder access. Discard slices on failure, then start again with get. Only publish an editable document after matching all offsets, the complete byte count and SHA-256. These flags are web-only. Ordinary pinned history reads and the MCP envelope limits are unchanged.
+
+### Version storage
 
 The body for a revision is the most recent immutable BLOB for that note at or before that revision. Metadata-only changes reuse it. Body changes store a complete snapshot, so many small appends to long notes cost more D1 space than a single staged replacement. Audit history identifies versions by ID and revision. The CAS update, body snapshot, audit, mutation key and staged cleanup share a D1 batch. Migration 0011 extracts historical and active bodies, including archived records. Existing hashes are computed from the original bytes and cached on first use. New versions store their hash at publication. See the [backup and cutover procedure](../deployment/README.md#versioned-markdown-0011).

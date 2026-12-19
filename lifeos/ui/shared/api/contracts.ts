@@ -64,6 +64,17 @@ export interface LifeOSRecord<Kind extends string = string, Data extends RecordD
   archived_at: string | null;
 }
 
+interface NoteChunk {
+  id: RecordId;
+  revision: number;
+  body_bytes: number;
+  body_sha256: string;
+  text: string;
+  offset_bytes: number;
+  next_cursor: string | null;
+  eof: boolean;
+}
+
 export type Task = LifeOSRecord<'Task', TaskData>;
 
 export interface ListSource {
@@ -207,7 +218,14 @@ export interface ApiOperations {
   reminder_subscribe: { args: { endpoint: string }; result: { registered: boolean } };
   reminder_unsubscribe: { args: { endpoint: string }; result: { registered: boolean } };
   schema: { args: Record<string, never>; result: SchemaInfo };
-  get: { args: { id: RecordId }; result: { record: LifeOSRecord } };
+  get: {
+    args: { id: RecordId; note_window?: true };
+    result: { record: LifeOSRecord; note_chunk?: NoteChunk };
+  };
+  note_read: {
+    args: { id: RecordId; revision: number; cursor: string; current: true };
+    result: NoteChunk;
+  };
   list: {
     args: ListSource & { full: true; limit: number; cursor: string | null };
     result: Page<LifeOSRecord>;

@@ -1,7 +1,7 @@
 import { CORE_VERSION, only, id, fail, schemaInfo } from './schema.mjs'
 import { first } from './persistence/d1.mjs'
 import { getRecord } from './persistence/records.mjs'
-import {noteOps,noteOperation} from './application/note-operations.mjs'
+import {noteOps,noteOperation,openNoteWindow} from './application/note-operations.mjs'
 import {projectNote} from './persistence/note-bodies.mjs'
 import { mutate } from './application/record-mutations.mjs'
 import { listRecords } from './application/record-queries.mjs'
@@ -36,8 +36,15 @@ export async function perform(db,op,args,request_id,access){if(noteOps.includes(
  let value,target=null;switch(op){
  case 'status':only(args,[]);await first(db,'SELECT id FROM lifeos_records LIMIT 1');await first(db,'SELECT request_id FROM lifeos_changes LIMIT 1');value={version:CORE_VERSION,build_id:'lifeos-core-0.6.0-stage06',schema_version:1,ready:true,operations:OPERATIONS};break;
  case 'schema':only(args,['preview']);value=Object.hasOwn(args,'preview')?{preview:await previewWorkspace(db,args.preview,access)}:schemaInfo();break;
- case 'get':only(args,['id']);target=id(args.id);value={record:await getRecord(db,target)};if(!value.record||access&&!await access.allowed(value.record))throw fail('NOT_FOUND');
- value.record=await projectNote(db,value.record,access?'full':'mcp');break;
+ case 'get': {
+  const windowed=access&&args?.note_window===true;
+  only(args,windowed?['id','note_window']:['id']);
+  target=id(args.id);
+  const record=await getRecord(db,target);
+  if(!record||access&&!await access.allowed(record))throw fail('NOT_FOUND');
+  value=windowed?await openNoteWindow(db,record,access):{record:await projectNote(db,record,access?'full':'mcp')};
+  break;
+ }
  case 'list':value=await listRecords(db,args,access);
   if(access&&args.kind==='NoteFolder'&&args.note_scope&&!args.cursor){
    const locks=await access.locks(args);

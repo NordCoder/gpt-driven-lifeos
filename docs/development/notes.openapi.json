@@ -80,7 +80,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/note_readInput"
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/note_readInput"
+                  },
+                  {
+                    "$ref": "#/components/schemas/webNoteContinuation"
+                  }
+                ]
               }
             }
           }
@@ -455,7 +462,7 @@
     "/get": {
       "post": {
         "operationId": "get",
-        "summary": "Fetch a complete JournalEntry on the web",
+        "summary": "Fetch a complete JournalEntry or open a progressive web read",
         "parameters": [
           {
             "name": "X-LifeOS-Client",
@@ -798,54 +805,16 @@
           },
           "status": {
             "const": "ok"
-          },
-          "id": {
-            "type": "string",
-            "pattern": "^los_[0-9a-f]{32}$",
-            "description": "Stable LifeOS record ID returned by a previous call."
-          },
-          "revision": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9007199254740991,
-            "description": "Current revision from lifeos_get. On conflict reread before proposing a new mutation."
-          },
-          "body_bytes": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "body_sha256": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{64}$"
-          },
-          "text": {
-            "type": "string"
-          },
-          "offset_bytes": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "next_cursor": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "eof": {
-            "type": "boolean"
           }
         },
         "required": [
           "request_id",
-          "status",
-          "id",
-          "revision",
-          "body_bytes",
-          "body_sha256",
-          "text",
-          "offset_bytes",
-          "next_cursor",
-          "eof"
+          "status"
+        ],
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/NoteChunk"
+          }
         ]
       },
       "note_appendInput": {
@@ -1450,6 +1419,10 @@
             "type": "string",
             "pattern": "^los_[0-9a-f]{32}$",
             "description": "Stable LifeOS record ID returned by a previous call."
+          },
+          "note_window": {
+            "const": true,
+            "description": "Active notes only. Return a complete short body or a read-only prefix and cursor."
           }
         },
         "required": [
@@ -1467,7 +1440,17 @@
             "const": "ok"
           },
           "record": {
-            "$ref": "#/components/schemas/Document"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Document"
+              },
+              {
+                "$ref": "#/components/schemas/ReceiptRecord"
+              }
+            ]
+          },
+          "note_chunk": {
+            "$ref": "#/components/schemas/NoteChunk"
           }
         },
         "required": [
@@ -1475,6 +1458,88 @@
           "status",
           "record"
         ]
+      },
+      "NoteChunk": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^los_[0-9a-f]{32}$",
+            "description": "Stable LifeOS record ID returned by a previous call."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Current revision from lifeos_get. On conflict reread before proposing a new mutation."
+          },
+          "body_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "body_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "text": {
+            "type": "string"
+          },
+          "offset_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "eof": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "body_bytes",
+          "body_sha256",
+          "text",
+          "offset_bytes",
+          "next_cursor",
+          "eof"
+        ]
+      },
+      "webNoteContinuation": {
+        "type": "object",
+        "description": "Read the next 256 KiB or less. Any revision change invalidates this web read.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^los_[0-9a-f]{32}$",
+            "description": "Stable LifeOS record ID returned by a previous call."
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Current revision from lifeos_get. On conflict reread before proposing a new mutation."
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "current": {
+            "const": true
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "cursor",
+          "current"
+        ],
+        "additionalProperties": false
       }
     }
   }

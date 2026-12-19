@@ -6,13 +6,9 @@ import {
 } from '../domain/note-limits.mjs';
 import { first, q } from './d1.mjs';
 
-export const encode = (text) => new TextEncoder().encode(text);
-export const decode = (bytes) =>
-  new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
-export async function sha256(data) {
-  const hash = await crypto.subtle.digest('SHA-256', data);
-  return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('');
-}
+import { encode, decode, sha256 } from '../domain/note-bytes.mjs';
+
+export { encode, decode, sha256 };
 
 export function checkedSize(size) {
   if (size > MAX_NOTE_BODY_BYTES) throw Object.assign(fail('NOTE_TOO_LARGE', 'body'), { size });
@@ -20,11 +16,14 @@ export function checkedSize(size) {
 
 const versionSql =
   ' FROM lifeos_note_bodies WHERE note_id=? AND revision<=? ORDER BY revision DESC LIMIT 1';
-export async function version(db, id, revision) {
+export async function version(db, id, revision, window) {
+  // A bounded range can travel with its immutable version in one D1 round trip.
   const row = await first(
     db,
-    'SELECT revision,length(body) AS body_bytes,sha256 AS body_sha256' + versionSql,
-    [id, revision],
+    'SELECT revision,length(body) AS body_bytes,sha256 AS body_sha256' +
+      (window ? ',substr(body,?,?) AS slice' : '') +
+      versionSql,
+    window ? [window.offset + 1, window.length, id, revision] : [id, revision],
   );
   if (!row) throw fail('STALE_CURSOR');
   if (!row.body_sha256) {

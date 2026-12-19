@@ -1,3 +1,4 @@
+import { encode, sha256 } from '../../../domain/note-bytes.mjs';
 import { NOTE_INLINE_BYTES } from '../../../domain/note-limits.mjs';
 import { api, mutationKey } from '../../shared/api/client.mjs';
 import { unresolvedNoteMutation } from './note-mutation-outcome.mjs';
@@ -181,19 +182,15 @@ export function createNoteSaveController(
     let receipt;
     try {
       const body = args.data?.body ?? bodyOf(confirmed);
-      const encoded = new TextEncoder().encode(body);
+      const encoded = encode(body);
       const replace =
         args.data &&
         (encoded.length > NOTE_INLINE_BYTES ||
-          new TextEncoder().encode(bodyOf(confirmed)).length > NOTE_INLINE_BYTES);
+          encode(bodyOf(confirmed)).length > NOTE_INLINE_BYTES);
       const result = await request(replace ? 'note_replace' : 'update', args);
       receipt = result?.record;
       if (receipt?.body_omitted && receipt.body_bytes === encoded.length) {
-        const digest = await crypto.subtle.digest('SHA-256', encoded);
-        const hash = Array.from(new Uint8Array(digest), (byte) =>
-          byte.toString(16).padStart(2, '0'),
-        ).join('');
-        if (hash === receipt.body_sha256) {
+        if ((await sha256(encoded)) === receipt.body_sha256) {
           receipt = { ...receipt, body_omitted: false, data: { ...receipt.data, body } };
         }
       }

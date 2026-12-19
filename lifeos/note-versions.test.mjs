@@ -263,3 +263,73 @@ test('stage caps, expiry and folder lock rechecks include hidden and archived no
   );
   assert.equal(ok(await mcp('note_read', { id, revision: 1 })).text, 'protected');
 });
+
+test('web windows keep UTF-8 atomic and large continuations bound to the current document', async () => {
+  const f = setup();
+  const body = 'a'.repeat(8191) + '🐱\r\n' + '語'.repeat(90000) + '\n  ';
+  const { id } = await f.create(body);
+  const open = { id, note_window: true };
+  const { record, note_chunk: first } = ok(await f.call('get', open));
+  assert.equal(record.body_omitted, true);
+  assert.equal('body' in record.data, false);
+  assert.equal(first.text.length, 8191);
+  assert.equal(first.body_sha256, hash(body));
+  assert.equal(first.offset_bytes, 0);
+  assert.equal(first.eof, false);
+  const next = { id, cursor: first.next_cursor, revision: first.revision, current: true };
+  const second = ok(await f.call('note_read', next));
+  assert.equal(second.offset_bytes, size(first.text));
+  assert.ok(size(second.text) <= 256 * 1024 && size(second.text) > 250 * 1024);
+  const last = ok(await f.call('note_read', { ...next, cursor: second.next_cursor }));
+  assert.equal(last.eof, true);
+  assert.equal(last.next_cursor, null);
+  assert.equal(first.text + second.text + last.text === body, true);
+  const other = await f.create('');
+  const short = ok(await f.call('get', { id: other.id, note_window: true }));
+  assert.equal(short.record.data.body, '');
+  assert.equal(short.note_chunk, undefined);
+  expectError(await f.call('note_read', { ...next, id: other.id }), 'STALE_CURSOR');
+  expectError(await f.call('note_read', { ...next, cursor: null }), 'INVALID_ARGUMENT');
+  for (const [op, args] of [
+    ['get', open],
+    ['note_read', next],
+  ]) {
+    const name = 'lifeos_' + op;
+    expectError(
+      await callLifeOSTool(name, { name, arguments: args }, f.req(op, args), f.env),
+      'INVALID_ARGUMENT',
+    );
+  }
+  await f.update(record, { title: 'Edited while opening' });
+  expectError(await f.call('note_read', next), 'STALE_CURSOR');
+  const historic = ok(await f.call('note_read', { id, revision: 1, cursor: next.cursor }));
+  assert.equal(historic.text.startsWith('🐱\r\n'), true);
+  assert.ok(size(historic.text) <= 8192);
+});
+
+test('both web window requests respect a folder locked between reads', async () => {
+  const f = setup();
+  const { id } = await f.create('x'.repeat(9000), { folder: 'Vault' });
+  const open = { id, note_window: true };
+  const { note_chunk } = ok(await f.call('get', open));
+  ok(await f.write('create', { kind: 'NoteFolder', title: 'Vault', data: { folder: 'Vault' } }));
+  ok(
+    await f.call('folder_lock', {
+      action: 'set',
+      note_scope: 'journal',
+      path: 'Vault',
+      salt: crypto.randomUUID(),
+      proof: 'a'.repeat(64),
+    }),
+  );
+  expectError(await f.call('get', open), 'NOT_FOUND');
+  expectError(
+    await f.call('note_read', {
+      id,
+      current: true,
+      revision: 1,
+      cursor: note_chunk.next_cursor,
+    }),
+    'NOT_FOUND',
+  );
+});
