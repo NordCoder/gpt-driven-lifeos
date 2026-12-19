@@ -1,20 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { createWikiIndex } from './wiki-index.mjs';
 import { unresolvedNoteLink } from './note-links.mjs';
 import { documentRouteFor } from './notes-routes.mjs';
 
-export function useWikiNavigation({ records, onNavigate, onLocal }) {
+export function useWikiNavigation({ sourceId, records, onNavigate, onLocal }) {
   const [index] = useState(createWikiIndex);
   const [linkError, setLinkError] = useState('');
   const lifecycle = useRef({ alive: true, generation: 0 });
-  useEffect(() => {
+  // The explorer stays mounted when the user changes documents. Invalidate the previous
+  // document's pending navigation before a late answer can replace the new selection.
+  useLayoutEffect(() => {
+    setLinkError('');
     const lifetime = lifecycle.current;
     lifetime.alive = true;
     return () => {
       lifetime.alive = false;
       lifetime.generation++;
     };
-  }, []);
+  }, [sourceId]);
   const wiki = {
     suggest: async (query) => {
       try {

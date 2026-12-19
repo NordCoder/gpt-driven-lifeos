@@ -216,6 +216,7 @@ export function NotesWorkspace({
     else setSelectedId(note.id);
   }
   const { wiki, linkError } = useWikiNavigation({
+    sourceId: newDocument ? null : documentId || selectedId,
     records,
     onNavigate,
     onLocal: documentId ? undefined : chooseNote,

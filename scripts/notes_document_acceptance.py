@@ -277,6 +277,22 @@ def verify_knowledge_features(page, record, core):
         assert not requests, requests
         choose_document_mode(page,"reading")
         expect(article.locator("table")).to_contain_text("two edited")
+        # A document can close while lookup is still in flight. Its answer must not take
+        # the user out of the explorer or select the linked note in the background.
+        pending = []
+        lookup = "**/api/lifeos/v1/note_stat"
+        page.route(lookup, lambda route: pending.append(route), times=1)
+        with page.expect_request(lookup):
+            article.locator("a", has_text="Open linked note").click()
+        back_to_notes(page)
+        expect(note_entry(notes, record["id"], record["title"])).to_be_visible()
+        with page.expect_response(lookup) as response:
+            pending[0].continue_()
+        assert response.value.json()["id"] == target["id"]
+        page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+        expect(notes.locator("[data-document-mode]")).to_have_count(0)
+        note_entry(notes, record["id"], record["title"]).click()
+        choose_document_mode(page, "reading")
         article.locator("a", has_text="Open linked note").click()
         expect(notes.get_by_role("heading", name=target["title"], exact=True)).to_be_visible()
         back_to_notes(page)
