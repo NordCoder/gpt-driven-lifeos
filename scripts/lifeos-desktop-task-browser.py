@@ -156,6 +156,12 @@ with sync_playwright() as pw:
         named_task = row(keyboard_task).get_by_role("button",name=keyboard_task["title"],exact=True)
         complete = row(keyboard_task).get_by_role("button",name="Complete " + keyboard_task["title"],exact=True)
         named_task.focus()
+        page.keyboard.press("Control+e")
+        edit = page.get_by_role("form",name="Edit task inline",exact=True)
+        expect(edit.get_by_role("textbox",name="Task name",exact=True)).to_be_focused()
+        page.keyboard.press("Escape")
+        expect(edit).to_have_count(0)
+        expect(named_task).to_be_focused()
         page.keyboard.press("ArrowLeft")
         expect(complete).to_be_focused()
         page.keyboard.press("ArrowRight")
@@ -444,12 +450,15 @@ with sync_playwright() as pw:
         updated=read(parent)
         assert updated["title"]==changed_title and updated["revision"]==parent["revision"]+1
         assert updated["data"]["description"]=="Preserve description" and updated["data"]["section_id"]==section["id"]
-        row(parent).get_by_role("button",name=changed_title,exact=True).focus()
+        saved_title = row(parent).get_by_role("button",name=changed_title,exact=True)
+        expect(saved_title).to_be_focused()
+        saved_title.focus()
         page.keyboard.press("Control+e")
         expect(inline).to_be_visible()
         inline.get_by_role("textbox",name="Task name",exact=True).fill("Discarded title")
         inline.get_by_role("button",name="Cancel",exact=True).click()
         expect(inline).to_have_count(0)
+        expect(saved_title).to_be_focused()
         assert read(parent)["title"]==changed_title
         print("PASS DESKTOP inline edit, keyboard, cancellation and immutable replay",flush=True)
 

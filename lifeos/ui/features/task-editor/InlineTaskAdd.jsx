@@ -1,5 +1,6 @@
 import React, { useContext } from 'react';
 import { Plus } from 'lucide-react';
+import { useInlineTrigger } from '../../shared/ui/useInlineTrigger.mjs';
 import { InlineTaskContext } from '../../entities/task/contexts.mjs';
 import TaskEditor from './TaskEditor.jsx';
 
@@ -14,10 +15,12 @@ export function InlineTaskAdd({
   const inline = useContext(InlineTaskContext);
   const key = inline?.active + ':' + slot;
   const draft = inline?.drafts.get(key);
+  const trigger = useInlineTrigger(Boolean(draft));
   const own = inline?.pending?.key === key && inline.pending.draft.generation === draft?.generation;
   if (!draft) {
     return (
       <button
+        ref={trigger}
         type="button"
         className={className}
         aria-label={label}

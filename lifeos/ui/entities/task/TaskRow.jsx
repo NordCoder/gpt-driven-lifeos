@@ -1,4 +1,5 @@
 import React, { useContext } from 'react';
+import { useInlineTrigger } from '../../shared/ui/useInlineTrigger.mjs';
 import { TaskRowCheck } from './TaskRowCheck.jsx';
 import { CalendarDays, Pencil } from 'lucide-react';
 import {
@@ -35,6 +36,7 @@ export function TaskRow({
     if (desktopEdit && !pending) inline.openEdit(editKey, record);
   };
   const pending = useContext(PendingContext).has(record.id);
+  const trigger = useInlineTrigger(Boolean(draft?.record), pending);
   const activeWrite = useContext(ActiveTaskWritesContext).has(record.id);
   const phase = useContext(CompletionContext).get(record.id);
   const complete = isTaskDone(record);
@@ -91,6 +93,7 @@ export function TaskRow({
         />
         <div className="task-row-content">
           <TaskRowTitle
+            ref={trigger}
             record={record}
             dates={dates}
             destination={destination}

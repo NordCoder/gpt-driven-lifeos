@@ -7,6 +7,7 @@ import { navigateTaskRow } from './row-navigation.mjs';
 import { TaskMetadata } from './TaskMetadata.jsx';
 
 export function TaskRowTitle({
+  ref,
   record,
   dates,
   destination,
@@ -38,6 +39,7 @@ export function TaskRowTitle({
 
   return (
     <Title
+      ref={ref}
       type={preview ? undefined : 'button'}
       className={className ? 'task-row-title ' + className : 'task-row-title'}
       aria-labelledby={preview ? undefined : id}
