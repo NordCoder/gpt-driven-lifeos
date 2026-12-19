@@ -270,6 +270,11 @@ def verify_knowledge_features(page, record, core):
         ]:
             item = notes.get_by_role("checkbox", name=label, exact=True)
             expect(item).to_be_checked(checked=checked)
+        item = notes.get_by_role("checkbox", name="Follow up", exact=True)
+        for expected in [True, False]:
+            item.press("Space")
+            expect(item).to_be_checked(checked=expected)
+            expect(item).to_be_focused()
         expect(notes.locator(".lifeos-formula-widget math").last).to_be_visible()
         expect(notes.locator(".cm-editor img[src], .cm-editor img[srcset]")).to_have_count(0)
         cell = notes.locator(".cm-atomic-table tbody tr").first.locator(".cm-atomic-table-cell-source").last

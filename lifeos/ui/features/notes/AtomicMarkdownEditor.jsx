@@ -28,16 +28,45 @@ function openLink(raw) {
   }
 }
 
+const checklistSelector = 'input.cm-atomic-task-checkbox';
+
 // Atomic renders native checkboxes without labels and recycles them on scroll.
 // Read the rendered line so markup and link targets stay out of the name.
-function labelChecklist(view) {
-  for (const box of view.contentDOM.querySelectorAll('input.cm-atomic-task-checkbox')) {
+function labelChecklist(view, restoreAt = null) {
+  for (const box of view.contentDOM.querySelectorAll(checklistSelector)) {
     const label = box.closest('.cm-line')?.textContent?.trim() || 'Checklist item';
     if (box.getAttribute('aria-label') !== label) box.setAttribute('aria-label', label);
+    if (restoreAt !== null && view.posAtDOM(box) === restoreAt) {
+      queueMicrotask(() => {
+        if (box.isConnected && view.root.activeElement === box.ownerDocument.body)
+          box.focus({ preventScroll: true });
+      });
+    }
   }
 }
 
-const checklistLabels = ViewPlugin.define(() => ({ docViewUpdate: labelChecklist }));
+const checklistLabels = ViewPlugin.define(() => {
+  let restoreAt = null;
+  return {
+    update({ view, docChanged, transactions }) {
+      // Space replaces the focused widget. Remember its offset before the redraw,
+      // skipping server refreshes and leaving the text cursor alone.
+      restoreAt = null;
+      if (
+        !docChanged ||
+        transactions.some((tr) => tr.annotation(Transaction.addToHistory) === false)
+      )
+        return;
+      const active = view.root.activeElement;
+      if (active?.matches(checklistSelector) && view.contentDOM.contains(active))
+        restoreAt = view.posAtDOM(active);
+    },
+    docViewUpdate(view) {
+      labelChecklist(view, restoreAt);
+      restoreAt = null;
+    },
+  };
+});
 
 function liveExtensions(links) {
   const onLinkClick = (raw) => {
