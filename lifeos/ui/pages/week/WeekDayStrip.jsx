@@ -60,7 +60,7 @@ function useAgendaDay(strip, dates) {
     setCurrent(key);
   }
 
-  return { current: current ?? dates[0].today, jump };
+  return { current, jump };
 }
 
 export function WeekDayStrip({ dates, grouped, neighbors, previewing, swipeHandlers }) {
@@ -93,7 +93,7 @@ export function WeekDayStrip({ dates, grouped, neighbors, previewing, swipeHandl
             type="button"
             aria-current={date.key === today ? 'date' : undefined}
             aria-description={'Jump to ' + describeWeekDay(date.date, grouped.get(date.key).length)}
-            aria-pressed={date.key === current}
+            aria-pressed={date.key === (current ?? today)}
             aria-controls={'week-day-' + date.key}
             onClick={() => jump(date.key)}
           >
@@ -114,7 +114,8 @@ export function WeekDayStrip({ dates, grouped, neighbors, previewing, swipeHandl
                 key={date.key}
                 className="week-strip-preview-cell"
                 data-day={date.key}
-                data-today={date.key === today ? 'true' : undefined}
+                data-today={date.key === today || undefined}
+                data-selected={date.key === (current ? days[0].key : today) || undefined}
               >
                 {dateCell(date, rows.get(date.key))}
               </div>
