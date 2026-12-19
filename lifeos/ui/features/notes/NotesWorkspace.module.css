@@ -429,12 +429,19 @@
   --atomic-editor-body-size: 16px;
   --atomic-editor-fg: var(--notes-body-ink);
   --atomic-editor-fg-muted: var(--color-text-muted);
+  --atomic-editor-fg-faint: var(--color-text-muted);
   --atomic-editor-bg: var(--color-canvas);
   --atomic-editor-bg-surface: var(--color-surface-card);
   --atomic-editor-bg-panel: var(--color-surface-panel);
   --atomic-editor-border: var(--color-border-subtle);
-  --atomic-editor-accent-bright: var(--color-accent);
-  --atomic-editor-link: var(--color-accent);
+  --atomic-editor-accent: var(--color-action-bg);
+  --atomic-editor-accent-bright: var(--color-editor-accent);
+  --atomic-editor-accent-soft: var(--color-editor-accent);
+  --atomic-editor-link: var(--color-editor-accent);
+  --atomic-editor-link-hover: var(--color-editor-accent-hover);
+  --atomic-editor-selection-bg: var(--color-selection);
+  --atomic-editor-search-bg: var(--color-accent-soft);
+  --atomic-editor-search-bg-active: color-mix(in srgb, var(--color-action-bg) 60%, transparent);
   min-width: 0;
 }
 .editorHost[hidden] {
