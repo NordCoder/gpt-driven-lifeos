@@ -49,6 +49,7 @@ with sync_playwright() as pw:
     )
     assert abs(nav.bounding_box()["y"] - y) < 1
     expect(compact_search).to_be_visible()
+    assert compact_search.bounding_box()["width"] >= 44
     compact_search.tap()
     expect(palette.get_by_role("textbox", name="Search all records")).to_be_focused()
     page.keyboard.press("Escape")

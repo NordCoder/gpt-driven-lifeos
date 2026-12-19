@@ -39,18 +39,17 @@
   justify-self: end;
 }
 .header.browse-header .header-search {
-  max-width: var(--control-touch);
-  min-width: 0;
-  padding-inline: 0;
-  overflow: hidden;
-  transition:
-    max-width var(--motion-normal) var(--motion-ease),
-    opacity var(--motion-fast);
+  transition: opacity var(--motion-fast);
+}
+.header.browse-header .header-search svg {
+  transition: transform var(--motion-normal) var(--motion-ease);
 }
 .header.browse-header.has-visible-search .header-search {
-  max-width: 0;
   opacity: 0;
   visibility: hidden;
+}
+.header.browse-header.has-visible-search .header-search svg {
+  transform: translateY(3px) scale(0.9);
 }
 .header.page-header .header-title {
   grid-area: 1/2;
