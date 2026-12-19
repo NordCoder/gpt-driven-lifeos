@@ -78,13 +78,17 @@ KaTeX and marked-katex-extension are pinned to 0.18.10 and 5.1.13. MathML-only o
 
 The existing Atomic table widget is enabled after a fail-closed esbuild adapter disables its image-preview extraction at the exact pinned upstream call site. Cell editing remains upstream functionality. No remote or same-origin images are loaded from Markdown, and the original source is unchanged. The adapter must be reviewed on package upgrade.
 
-Atomic wikiLinks provides Live Preview and autocomplete; suggestions serialize stable record IDs and labels. Reading uses a narrow Marked link adapter. Both modes resolve only active documents within the currently loaded space; an ambiguous title or missing target is reported, not guessed. Cross-space links, backlinks, Mermaid and embedded attachments remain separate work. Full browser and CSP acceptance is required before accepting this change.
+Atomic wikiLinks provides Live Preview and autocomplete. Suggestions serialize stable record IDs and labels. Reading uses a Marked link adapter. Both modes can navigate to accessible documents in another space. A missing or ambiguous title leaves the current document open.
 
 Knowledge acceptance uses real CodeMirror cells, MathML output and stable-ID navigation after a target rename in both browser engines. The fixture deliberately includes local and external image URLs and asserts that no corresponding network request occurs. The original fixture body is restored and the test target archived.
 
 ## Cross-space navigation and export
 
-A stable `#note:<record-id>` route fetches one active JournalEntry through existing owner-only get, without mixing it into a different space. The document's parent link returns to its canonical primary space. ID links resolve by exact get; title/path links and autocomplete use an on-demand bounded 250-note index (15-second in-memory cache). Ambiguous or truncated title indexes do not guess. Backlinks explicitly refresh the bounded index and traverse actual Marked wiki tokens, excluding code and archived records. Partial results are labelled. Markdown export downloads the current source, including unsaved edits, as a UTF-8 .md file; no markup conversion, metadata bundle or attachment bytes are included.
+The stable `#note:<record-id>` route opens an active JournalEntry through the authorized [document window](notes.md#progressive-opening-in-the-browser). The parent link returns to the note’s primary space.
+
+Live Preview resolves explicit IDs through `note_stat`. Title and folder lookups share a 15-second in-memory index of up to 250 accessible notes. Ambiguous names and truncated indexes cannot resolve title links. Backlinks explicitly request a fresh list with text and traverse Marked wiki tokens outside code. Omitted bodies or a truncated list produce a partial result. The title cache never stores this text.
+
+Markdown export downloads the current source, including unsaved edits, as a UTF-8 .md file. The file contains no metadata bundle or attachment bytes.
 
 ## Private attachment links
 

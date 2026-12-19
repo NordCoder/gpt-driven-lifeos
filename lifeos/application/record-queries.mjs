@@ -30,7 +30,11 @@ async function appendNoteScope(db,args,clauses,bind){
 }
 
 import {withInlineNotes,inlineNote} from '../persistence/note-bodies.mjs'
-export async function listRecords(db,args,access){only(args,['kind','area_id','project_id','collection_id','section_id','subject_id','note_scope','note_owner_id','favorites_only','include_archived','archived_only','query','cursor','limit','full','plan_date','plan_id',...Object.keys(INTEGRATION_FILTERS),...Object.keys(AUTOMATION_FILTERS)]);const clauses=[],bind=[];await appendNoteScope(db,args,clauses,bind);
+export async function listRecords(db,args,access){only(args,['kind','area_id','project_id','collection_id','section_id','subject_id','note_scope','note_owner_id','note_index','favorites_only','include_archived','archived_only','query','cursor','limit','full','plan_date','plan_id',...Object.keys(INTEGRATION_FILTERS),...Object.keys(AUTOMATION_FILTERS)]);const clauses=[],bind=[];await appendNoteScope(db,args,clauses,bind);
+ if(own(args,'note_index')){
+   if(!access||args.note_index!==true||args.kind!=='JournalEntry'||args.full!==true||args.favorites_only)
+     throw fail('INVALID_ARGUMENT','note_index');
+ }
  if(own(args,'favorites_only')){
    if(args.favorites_only!==true||!['JournalEntry','NoteFolder'].includes(args.kind))throw fail('INVALID_ARGUMENT','favorites_only');
    clauses.push("json_extract(data_json,'$.favorite')=1");
@@ -39,16 +43,18 @@ export async function listRecords(db,args,access){only(args,['kind','area_id','p
   clauses.push(access.list.sql);bind.push(...access.list.bind);
  }
  // Keep large Markdown bodies out of the D1 response when loading navigation.
- const projection = args.favorites_only
+ const metadataOnly = args.favorites_only || args.note_index;
+ const projection = metadataOnly
    ? columns.replace('data_json', "json_remove(data_json, '$.body', '$.tags') AS data_json")
    : columns;
  const limit=limitOf(args.limit);
  const query=`SELECT ${projection} FROM lifeos_records f ${clauses.length?'WHERE '+clauses.join(' AND '):''} ORDER BY id LIMIT ?`;
- const includeNotes=args.full&&!args.favorites_only&&(!args.kind||args.kind==='JournalEntry');
+ const includeNotes=args.full&&!metadataOnly&&(!args.kind||args.kind==='JournalEntry');
  const rows=await all(db,includeNotes?withInlineNotes(query,Boolean(access)):query,[...bind,limit+1]);
  const records=await Promise.all(rows.map(row=>{
    const record=toRecord(row);
    if(includeNotes)return inlineNote(record,row);
+   if(args.note_index)return {...record,body_omitted:true};
    if(args.full)return record;
    const {data,...summary}=record;
    return summary;

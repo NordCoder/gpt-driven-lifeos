@@ -21,13 +21,24 @@ test('folder privacy follows the primary note space across web surfaces while ow
   expectError(await lock('set', { path: data.folder }), 'INVALID_STATE');
   const folders = await f.call('list', { kind: 'NoteFolder', note_scope: 'journal' });
   assert.deepEqual(folders.folder_locks, [{ path, salt: args.salt, locked: true }]);
-  for (const operation of ['get', 'history'])
+  for (const operation of ['get', 'history', 'note_stat'])
     expectError(await f.call(operation, { id: record.id }), 'NOT_FOUND');
   expectError(await f.call('create', create), 'NOT_FOUND');
   const query = await f.call('list', { query: 'Private' });
   assert.deepEqual(query.items, []);
   const list = await f.call('list', { kind: 'JournalEntry', full: true });
   assert.deepEqual(list.items.map((x) => x.id).sort(), [publicNote.id, sibling.id].sort());
+  const titleQuery = { kind: 'JournalEntry', full: true, note_index: true };
+  const index = await f.call('list', titleQuery);
+  assert.deepEqual(index.items.map((row) => row.id), list.items.map((row) => row.id));
+  for (const item of index.items) {
+    assert.equal(item.body_omitted, true);
+    assert.equal(item.data.body, undefined);
+    assert.equal(item.data.folder, item.id === publicNote.id ? path + '2' : data.folder);
+  }
+  for (const invalid of [{ kind: 'Task' }, { full: false }, { note_index: 'true' }]) {
+    expectError(await f.call('list', { ...titleQuery, ...invalid }), 'INVALID_ARGUMENT');
+  }
   assert.equal(JSON.stringify(await f.call('activity')).includes(create.title), false);
   assert.notEqual(
     (
@@ -62,6 +73,7 @@ test('folder privacy follows the primary note space across web surfaces while ow
       loadArgs: () => input,
     });
   expectError(await mcp('folder_lock', args), 'UNSUPPORTED_OPERATION');
+  expectError(await mcp('list', titleQuery), 'INVALID_ARGUMENT');
   assert.equal((await mcp('get', { id: record.id })).record.data.body, data.body);
   assert.equal(
     (

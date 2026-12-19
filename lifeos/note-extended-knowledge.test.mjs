@@ -35,13 +35,37 @@ test('backlinks use parsed links, do not count code or ambiguous truncated title
 });
 test('exact ID links work beyond the bounded note index',async()=>{
  let lists=0;
- const index=createWikiIndex({list:async()=>{lists++;return {items:[linked],partial:true}},request:async(op,args)=>{assert.equal(op,'get');assert.equal(args.id,target.id);return {record:target}}});
+ const index=createWikiIndex({list:async()=>{lists++;return {items:[linked],partial:true}},request:async(op,args)=>{assert.equal(op,'note_stat');assert.equal(args.id,target.id);return target}});
  assert.equal(await index.resolve(target.id),target);
  assert.equal(lists,0);
  assert.equal(await index.resolve('Linked'),null);
  assert.equal(lists,1);
  assert.equal((await index.suggest('linked'))[0].target,linked.id);
  assert.equal(lists,1);
+});
+test('wiki titles and suggestions share metadata while backlinks read fresh text', async () => {
+  const calls = [];
+  let release;
+  const titles = new Promise((resolve) => { release = resolve; });
+  const index = createWikiIndex({
+    list: async (args) => {
+      calls.push(args);
+      return args.note_index ? titles : { items: [linked, target], partial: false };
+    },
+  });
+  const found = index.resolve('Work/Linked');
+  const suggestions = index.suggest('Work');
+  await Promise.resolve();
+  const backlinks = index.backlinks(target);
+  release({ items: [{ ...linked, data: { folder: 'Work' }, body_omitted: true }], partial: false });
+  assert.equal((await found).id, linked.id);
+  assert.equal((await suggestions)[0].detail, 'Work');
+  assert.deepEqual(await backlinks, { items: [linked], partial: false });
+  assert.equal((await index.resolve('Linked')).data.body, undefined);
+  assert.deepEqual(calls, [
+    { kind: 'JournalEntry', note_index: true },
+    { kind: 'JournalEntry' },
+  ]);
 });
 test('direct document reads include only the owning vault and keep the selected note',async()=>{
  const route='note:'+target.id;

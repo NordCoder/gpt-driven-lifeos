@@ -86,6 +86,7 @@ export interface ListSource {
   subject_id?: RecordId;
   note_scope?: 'journal' | 'task' | 'subject' | 'project' | 'area';
   note_owner_id?: RecordId;
+  note_index?: true;
   include_archived?: boolean;
   archived_only?: boolean;
   query?: string;

@@ -29,11 +29,11 @@ export function createWikiIndex({ list = readAll, request = api, now = Date.now 
   let cached = null;
   let pending = null;
   let expires = 0;
-  async function index(refresh = false) {
-    if (!refresh && cached && now() < expires) return cached;
+  async function index() {
+    if (cached && now() < expires) return cached;
     if (pending) return pending;
     pending = Promise.resolve()
-      .then(() => list({ kind: 'JournalEntry' }))
+      .then(() => list({ kind: 'JournalEntry', note_index: true }))
       .then((result) => {
         cached = result;
         expires = now() + 15000;
@@ -48,7 +48,7 @@ export function createWikiIndex({ list = readAll, request = api, now = Date.now 
     if (typeof target !== 'string' || target.length > 300) return null;
     const value = target.trim();
     if (ID.test(value)) {
-      const { record } = await request('get', { id: value });
+      const record = await request('note_stat', { id: value });
       return record?.id === value && record.kind === 'JournalEntry' && !record.archived_at
         ? record
         : null;
@@ -63,7 +63,8 @@ export function createWikiIndex({ list = readAll, request = api, now = Date.now 
       return suggestNoteLinks(items, query);
     },
     async backlinks(target) {
-      const { items, partial } = await index(true);
+      // A title lookup may be in flight. Backlinks need a separate, fresh scan of actual text.
+      const { items, partial } = await list({ kind: 'JournalEntry' });
       return {
         items: findBacklinks(items, target, partial),
         partial: partial || items.some((note) => note.body_omitted),
