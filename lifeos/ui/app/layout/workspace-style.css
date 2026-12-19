@@ -93,7 +93,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: var(--font-size-16);
+  font-size: min(var(--font-size-16), 7vw);
   letter-spacing: -0.02em;
 }
 .page-header ~ .main-scroll:has(.page-heading) {

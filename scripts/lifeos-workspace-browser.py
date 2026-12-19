@@ -377,4 +377,18 @@ with sync_playwright() as pw:
     expect(button("Complete " + original)).to_be_visible()
     expect(button("Independent new task")).to_be_visible()
     print("PASS Undo identifies and restores the completed task after another save")
+
+    page.set_viewport_size({"width": 320, "height": 568})
+    visit("calendar")
+    expect(page.locator(".month-grid")).to_be_visible()
+    page.evaluate("document.documentElement.style.fontSize = '200%'")
+    assert page.evaluate("""() => {
+        const root = document.documentElement;
+        const buttons = document.querySelectorAll(
+            '.calendar-view > .planning-toolbar button, .calendar-modes button, .month-grid > strong'
+        );
+        return root.scrollWidth <= root.clientWidth && buttons.length >= 13 &&
+          [...buttons].every(button => button.scrollWidth <= button.clientWidth + 1);
+    }"""), "Large calendar text must fit the viewport and each control"
+    print("PASS calendar at double text size on a narrow phone")
     browser.close()

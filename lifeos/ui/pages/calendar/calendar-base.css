@@ -72,6 +72,7 @@
 
 /* Calendar grid: seven columns at every viewport. Mobile uses the selected-day agenda. */
 .calendar-view {
+  container: calendar / inline-size;
   min-width: 0;
 }
 
@@ -262,9 +263,6 @@
 }
 
 @media (min-width: 761px) {
-  .calendar-view {
-    container: calendar / inline-size;
-  }
   .month-grid {
     overflow: clip;
     min-height: clamp(450px, calc(100dvh - 244px), 790px);
@@ -438,6 +436,19 @@
     gap: 0;
     margin-inline-start: auto;
   }
+  @container calendar (width < 18rem) {
+    .calendar-view > .planning-toolbar {
+      flex-wrap: wrap;
+    }
+    .calendar-view .planning-navigation {
+      width: 100%;
+      justify-content: space-between;
+    }
+    .calendar-controls .calendar-modes button {
+      font-size: min(var(--font-size-14), 6.5cqi);
+      padding-inline: 0;
+    }
+  }
   .calendar-view .planning-navigation .cancel {
     padding: 0 var(--space-2);
     border-radius: var(--radius-pill);
@@ -473,7 +484,7 @@
   .month-grid > strong {
     padding: var(--space-1) 0;
     text-align: center;
-    font-size: var(--font-size-12);
+    font-size: min(var(--font-size-12), 5.3cqi);
     background: transparent;
   }
 
@@ -491,8 +502,11 @@
   }
   .calendar-day-select time {
     transition: transform var(--motion-fast) var(--motion-ease);
-    width: 31px;
-    height: 31px;
+    flex: none;
+    width: clamp(31px, 1.4em, 100%);
+    height: auto;
+    aspect-ratio: 1;
+    line-height: 1;
   }
   .calendar-day-select:focus-visible {
     outline-offset: -2px;
@@ -500,7 +514,7 @@
 
   .calendar-day-select {
     scroll-margin-bottom: calc(var(--tab-clearance) + var(--space-2));
-    font-size: var(--font-size-16);
+    font-size: min(var(--font-size-16), 8.6cqi);
     min-height: 48px;
     color: var(--color-text-primary);
     flex-direction: column;
