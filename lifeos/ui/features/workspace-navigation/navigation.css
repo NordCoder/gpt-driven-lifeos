@@ -336,18 +336,8 @@
 @media (prefers-reduced-motion: no-preference) {
   .sidebar-disclosure-content,
   .sidebar-more {
-    animation: disclosure-enter var(--motion-normal) var(--motion-ease) both;
-  }
-}
-
-@keyframes disclosure-enter {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+    --surface-enter-y: -4px;
+    animation: surface-enter var(--motion-normal) var(--motion-ease);
   }
 }
 

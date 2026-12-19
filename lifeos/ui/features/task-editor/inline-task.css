@@ -126,18 +126,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .inline-task-add,
   .task-inspector-backdrop .task-editor {
-    animation: task-surface-enter var(--motion-normal) var(--motion-ease) both;
-  }
-}
-
-@keyframes task-surface-enter {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+    animation: surface-enter var(--motion-normal) var(--motion-ease);
   }
 }
 

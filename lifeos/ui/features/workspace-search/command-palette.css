@@ -21,6 +21,17 @@
   background: var(--palette-alpha-00000066);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .command-palette[open] {
+    --surface-enter-y: -4px;
+    animation: surface-enter var(--motion-normal) var(--motion-ease);
+  }
+
+  .command-palette[open]::backdrop {
+    animation: surface-fade-in var(--motion-fast) var(--motion-ease);
+  }
+}
+
 .command-search-row {
   display: flex;
   flex: none;
