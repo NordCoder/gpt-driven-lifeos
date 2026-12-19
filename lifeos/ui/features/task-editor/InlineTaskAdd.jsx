@@ -9,6 +9,7 @@ export function InlineTaskAdd({
   onAdd,
   className = 'section-add',
   label = 'Add task',
+  sectionTitle,
 }) {
   const inline = useContext(InlineTaskContext);
   const key = inline?.active + ':' + slot;
@@ -20,6 +21,7 @@ export function InlineTaskAdd({
         type="button"
         className={className}
         aria-label={label}
+        aria-description={sectionTitle}
         onClick={() => {
           if (window.matchMedia?.('(max-width: 760px)').matches && onAdd) {
             onAdd('Task', { ...defaults, inlineScope: key });

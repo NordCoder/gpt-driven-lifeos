@@ -103,7 +103,7 @@ test('mounted task editor creates a task without React runtime errors',async t=>
 
   try{
     window.eval(bundle);
-    const newTaskButton=()=>[...window.document.querySelectorAll('button')].find(button=>button.getAttribute('aria-label')==='New task');
+    const newTaskButton=()=>window.document.querySelector('.page-task-add[aria-label="Add task"]');
     await waitFor(()=>newTaskButton(),'task list failed to load');
     assert.match(window.document.body.textContent,/Existing task/);
     const sectionToggle=window.document.querySelector('.section-head');
@@ -111,7 +111,8 @@ test('mounted task editor creates a task without React runtime errors',async t=>
     const unsectioned=()=>window.document.querySelector('.task-section[data-section-key="unsectioned"]');
     assert.equal(window.document.querySelector('.task-sections').firstElementChild,unsectioned());
     assert.equal(unsectioned().querySelectorAll('.task-row').length,0);
-    assert.equal(unsectioned().querySelectorAll('[aria-label="New task"]').length,1);
+    assert.equal(unsectioned().querySelectorAll('[aria-label="Add task"]').length,1);
+    assert.equal(newTaskButton().textContent.trim(),'Add task');
     assert.equal(window.document.querySelector('.list-summary'),null);
     sectionToggle.click();
     await waitFor(()=>sectionToggle.getAttribute('aria-expanded')==='false');

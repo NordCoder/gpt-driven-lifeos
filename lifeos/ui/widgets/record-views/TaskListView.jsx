@@ -457,7 +457,7 @@ export function TaskListView({
                     <InlineTaskAdd
                       slot={unsectioned ? 'list' : 'section:' + section.key}
                       className={unsectioned ? 'section-add page-task-add' : 'section-add'}
-                      label={unsectioned ? 'New task' : 'Add task'}
+                      sectionTitle={unsectioned ? undefined : section.title}
                       defaults={{
                         data: section.record
                           ? { section_id: section.record.id }

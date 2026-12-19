@@ -14,6 +14,11 @@ url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
 output.mkdir(parents=True, exist_ok=True)
 
+def list_add_task(scope):
+    root = scope.locator('.task-section[data-section-key="unsectioned"]')
+    return root.get_by_role("button", name="Add task", exact=True)
+
+
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(
         executable_path=os.environ.get("CHROMIUM_PATH"), headless=True,
@@ -411,7 +416,7 @@ with sync_playwright() as playwright:
         page.keyboard.press("Escape")
         expect(action).to_be_focused()
         page.screenshot(path=str(output / "tasks-desktop.png"))
-        page.get_by_role("button", name="New task", exact=True).click()
+        list_add_task(page).click()
         inline = page.get_by_role("form", name="Quick add task")
         expect(inline).to_be_visible()
         inline.get_by_role("textbox", name="Task name").fill("Browser acceptance task")
@@ -596,7 +601,7 @@ with sync_playwright() as playwright:
         a_handle = lane.get_by_role("button", name="Drag Browser reorder A", exact=True)
         a_handle.scroll_into_view_if_needed()
         source = a_handle.bounding_box()
-        target = page.locator('.task-section[data-section-key="unsectioned"] [aria-label="New task"]').bounding_box()
+        target = list_add_task(page).bounding_box()
         page.mouse.move(source["x"] + source["width"] / 2, source["y"] + source["height"] / 2)
         page.mouse.down()
         page.mouse.move(target["x"] + target["width"] / 2, target["y"] + target["height"] / 2, steps=20)
@@ -1622,7 +1627,9 @@ with sync_playwright() as playwright:
             assert section_record["data"]["scope_id"] == project_record["id"]
             lane = page.locator('.task-section[data-section-key="' + section_record["id"] + '"]')
             expect(lane).to_be_visible()
-            activate(lane.get_by_role("button", name="Add task", exact=True))
+            section_add = lane.get_by_role("button", name="Add task", exact=True)
+            expect(section_add).to_have_accessible_description(section_title)
+            activate(section_add)
             composer = page.get_by_role("dialog", name="Create task", exact=True) if touch else lane.get_by_role("form", name="Quick add task", exact=True)
             task_title = "UX24 " + device + " linked task"
             composer.get_by_role("textbox", name="Task name").fill(task_title)
@@ -3333,7 +3340,7 @@ with sync_playwright() as playwright:
             # A newly created task outside current criteria must be discoverable
             # when those criteria are cleared.
             expect(panel.get_by_text("New tasks use normal creation defaults",exact=False)).to_be_visible()
-            local=panel.get_by_role("button",name="New task",exact=True)
+            local=list_add_task(panel)
             if touch:
                 expect(local).to_have_count(0)
             activate(page.get_by_role("button",name="Quick add task",exact=True) if touch else local)
@@ -3475,7 +3482,7 @@ with sync_playwright() as playwright:
                     opener=page.locator(".calendar-agenda-actions").get_by_role("button",name="Task",exact=True)
                 else:
                     surface=page.locator(".area-task-list" if source=="area" else selector)
-                    local=surface.get_by_role("button",name="New task",exact=True)
+                    local=list_add_task(surface)
                     if touch:
                         expect(local).to_have_count(0)
                     opener=page.get_by_role("button",name="Quick add task",exact=True) if touch else local
