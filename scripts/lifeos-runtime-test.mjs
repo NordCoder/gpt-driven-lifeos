@@ -60,7 +60,46 @@ try{
  assert.ok(exact.record?.data.body===full);
  assert.equal((await call('status')).ready,true);assert.equal((await call('status',{}, {'oai-authenticated-user-id':'other'})).http,401);assert.equal((await call('status',{}, {origin:'https://external.invalid'})).http,403);
  const args={mutation_key:'runtime-create-1',kind:'Task',title:'synthetic task'};const a=await call('create',args);assert.equal(a.status,'ok',JSON.stringify(a));const b=await call('create',args);assert.equal(b.replayed,true);assert.equal(a.record.id,b.record.id);const r=await Promise.all(['A','B'].map(title=>call('update',{id:a.record.id,expected_revision:1,title,mutation_key:'runtime-update-'+title})));assert.equal(r.filter(x=>x.status==='ok').length,1);assert.equal(r.find(x=>x.status==='error').error.code,'REVISION_CONFLICT');const h=await call('history',{id:a.record.id});assert.equal(h.items.length,2);assert.equal(h.items[0].revision,2);const log=await call('audit',{target_id:a.record.id});assert.ok(log.items.some(x=>x.outcome==='replayed'));assert.deepEqual(await telegram(),before);
+ await verifyTaskContext(call, a.record.id);
+ assert.deepEqual(await telegram(), before);
  const list=await (await mf.dispatchFetch('https://local.invalid/mcp',{method:'POST',headers:{'content-type':'application/json','oai-authenticated-user-id':'synthetic-owner'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list',params:{}})})).json();assert.deepEqual(new Set(list.result.tools.map(x=>x.name)),new Set(['runtime_probe','telegram_transport_probe','batch_probe','ping','echo','get_test_messages','runtime_info','telegram_status','telegram_capabilities','mtproto_probe','telegram_query','telegram_attachment','telegram_media_probe','telegram_recover_coordinator']));
  const disabled=await (await mf.dispatchFetch('https://local.invalid/mcp',{method:'POST',headers:{'content-type':'application/json','oai-authenticated-user-id':'synthetic-owner'},body:JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'lifeos_status',arguments:{}}})})).json();assert.equal(disabled.result.isError,true);assert.equal(disabled.result.structuredContent.error.code,'NOT_CONFIGURED');
  console.log('LifeOS workerd/D1 acceptance: PASS (synthetic only); Telegram data preserved; Telegram coordinator recovery listed.');
 }finally{await mf.dispose()}
+
+async function verifyTaskContext(call, parentId) {
+  const child = await call('create', {
+    mutation_key: 'runtime-context-child',
+    kind: 'Task',
+    title: 'Child',
+    data: { parent_id: parentId },
+  });
+  assert.equal(child.status, 'ok', child.error?.code);
+  const scope = { kind: 'Task', full: true };
+  const filter = { ...scope, task_context_id: child.record.id, limit: 1 };
+  const first = await call('list', filter);
+  assert.equal(first.status, 'ok', first.error?.code);
+  assert.equal(first.items.length, 1);
+  assert.ok(first.next_cursor);
+  const second = await call('list', { ...filter, cursor: first.next_cursor });
+  assert.equal(second.status, 'ok', second.error?.code);
+  assert.equal(second.next_cursor, null);
+  const expected = [parentId, child.record.id].sort();
+  assert.deepEqual([...first.items, ...second.items].map((row) => row.id), expected);
+
+  const family = await call('list', { ...scope, task_context_id: parentId });
+  assert.deepEqual(family.items.map((row) => row.id), expected);
+  const inbox = await call('list', { ...scope, exact_task_scope: true });
+  assert.deepEqual(inbox.items.map((row) => row.id), expected);
+  const denied = await call('list', filter, { 'oai-authenticated-user-id': 'other' });
+  assert.equal(denied.http, 401);
+  assert.equal(denied.items, undefined);
+
+  const archived = await call('archive', {
+    id: child.record.id,
+    expected_revision: child.record.revision,
+    mutation_key: 'runtime-context-archive',
+  });
+  assert.equal(archived.status, 'ok', archived.error?.code);
+  assert.deepEqual((await call('list', filter)).items, []);
+}

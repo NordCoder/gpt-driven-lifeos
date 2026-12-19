@@ -43,10 +43,13 @@ function listSource(args, access, bind) {
   if (!access || args.kind !== 'Task' || args.full !== true)
     throw fail('INVALID_ARGUMENT', 'task_context_id');
   bind.push(id(args.task_context_id, 'task_context_id'));
-  return `lifeos_records f JOIN (
+  // Keep the one-row lookup on the outside of SQLite's nested loop. Otherwise
+  // it can look up the same anchor again for every candidate on the page.
+  return `(
     SELECT id AS task_id, json_extract(data_json,'$.parent_id') AS parent_id
     FROM lifeos_records WHERE id=? AND kind='Task' AND archived_at IS NULL
-  ) focus ON f.id=focus.task_id OR f.id=focus.parent_id
+    LIMIT 1
+  ) focus CROSS JOIN lifeos_records f ON f.id=focus.task_id OR f.id=focus.parent_id
     OR json_extract(f.data_json,'$.parent_id')=focus.task_id`;
 }
 
