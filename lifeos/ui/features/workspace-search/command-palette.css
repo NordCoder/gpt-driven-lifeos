@@ -156,8 +156,19 @@
   overflow-wrap: anywhere;
 }
 
-.command-result.is-selected {
+.command-result.workspace-search-result:hover {
+  background: transparent;
+}
+
+.command-result.workspace-search-result[data-cursor],
+.command-result.workspace-search-result:active {
   background: var(--color-surface-hover);
+}
+
+@media (hover: hover) {
+  .command-result.workspace-search-result.is-selected {
+    background: var(--color-surface-hover);
+  }
 }
 
 .command-index-warning {

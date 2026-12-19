@@ -2515,6 +2515,15 @@ with sync_playwright() as playwright:
             palette = page.get_by_role("dialog", name="Command palette", exact=True)
             search = palette.get_by_role("textbox", name="Search all records", exact=True)
             expect(search).to_be_focused()
+            results_pane = palette.locator(".command-results")
+            search.press("ArrowUp")
+            assert results_pane.evaluate("node => node.scrollTop > 0")
+            search.fill(" ")
+            assert results_pane.evaluate("""node => {
+                const first = node.querySelector('.command-result.is-selected');
+                return node.scrollTop === 0 && first === node.querySelector('.command-result') &&
+                    first.getBoundingClientRect().top >= node.getBoundingClientRect().top - 1;
+            }""")
             page.keyboard.press("Escape")
             expect(palette).to_have_count(0)
             expect(search_trigger).to_be_focused()

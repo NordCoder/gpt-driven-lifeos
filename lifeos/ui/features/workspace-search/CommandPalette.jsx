@@ -33,6 +33,7 @@ export function CommandPalette({
   const dialog = useRef(null);
   const input = useRef(null);
   const selection = useRef(null);
+  const resultsPane = useRef(null);
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [mode, setMode] = useState('workspace');
@@ -124,6 +125,10 @@ export function CommandPalette({
     };
   }, []);
 
+  useLayoutEffect(() => {
+    if (resultsPane.current) resultsPane.current.scrollTop = 0;
+  }, [query, category, mode]);
+
   function close() {
     selection.current = null;
     onClose();
@@ -160,7 +165,9 @@ export function CommandPalette({
     if (!results.length) return;
     const next = (Math.min(selected, results.length - 1) + delta + results.length) % results.length;
     setSelectedId(results[next].id);
-    dialog.current?.querySelectorAll('.command-result')[next]?.scrollIntoView({ block: 'nearest' });
+    resultsPane.current
+      ?.querySelectorAll('.command-result')
+      [next]?.scrollIntoView({ block: 'nearest' });
   };
 
   function switchMode(next) {
@@ -312,7 +319,7 @@ export function CommandPalette({
       )}
       {showResults ? (
         <>
-          <div className="command-results">
+          <div ref={resultsPane} className="command-results">
             {recentResults.length > 0 && <p className="command-section-label">Recent</p>}
             {results.map((entry, position) => {
               const Glyph =
@@ -335,7 +342,10 @@ export function CommandPalette({
                     }
                     data-create={entry.kind ? true : undefined}
                     disabled={locked}
-                    onMouseEnter={() => setSelectedId(entry.id)}
+                    data-cursor={selectedId === entry.id || undefined}
+                    onPointerMove={(event) => {
+                      if (event.pointerType === 'mouse') setSelectedId(entry.id);
+                    }}
                     onClick={() => void choose(entry)}
                   >
                     {entry.icon ? (
