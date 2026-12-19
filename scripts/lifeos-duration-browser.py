@@ -202,8 +202,21 @@ def check(browser, mobile):
     description = "Review design notes and check the new task details. " * 8
     slot.click(position={"x": slot.bounding_box()["width"] - 12, "y": 12})
     form = page.get_by_role("dialog", name="Create task", exact=True)
-    form.get_by_role("textbox", name="Task name", exact=True).fill(title)
+    task_name = form.get_by_role("textbox", name="Task name", exact=True)
+    task_name.fill(title)
     assert_primary(button(form, "Add task"))
+    assert task_name.evaluate("""field => {
+        const selected = getComputedStyle(field, '::selection');
+        const sample = document.createElement('span');
+        sample.style.backgroundColor = 'var(--color-action-bg)';
+        sample.style.color = 'var(--color-action-text)';
+        field.parentNode.append(sample);
+        const expected = getComputedStyle(sample);
+        const matches = selected.backgroundColor === expected.backgroundColor &&
+            selected.color === expected.color;
+        sample.remove();
+        return matches;
+    }"""), "Selected text should use the current high-contrast accent pair"
     button(form, "Description").click()
     form.get_by_role("textbox", name="Description", exact=True).fill(description)
     expect(form.locator(".quick-add-footer > span")).to_have_count(0)

@@ -72,10 +72,6 @@
   -webkit-text-fill-color: var(--color-editor-muted);
 }
 
-.quick-add-title-wrap textarea::selection {
-  background: var(--palette-alpha-dc514c77);
-}
-
 /* Only the marker backgrounds are decorative. Text and selection are drawn
    by the native textarea, so a wrapping or shaping difference cannot move
    the visible glyphs away from the real caret. */

@@ -165,6 +165,14 @@ select[multiple] {
   outline-offset: -1px;
   box-shadow: none;
 }
+@media (forced-colors: none) {
+  input::selection,
+  textarea::selection {
+    background-color: var(--color-action-bg);
+    color: var(--color-action-text);
+  }
+}
+
 :is(input, textarea, select)[aria-invalid='true'] {
   border-color: var(--color-danger-text);
   outline-color: var(--color-danger-text);
