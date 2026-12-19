@@ -208,7 +208,7 @@
 }
 
 .subject-summary a {
-  color: var(--color-label-blue);
+  color: var(--color-accent);
 }
 
 .subject-detail-actions {

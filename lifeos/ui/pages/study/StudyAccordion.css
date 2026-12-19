@@ -124,7 +124,7 @@
 }
 
 .study-content-heading h3 svg {
-  color: var(--palette-violet-aaa0c7);
+  color: var(--color-text-muted);
 }
 
 .study-content-heading > button {
@@ -185,7 +185,7 @@
 
 .study-note > svg {
   flex: none;
-  color: var(--palette-violet-9b91b7);
+  color: var(--color-accent);
 }
 
 .study-note:hover {
@@ -207,8 +207,8 @@
 }
 
 .study-complete:hover {
-  background: var(--palette-neutral-292731);
-  color: var(--palette-violet-b9a7ee);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
 }
 
 .study-task.is-complete .study-complete {

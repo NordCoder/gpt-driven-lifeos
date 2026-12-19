@@ -591,29 +591,29 @@
 .quick-add-priority-list i {
   width: 10px;
   height: 10px;
-  border: 2px solid var(--color-priority-low);
+  border: 2px solid currentColor;
   border-radius: var(--radius-3);
 }
 
-.quick-add-priority-list .priority-urgent i {
-  border-color: var(--color-editor-accent);
+.quick-add-priority-list .priority-urgent :is(i, svg) {
+  color: var(--color-priority-urgent);
 }
 
-.quick-add-priority-list .priority-high i {
-  border-color: var(--color-priority-high);
+.quick-add-priority-list .priority-high :is(i, svg) {
+  color: var(--color-priority-high);
 }
 
-.quick-add-priority-list .priority-normal i {
-  border-color: var(--color-priority-normal);
+.quick-add-priority-list .priority-normal :is(i, svg) {
+  color: var(--color-priority-normal);
 }
 
-.quick-add-priority-list .priority-low i {
-  border-color: var(--color-priority-low);
+.quick-add-priority-list .priority-low :is(i, svg) {
+  color: var(--color-priority-low);
 }
 
 .quick-add-priority-list button b {
   margin-left: auto;
-  color: var(--palette-red-f08c7d);
+  color: var(--color-accent);
 }
 
 .quick-add-chips {
@@ -724,9 +724,11 @@
 .quick-add-option[data-tone='tomorrow'] {
   --option-tone: var(--color-date-tomorrow);
 }
-.quick-add-option[data-tone='overdue'],
-.quick-add-option[data-tone='urgent'] {
+.quick-add-option[data-tone='overdue'] {
   --option-tone: var(--color-date-overdue);
+}
+.quick-add-option[data-tone='urgent'] {
+  --option-tone: var(--color-priority-urgent);
 }
 .quick-add-option[data-tone='high'] {
   --option-tone: var(--color-priority-high);

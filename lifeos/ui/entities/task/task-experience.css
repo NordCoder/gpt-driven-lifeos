@@ -63,15 +63,15 @@
 }
 
 .task-row-check.priority-urgent {
-  color: var(--color-danger-text);
+  color: var(--color-priority-urgent);
 }
 
 .task-row-check.priority-high {
-  color: var(--color-label-orange);
+  color: var(--color-priority-high);
 }
 
 .task-row-check.priority-low {
-  color: var(--color-label-blue);
+  color: var(--color-priority-low);
 }
 
 .task-row-check:not(:disabled):hover .task-row-circle svg,

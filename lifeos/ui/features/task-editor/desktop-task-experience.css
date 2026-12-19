@@ -219,23 +219,6 @@
   color: var(--color-text-primary);
 }
 
-.desktop-task-composer .quick-add-priority-list .priority-urgent svg,
-.desktop-task-field .quick-add-priority-list .priority-urgent svg {
-  color: var(--color-danger-text);
-}
-.desktop-task-composer .quick-add-priority-list .priority-high svg,
-.desktop-task-field .quick-add-priority-list .priority-high svg {
-  color: var(--color-priority-high);
-}
-.desktop-task-composer .quick-add-priority-list .priority-normal svg,
-.desktop-task-field .quick-add-priority-list .priority-normal svg {
-  color: var(--color-priority-normal);
-}
-.desktop-task-composer .quick-add-priority-list .priority-low svg,
-.desktop-task-field .quick-add-priority-list .priority-low svg {
-  color: var(--color-priority-low);
-}
-
 .desktop-task-composer .mobile-task-choice-list,
 .desktop-task-field .mobile-task-choice-list {
   max-height: 180px;

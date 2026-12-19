@@ -29,9 +29,10 @@
   --color-date-tomorrow: var(--palette-warm-ffa342);
   --color-date-upcoming: var(--palette-violet-b38aff);
   --color-info-text: var(--palette-violet-b49af1);
-  --color-priority-high: var(--palette-warm-e9a15b);
-  --color-priority-low: var(--palette-neutral-a4a4ac);
-  --color-priority-normal: var(--palette-blue-83b1f2);
+  --color-priority-urgent: var(--color-danger-text);
+  --color-priority-high: var(--color-label-orange);
+  --color-priority-normal: var(--color-text-muted);
+  --color-priority-low: var(--color-label-blue);
   --color-study-danger-bg: var(--palette-red-3a2425);
   --color-study-danger-text: var(--palette-red-f3a3a1);
   --color-study-info-bg: var(--palette-cyan-1e3039);

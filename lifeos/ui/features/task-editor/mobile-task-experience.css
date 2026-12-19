@@ -550,13 +550,13 @@
 }
 
 .mobile-task-check.priority-urgent {
-  color: var(--color-danger-text);
+  color: var(--color-priority-urgent);
 }
 .mobile-task-check.priority-high {
-  color: var(--color-label-orange);
+  color: var(--color-priority-high);
 }
 .mobile-task-check.priority-low {
-  color: var(--color-label-blue);
+  color: var(--color-priority-low);
 }
 
 .mobile-task-check.is-done .mobile-task-circle {
@@ -667,10 +667,14 @@
   color: var(--color-date-upcoming);
 }
 .mobile-task-property.tone-priority-urgent {
-  color: var(--color-danger-text);
+  color: var(--color-priority-urgent);
 }
 .mobile-task-property.tone-priority-high {
-  color: var(--color-label-orange);
+  color: var(--color-priority-high);
+}
+
+.mobile-task-property.tone-priority-low {
+  color: var(--color-priority-low);
 }
 
 .mobile-task-empty-properties {
@@ -834,18 +838,6 @@
 
 .mobile-task-composer .mobile-task-grabber-area {
   padding: 2px 0 0;
-}
-.mobile-task-composer .quick-add-priority-list .priority-urgent svg {
-  color: var(--color-danger-text);
-}
-.mobile-task-composer .quick-add-priority-list .priority-high svg {
-  color: var(--color-priority-high);
-}
-.mobile-task-composer .quick-add-priority-list .priority-normal svg {
-  color: var(--color-priority-normal);
-}
-.mobile-task-composer .quick-add-priority-list .priority-low svg {
-  color: var(--color-priority-low);
 }
 
 /* Mobile sheets fit their content and retain a visible surrounding workspace.

@@ -154,6 +154,23 @@ def check(browser, mobile):
     button(form, "Description").click()
     form.get_by_role("textbox", name="Description", exact=True).fill(description)
     expect(form.locator(".quick-add-footer > span")).to_have_count(0)
+    button(form, "Priority").click()
+    choices = form.locator(".quick-add-priority-list")
+    expect(choices).to_be_visible()
+    assert choices.evaluate("""el => {
+        const probe = document.createElement('span');
+        el.append(probe);
+        const color = key => {
+            probe.style.color = 'var(--color-' + key + ')';
+            return getComputedStyle(probe).color;
+        };
+        const match = ['urgent','high','normal','low'].every(level =>
+            getComputedStyle(el.querySelector('.priority-'+level+' svg')).color === color('priority-'+level));
+        const active = getComputedStyle(el.querySelector('[aria-pressed=true] b')).color === color('accent');
+        probe.remove();
+        return match && active;
+    }""")
+    button(form, "Close Priority options").click()
     button(form, "Duration").click()
     panel = form.get_by_role("group", name="Duration", exact=True)
     minutes = panel.get_by_label("Minutes")

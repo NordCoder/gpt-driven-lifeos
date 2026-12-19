@@ -66,6 +66,10 @@ test('premium neutral surfaces and label roles maintain readable contrast', asyn
   assert.ok(contrast('--color-action-text', '--color-action-bg') >= 4.5);
   assert.ok(contrast('--color-white', '--color-editor-submit') >= 4.5);
   assert.ok(contrast('--color-white', '--color-editor-submit-hover') >= 4.5);
+  const priorities = ['urgent', 'high', 'normal', 'low'].map((role) => '--color-priority-' + role);
+  const fixed = priorities.map(resolve);
+  assert.equal(new Set(fixed).size, 4);
+  for (const token of priorities) assert.ok(contrast(token, '--color-surface-panel') >= 4.5, token);
   const variants = [...css.matchAll(/\[data-accent='(\w+)'\]\s*\{([^}]+)\}/g)];
   assert.equal(variants.length, 9);
   for (const [, name, declarations] of variants) {
@@ -74,6 +78,7 @@ test('premium neutral surfaces and label roles maintain readable contrast', asyn
       '--palette-accent-ink', '--palette-accent-solid', '--palette-accent-hover',
     ]);
     for (const [, key, value] of values) tokens.set(key, value.trim());
+    assert.deepEqual(priorities.map(resolve), fixed, name + ' preserves task priorities');
     for (const bg of ['--color-canvas', '--color-surface-panel', '--color-border-strong'])
       assert.ok(contrast('--color-accent', bg) >= 4.5, name + ' text on ' + bg);
     for (const bg of ['--color-action-bg', '--color-editor-submit', '--color-editor-submit-hover', '--color-editor-send'])

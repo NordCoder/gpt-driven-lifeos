@@ -294,7 +294,7 @@
   margin-left: var(--space-2);
   border: 0;
   background: transparent;
-  color: var(--color-label-blue);
+  color: var(--color-accent);
   text-decoration: underline;
   cursor: pointer;
 }
