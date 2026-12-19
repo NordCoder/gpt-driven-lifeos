@@ -185,6 +185,11 @@ export function CommandPalette({
     input.current?.focus();
   }
 
+  function selectCategory(id) {
+    setCategory(id);
+    switchMode('workspace');
+  }
+
   function applyFilter(value) {
     onFilter?.(value);
     close();
@@ -232,9 +237,7 @@ export function CommandPalette({
               spellCheck={false}
               enterKeyHint="search"
               aria-label={showResults ? 'Search all records' : 'Filter this view'}
-              placeholder={
-                showResults ? 'Search workspace…' : 'Filter ' + (viewTitle || 'this view') + '…'
-              }
+              placeholder={showResults ? 'Search…' : 'Filter ' + (viewTitle || 'this view') + '…'}
               value={showResults ? query : localQuery}
               disabled={locked}
               onChange={(event) => {
@@ -306,11 +309,26 @@ export function CommandPalette({
           options={searchCategories}
           value={showResults ? category : null}
           disabled={locked}
-          onChange={(id) => {
-            setCategory(id);
-            switchMode('workspace');
-          }}
+          onChange={selectCategory}
         />
+        <select
+          className="command-category-picker"
+          aria-label="Search category"
+          value={showResults ? category : ''}
+          disabled={locked}
+          onChange={(event) => selectCategory(event.target.value)}
+        >
+          {!showResults && (
+            <option value="" disabled>
+              Workspace
+            </option>
+          )}
+          {searchCategories.map(([id, title]) => (
+            <option key={id} value={id}>
+              {id === 'all' ? 'All categories' : title}
+            </option>
+          ))}
+        </select>
         {viewFilter !== null && (
           <div className="command-modes" role="group" aria-label="Search scope">
             <button

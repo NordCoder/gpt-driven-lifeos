@@ -56,6 +56,21 @@ with sync_playwright() as pw:
                 button.contains(target);
         });
     }"""), "All four create actions must fit above the keyboard"
+    page.set_viewport_size({"width": 320, "height": 568})
+    categories = palette.get_by_role("group", name="Search category")
+    picker = palette.get_by_role("combobox", name="Search category")
+    expect(categories).to_be_visible()
+    page.evaluate("document.documentElement.style.fontSize = '200%'")
+    expect(categories).to_be_hidden()
+    expect(picker).to_be_visible()
+    picker.select_option(label="Projects")
+    expect(picker).to_have_value("projects")
+    page.evaluate("document.documentElement.style.removeProperty('font-size')")
+    expect(picker).to_be_hidden()
+    projects = categories.get_by_role("button", name="Projects", exact=True)
+    expect(projects).to_have_attribute("aria-pressed", "true")
+    categories.get_by_role("button", name="All", exact=True).tap()
+    print("PASS search category survives switching to double text size and back")
     page.set_viewport_size(viewport)
     button("Close command palette").tap()
     expect(palette).to_have_count(0)

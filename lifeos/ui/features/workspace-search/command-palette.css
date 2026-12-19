@@ -1,4 +1,5 @@
 .command-palette {
+  container: search-palette / inline-size;
   width: min(600px, calc(100vw - 32px));
   max-height: min(75dvh, 640px);
   margin: clamp(24px, 12vh, 110px) auto auto;
@@ -12,6 +13,8 @@
 }
 
 .command-palette[open] {
+  /* Leave more of the row to text as the reader increases its size. */
+  padding-inline: clamp(var(--space-2), calc(var(--space-4) - 0.25rem), var(--space-3));
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -111,7 +114,11 @@
 }
 
 .command-band .command-categories button {
-  padding-inline: var(--space-1);
+  padding-inline: 0;
+}
+
+.command-band .command-category-picker {
+  display: none;
 }
 
 .command-results {
@@ -326,8 +333,32 @@
 
 @media (max-width: 375px) {
   .command-band .command-categories button {
-    padding-inline: 0;
     font-size: var(--font-size-13);
+  }
+}
+
+/* When the labels outgrow four touch targets, keep the same categories
+   in a system picker and give create actions space for full words. */
+@container search-palette (width < 18.25em) {
+  .command-band .command-categories {
+    display: none;
+  }
+
+  .command-band .command-category-picker {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    min-height: var(--control-touch);
+    padding-inline: var(--space-2);
+    border: 0;
+    border-radius: var(--radius-11);
+    background-color: var(--color-navigation-mark);
+    color: var(--color-text-primary);
+    font: inherit;
+  }
+
+  .command-results[data-quick] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
