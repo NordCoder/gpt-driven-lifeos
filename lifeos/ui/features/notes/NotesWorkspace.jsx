@@ -6,7 +6,7 @@ import React, {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { api } from '../../shared/api/client.mjs';
+import { api, LifeOSApiError } from '../../shared/api/client.mjs';
 import { MarkdownPreview } from '../record-editor/JournalBody.jsx';
 import { readDocument, retainConfirmedBody } from './read-document.mjs';
 import { useNarrowScreen } from '../../shared/ui/useNarrowScreen.mjs';
@@ -136,7 +136,7 @@ export function NotesWorkspace({
   const newDocument = !pendingProtection?.locked && (creating || ownPending);
   const selected = records.find((note) => note.id === (documentId || selectedId));
   const [detail, setDetail] = useState(null);
-  const [attempt, retry] = useState(0);
+  const recoveredSelection = useRef(null);
   const omitted = !opening && selected?.body_omitted ? selected : null;
   // Linked spaces keep large selections outside the index.
   const full = useMemo(() => {
@@ -145,6 +145,8 @@ export function NotesWorkspace({
     return retainConfirmedBody(omitted, detail?.record);
   }, [selected, omitted, detail]);
   useEffect(() => {
+    if (!omitted || full || recoveredSelection.current !== omitted.id)
+      recoveredSelection.current = null;
     if (!omitted) {
       setDetail(null);
       return;
@@ -157,23 +159,34 @@ export function NotesWorkspace({
         const { record } = result;
         if (
           record.id !== omitted.id ||
-          record.revision !== omitted.revision ||
+          record.kind !== 'JournalEntry' ||
+          record.archived_at ||
+          !Number.isSafeInteger(record.revision) ||
+          record.revision < omitted.revision ||
           noteSpaceRoute(record) !== scope
         )
-          throw Error('NOTE_UNAVAILABLE');
+          throw new LifeOSApiError('NOTE_UNAVAILABLE');
+        if (record.revision !== omitted.revision) throw new LifeOSApiError('STALE_CURSOR');
         const complete = await readDocument(result, {
           isCurrent: () => active,
           onPreview: (record, text) => setDetail({ source: omitted, preview: { record, text } }),
         });
         if (active) setDetail({ source: omitted, record: complete });
       })
-      .catch(() => {
-        if (active) setDetail({ source: omitted, error: true });
+      .catch((error) => {
+        if (!active) return;
+        setDetail({ source: omitted, error: true });
+        // The explorer supplies the revision for folder actions and favorites.
+        // Refresh it once before reopening, never attach new text to an old row.
+        if (error.code === 'STALE_CURSOR' && recoveredSelection.current !== omitted.id) {
+          recoveredSelection.current = omitted.id;
+          void onRefresh({ background: true });
+        }
       });
     return () => {
       active = false;
     };
-  }, [omitted, scope, attempt, full]);
+  }, [omitted, scope, full, onRefresh]);
   const pending = opening ? preview : detail?.source === omitted ? detail.preview : null;
   useLayoutEffect(() => {
     setMobileOpen(false);
@@ -547,16 +560,12 @@ export function NotesWorkspace({
               }}
             />
           ) : opening || (omitted && !full) ? (
-            !opening && detail?.source === omitted && detail.error ? (
+            !opening && detail?.source === omitted && detail.error && !refreshing ? (
               <div className={styles.loadingDocument}>
                 <button
                   type="button"
                   className="ghost-button"
-                  onClick={() => {
-                    setDetail(null);
-                    retry((n) => n + 1);
-                    onRefresh?.();
-                  }}
+                  onClick={() => void onRefresh({ background: true })}
                 >
                   Retry opening note
                 </button>

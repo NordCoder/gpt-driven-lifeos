@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../shared/api/client.mjs';
 import { readAll } from '../../shared/api/pagination.mjs';
-import { parseDocumentRoute } from '../../features/notes/notes-routes.mjs';
+import { isNotesRoute, parseDocumentRoute } from '../../features/notes/notes-routes.mjs';
 import { normalizeRoute } from '../navigation.mjs';
 import { querySubject, queryView } from './view-queries.mjs';
 import { mergeDashboard } from '../../features/dynamic-workspace/query-dashboard.mjs';
@@ -143,9 +143,9 @@ export function useWorkspaceData({ onNotice }) {
         });
         const metadata = Promise.all([
           schemaRef.current ? Promise.resolve(schemaRef.current) : api('schema', {}),
-          // Switching notes never edits task sections. Keep the last confirmed
-          // metadata for search results until the next non-document load.
-          schemaRef.current && parseDocumentRoute(view) ? null : readAll({ kind: 'Section' }),
+          // A note selection or index refresh does not edit task sections.
+          // Reuse confirmed metadata until we leave Notes.
+          schemaRef.current && isNotesRoute(view) ? null : readAll({ kind: 'Section' }),
         ]).then(([currentSchema, sectionsResult]) => {
           if (!valid()) return;
           schemaRef.current = currentSchema;

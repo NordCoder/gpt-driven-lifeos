@@ -3,6 +3,79 @@ import sys
 from playwright.sync_api import sync_playwright,expect
 from notes_document_acceptance import document_option
 
+
+def check_project_revisions(page, notes, call, engine, text):
+    owner = call("create", dict(kind="Project", title="Shared space", data={},
+                                mutation_key="shared_space_"+engine))
+    def publish(name):
+        return call("note_import", dict(
+            project_id=owner["id"], kind="JournalEntry", title=name,
+            data=dict(date="2026-11-30", body=text), mutation_key=name+"_"+engine,
+        ))
+    def rename(note, title):
+        return call("update", dict(id=note["id"], expected_revision=note["revision"],
+                                   title=title, mutation_key=title+"_"+engine))
+
+    stale, changing = publish("LoadedEarlier"), publish("Changing")
+    url = sys.argv[1] + "/lifeos#notes:project:" + owner["id"]
+    page.goto(url)
+    explorer = notes.locator("#notes-file-explorer")
+    first = explorer.get_by_role("button", name=stale["title"], exact=True)
+    expect(first).to_be_visible()
+    # The list predates a metadata change made by another client.
+    latest = rename(stale, "LatestTitle")
+    reads = []
+    def track_index(request):
+        if request.url.endswith("/v1/list"):
+            reads.append(request.post_data_json["kind"])
+    page.on("request", track_index)
+    first.click()
+    editor = notes.locator(".cm-content")
+    expect(editor).to_be_visible()
+    expect(notes.get_by_role("heading", name=latest["title"], exact=True)).to_be_visible()
+    page.remove_listener("request", track_index)
+    assert page.url == url
+    assert sorted(reads) == ["JournalEntry", "NoteFolder"], reads
+
+    # Change the revision between prefix and continuation twice. The first
+    # conflict should reauthorize the selection, the second must stop.
+    held = []
+    tails = "**/api/lifeos/v1/note_read"
+    page.route(tails, lambda route: held.append(route))
+    with page.expect_request(tails):
+        explorer.get_by_role("button", name=changing["title"], exact=True).click()
+    for attempt in range(2):
+        expect(notes.locator("[data-note-preview] article")).to_be_visible()
+        expect(editor).to_have_count(0)
+        assert len(held) == attempt + 1
+        assert held[attempt].request.post_data_json["revision"] == changing["revision"]
+        changing = rename(changing, "ChangingAgain"+str(attempt))
+        if not attempt:
+            with page.expect_request(tails):
+                held[attempt].continue_()
+        else:
+            held[attempt].continue_()
+    retry = notes.get_by_role("button", name="Retry opening note")
+    expect(retry).to_be_visible()
+    expect(notes.locator("[data-note-preview]")).to_have_count(0)
+    expect(editor).to_have_count(0)
+    assert len(held) == 2
+    page.unroute(tails)
+
+    windows = []
+    def track(request):
+        if request.url.endswith("/v1/get") and request.post_data_json.get("note_window"):
+            windows.append(request.post_data_json["id"])
+    page.on("request", track)
+    retry.click()
+    expect(editor).to_be_visible()
+    expect(notes.get_by_role("heading", name=changing["title"], exact=True)).to_be_visible()
+    page.remove_listener("request", track)
+    assert windows == [changing["id"]] and page.url == url
+    assert call("get", {"id": changing["id"]})["data"]["body"] == text
+    print("PASS", engine, "project note refreshes its index once and stops on a second conflict", flush=True)
+
+
 with sync_playwright() as pw:
     for engine in (pw.chromium,pw.webkit):
         browser=engine.launch(headless=True)
@@ -172,5 +245,8 @@ with sync_playwright() as pw:
             expect(palette).to_have_count(0)
             page.keyboard.press("Control+k")
             expect(palette).to_be_visible()
+            page.keyboard.press("Escape")
+            expect(palette).to_have_count(0)
+        check_project_revisions(page, notes, call, engine.name, text)
         browser.close()
         print("PASS",engine.name,"persistent explorer, long Markdown edit and exact CRLF")

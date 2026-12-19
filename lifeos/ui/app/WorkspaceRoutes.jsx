@@ -167,7 +167,7 @@ function WorkspaceContent({
         key={scope}
         opening={Boolean(pendingNotes && documentId)}
         preview={workspace.notePreview}
-        onRefresh={() => void refresh({ background: true })}
+        onRefresh={refresh}
         owner={workspace.selectedNoteOwner}
         registry={actions.noteDrafts}
         creation={actions.noteCreation}
