@@ -97,6 +97,20 @@ test('duration labels stay compact and preserve older long estimates', () => {
     assert.equal(taskDurationLabel(invalid),'');
 });
 
+test('day headings remove the repeated day without hiding deadlines or a different schedule', () => {
+  const today = '2026-12-07';
+  const at = new Date(2026, 11, 7, 9, 30);
+  const scheduled = { scheduled_at: at.toISOString() };
+  const labels = (data, day, now = at) => taskRecordDates({ data }, now, day).map(date => date.label);
+  assert.deepEqual(labels(scheduled, today), []);
+  assert.deepEqual(labels({ ...scheduled, due_date: today }, today), ['Today']);
+  const timed = { ...scheduled, scheduled_has_time: true, due_date: '2026-12-08' };
+  assert.deepEqual(labels(timed, today), ['Tomorrow', '09:30']);
+  assert.deepEqual(labels(timed, '2026-12-08'), ['Tomorrow', 'Today · 09:30']);
+  assert.deepEqual(labels(timed, today, new Date(+at + 1)), ['Tomorrow', 'Today · 09:30']);
+  assert.deepEqual(labels(timed, today, new Date(2026,11,8)), ['Today', 'Yesterday · 09:30']);
+});
+
 test('explicit times become overdue only after their instant; all-day and deadlines stay independent', () => {
   const at = new Date(2026, 11, 7, 9, 30);
   const data = {scheduled_at: at.toISOString(), scheduled_has_time: true, due_date: '2026-12-07'};

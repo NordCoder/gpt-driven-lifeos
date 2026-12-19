@@ -26,6 +26,7 @@ export function TaskRow({
   onAddSubtask,
   extraActions = [],
   destination,
+  groupDay,
 }) {
   const metadataId = useId();
   const archive = useContext(ArchiveContext);
@@ -44,7 +45,7 @@ export function TaskRow({
   const phase = useContext(CompletionContext).get(record.id);
   const complete = isTaskDone(record);
   const data = record.data || {};
-  const dates = useTaskRecordDates(record);
+  const dates = useTaskRecordDates(record, groupDay);
   const labels = taskLabels(data.labels);
   const status =
     data.status && !['todo', 'done', 'completed'].includes(data.status.toLowerCase())

@@ -12,7 +12,7 @@ import { taskDurationLabel, taskLabels } from '../../entities/task/presentation.
 import { useTaskRecordDates } from '../../entities/task/useTaskRecordDates.mjs';
 import { TaskDescription, TaskMetadata } from '../../entities/task/TaskMetadata.jsx';
 import { taskRepeatLabel } from '../../entities/task/recurrence-label.mjs';
-import { isPending } from './week-dates.mjs';
+import { isPending, taskDate } from './week-dates.mjs';
 
 export function WeekTaskCard({
   record,
@@ -40,13 +40,7 @@ export function WeekTaskCard({
       ? statusText(status)
       : undefined;
   const labels = taskLabels(record.data?.labels);
-  const dates = useTaskRecordDates(record)
-    .filter(
-      (date) => date.key === 'deadline' || showSchedule || date.time || date.tone === 'overdue',
-    )
-    .map((date) =>
-      !showSchedule && date.time && date.tone !== 'overdue' ? { ...date, label: date.time } : date,
-    );
+  const dates = useTaskRecordDates(record, showSchedule ? undefined : taskDate(record));
   const repeat = taskRepeatLabel(record.data);
   const duration = taskDurationLabel(record.data?.estimate_minutes);
   const metadata = Boolean(

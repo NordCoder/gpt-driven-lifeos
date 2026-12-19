@@ -44,10 +44,11 @@ export function TodayPage({
   const [collapsed, setCollapsed] = useState(false);
   const weekday = new Date(localNoon(today)).toLocaleDateString('en-US', { weekday: 'long' });
 
-  const row = (task) => (
+  const row = (task, groupDay) => (
     <TaskRow
       key={task.id}
       record={task}
+      groupDay={groupDay}
       destination={taskDestination(task, sources, sections)}
       onOpen={onOpen}
       onComplete={onComplete}
@@ -69,7 +70,7 @@ export function TodayPage({
               <ChevronDown size={18} aria-hidden="true" />
             </button>
           </h3>
-          {!collapsed && overdue.map(row)}
+          {!collapsed && overdue.map((task) => row(task))}
         </section>
       )}
       <section className="today-group">
@@ -78,7 +79,7 @@ export function TodayPage({
             {shortDateLabel(today)} · {weekday}
           </time>
         </h3>
-        {orderDayTasks(due, today).map(row)}
+        {orderDayTasks(due, today).map((task) => row(task, today))}
         {!due.length && (partial.Task || query || otherwiseEmpty) && (
           <p className="planning-empty">
             {partial.Task

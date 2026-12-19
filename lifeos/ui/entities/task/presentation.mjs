@@ -41,7 +41,7 @@ export function taskDurationLabel(minutes) {
   return [hours && hours + 'h', rest && rest + 'm'].filter(Boolean).join(' ');
 }
 
-export function taskDates(data = {}, now = new Date(), { archived = false } = {}) {
+export function taskDates(data = {}, now = new Date(), { archived = false, groupDay } = {}) {
   const dates = [];
   const open = isOpenTask({ data, archived_at: archived });
   const toneFor = (day) => (open ? dueTone(day, now) : 'far');
@@ -60,11 +60,15 @@ export function taskDates(data = {}, now = new Date(), { archived = false } = {}
     const tone = toneFor(scheduled);
     // A missed clock time changes presentation, not the calendar day or deadline.
     const elapsed = tone === 'today' && time && Date.parse(data.scheduled_at) < +now;
+    // A group heading supplies the scheduled day. Keep deadlines, other days and missed
+    // appointments explicit, even when a task has both a schedule and a deadline.
+    const grouped = scheduled === groupDay && !elapsed && tone !== 'overdue';
+    if (grouped && !time) return dates;
     dates.push({
       key: 'scheduled',
       date: scheduled,
       title: 'Scheduled',
-      label: dueLabel(scheduled, now) + (time ? ' · ' + time : ''),
+      label: grouped ? time : dueLabel(scheduled, now) + (time ? ' · ' + time : ''),
       ...(time ? { time } : {}),
       tone: elapsed ? 'overdue' : tone,
     });
@@ -73,8 +77,8 @@ export function taskDates(data = {}, now = new Date(), { archived = false } = {}
 }
 
 // All task surfaces share the same date/status policy, including archive views.
-export function taskRecordDates(record, now) {
-  return taskDates(record.data, now, { archived: Boolean(record.archived_at) });
+export function taskRecordDates(record, now, groupDay) {
+  return taskDates(record.data, now, { archived: Boolean(record.archived_at), groupDay });
 }
 
 // Source labels use the confirmed navigation catalog. A scoped task must not

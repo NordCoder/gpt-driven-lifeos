@@ -72,6 +72,8 @@ def verify_elapsed_schedule(page, core, url, mobile=False):
 
         visit("today")
         expect(check.locator(".today-page")).to_be_visible()
+        expect(schedule(row(all_day))).to_have_count(0)
+        tone(row(past).locator('time[aria-label^="Deadline:"]'), "today", "Today")
         tone(schedule(row(past)), "overdue", "Today · 09:00")
         tone(schedule(row(future)), "overdue", "Today · 12:05")
         expect(row(past)).to_have_count(1)

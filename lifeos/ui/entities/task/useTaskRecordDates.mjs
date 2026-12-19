@@ -4,7 +4,7 @@ import { taskRecordDates } from './presentation.mjs';
 import { isOpenTask } from './status.mjs';
 import { subscribeClock } from '../../shared/lib/local-clock.mjs';
 
-export function useTaskRecordDates(record) {
+export function useTaskRecordDates(record, groupDay) {
   const data = record?.data;
   const hasDates = Boolean(data?.scheduled_at || data?.due_date);
   const at =
@@ -21,5 +21,5 @@ export function useTaskRecordDates(record) {
     return localDate(now.toISOString()) + ':' + (at < +now);
   };
   useSyncExternalStore(subscribe, snapshot, snapshot);
-  return record ? taskRecordDates(record) : [];
+  return record ? taskRecordDates(record, new Date(), groupDay) : [];
 }
