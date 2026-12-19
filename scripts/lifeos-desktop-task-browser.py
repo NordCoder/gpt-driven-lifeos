@@ -227,6 +227,18 @@ with sync_playwright() as pw:
         for option in ("Deadline","Scheduled","Priority","Project","Section","Status","Labels","Repeat"):
             expect(tools.get_by_role("button",name=option,exact=True)).to_be_visible()
         expect(form.get_by_role("button",name="Add task",exact=True)).to_be_disabled()
+        # Keyboard navigation follows the visible rows even with optional attachments.
+        buttons=tools.locator(".quick-add-tool")
+        expected=buttons.evaluate_all("""buttons=>buttons.map(button=>{
+            const rect=button.getBoundingClientRect();
+            return [rect.top,rect.left,button.getAttribute('aria-label')||button.innerText];
+        }).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(item=>item[2])""")
+        assert expected[:5]==["Project","Scheduled","Deadline","Priority","Duration"]
+        buttons.first.focus()
+        for index,label in enumerate(expected):
+            if index:
+                page.keyboard.press("Tab")
+            assert page.evaluate("document.activeElement.getAttribute('aria-label')||document.activeElement.innerText")==label
         tools.get_by_role("button",name="Status",exact=True).click()
         status_panel=form.get_by_role("group",name="Status",exact=True)
         expect(status_panel).to_be_visible()

@@ -119,17 +119,14 @@
   border: 0;
 }
 
-.desktop-task-composer .quick-add-option[data-task-option='project'] {
-  order: -5;
-}
-.desktop-task-composer .quick-add-option[data-task-option='schedule'] {
-  order: -4;
-}
-.desktop-task-composer .quick-add-option[data-task-option='date'] {
-  order: -3;
-}
-.desktop-task-composer .quick-add-option[data-task-option='priority'] {
-  order: -2;
+/* Wrap related controls together, including when a selected value gets longer. */
+.desktop-task-composer .quick-add-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+  gap: inherit;
 }
 
 .desktop-task-composer .quick-add-tool {
@@ -145,6 +142,11 @@
   background: var(--field-surface);
   color: var(--color-editor-text);
   font-size: var(--font-size-13);
+}
+
+.desktop-task-composer:is(.embedded-task-editor, .unified-composer) .quick-add-tool {
+  gap: var(--space-1);
+  padding-inline: var(--space-1-5);
 }
 
 .desktop-task-composer .quick-add-tool:hover,

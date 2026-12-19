@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createPortal, flushSync } from 'react-dom';
+import { flushSync } from 'react-dom';
 import { taskLists } from '../../../domain/task-lists.mjs';
 import { Spinner, BusyContent } from '../../shared/ui/Spinner.jsx';
 import {
@@ -31,6 +31,7 @@ import { TemporalPicker } from './temporal-picker/TemporalPicker.jsx';
 import { draftCache, getDraftKey, closedTaskDrafts, shelveTask } from './model/draft-store.mjs';
 import { statusOptions, priorities } from './model/options.mjs';
 import { dueLabel, dueTone } from '../../entities/task/dates.mjs';
+import { TaskToolbar } from './ui/TaskToolbar.jsx';
 import { DurationPicker } from './ui/DurationPicker.jsx';
 import { labelColor, taskDurationLabel } from '../../entities/task/presentation.mjs';
 import { literalRanges } from '../../entities/task/intent/one-off.mjs';
@@ -61,14 +62,6 @@ function syncTitleScroll(field, highlight) {
   if (!field || !highlight) return;
   if (highlight.scrollTop !== field.scrollTop) highlight.scrollTop = field.scrollTop;
   if (highlight.scrollLeft !== field.scrollLeft) highlight.scrollLeft = field.scrollLeft;
-}
-
-// On mobile the scrolling tools share the fixed submit row. Keep the option
-// components in their provider so their panels still open in the sheet body.
-function TaskToolbar({ mobile, host, children }) {
-  const toolbar = <div className="quick-add-toolbar">{children}</div>;
-  if (!mobile) return toolbar;
-  return host && createPortal(toolbar, host);
 }
 
 export default function TaskEditor({
@@ -1048,7 +1041,7 @@ export default function TaskEditor({
               onRemove={(index) => setFiles((previous) => previous.filter((_, i) => i !== index))}
             />
           )}
-          <TaskToolbar mobile={compactCreate} host={toolbarHost}>
+          <TaskToolbar mobile={compactCreate} desktop={desktopComposer} host={toolbarHost}>
             {allowAttachments && !compactCreate && (
               <button
                 type="button"

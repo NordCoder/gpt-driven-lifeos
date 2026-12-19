@@ -180,19 +180,6 @@
   max-width: 100%;
 }
 
-.mobile-quick-create .quick-add-option[data-task-option='schedule'] {
-  order: -4;
-}
-.mobile-quick-create .quick-add-option[data-task-option='priority'] {
-  order: -3;
-}
-.mobile-quick-create .quick-add-option[data-task-option='labels'] {
-  order: -2;
-}
-.mobile-quick-create .quick-add-option[data-task-option='date'] {
-  order: -1;
-}
-
 .mobile-task-composer .quick-add-tool {
   display: inline-flex;
   flex-wrap: nowrap;

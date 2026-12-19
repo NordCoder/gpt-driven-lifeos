@@ -561,6 +561,7 @@ with sync_playwright() as pw:
                 assert tools.evaluate("""el => {
                     const r=el.getBoundingClientRect();
                     const buttons=[...el.querySelectorAll('.quick-add-tool')];
+                    if (buttons.some((b,i)=>i>0 && b.getBoundingClientRect().left<=buttons[i-1].getBoundingClientRect().left)) return false;
                     const form=el.closest('form');
                     const plus=form.querySelector('.description-switch').getBoundingClientRect();
                     const send=form.querySelector('[type=submit]').getBoundingClientRect();
