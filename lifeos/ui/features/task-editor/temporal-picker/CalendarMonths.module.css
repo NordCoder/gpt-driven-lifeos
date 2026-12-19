@@ -243,3 +243,16 @@
 .desktop .dot {
   bottom: 2px;
 }
+
+@media (forced-colors: active) {
+  .day[aria-pressed='true'] .circle {
+    outline: 2px solid Highlight;
+    outline-offset: -1px;
+  }
+  .day[aria-current='date']:not([aria-pressed='true']) .circle {
+    outline: 1px dashed currentColor;
+  }
+  .dot {
+    border: 2px solid currentColor;
+  }
+}

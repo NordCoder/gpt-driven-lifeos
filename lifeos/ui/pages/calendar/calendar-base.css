@@ -1111,3 +1111,24 @@
     line-height: 1.15;
   }
 }
+
+@media (forced-colors: active) {
+  .month-day.selected time {
+    outline: 2px solid Highlight;
+    outline-offset: -1px;
+  }
+  .month-day.current:not(.selected) time {
+    outline: 1px dashed currentColor;
+  }
+  .calendar-day-markers i {
+    border: 2px solid currentColor;
+  }
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .calendar-layer[aria-pressed='true'],
+  .timeline-day-heading[aria-pressed='true'] {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}

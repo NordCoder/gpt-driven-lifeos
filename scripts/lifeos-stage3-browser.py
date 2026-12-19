@@ -203,6 +203,16 @@ with sync_playwright() as pw:
             periods = calendar.get_by_role("group",name="Calendar period")
             month_mode = periods.get_by_role("button", name="Month", exact=True)
             day_mode = periods.get_by_role("button", name="Day", exact=True)
+            page.emulate_media(forced_colors="active")
+            try:
+                # The OS replaces backgrounds, including the moving selection pill.
+                expect(month_mode).to_have_css("outline-style", "solid")
+                selected_time = calendar.locator(".calendar-day-select[aria-pressed=true] time")
+                expect(selected_time).to_have_css("outline-style", "solid")
+                if touch:
+                    expect(page.locator(".mobile-nav button.active")).to_have_css("outline-style", "solid")
+            finally:
+                page.emulate_media(forced_colors="none")
             if touch:
                 for cancel in (True, False):
                     finger = TaskTouch(page, month_mode)

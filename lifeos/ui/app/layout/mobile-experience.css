@@ -683,3 +683,26 @@
   }
 }
 /* The large title starts below the translucent action row. */
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .mobile-nav button.active:not(:focus-visible) {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+}
+
+@media (forced-colors: active) {
+  .mobile-nav {
+    outline: 1px solid CanvasText;
+  }
+  .week-day-jump button[aria-pressed='true'] b {
+    outline: 2px solid Highlight;
+    outline-offset: -1px;
+  }
+  .week-day-jump button[aria-current='date']:not([aria-pressed='true']) b {
+    outline: 1px dashed currentColor;
+  }
+  .week-day-jump-dot[data-has-tasks='true'] {
+    border: 2px solid currentColor;
+  }
+}

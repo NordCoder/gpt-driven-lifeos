@@ -21,6 +21,13 @@
   pointer-events: none;
 }
 
+@media (forced-colors: active) {
+  /* The system already paints the row border. The inset divider masks part of it. */
+  .task.task-row::after {
+    display: none;
+  }
+}
+
 .task-row-inner {
   display: flex;
   align-items: flex-start;
