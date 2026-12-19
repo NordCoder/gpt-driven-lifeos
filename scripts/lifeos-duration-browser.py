@@ -17,6 +17,32 @@ def assert_primary(button):
     }"""), "Active confirmations should use the saturated accent"
 
 
+def check_clock(page, timeline):
+    marker = timeline.locator(".timeline-now")
+    scroller = page.locator(".calendar-timeline-scroll")
+    start = scroller.evaluate("el => el.scrollTop")
+    for minute in [15, 42]:
+        now = page.evaluate("""minute => {
+            const now = new Date();
+            now.setHours(10, minute, 0, 0);
+            return now.toISOString();
+        }""", minute)
+        page.clock.set_fixed_time(now)
+        page.evaluate("window.dispatchEvent(new Event('focus'))")
+        expect(marker).to_have_count(1)
+        page.wait_for_function("""minute => {
+            const line = document.querySelector('.timeline-now').getBoundingClientRect();
+            const row = document.querySelector('[data-hour="10"]').getBoundingClientRect();
+            return Math.abs(line.y + line.height/2 - row.y - row.height*minute/60) < 1;
+        }""", arg=minute)
+        expect(marker).to_have_css("pointer-events", "none")
+        assert scroller.evaluate("el => el.scrollTop") == start
+    button(page, "Next day").click()
+    expect(marker).to_have_count(0)
+    button(page.locator(".planning-navigation"), "Today").click()
+    expect(marker).to_have_count(1)
+
+
 def check_week_navigation(page):
     button(page.locator(".calendar-modes"), "Week").click()
     week = page.locator(".calendar-timeline-scroll")
@@ -117,8 +143,9 @@ def check(browser, mobile):
             const r = button.getBoundingClientRect();
             return r.width >= 44 && r.height >= 44 && r.bottom <= grid.top && r.right <= innerWidth;
         }""")
+    check_clock(page, timeline)
     slot = timeline.locator('[data-hour="9"] .timeline-add')
-    title = platform + " duration test"
+    title = "Подготовить черновик отчёта для встречи" if mobile else "desktop duration test"
     description = "Review design notes and check the new task details. " * 8
     slot.click(position={"x": slot.bounding_box()["width"] - 12, "y": 12})
     form = page.get_by_role("dialog", name="Create task", exact=True)
@@ -158,6 +185,16 @@ def check(browser, mobile):
     assert abs(block.bounding_box()["height"] - 1.5 * hour) < 1
     if mobile:
         other = timeline.locator(".timeline-block").filter(has_text="desktop duration test")
+        # The desktop pass cleared its duration. Only the taller task should wrap.
+        expect(other.locator(".timeline-entry > span")).to_have_css("white-space", "nowrap")
+        assert block.evaluate("""block => {
+            const title = block.querySelector('.timeline-entry > span');
+            const time = block.querySelector('.timeline-entry > small');
+            const rect = title.getBoundingClientRect();
+            return rect.height > parseFloat(getComputedStyle(title).lineHeight) * 1.5 &&
+                rect.bottom <= time.getBoundingClientRect().top + 1 &&
+                time.getBoundingClientRect().bottom <= block.getBoundingClientRect().bottom;
+        }""")
         left, right = sorted([block.bounding_box(), other.bounding_box()], key=lambda r: r["x"])
         assert left["x"] + left["width"] <= right["x"] + 1
     # The occupied hour remains actionable even with a block spanning the slot.

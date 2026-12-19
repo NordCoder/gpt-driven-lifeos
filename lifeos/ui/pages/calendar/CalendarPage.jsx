@@ -18,6 +18,7 @@ import {
 import { projectWeekTasks } from '../week/week-model.mjs';
 import { CalendarDayTarget } from './CalendarDayTarget.jsx';
 import { localDate } from '../../config.mjs';
+import { useLocalDay } from '../../shared/lib/local-clock.mjs';
 import { matchesRecord } from '../../entities/task/query.mjs';
 import { DateNavigation } from '../../shared/ui/DateNavigation.jsx';
 import {
@@ -37,6 +38,11 @@ import {
   calendarCreateDefaults,
 } from './calendar-model.mjs';
 
+const compactDate = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+});
 const quickActions = {
   events: 'Quick add event',
   scheduled: 'Quick add task',
@@ -62,7 +68,7 @@ export function CalendarPage({
   moves,
   pending,
 }) {
-  const today = localDate(new Date().toISOString());
+  const today = useLocalDay();
   const [mode, setMode] = useState('month');
   const [layerChoices, setLayers] = useState({ events: true, deadlines: false });
   // Keep the month uncluttered. A user's explicit choice wins in every view.
@@ -128,7 +134,17 @@ export function CalendarPage({
     <section className="calendar-view" aria-busy={loading || undefined}>
       <div className="planning-toolbar">
         <h2 className="planning-title" aria-live="polite">
-          {title}
+          {mode === 'day' ? (
+            <>
+              <span className="calendar-date-full">{title}</span>
+              <span className="calendar-date-short">
+                {compactDate.format(month)}
+                {month.getFullYear() !== Number(today.slice(0, 4)) && ' ' + month.getFullYear()}
+              </span>
+            </>
+          ) : (
+            title
+          )}
           {loading && <Spinner className="calendar-title-spinner" label="Loading calendar" />}
         </h2>
         <DateNavigation

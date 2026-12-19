@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
+import { useMinuteOfDay } from '../../shared/lib/local-clock.mjs';
 import { dayLabel } from '../../shared/lib/planning-dates.mjs';
 import { calendarDaySchedule } from './calendar-model.mjs';
 import { CalendarEntry } from './CalendarEntry.jsx';
@@ -7,15 +8,23 @@ import { CalendarDayTarget } from './CalendarDayTarget.jsx';
 
 const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
 
-function weekColumns(schedules) {
-  if (schedules.length === 1) return undefined;
+function CurrentTimeLine() {
+  const minute = useMinuteOfDay();
+  return (
+    <div className="timeline-now" aria-hidden="true" style={{ top: (minute / 60) * 100 + '%' }} />
+  );
+}
+
+function timelineColumns(schedules) {
+  const single = schedules.length === 1;
   // Only busy days need extra width. Keep neighboring columns compact.
   const widths = schedules.map(({ hours }) => {
     let count = 1;
     for (const entries of hours) {
       for (const entry of entries) count = Math.max(count, entry.columns);
     }
-    return Math.max(124, Math.min(4, count) * 76 + 24);
+    if (single) return count < 3 ? 0 : count * 78 + 24;
+    return count === 1 ? 110 : count * 110 + 24;
   });
   return {
     '--calendar-columns': widths.map((width) => 'minmax(' + width + 'px, 1fr)').join(' '),
@@ -35,7 +44,7 @@ export function CalendarTimeline({
 }) {
   const schedules = days.map((day) => calendarDaySchedule(byDay.get(day) || []));
   const scroller = useRef(null);
-  const columns = weekColumns(schedules);
+  const columns = timelineColumns(schedules);
   const columnLayout = columns?.['--calendar-columns'];
   const [cursor, setCursor] = useState(null);
   const focusSlot =
@@ -163,12 +172,12 @@ export function CalendarTimeline({
               <span className="timeline-hour-label">{time}</span>
               {days.map((day, index) => (
                 <div className="timeline-cell" key={day} data-day={day}>
+                  {day === today && hour === 0 && <CurrentTimeLine />}
                   <div className="timeline-lanes">
                     {schedules[index].hours[hour].map((entry) => (
                       <div
                         className={'timeline-block timeline-block-' + entry.type}
                         key={entry.key}
-                        data-short={entry.endMinute - entry.startMinute < 40}
                         style={{
                           top: ((entry.startMinute % 60) / 60) * 100 + '%',
                           height:

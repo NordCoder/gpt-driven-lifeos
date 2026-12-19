@@ -55,6 +55,31 @@ test('duration across midnight clips the same task to each visible day, with exc
   assert.equal(schedule([late]).allDay[0].record, late);
   assert.equal(schedule([late], next).allDay.length, 0);
 });
+test('events and tasks share the same clipped morning and full-day continuation lanes', () => {
+  const overnight = task('overnight', '23:30', 75);
+  const event = {
+    id: 'event',
+    kind: 'Event',
+    title: 'Event',
+    data: { start: at('23:30'), end: endAfterMinutes(at('23:30'), 75) },
+  };
+  const page = calendarEntries(
+    { Event: [event], Task: [overnight] },
+    { events: true, scheduled: true },
+    [next],
+  );
+  const morning = calendarDaySchedule(page.get(next));
+  assert.deepEqual(
+    morning.hours[0].map((block) => [block.startMinute, block.endMinute, block.columns]),
+    [
+      [0, 45, 2],
+      [0, 45, 2],
+    ],
+  );
+  assert.equal(morning.allDay.length, 0);
+  assert.equal(schedule([task('two days', '23:30', 1470)], next).allDay.length, 1);
+});
+
 test('ending at a clock time gives elapsed minutes without changing the scheduled start', () => {
   const start = at('09:00');
   assert.equal(minutesToEndTime(start, '10:30'), 90);

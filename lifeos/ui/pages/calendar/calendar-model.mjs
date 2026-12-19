@@ -53,15 +53,23 @@ export function calendarEntries(records, layers, visibleDays = null) {
     if (!byDay.has(day)) byDay.set(day, []);
     byDay.get(day).push({ day, type, record, time, ...segment, key: type + ':' + record.id });
   };
-  if (layers.events) {
-    for (const record of records.Event || []) {
-      // Only expand the visible grid, never an arbitrarily long imported event.
-      const days = visibleDays || [localDate(record.data?.start)];
-      for (const day of days) {
-        const segment = day && eventDaySegment(record, day);
-        if (segment) add(day, 'events', record, segment.time, segment);
+  function addInterval(type, record, interval) {
+    const first = localDate(interval.data?.start);
+    if (!first) return;
+    const last = localDate(interval.data.end);
+    // Expand only the visible grid, including a partial morning on the final day.
+    for (const day of visibleDays || [first]) {
+      if (day < first || (day > first && (!last || day > last))) continue;
+      const segment = eventDaySegment(interval, day);
+      if (!segment) continue;
+      if (segment.continuesFromPrevious && segment.end && last === day) {
+        segment.time = new Date(day + 'T00:00:00').toISOString();
       }
+      add(day, type, record, segment.time, segment);
     }
+  }
+  if (layers.events) {
+    for (const record of records.Event || []) addInterval('events', record, record);
   }
   for (const record of records.Task || []) {
     if (!isOpenTask(record)) continue;
@@ -79,17 +87,7 @@ export function calendarEntries(records, layers, visibleDays = null) {
       add(day, 'scheduled', record, scheduled_has_time === true ? start : null);
       continue;
     }
-    const interval = { data: { start, end } };
-    const lastDay = localDate(end);
-    for (const date of visibleDays || [day]) {
-      if (date < day || date > lastDay) continue;
-      const segment = eventDaySegment(interval, date);
-      if (!segment) continue;
-      // A partial continuation occupies the morning, not the all-day lane.
-      const time =
-        segment.time || (segment.end ? new Date(date + 'T00:00:00').toISOString() : null);
-      add(date, 'scheduled', record, time, { ...segment, time });
-    }
+    addInterval('scheduled', record, { data: { start, end } });
   }
   for (const entries of byDay.values()) {
     entries.sort(
