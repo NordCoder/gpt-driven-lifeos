@@ -294,13 +294,15 @@ function HabitActions({ title, state, saving, log }) {
         onClick={() => log(state.done ? 0 : state.count + 1)}
       >
         {multiple && <span className="habit-count">{progress}</span>}
-        {saving ? (
-          <Spinner label="Saving habit" />
-        ) : state.done ? (
-          <Check size={18} aria-hidden="true" />
-        ) : (
-          <Plus size={16} aria-hidden="true" />
-        )}
+        <span className="habit-status">
+          {saving ? (
+            <Spinner label="Saving habit" />
+          ) : state.done ? (
+            <Check size={16} aria-hidden="true" />
+          ) : (
+            <Plus size={16} aria-hidden="true" />
+          )}
+        </span>
       </button>
     </div>
   );

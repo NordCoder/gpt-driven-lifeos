@@ -104,8 +104,17 @@
   font-size: var(--font-size-14);
   font-variant-numeric: tabular-nums;
 }
-.habit-check > :last-child {
+.habit-status {
+  display: grid;
+  place-items: center;
   grid-column: 2;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.habit-check[aria-pressed='true'][aria-busy='false'] .habit-status {
+  background: color-mix(in srgb, currentColor 14%, transparent);
 }
 .habit-check .habit-count {
   min-width: 3ch;
@@ -214,7 +223,7 @@
 }
 .habits .habit-grid button[aria-pressed='true'] .habit-mark {
   background: var(--color-action-bg);
-  color: var(--color-white);
+  color: var(--color-action-text);
   box-shadow: none;
 }
 .habit-fields .habit-grid {
@@ -272,7 +281,23 @@
       background var(--motion-fast),
       color var(--motion-fast);
   }
-  .habit-grid button:active:not(:disabled) {
-    transform: scale(0.94);
+  .habit-mark,
+  .habit-status {
+    transition:
+      scale var(--motion-normal) var(--motion-ease),
+      background-color var(--motion-fast),
+      color var(--motion-fast);
+  }
+
+  .habits .habit-grid button[aria-pressed='true'] .habit-mark,
+  .habit-check[aria-pressed='true'][aria-busy='false'] .habit-status {
+    scale: 1.06;
+    transition-timing-function: cubic-bezier(0.25, 1.8, 0.5, 1), ease, ease;
+  }
+
+  .habits .habit-grid button:active:not(:disabled) .habit-mark,
+  .habit-actions button:active:not(:disabled) .habit-status {
+    scale: 0.86;
+    transition-duration: var(--motion-fast);
   }
 }
