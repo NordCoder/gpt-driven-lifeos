@@ -29,29 +29,20 @@ export function useInlineTaskCreation({
     });
   }
 
+  function openDraft(key, fields) {
+    // React may replay the updater. Allocate the identity once per user action.
+    const draft = { ...fields, view: active, generation: ++generation.current };
+    setDrafts((previous) => (previous.has(key) ? previous : new Map(previous).set(key, draft)));
+  }
+
   function open(key, defaults) {
-    if (journal.current?.key === key) return;
-    setDrafts((previous) => {
-      if (previous.has(key)) return previous;
-      return new Map(previous).set(key, {
-        defaults: { ...resolve(defaults), inlineScope: key },
-        view: active,
-        generation: ++generation.current,
-      });
-    });
+    if (journal.current?.key === key || drafts.has(key)) return;
+    openDraft(key, { defaults: { ...resolve(defaults), inlineScope: key } });
   }
 
   function openEdit(key, record) {
-    if (!record || record.archived_at || journal.current) return;
-    setDrafts((previous) => {
-      if (previous.has(key)) return previous;
-      return new Map(previous).set(key, {
-        record,
-        defaults: {},
-        view: active,
-        generation: ++generation.current,
-      });
-    });
+    if (!record || record.archived_at || journal.current || drafts.has(key)) return;
+    openDraft(key, { record, defaults: {} });
   }
 
   function clear(key) {
