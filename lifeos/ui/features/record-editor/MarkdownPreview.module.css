@@ -1,0 +1,45 @@
+.preview blockquote {
+  margin: 0 0 1em;
+  padding-inline-start: 1rem;
+  border-inline-start: 3px solid var(--color-editor-accent);
+  color: var(--color-text-muted);
+}
+
+/* In a loose Markdown list the marker lives inside the first paragraph. */
+.preview ul > li:has(> :global(.note-task), > p:first-child > :global(.note-task)) {
+  list-style: none;
+}
+.preview :global(.note-task) {
+  display: inline-grid;
+  place-content: center;
+  box-sizing: border-box;
+  width: 1.05em;
+  height: 1.05em;
+  margin-inline-end: 0.3em;
+  vertical-align: -0.15em;
+  border: 1.5px solid var(--color-text-muted);
+  border-radius: 0.22em;
+  user-select: none;
+}
+.preview ul > li > :global(.note-task),
+.preview ul > li > p:first-child > :global(.note-task) {
+  margin-inline-start: -1.35em;
+}
+.preview :global(.note-task-checked) {
+  background: var(--color-action-bg);
+  border-color: var(--color-action-bg);
+  color: var(--color-action-text);
+}
+.preview :global(.note-task-checked)::after {
+  content: '';
+  width: 0.26em;
+  height: 0.5em;
+  border: solid currentColor;
+  border-width: 0 0.12em 0.12em 0;
+  transform: translateY(-0.06em) rotate(45deg);
+}
+.preview li:has(> :global(.note-task-checked)):not(:has(> ul, > ol)),
+.preview li > p:first-child:has(> :global(.note-task-checked)) {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}

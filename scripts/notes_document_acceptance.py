@@ -230,7 +230,11 @@ def verify_knowledge_features(page, record, core):
         "| image | ![sample](/" + canary + ") |\n\n"
         "[[" + target["id"] + "|Open linked note]]\n\n"
         "`$x^2$` stays code.\n\n"
-        "![remote](https://example.invalid/" + canary + ")\n"
+        "![remote](https://example.invalid/" + canary + ")\n\n"
+        "> Before the meeting\n\n"
+        "- [ ] Read the chapter\n- [x] Add questions\n  - [ ] Follow up\n\n"
+        "- [X] Save the draft\n\n"
+        '<input type="checkbox" checked>\n\n'
         "End."
     )
     requests = []
@@ -250,7 +254,13 @@ def verify_knowledge_features(page, record, core):
         expect(article.locator("mfrac")).to_be_visible()
         expect(article.locator("table")).to_be_visible()
         expect(article.locator("code")).to_have_text("$x^2$")
-        expect(article.locator("img, script, iframe")).to_have_count(0)
+        expect(article.locator("img, script, iframe, input")).to_have_count(0)
+        expect(article.locator(".note-task")).to_have_text(["Not done", "Done", "Not done", "Done"])
+        expect(article.locator(".note-task-checked")).to_have_count(2)
+        expect(article.locator("blockquote")).to_have_css("border-left-width", "3px")
+        for marker in article.locator(".note-task").all():
+            expect(marker).to_be_visible()
+            assert marker.evaluate("el => getComputedStyle(el.closest('li')).listStyleType") == "none"
         expect(article.locator("a", has_text="Open linked note")).to_be_visible()
         choose_document_mode(page,"live")
         expect(notes.locator(".cm-atomic-table table")).to_be_visible()

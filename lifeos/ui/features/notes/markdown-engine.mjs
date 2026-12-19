@@ -172,6 +172,12 @@ export const markdown = new Marked(
     tokenizer: blockStarts,
     renderer: {
       html: () => '',
+      // Reading mode represents state as text, without admitting input elements into note HTML.
+      checkbox({ checked }) {
+        const state = checked ? 'Done' : 'Not done';
+        const marker = checked ? 'note-task note-task-checked' : 'note-task';
+        return '<span class="' + marker + '"><span class="sr-only">' + state + ' </span></span>';
+      },
       image(token) {
         const id = attachmentId(token.href);
         return id

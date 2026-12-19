@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { previewMarkdown } from '../notes/markdown-engine.mjs';
 import { RecordField } from './RecordField.jsx';
+import styles from './MarkdownPreview.module.css';
 
 export function MarkdownPreview({ source, onWikiOpen, onAttachmentOpen }) {
   // A fresh innerHTML object resets the user's selection on metadata or save updates.
@@ -12,6 +13,7 @@ export function MarkdownPreview({ source, onWikiOpen, onAttachmentOpen }) {
     <p role="alert">Preview unavailable. Your Markdown is unchanged.</p>
   ) : (
     <article
+      className={styles.preview}
       aria-label="Markdown preview"
       onClick={(event) => {
         const file = event.target.closest?.('a[href^="#attachment:"]');
