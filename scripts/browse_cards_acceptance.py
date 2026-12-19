@@ -138,14 +138,13 @@ def assert_browse_persistence(page):
     page.wait_for_function("matchMedia('(prefers-reduced-motion: reduce)').matches")
     projects.click()
     expect(projects).to_have_attribute("aria-expanded","false")
-    # Shared accessibility CSS intentionally uses 0.01ms !important.
-    # Require both duration and delay to be imperceptible, in actual CSS units.
+    # Even a sub-frame transition can show the old state until the next paint.
     assert panel.evaluate("""el => {
         const toMs=value=>parseFloat(value)*(value.trim().endsWith('ms')?1:1000);
         const quiet=node=>{
             const style=getComputedStyle(node);
             return [style.transitionDuration,style.transitionDelay]
-                .every(list=>list.split(',').every(t=>toMs(t)<=0.1));
+                .every(list=>list.split(',').every(t=>toMs(t)===0));
         };
         return quiet(el) && quiet(el.closest('.browse-group').querySelector('.browse-group-chevron'));
     }"""), "Reduced motion must remove perceptible disclosure and chevron transitions"

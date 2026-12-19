@@ -216,4 +216,15 @@ select[multiple] {
     --motion-fast: 0ms;
     --motion-normal: 0ms;
   }
+
+  *,
+  *::before,
+  *::after {
+    animation-delay: 0s !important;
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0s !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
 }

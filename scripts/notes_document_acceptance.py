@@ -1024,8 +1024,7 @@ def verify_floating_chrome(page,notes,content):
     header=notes.locator('header[data-has-document="true"]')
 
     def assert_slide_policy(motion):
-        # The global reduced-motion fallback sets duration to 0.01ms !important.
-        # A local transition-property of none disables the slide regardless of duration.
+        # Check that the drawer also opts out of the slide locally.
         for surface in (reader,header):
             state=surface.evaluate("""node=>{
               const style=getComputedStyle(node);
