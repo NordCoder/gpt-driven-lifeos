@@ -1,3 +1,4 @@
+import { readWorkspaceBlocks, resolveWorkspaceSource } from '../../../domain/workspace/sources.mjs';
 import { KINDS } from '../../../schema.mjs';
 import { calendarBounds, validateLayout } from '../../config.mjs';
 import { readAll } from '../../shared/api/pagination.mjs';
@@ -12,17 +13,8 @@ export function chooseHomePage(pages, partial) {
   };
 }
 
-export async function resolveSource(source, list, now) {
-  if (!source.plan_scope) return list(source);
-  const daily = source.plan_scope === 'daily';
-  const bounds = calendarBounds(now);
-  const plans = await list({
-    kind: daily ? 'DailyPlan' : 'WeeklyPlan',
-    plan_date: daily ? bounds.today : bounds.weekStart,
-  });
-  if (plans.partial || plans.items.length > 1) throw new LifeOSApiError('AMBIGUOUS_PLAN');
-  if (!plans.items.length) return { items: [], partial: false, noPlan: true };
-  return list({ kind: 'Task', plan_id: plans.items[0].id });
+export function resolveSource(source, list, now) {
+  return resolveWorkspaceSource(source, list, calendarBounds(now));
 }
 
 /** Read-only, bounded, per-source queries. Failures are isolated to affected blocks. */
@@ -34,7 +26,6 @@ export async function queryDashboard(
     throw new LifeOSApiError('PAGE_UNAVAILABLE');
   const layout = page.data.layout;
   validateLayout(layout, kinds || KINDS);
-  const sources = new Map();
   const references = new Map();
   const checkSource = async (source) => {
     if (!request) return;
@@ -58,27 +49,10 @@ export async function queryDashboard(
         }),
     );
   };
-  const read = (source) => {
-    const key = JSON.stringify(Object.entries(source).sort(([a], [b]) => a.localeCompare(b)));
-    if (!sources.has(key)) {
-      sources.set(
-        key,
-        checkSource(source)
-          .then(() => resolveSource(source, list, now))
-          .catch((error) => ({
-            items: [],
-            error: error.code || 'Could not load source',
-          })),
-      );
-    }
-    return sources.get(key);
-  };
-  const blocks = await Promise.all(
-    layout.map(async (block) => ({
-      block,
-      result: block.type === 'text' ? { items: [] } : await read(block.source),
-    })),
-  );
+  const blocks = await readWorkspaceBlocks(layout, async (source) => {
+    await checkSource(source);
+    return resolveSource(source, list, now);
+  });
   return { page, blocks };
 }
 

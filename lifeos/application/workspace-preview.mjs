@@ -1,15 +1,20 @@
 import { only, validateData, fail } from '../schema.mjs';
 import { requireRecord } from '../persistence/records.mjs';
 import { listRecords } from './record-queries.mjs';
-import { queryDashboard } from '../ui/features/dynamic-workspace/query-dashboard.mjs';
-import { selectRows, aggregate, groupRows } from '../ui/config.mjs';
+import { readWorkspaceBlocks, resolveWorkspaceSource } from '../domain/workspace/sources.mjs';
+import { calendarBounds, selectRows, aggregate, groupRows } from '../ui/config.mjs';
 
 // A preview is an ordinary owner-authorized audited read, never a mutation.
 export async function previewWorkspace(db, args, access) {
   only(args, ['date', 'time_zone', 'layout'], 'preview');
   validateData('DailyPlan', { date: args.date });
   const { refs } = validateData('WorkspacePage', { layout: args.layout });
-  for (const ref of refs) await requireRecord(db, ref.id, ref.kind, ref.field);
+  const checked = new Map();
+  for (const ref of refs) {
+    if (checked.get(ref.id) === ref.kind) continue;
+    await requireRecord(db, ref.id, ref.kind, ref.field);
+    checked.set(ref.id, ref.kind);
+  }
   if (typeof args.time_zone !== 'string' || args.time_zone.length > 100)
     throw fail('INVALID_ARGUMENT', 'time_zone');
   let formatter;
@@ -48,11 +53,11 @@ export async function previewWorkspace(db, args, access) {
     } while (cursor && items.length < 250);
     return { items, partial: !!cursor };
   };
-  const dashboard = await queryDashboard(
-    { kind: 'WorkspacePage', data: { layout: args.layout } },
-    { list, now },
+  const bounds = calendarBounds(now);
+  const sources = await readWorkspaceBlocks(args.layout, (source) =>
+    resolveWorkspaceSource(source, list, bounds),
   );
-  const blocks = dashboard.blocks.map(({ block, result }) => {
+  const blocks = sources.map(({ block, result }) => {
     if (block.type === 'text')
       return { key: block.key, type: block.type, coverage: 'not_applicable' };
     if (result.error)
