@@ -51,12 +51,26 @@ test('jump offsets sticky header and date strip and restores inline styles',()=>
  const style={getPropertyValue:k=>properties.get(k)||'',getPropertyPriority:()=>'',setProperty:(k,v)=>properties.set(k,v),removeProperty:k=>properties.delete(k)};
  let called=0;
  const section={style,scrollIntoView:options=>{called++;assert.equal(properties.get('scroll-margin-top'),'148px');assert.equal(options.block,'start')}};
- const doc={getElementById:id=>id==='week-day-2026-12-11'?section:null,querySelector:selector=>({getBoundingClientRect:()=>({bottom:selector.includes('header')?84:140})})};
+ let stripBottom=140,headerBottom=84;
+ const doc={
+  getElementById:id=>id==='week-day-2026-12-11'?section:null,
+  querySelector:selector=>({getBoundingClientRect:()=>selector.includes('header')
+   ?{bottom:headerBottom,height:84}:{bottom:stripBottom,height:56}}),
+ };
  scrollWeekDay('2026-12-11',doc);
  assert.equal(called,1);
  assert.equal(properties.get('scroll-margin-top'),'12px');
  scrollWeekDay('missing',doc);
  assert.equal(called,1);
+ // The expanded title below the toolbar will scroll away during the jump.
+ stripBottom=212;
+ scrollWeekDay('2026-12-11',doc);
+ assert.equal(called,2);
+ assert.equal(properties.get('scroll-margin-top'),'12px');
+ headerBottom=-16;
+ scrollWeekDay('2026-12-11',doc);
+ assert.equal(called,3);
+ assert.equal(properties.get('scroll-margin-top'),'12px');
 });
 
 test('week drag locks only horizontal movement and follows the pointer within one page',()=>{

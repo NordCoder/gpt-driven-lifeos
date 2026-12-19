@@ -231,7 +231,16 @@ with sync_playwright() as pw:
                 key=(monday+timedelta(days=index)).isoformat()
                 lane=week.locator("#week-day-"+key)
                 if touch:
-                    activate(week_jump(week, key))
+                    date_button = week_jump(week, key)
+                    activate(date_button)
+                    expect(date_button).to_have_attribute("aria-pressed","true")
+                    expect(week.locator('.week-day-jump [aria-pressed="true"]')).to_have_count(1)
+                    assert lane.evaluate("""day => {
+                        const strip=document.querySelector('.week-day-jump').getBoundingClientRect()
+                        const heading=day.getBoundingClientRect()
+                        return strip.top >= document.querySelector('.week-header').getBoundingClientRect().bottom-1
+                            && heading.top >= strip.bottom-1 && heading.top < innerHeight;
+                    }"""), "Selected day must stay below the visible strip"
                 activate(lane.get_by_role("button",name="Add task on "+key,exact=True))
                 quick=page.get_by_role("dialog",name="Create task",exact=True) if touch else lane.get_by_role("form",name="Quick add task",exact=True)
                 name=prefix+" day "+str(index)

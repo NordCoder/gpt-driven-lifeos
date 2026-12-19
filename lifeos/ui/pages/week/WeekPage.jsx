@@ -12,11 +12,11 @@ import {
 import { ChevronDown, X } from 'lucide-react';
 import { useTaskDragSensors, usesTouchTaskDrag } from '../../features/task-sections/task-drag.mjs';
 import { dayLabel } from '../../shared/lib/planning-dates.mjs';
-import { describeWeekDay, taskDate, weekday } from './week-dates.mjs';
+import { taskDate } from './week-dates.mjs';
 import { WeekTask, WeekTaskCard } from './WeekTask.jsx';
 import { taskDestination } from '../../entities/task/presentation.mjs';
 import { createTaskActionSource } from '../../entities/task/context-actions.mjs';
-import { scrollWeekDay } from './week-gestures.mjs';
+import { WeekDayStrip } from './WeekDayStrip.jsx';
 import { useWeekSwipe } from './useWeekSwipe.mjs';
 import { useTaskSourceCatalog } from '../../entities/task/useTaskSourceCatalog.mjs';
 import { WeekDay, WeekDayPreview } from './WeekDay.jsx';
@@ -44,7 +44,6 @@ function WeekPage({
 }) {
   const { poolOpen: showBacklog, closePool, poolTrigger } = weekNavigation;
   const poolPanel = useRef(null);
-  const weekStrip = useRef(null);
   const weekRoot = useRef(null);
   const [poolActionSource] = useState(createTaskActionSource);
   const [poolActionId, setPoolActionId] = useState(null);
@@ -68,7 +67,7 @@ function WeekPage({
   // A small pan can already be visible before the first native touchmove.
   // Use pointer coordinates for both gestures so it cancels the long press too.
   const sensors = useTaskDragSensors(6, true, usesTouchTaskDrag() ? PointerSensor : undefined);
-  const { dates, previousDates, nextDates, today } = weekNavigation;
+  const { dates, previousDates, nextDates } = weekNavigation;
   const keys = useMemo(() => dates.map((date) => date.key), [dates]);
   const projected = useMemo(() => projectWeekTasks(tasks, moves), [tasks, moves]);
   const { grouped, unscheduled, otherDates } = useMemo(
@@ -160,13 +159,6 @@ function WeekPage({
   });
   useLayoutEffect(() => () => poolActionSource.publish(null), [poolActionSource]);
   const firstDay = keys[0];
-  const previousWeek = useRef(firstDay);
-  useEffect(() => {
-    if (previousWeek.current !== firstDay) {
-      previousWeek.current = firstDay;
-      weekStrip.current?.scrollIntoView?.({ block: 'start', behavior: 'instant' });
-    }
-  }, [firstDay]);
   const { previewing, handlers: swipeHandlers } = useWeekSwipe(weekRoot, {
     weekKey: firstDay,
     blocked: !mobile || Boolean(showBacklog || choosing),
@@ -174,18 +166,6 @@ function WeekPage({
     onPrevious: weekNavigation.onPrevious,
     onNext: weekNavigation.onNext,
   });
-  const dateCell = (date, tasks) => (
-    <>
-      <small>{weekday.format(date.date).slice(0, 2)}</small>
-      <b>{date.date.getDate()}</b>
-      <span
-        className="week-day-jump-dot"
-        data-has-tasks={tasks.length > 0 ? 'true' : 'false'}
-        aria-hidden="true"
-      />
-    </>
-  );
-
   const pool = showBacklog && (
     <Unscheduled
       tasks={unscheduled}
@@ -224,48 +204,13 @@ function WeekPage({
   const dragged = projected.find((task) => task.id === dragging?.id);
   return (
     <section ref={weekRoot} className="week-view" aria-label="Weekly task planner">
-      <nav
-        ref={weekStrip}
-        className="week-day-jump week-slide-viewport"
-        aria-label="Jump to day"
-        {...swipeHandlers}
-      >
-        <div className="week-strip-current week-slide-current">
-          {dates.map((date) => (
-            <button
-              key={date.key}
-              type="button"
-              aria-current={date.key === today ? 'date' : undefined}
-              aria-description={
-                'Jump to ' + describeWeekDay(date.date, grouped.get(date.key).length)
-              }
-              onClick={() => scrollWeekDay(date.key)}
-            >
-              {dateCell(date, grouped.get(date.key))}
-            </button>
-          ))}
-        </div>
-        {previewing &&
-          neighbors.map(({ side, days, grouped: rows }) => (
-            <div
-              key={side}
-              className={'week-strip-preview week-slide-preview is-' + side}
-              aria-hidden="true"
-              inert
-            >
-              {days.map((date) => (
-                <div
-                  key={date.key}
-                  className="week-strip-preview-cell"
-                  data-day={date.key}
-                  data-today={date.key === today ? 'true' : undefined}
-                >
-                  {dateCell(date, rows.get(date.key))}
-                </div>
-              ))}
-            </div>
-          ))}
-      </nav>
+      <WeekDayStrip
+        dates={dates}
+        grouped={grouped}
+        neighbors={neighbors}
+        previewing={previewing}
+        swipeHandlers={swipeHandlers}
+      />
       <DndContext
         sensors={sensors}
         collisionDetection={collision}

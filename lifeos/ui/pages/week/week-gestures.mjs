@@ -23,20 +23,24 @@ export function weekSwipeDirection(dx, dy) {
   return dx < 0 ? 1 : -1;
 }
 
+// Before the large title collapses the strip is lower than its pinned
+// position. Measure the height it will cover at the destination.
+export function weekDayInset(toolbarHeight, stripHeight) {
+  return Math.max(0, toolbarHeight + stripHeight) + 8;
+}
+
 export function scrollWeekDay(day, documentRef = document) {
   const section = documentRef.getElementById('week-day-' + day);
   if (!section) return;
   const header = documentRef.querySelector('.header.week-header');
   const strip = documentRef.querySelector('.week-day-jump');
-  const top = Math.max(
-    header?.getBoundingClientRect().bottom || 0,
-    strip?.getBoundingClientRect().bottom || 0,
+  const inset = weekDayInset(
+    header?.getBoundingClientRect().height ?? 0,
+    strip?.getBoundingClientRect().height ?? 0,
   );
-  // scrollIntoView handles the actual scrolling ancestor (including mobile
-  // main-scroll); measure the sticky obstruction rather than hardcoding it.
   const margin = section.style.getPropertyValue('scroll-margin-top');
   const priority = section.style.getPropertyPriority('scroll-margin-top');
-  section.style.setProperty('scroll-margin-top', Math.max(0, top + 8) + 'px');
+  section.style.setProperty('scroll-margin-top', inset + 'px');
   section.scrollIntoView({ block: 'start', behavior: 'instant' });
   if (margin) section.style.setProperty('scroll-margin-top', margin, priority);
   else section.style.removeProperty('scroll-margin-top');

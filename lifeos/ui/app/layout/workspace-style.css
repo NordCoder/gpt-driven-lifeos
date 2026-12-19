@@ -211,6 +211,16 @@
     );
   }
 }
+@media (max-width: 760px) {
+  /* Join the range to the pinned day strip without exposing a sliver of text. */
+  .header.page-header.week-header::before {
+    --glass-fade: none;
+    background-image: linear-gradient(
+      transparent calc(100% - 52px),
+      var(--color-canvas) calc(100% - 12px)
+    );
+  }
+}
 @media (min-width: 1001px) {
   :root .sidebar-date {
     border: 0;
