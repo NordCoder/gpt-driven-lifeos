@@ -4,8 +4,8 @@ import {
   readBrowseGroup,
   readBrowseGroups,
   writeBrowseGroup,
-  clampBrowseScroll,
 } from './ui/pages/browse/browse-preferences.mjs';
+import { clampScroll } from './ui/app/layout/useWorkspaceScroll.mjs';
 
 function memoryStorage(initial = null) {
   let value = initial;
@@ -36,10 +36,10 @@ test('missing, corrupt and blocked storage leave Browse usable', () => {
   assert.doesNotThrow(() => writeBrowseGroup('areas', false, blocked));
 });
 
-test('saved Browse scroll is bounded by the current document geometry', () => {
-  assert.equal(clampBrowseScroll(480, 2000, 800), 480);
-  assert.equal(clampBrowseScroll(480, 1000, 800), 200);
-  assert.equal(clampBrowseScroll(480, 500, 800), 0);
-  assert.equal(clampBrowseScroll(-1, 2000, 800), 0);
-  assert.equal(clampBrowseScroll(Infinity, 2000, 800), 0);
+test('saved tab scroll is bounded by the current document geometry', () => {
+  assert.equal(clampScroll(480, 2000, 800), 480);
+  assert.equal(clampScroll(480, 1000, 800), 200);
+  assert.equal(clampScroll(480, 500, 800), 0);
+  assert.equal(clampScroll(-1, 2000, 800), 0);
+  assert.equal(clampScroll(Infinity, 2000, 800), 0);
 });

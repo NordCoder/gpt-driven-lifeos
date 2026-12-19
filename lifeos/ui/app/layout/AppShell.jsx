@@ -6,6 +6,7 @@ import { AccentProvider } from './AccentPicker.jsx';
 import { Header, LargeTitle } from './Header.jsx';
 import { Sidebar } from './Sidebar.jsx';
 import { MobileNavigation } from './MobileNavigation.jsx';
+import { scrollToStart, useWorkspaceScroll } from './useWorkspaceScroll.mjs';
 import { RecoveryNotice } from './RecoveryNotice.jsx';
 import { CommandPalette } from '../../features/workspace-search/CommandPalette.jsx';
 import { rememberSearchResult } from '../../features/workspace-search/command-model.mjs';
@@ -20,6 +21,7 @@ function actionNotice(retry, undo, favoriteRetry) {
 
 export function AppShell({
   active,
+  contentReady,
   heading,
   weekNavigation,
   favorite,
@@ -64,6 +66,14 @@ export function AppShell({
   );
   const [collapsed, setCollapsed] = useState(readSidebarPreference);
   useEffect(() => writeSidebarPreference(collapsed), [collapsed]);
+  const catalogReady = Boolean(catalog?.ready || catalog?.error);
+  const tabReady =
+    active === 'browse' ? catalogReady : contentReady && (active !== 'favorites' || catalogReady);
+  useWorkspaceScroll(active, tabReady, Boolean(query));
+  const selectFromBar = (route) => {
+    if (active === route) scrollToStart();
+    else onNavigate(route);
+  };
   const notesMode = isNotesRoute(active);
   const largeTitle = !notesMode && !query;
   const taskRetry = retryInline || retries.size > 0 || undo?.phase === 'unknown';
@@ -90,7 +100,7 @@ export function AppShell({
           <Sidebar
             active={active}
             catalog={catalog}
-            onNavigate={onNavigate}
+            onNavigate={selectFromBar}
             onSearch={onSearch}
             collapsed={collapsed}
             onToggleCollapse={() => setCollapsed((value) => !value)}
@@ -175,7 +185,7 @@ export function AppShell({
           </div>
         </main>
         {!notesMode && (
-          <MobileNavigation active={active} catalog={catalog} onNavigate={onNavigate} />
+          <MobileNavigation active={active} catalog={catalog} onNavigate={selectFromBar} />
         )}
         {searchOpen && (
           <CommandPalette

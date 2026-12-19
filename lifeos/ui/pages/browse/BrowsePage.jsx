@@ -20,7 +20,6 @@ import {
   secondaryNavigation,
 } from '../../app/navigation.mjs';
 import { readBrowseGroup, writeBrowseGroup } from './browse-preferences.mjs';
-import { useBrowseScroll } from './useBrowseScroll.mjs';
 
 const browseQuick = quickNavigation.filter(([id]) => !['inbox', 'today', 'week'].includes(id));
 
@@ -144,7 +143,6 @@ export function BrowsePage({
     />
   );
   const ready = Boolean(catalog?.ready || catalog?.error);
-  useBrowseScroll(ready && !favoritesOnly);
   const favoriteRows = favoritesOnly && (
     <>
       {favorites.map(recordEntry)}

@@ -663,6 +663,7 @@ export function App() {
                 >
                   <AppShell
                     active={active}
+                    contentReady={workspace.loadedView === active && !workspace.loading}
                     heading={heading}
                     weekNavigation={weekNavigation}
                     favorite={favorite}

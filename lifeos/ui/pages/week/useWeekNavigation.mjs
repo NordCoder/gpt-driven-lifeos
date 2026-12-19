@@ -14,7 +14,6 @@ export function useWeekNavigation(active = true) {
 
   useEffect(() => {
     if (!active) {
-      setOffset(0);
       setPoolOpen(false);
       poolTrigger.current = null;
     }

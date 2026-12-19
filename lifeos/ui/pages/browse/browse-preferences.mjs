@@ -28,8 +28,3 @@ export function writeBrowseGroup(group, open, storage) {
     // A presentation preference must not block opening a group.
   }
 }
-
-export function clampBrowseScroll(position, scrollHeight, viewportHeight) {
-  if (!Number.isFinite(position)) return 0;
-  return Math.max(0, Math.min(position, Math.max(0, scrollHeight - viewportHeight)));
-}
