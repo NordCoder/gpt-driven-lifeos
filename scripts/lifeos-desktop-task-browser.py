@@ -329,6 +329,15 @@ with sync_playwright() as pw:
                 getComputedStyle(node,'::-webkit-scrollbar').display==='none';
             return hidden(el) && !hidden(months) && months.scrollHeight>months.clientHeight;
         }""")
+        dates = schedule.locator("[data-calendar-day]")
+        assert dates.evaluate_all("buttons => buttons.filter(b => b.tabIndex === 0).length") == 1
+        scheduled_day = schedule.locator('[data-calendar-day="2027-01-15"]')
+        scheduled_day.focus()
+        for key, day in [("PageDown", "2027-02-15"), ("ArrowUp", "2027-02-08"),
+                         ("Home", "2027-02-08"), ("PageUp", "2027-01-08")]:
+            page.keyboard.press(key)
+            expect(schedule.locator(f'[data-calendar-day="{day}"]')).to_be_focused()
+            expect(scheduled_day).to_have_attribute("aria-pressed", "true")
         occupied=schedule.locator('[data-calendar-day="2027-01-02"]')
         assert int(occupied.get_attribute("data-calendar-task-count")) >= 1
         expect(occupied).to_have_attribute("aria-pressed","false")

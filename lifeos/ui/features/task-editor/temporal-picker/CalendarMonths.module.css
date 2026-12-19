@@ -139,6 +139,7 @@
 
 .day {
   display: grid;
+  scroll-margin-block: var(--space-1);
   place-items: center;
   min-width: 0;
   width: 100%;
