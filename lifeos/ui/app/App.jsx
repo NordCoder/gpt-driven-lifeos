@@ -36,6 +36,7 @@ import { useNotice } from './model/useNotice.mjs';
 import { useWorkspaceData } from './model/useWorkspaceData.mjs';
 import { overviewTasks } from '../overview.mjs';
 import { localDate } from '../config.mjs';
+import { useLocalDay } from '../shared/lib/local-clock.mjs';
 import { matchesRecord } from '../entities/task/query.mjs';
 import { workspaceHeading } from './model/workspace-heading.mjs';
 import { useWeekNavigation } from '../pages/week/useWeekNavigation.mjs';
@@ -79,6 +80,7 @@ export function App() {
   const [addMenu, setAddMenu] = useState(false);
   const [palette, setPalette] = useState(false);
   const [recentSearch, setRecentSearch] = useState([]);
+  const today = useLocalDay();
   const workspace = useWorkspaceData({ onNotice: setNotice });
   const {
     active,
@@ -607,7 +609,6 @@ export function App() {
   const heading = workspaceHeading(workspace, catalog);
   let todayTasks;
   if (active === 'today' && view.loadedView === active && !view.error) {
-    const today = localDate(new Date().toISOString());
     todayTasks = {
       today,
       ...overviewTasks(
@@ -617,8 +618,9 @@ export function App() {
       ),
     };
     const count = todayTasks.overdue.length + todayTasks.due.length;
-    heading.subtitle =
-      count + (count === 1 ? ' task' : ' tasks') + (view.partial.Task ? ' loaded' : '');
+    if (count)
+      heading.subtitle =
+        count + (count === 1 ? ' task' : ' tasks') + (view.partial.Task ? ' loaded' : '');
   }
   return (
     <ActiveTaskWritesContext.Provider value={activeTaskWrites}>

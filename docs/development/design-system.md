@@ -191,6 +191,12 @@ Completion and single-record archive/restore start a short exit immediately. A s
 
 Root tasks can be reordered within and across visible sections by pointer drag or menu actions. A move onto a root inserts before it; a move onto the section background/header appends. Integer ranks persist in Task.data.position; existing unranked roots have deterministic ID order. A free rank requires one update; dense or unranked destinations are rebalanced sequentially with revision checks and frozen retry. A partial failure retains confirmed updates and refreshes; no transaction across multiple requests is claimed. Child links and other task properties remain unchanged. Ordering is disabled while filtering, when loaded lists are partial, or when involved tasks have pending operations. Legacy/foreign section membership and orphan/cyclic roots are not silently reassigned. Study supports independent disclosures, Expand all/Collapse all, one score/deadline summary per header, and inline teacher/material details without the Open subject action. The existing direct subject route remains valid. Empty area navigation nodes have no expansion affordance; shared disclosures animate with reduced-motion support. Route changes reset view-local text filters, including hash/back navigation. No SQL or MCP schema changes.
 
+## Habits and Today
+
+- The weekly tracker shares a single date axis. On a wide screen each habit occupies one row. On phones the title sits above the same seven controls. Future days use a dashed outline and unscheduled days use a dot. Month keeps the date visible on completed days.
+- Tap today to log a single completion. Multiple completions have a separate count and decrement control. The subtitle counts completed days against planned days through today. Historical entries use the rule effective for that date.
+- Today, Habits and Calendar use the shared local clock. Today offers an empty state only when the loaded schedule has no tasks, events or planned habits.
+
 ## UX 2.3 — Calendar & final acceptance
 
 Month, Week and Day share the selected local date, independent Events, Deadlines and Scheduled layers, and a selected-day agenda. The separate Week planner keeps Unscheduled in Page options. In Calendar, Month retains seven columns and defaults to events. Week and Day show scheduled tasks by default. An explicit layer choice persists across mode changes for the mounted calendar.

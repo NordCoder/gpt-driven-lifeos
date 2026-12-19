@@ -1,4 +1,4 @@
-import { TodayHabits } from '../habits/HabitsPage.jsx';
+import { habitsForDay, TodayHabits } from '../habits/HabitsPage.jsx';
 import React, { useState } from 'react';
 import { CalendarDays, ChevronDown, Plus } from 'lucide-react';
 import { matchesRecord } from '../../entities/task/query.mjs';
@@ -33,11 +33,14 @@ export function TodayPage({
   const matches = (record) => matchesRecord(record, query);
 
   const sources = useTaskSourceCatalog([...overdue, ...due], catalog, catalogReady);
+  const habits = habitsForDay(records, today, matches);
   const events = (records.Event || [])
     .filter(matches)
     .map((record) => ({ record, segment: eventDaySegment(record, today) }))
     .filter(({ segment }) => segment)
     .sort((a, b) => Date.parse(a.record.data.start) - Date.parse(b.record.data.start));
+  const otherwiseEmpty =
+    !overdue.length && !habits.length && !events.length && !pendingKinds.length;
   const [collapsed, setCollapsed] = useState(false);
   const weekday = new Date(localNoon(today)).toLocaleDateString('en-US', { weekday: 'long' });
 
@@ -75,9 +78,8 @@ export function TodayPage({
             {shortDateLabel(today)} · {weekday}
           </time>
         </h3>
-        {due.length ? (
-          due.map(row)
-        ) : (
+        {due.map(row)}
+        {!due.length && (partial.Task || query || otherwiseEmpty) && (
           <p className="planning-empty">
             {partial.Task
               ? 'No matching tasks in loaded records.'
@@ -88,7 +90,7 @@ export function TodayPage({
         )}
         <InlineTaskAdd className="section-add page-task-add" slot="today" onAdd={onAdd} />
       </section>
-      <TodayHabits {...{ records, tracker, today, onOpen, matches }} />
+      <TodayHabits rows={habits} {...{ tracker, today, onOpen }} />
       <section className="today-group today-events">
         <div className="planning-toolbar">
           <h3>Events</h3>

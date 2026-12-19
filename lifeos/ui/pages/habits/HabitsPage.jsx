@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react';
 import { calendarBounds, localDate } from '../../config.mjs';
 import { monthDays, monthLabel, weekRangeLabel } from '../../shared/lib/planning-dates.mjs';
 import { habitDay, newHabit } from '../../../domain/habit.mjs';
 import { SegmentedControl } from '../../shared/ui/SegmentedControl.jsx';
+import { useLocalDay } from '../../shared/lib/local-clock.mjs';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 
 const periods = [
@@ -20,18 +21,9 @@ function shift(day, offset, monthly) {
 }
 
 export function HabitsPage({ records, onOpen, onAdd, tracker }) {
-  const [today, setToday] = useState(() => calendarBounds().today);
+  const today = useLocalDay();
   const [anchor, setAnchor] = useState(null);
   const [monthly, setMonthly] = useState(false);
-  useEffect(() => {
-    const update = () => setToday(calendarBounds().today);
-    const timer = setInterval(update, 30000);
-    document.addEventListener('visibilitychange', update);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', update);
-    };
-  }, []);
   const date = new Date((anchor || today) + 'T12:00:00');
   const first = calendarBounds(date).weekStart;
   const days = monthly
@@ -44,7 +36,7 @@ export function HabitsPage({ records, onOpen, onAdd, tracker }) {
   const create = () => onAdd('Routine', { data: { habit: newHabit(today) } });
 
   return (
-    <section className="browse-list habits">
+    <section className="browse-list habits" data-period={monthly ? 'month' : 'week'}>
       <div className="habit-toolbar">
         <SegmentedControl
           label="Habit period"
@@ -81,7 +73,7 @@ export function HabitsPage({ records, onOpen, onAdd, tracker }) {
         >
           {monthly
             ? monthLabel(date)
-            : weekRangeLabel(new Date(first + 'T12:00:00'), new Date(days[6] + 'T12:00:00'))}
+            : weekRangeLabel(dateFor(first), dateFor(days[6]), Number(today.slice(0, 4)))}
         </button>
         <button
           className="browse-group-add"
@@ -99,6 +91,18 @@ export function HabitsPage({ records, onOpen, onAdd, tracker }) {
             Add your first habit
           </button>
         )}
+        {!monthly && habits.length > 0 && (
+          <div className="habit-weekdays" aria-hidden="true">
+            <div className="habit-grid">
+              {days.map((day, index) => (
+                <time dateTime={day} key={day} aria-current={day === today ? 'date' : undefined}>
+                  {weekdays[index]}
+                  <span>{Number(day.slice(-2))}</span>
+                </time>
+              ))}
+            </div>
+          </div>
+        )}
         {habits.map((row) => {
           const operation = tracker.operations.get(row.id);
           const habit =
@@ -113,6 +117,7 @@ export function HabitsPage({ records, onOpen, onAdd, tracker }) {
           return (
             <section className="habit-row" key={row.id}>
               <HabitHeading
+                weekly={!monthly}
                 {...{
                   row,
                   habit,
@@ -126,31 +131,7 @@ export function HabitsPage({ records, onOpen, onAdd, tracker }) {
                   planned,
                 }}
               />
-              <div className="habit-grid">
-                {weekdays.map((day) => (
-                  <span key={day} aria-hidden="true">
-                    {day}
-                  </span>
-                ))}
-                {cells.map(({ day, count, planned, done, target }, index) => (
-                  <button
-                    key={day}
-                    type="button"
-                    aria-label={day + ' · ' + row.title + ' · ' + count + ' / ' + target}
-                    aria-pressed={done}
-                    aria-current={day === today ? 'date' : undefined}
-                    disabled={locked || day > today || (!planned && !count)}
-                    style={
-                      monthly && !index
-                        ? { gridColumnStart: ((dateFor(day).getDay() + 6) % 7) + 1 }
-                        : undefined
-                    }
-                    onClick={() => tracker.log(row, day, done ? 0 : count + 1)}
-                  >
-                    {done ? <Check size={14} /> : count || Number(day.slice(-2))}
-                  </button>
-                ))}
-              </div>
+              <HabitDays {...{ row, cells, monthly, today, locked, active, tracker }} />
             </section>
           );
         })}
@@ -160,6 +141,55 @@ export function HabitsPage({ records, onOpen, onAdd, tracker }) {
 }
 function dateFor(day) {
   return new Date(day + 'T12:00:00');
+}
+
+function HabitDays({ row, cells, monthly, today, locked, active, tracker }) {
+  return (
+    <div className="habit-grid">
+      {monthly &&
+        weekdays.map((day) => (
+          <span key={day} aria-hidden="true">
+            {day}
+          </span>
+        ))}
+      {cells.map(({ day, count, planned, done, target }, index) => {
+        const current = day === today;
+        const log = !monthly && current && active && planned && target === 1;
+        const label = day + ' · ' + row.title + ' · ' + count + ' / ' + target;
+        const scheduled = planned || count > 0;
+        return (
+          <button
+            key={day}
+            type="button"
+            aria-label={log ? 'Log ' + row.title : label}
+            title={label}
+            aria-pressed={done}
+            aria-current={current ? 'date' : undefined}
+            data-planned={scheduled}
+            data-future={day > today || undefined}
+            data-progress={count > 0 && !done ? 'partial' : undefined}
+            disabled={locked || day > today || !scheduled}
+            style={
+              monthly && !index
+                ? { gridColumnStart: ((dateFor(day).getDay() + 6) % 7) + 1 }
+                : undefined
+            }
+            onClick={() => tracker.log(row, day, done ? 0 : count + 1)}
+          >
+            <span className="habit-mark">
+              {monthly ? (
+                Number(day.slice(-2))
+              ) : done ? (
+                <Check size={16} />
+              ) : (
+                count || (log && <Plus size={16} />)
+              )}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 function HabitHeading({
@@ -173,7 +203,13 @@ function HabitHeading({
   today,
   onOpen,
   planned,
+  weekly = false,
 }) {
+  const details = [habit.reminder?.time, habit.cue];
+  if (!active) details.push(row.data.status);
+  else if (planned?.length > 1)
+    details.push(planned.filter((cell) => cell.done).length + '/' + planned.length + ' days');
+  const subtitle = details.filter(Boolean).join(' · ');
   return (
     <div className="habit-heading">
       <button
@@ -183,17 +219,8 @@ function HabitHeading({
       >
         <span className="browse-row-label">
           {row.title}
-          {(habit.reminder || habit.cue) && (
-            <small>{[habit.reminder?.time, habit.cue].filter(Boolean).join(' · ')}</small>
-          )}
+          {subtitle && <small>{subtitle}</small>}
         </span>
-        {planned && (
-          <small>
-            {active
-              ? planned.filter((cell) => cell.done).length + ' / ' + planned.length
-              : row.data.status}
-          </small>
-        )}
       </button>
       {operation?.saving ? (
         <Spinner label="Saving habit" />
@@ -204,8 +231,9 @@ function HabitHeading({
       ) : (
         active &&
         current &&
-        state.planned && (
-          <>
+        state.planned &&
+        (!weekly || state.target > 1) && (
+          <div className="habit-actions">
             {state.target > 1 && (
               <button
                 className="browse-group-add"
@@ -226,19 +254,22 @@ function HabitHeading({
               {state.done ? (
                 <Check size={18} />
               ) : state.target > 1 ? (
-                state.count + '/' + state.target
+                <>
+                  {state.count + '/' + state.target}
+                  <Plus size={15} aria-hidden="true" />
+                </>
               ) : (
                 <Plus size={16} />
               )}
             </button>
-          </>
+          </div>
         )
       )}
     </div>
   );
 }
-export function TodayHabits({ records, tracker, today, onOpen, matches }) {
-  const rows = (records.Routine || []).filter(
+export function habitsForDay(records, today, matches) {
+  return (records.Routine || []).filter(
     (row) =>
       !row.archived_at &&
       row.data.status === 'active' &&
@@ -246,6 +277,9 @@ export function TodayHabits({ records, tracker, today, onOpen, matches }) {
       matches(row) &&
       habitDay(row.data.habit, today).planned,
   );
+}
+
+export function TodayHabits({ rows, tracker, today, onOpen }) {
   if (!rows.length) return null;
   return (
     <section className="today-group today-habits">

@@ -16,8 +16,10 @@ def assert_plain_habit(page, title):
 with sync_playwright() as pw:
     for engine, width in [(pw.chromium, 1200), (pw.webkit, 375)]:
         browser = engine.launch()
-        page = browser.new_page(viewport={"width": width, "height": 812}, has_touch=width < 760)
+        page = browser.new_page(viewport={"width": width, "height": 812}, has_touch=width < 760,
+                                timezone_id="Europe/Moscow")
         page.set_default_timeout(6000)
+        page.clock.set_fixed_time("2026-11-30T12:15:00Z")
         page.goto(sys.argv[1] + "/lifeos#habits")
         title = "Read " + engine.name
         page.get_by_role("button", name="New habit").click()
@@ -30,6 +32,56 @@ with sync_playwright() as pw:
         expect(dialog).to_have_count(0)
         check = page.get_by_role("button", name="Log " + title, exact=True)
         assert_plain_habit(page, title)
+        page.get_by_role("button", name="New habit").click()
+        single = "Walk outside " + engine.name
+        dialog.get_by_label("Title", exact=True).fill(single)
+        dialog.get_by_role("button", name="Create", exact=True).click()
+        expect(dialog).to_have_count(0)
+        mine = page.locator(".habit-row").filter(has_text=engine.name)
+        expect(mine).to_have_count(2)
+        header = page.locator(".habit-weekdays")
+        expect(header).to_have_count(1)
+        expect(header.locator("time")).to_have_count(7)
+        expect(header.locator('time[aria-current="date"]')).to_have_attribute("datetime","2026-11-30")
+        for size in ([1200, 780] if width > 760 else [375, 320]):
+            page.set_viewport_size({"width":size, "height":812})
+            assert page.evaluate("""() => {
+                const h = [...document.querySelectorAll('.habit-weekdays time')];
+                const rows = [...document.querySelectorAll('.habit-row')];
+                const center = el => {
+                    const r=el.getBoundingClientRect();
+                    return r.x+r.width/2;
+                };
+                return document.documentElement.scrollWidth <= innerWidth+1 && rows.every(row=>{
+                    const actions = [...row.querySelectorAll('.habit-actions button')];
+                    if (actions.some(el => el.getBoundingClientRect().right > row.getBoundingClientRect().right + 1 ||
+                        el.offsetWidth < 44 || el.scrollWidth > el.clientWidth + 1)) return false;
+                    const cells = [...row.querySelectorAll('.habit-grid button')];
+                    return cells.length === 7 && cells.every((cell,i) =>
+                        cell.offsetHeight>=44 && cell.offsetWidth>=40 &&
+                        Math.abs(center(cell) - center(h[i])) < 1);
+                });
+            }"""), size
+        page.set_viewport_size({"width":width, "height":812})
+        one = page.get_by_role("button", name="Log " + single, exact=True)
+        expect(one).to_have_count(1)
+        expect(one).to_have_attribute("aria-current","date")
+        with page.expect_response("**/api/lifeos/v1/update") as done:
+            one.click()
+        assert done.value.ok
+        expect(one).to_have_attribute("aria-pressed","true")
+        expect(one.locator(".habit-mark")).to_have_css("color", "rgb(255, 255, 255)")
+        expect(mine.locator(".habit-grid button[disabled]")).to_have_count(12)
+        page.clock.set_fixed_time("2026-12-01T10:00:00Z")
+        page.evaluate("window.dispatchEvent(new Event('focus'))")
+        expect(header.locator('time[aria-current="date"]')).to_have_attribute("datetime","2026-12-01")
+        expect(one).to_have_attribute("aria-pressed","false")
+        yesterday = page.get_by_role("button", name="2026-11-30 · " + single + " · 1 / 1", exact=True)
+        expect(yesterday).to_have_attribute("aria-pressed","true")
+        with page.expect_response("**/api/lifeos/v1/update") as corrected:
+            yesterday.click()
+        assert corrected.value.ok
+        expect(page.get_by_role("button", name="2026-11-30 · " + single + " · 0 / 1", exact=True)).to_have_attribute("aria-pressed","false")
         for value in (1, 2):
             with page.expect_response("**/api/lifeos/v1/update") as result:
                 check.click()
@@ -38,6 +90,8 @@ with sync_playwright() as pw:
         page.reload()
         expect(check).to_have_attribute("aria-pressed", "true")
         page.get_by_role("button", name="Month", exact=True).click()
+        expect(header).to_have_count(0)
+        expect(mine.locator(".habit-grid button[aria-current=date]")).to_have_count(2)
         expect(page.get_by_role("button", name="Week", exact=True).last).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
         page.get_by_role("button", name="Decrease " + title).click()
@@ -48,6 +102,7 @@ with sync_playwright() as pw:
         expect(check).to_have_text("1/2")
         page.goto(sys.argv[1] + "/lifeos#today")
         expect(page.locator(".today-habits")).to_contain_text(title)
+        expect(page.get_by_text("Nothing scheduled or due today.", exact=True)).to_have_count(0)
         assert_plain_habit(page, title)
         expect(check).to_have_text("1/2")
         with page.expect_response("**/api/lifeos/v1/update") as logged:
@@ -56,5 +111,9 @@ with sync_playwright() as pw:
         expect(check).to_have_attribute("aria-pressed","true")
         page.reload()
         expect(check).to_have_attribute("aria-pressed","true")
+        page.clock.set_fixed_time("2026-12-02T10:00:00Z")
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(page.locator('.today-page h3[aria-label="Tasks"] time')).to_have_attribute("datetime","2026-12-02")
+        expect(check).to_have_text("0/2")
         print("PASS habit create, count, reload and month history", engine.name, flush=True)
         browser.close()
