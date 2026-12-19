@@ -20,6 +20,25 @@ Use adjacent `*.module.css` files for new isolated component styles. Existing fe
 
 `scripts/lifeos-ui-build.mjs` compiles the React JS and CSS Modules together and appends the local CSS output to the ordered stylesheet. The public JS/CSS routes remain unchanged and no runtime style injection is needed.
 
+## Current interaction patterns
+
+These patterns describe the current workspace. The numbered UX sections below describe earlier rollout stages. For example, the Week board and Browse sheet in the UX 2.0 notes have since been replaced by a scrolling agenda and a full page.
+
+| Surface | Interaction |
+| --- | --- |
+| Inbox, Week, Today, Favorites, Browse | Keep each unfiltered tab's scroll position in memory. Selecting the current tab returns to the top without a new history entry or fetch. Week retains its date range and closes Unscheduled on exit. |
+| Bottom bar and segmented controls | Slide to preview. Change selection once on release inside the control. Release outside to cancel. A tap remains sufficient. On a segmented control, use Left, Right, Home and End with one Tab stop for the group. |
+| Week and Calendar | A horizontal drag that has locked keeps tracking through vertical drift. The two adjacent periods are inert previews. The toolbar arrows remain available. Week's pinned strip marks the current day separately from the visible section. |
+| Calendar and Quick Add | Use arrows to move by day or week, Home and End within the week, and Page Up and Page Down by month. In a picker, choose a focused day with Enter or Space and use Done to apply the edit. In Calendar, moving focus selects the day. More reveals the first hidden item and Escape returns to the month. |
+| Search | The Browse field and compact toolbar open the same palette as Ctrl/Cmd+K. Right Alt+F is a desktop alternative. With an empty search and a creation shortcut selected, Left and Right cycle through the shortcuts. Text entry keeps native caret movement. |
+| Task lists | Move between accessible rows with Up, Down, Home and End. Left focuses the check and Right focuses the title. Completing from the keyboard advances to the next available check. An inline editor returns focus to its opener when the user has stayed with the edit. |
+| Task feedback | Checking a row and sending the request happen together. Confirmation and Undo wait for the receipt. Undo pauses while hovered, focused or hidden. Ctrl/Cmd+Z applies only to the current confirmed task action, outside editors, notes, menus and dialogs. A later notice or navigation retires the shortcut. |
+| Mobile sheets | Pull the grip down to dismiss or move back up to cancel. Follow the pointer during a drag. Apply easing on return only. Keep an explicit close or cancel control. |
+
+Check reduced motion during a gesture as well as on first load. Reduced transparency and increased contrast replace translucent navigation with solid surfaces. System color modes need a visible selection even when the OS replaces fills and shadows.
+
+The interaction references are Apple's guidance on [tabs](https://developer.apple.com/design/human-interface-guidelines/tab-bars), [sheets](https://developer.apple.com/design/human-interface-guidelines/sheets), [feedback](https://developer.apple.com/design/human-interface-guidelines/feedback) and [motion](https://developer.apple.com/design/human-interface-guidelines/motion). LifeOS uses web controls. Emulation covers geometry and interaction logic. A physical iPhone is needed to evaluate PWA keyboard behavior and touch feel.
+
 ## Acceptance
 
 - Compare desktop/mobile reference pages and interactions to the pre-refactor baseline.
