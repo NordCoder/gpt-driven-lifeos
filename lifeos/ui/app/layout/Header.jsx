@@ -134,22 +134,33 @@ export function Header({
     const node = header.current;
     const title = node.parentElement.querySelector('.page-heading-title');
     if (!title) return;
-    const update = () =>
-      node.classList.toggle(
-        'is-condensed',
-        title.getBoundingClientRect().bottom <= node.getBoundingClientRect().bottom + 0.5,
-      );
+    const search = active === 'browse' && node.parentElement.querySelector('.browse-search');
+    const compactSearch = search && node.querySelector('.header-search');
+    const update = () => {
+      const bottom = node.getBoundingClientRect().bottom + 0.5;
+      const condensed = title.getBoundingClientRect().bottom <= bottom;
+      const searchVisible = search && search.getBoundingClientRect().bottom > bottom;
+      node.classList.toggle('is-condensed', condensed);
+      if (search && node.classList.contains('has-visible-search') !== searchVisible) {
+        const previous = searchVisible ? compactSearch : search;
+        const next = searchVisible ? search : compactSearch;
+        const focused = document.activeElement === previous;
+        node.classList.toggle('has-visible-search', searchVisible);
+        if (focused) next?.focus({ preventScroll: true });
+      }
+    };
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
     observer?.observe(title);
+    if (search) observer?.observe(search);
     observer?.observe(node);
     update();
     window.addEventListener('scroll', update, { passive: true });
     return () => {
       observer?.disconnect();
       window.removeEventListener('scroll', update);
-      node.classList.remove('is-condensed');
+      node.classList.remove('is-condensed', 'has-visible-search');
     };
-  }, [largeTitle, heading]);
+  }, [active, largeTitle, heading]);
   const savingFavorite = favorite?.phase === 'saving';
   return (
     <header

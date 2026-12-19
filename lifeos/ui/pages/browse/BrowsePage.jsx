@@ -21,7 +21,9 @@ import {
 } from '../../app/navigation.mjs';
 import { readBrowseGroup, writeBrowseGroup } from './browse-preferences.mjs';
 
-const browseQuick = quickNavigation.filter(([id]) => !['inbox', 'today', 'week'].includes(id));
+const browseQuick = quickNavigation.filter(
+  ([id]) => !['search', 'inbox', 'today', 'week'].includes(id),
+);
 
 function BrowseGroup({ title, icon, onAdd, children }) {
   const group = title.toLowerCase();
@@ -202,6 +204,15 @@ export function BrowsePage({
     );
   return (
     <section className="browse-page browse-list" aria-label="Browse workspace" aria-busy={!ready}>
+      <button
+        type="button"
+        className="browse-search"
+        aria-haspopup="dialog"
+        onClick={() => navigate('search')}
+      >
+        <Icon name="search" />
+        <span>Search tasks, notes, projects</span>
+      </button>
       <nav aria-label="Browse navigation">
         <section className="browse-card browse-quick" aria-label="Quick access">
           {browseQuick.map(entry)}
