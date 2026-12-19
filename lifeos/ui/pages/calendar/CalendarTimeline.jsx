@@ -29,7 +29,8 @@ function timelineColumns(schedules) {
     }
     if (single) return count < 3 ? 0 : count * 78 + 24;
     if (count > 1) return count * 110 + 24;
-    return allDay.length ? 164 : 110;
+    // Allow room for the add target and one legible title in a single lane.
+    return allDay.length ? 164 : 118;
   });
   return {
     '--calendar-columns': widths.map((width) => 'minmax(' + width + 'px, 1fr)').join(' '),

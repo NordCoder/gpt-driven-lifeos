@@ -900,14 +900,15 @@
   .timeline-block .timeline-entry > span:not(.ui-spinner) {
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    --title-lines: 2;
+    -webkit-line-clamp: var(--title-lines);
     white-space: normal;
     overflow-wrap: anywhere;
   }
 }
 @container (min-height: 70px) {
   .timeline-block .timeline-entry > span:not(.ui-spinner) {
-    -webkit-line-clamp: 3;
+    --title-lines: 3;
   }
 }
 @container (min-height: 90px) {
@@ -915,7 +916,7 @@
     padding-block: var(--space-1-5);
   }
   .timeline-block .timeline-entry > span:not(.ui-spinner) {
-    -webkit-line-clamp: 4;
+    --title-lines: 4;
   }
 }
 @container (min-width: 220px) and (max-height: 52px) {
@@ -942,6 +943,13 @@
   }
 }
 @container (max-width: 140px) and (min-height: 53px) {
+  /* Narrow lanes wrap at words. A plain block lets WebKit ellipsize an
+     overlong word within its line instead of clipping the final glyph. */
+  .timeline-block .timeline-entry > span:not(.ui-spinner) {
+    display: block;
+    overflow-wrap: normal;
+    max-height: calc(var(--title-lines) * 1.2em);
+  }
   .timeline-block .calendar-drag-entry .timeline-entry {
     padding-inline-end: var(--space-1);
   }

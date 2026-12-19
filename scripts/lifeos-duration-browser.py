@@ -188,7 +188,8 @@ def check(browser, mobile):
         }""")
     check_clock(page, timeline)
     slot = timeline.locator('[data-hour="9"] .timeline-add')
-    title = "Подготовить черновик отчёта для встречи" if mobile else "desktop duration test"
+    desktop_title = "Презентация"
+    title = "Подготовить черновик отчёта для встречи" if mobile else desktop_title
     description = "Review design notes and check the new task details. " * 8
     slot.click(position={"x": slot.bounding_box()["width"] - 12, "y": 12})
     form = page.get_by_role("dialog", name="Create task", exact=True)
@@ -244,7 +245,7 @@ def check(browser, mobile):
     hour = timeline.locator('[data-hour="9"]').bounding_box()["height"]
     assert abs(block.bounding_box()["height"] - 1.5 * hour) < 1
     if mobile:
-        other = timeline.locator(".timeline-block").filter(has_text="desktop duration test")
+        other = timeline.locator(".timeline-block").filter(has_text=desktop_title)
         # The desktop pass cleared its duration. Only the taller task should wrap.
         expect(other.locator(".timeline-entry > span")).to_have_css("white-space", "nowrap")
         assert block.evaluate("""block => {
@@ -263,6 +264,15 @@ def check(browser, mobile):
     check_week_navigation(page)
     if mobile:
         check_mobile_grid(page)
+    else:
+        page.set_viewport_size({"width": 1100, "height": 780})
+        label = page.locator(".timeline-block .timeline-entry > span").filter(has_text=desktop_title)
+        expect(label).to_have_text(desktop_title)
+        assert label.evaluate("""el => {
+            const line = parseFloat(getComputedStyle(el).lineHeight);
+            return el.offsetHeight <= Math.ceil(line) && el.scrollWidth <= el.clientWidth;
+        }"""), "A short title must fit without its final character wrapping alone"
+        page.set_viewport_size({"width": 1440, "height": 850})
     page.goto(root + "inbox")
     row = page.locator('.task-row[data-task-id="' + record["id"] + '"]')
     preview = row.locator(".task-row-description")
