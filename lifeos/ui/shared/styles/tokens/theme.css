@@ -90,11 +90,20 @@
     --navigation-blur: saturate(155%) blur(22px);
   }
 }
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
   :root {
     --color-navigation: var(--color-surface-panel);
     --navigation-blur: none;
     --color-border-subtle: var(--color-border-strong);
     --color-text-muted: var(--color-text-secondary);
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --color-text-secondary: color-mix(in srgb, var(--color-white) 86%, var(--color-canvas));
+    --color-border: color-mix(in srgb, var(--color-white) 42%, var(--color-canvas));
+    --color-border-strong: var(--color-border);
+    --color-border-subtle: color-mix(in srgb, var(--color-white) 22%, var(--color-canvas));
+    --color-focus: var(--color-white);
   }
 }

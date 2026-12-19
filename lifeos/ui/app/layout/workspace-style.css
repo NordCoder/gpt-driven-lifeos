@@ -201,16 +201,6 @@
     transform: none;
   }
 }
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .header.page-header::before,
-  .header.inbox-header::before,
-  .glass-header::before {
-    background: var(--color-canvas);
-    mask-image: none;
-    -webkit-mask-image: none;
-  }
-}
-
 .header.page-header.week-header .week-header-navigation {
   grid-area: 2 / 1 / 3 / -1;
 }
@@ -234,6 +224,19 @@
     );
   }
 }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .header.page-header::before,
+  .header.inbox-header::before,
+  .header.page-header.week-header::before,
+  .glass-header::before {
+    background: var(--color-canvas);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+}
+
 @media (min-width: 1001px) {
   :root .sidebar-date {
     border: 0;

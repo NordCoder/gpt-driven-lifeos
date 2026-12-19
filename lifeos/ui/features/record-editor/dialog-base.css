@@ -8,6 +8,12 @@
   z-index: var(--z-sidebar);
 }
 
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .modal-backdrop {
+    backdrop-filter: none;
+  }
+}
+
 .capture-modal {
   position: relative;
   width: min(560px, calc(100% - 32px));

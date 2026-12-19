@@ -279,6 +279,20 @@ with sync_playwright() as pw:
         expect(header.locator(".header-title")).to_have_css("opacity","0")
         expect(large).to_have_css("opacity","1")
     assert_expanded()
+    page.emulate_media(contrast="more")
+    try:
+        assert header.evaluate("""node => {
+            const bar = getComputedStyle(node, '::before');
+            const nav = getComputedStyle(document.querySelector('.mobile-nav'));
+            return matchMedia('(prefers-contrast: more)').matches &&
+                bar.backgroundColor === 'rgb(0, 0, 0)' &&
+                (bar.maskImage || bar.webkitMaskImage) === 'none' &&
+                (bar.backdropFilter || bar.webkitBackdropFilter) === 'none' &&
+                (nav.backdropFilter || nav.webkitBackdropFilter) === 'none';
+        }""")
+    finally:
+        page.emulate_media(contrast="no-preference")
+    assert_expanded()
     page.evaluate("window.scrollTo(0,24)")
     page.wait_for_function("window.scrollY===24")
     expect(header.locator(".header-title")).to_have_css("opacity","0")
