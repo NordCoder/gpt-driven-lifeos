@@ -3,9 +3,16 @@ import assert from 'node:assert/strict';
 import { Marked } from 'marked';
 import { markdown } from './ui/features/notes/markdown-engine.mjs';
 import { analyzeMarkdown } from './ui/features/notes/markdown-analysis.mjs';
-import { resolveNoteLink, suggestNoteLinks } from './ui/features/notes/note-links.mjs';
+import { resolveNoteLink, suggestNoteLinks, unresolvedNoteLink } from './ui/features/notes/note-links.mjs';
 
 const id = char => 'los_' + char.repeat(32);
+
+test('unresolved links retain authored labels without displaying record identifiers', () => {
+  const target = 'Books/Summer plans';
+  assert.deepEqual(unresolvedNoteLink(target), { target, label: target, status: 'unresolved' });
+  assert.equal(unresolvedNoteLink(id('c')), null);
+  assert.equal(unresolvedNoteLink('x'.repeat(301)), null);
+});
 const make = (char, title, folder = '', archived_at = null) => ({
   id: id(char), kind: 'JournalEntry', title, data: { folder }, archived_at,
 });

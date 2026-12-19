@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createWikiIndex } from './wiki-index.mjs';
+import { unresolvedNoteLink } from './note-links.mjs';
 import { documentRouteFor } from './notes-routes.mjs';
 
 export function useWikiNavigation({ records, onNavigate, onLocal }) {
@@ -23,12 +24,10 @@ export function useWikiNavigation({ records, onNavigate, onLocal }) {
       }
     },
     resolve: async (target) => {
-      try {
-        const note = await index.resolve(target);
-        return note ? { target: note.id, label: note.title, status: 'resolved' } : null;
-      } catch {
-        return null;
-      }
+      const note = await index.resolve(target).catch(() => null);
+      return note
+        ? { target: note.id, label: note.title, status: 'resolved' }
+        : unresolvedNoteLink(target);
     },
     async open(target) {
       const current = ++lifecycle.current.generation;

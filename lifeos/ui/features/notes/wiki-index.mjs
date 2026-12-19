@@ -1,9 +1,7 @@
 import { api } from '../../shared/api/client.mjs';
 import { readAll } from '../../shared/api/pagination.mjs';
 import { markdown } from './markdown-engine.mjs';
-import { resolveNoteLink, suggestNoteLinks } from './note-links.mjs';
-
-const ID = /^los_[a-f0-9]{32}$/;
+import { isNoteId, resolveNoteLink, suggestNoteLinks } from './note-links.mjs';
 
 export function wikiTargets(source) {
   if (!source?.includes('[[')) return [];
@@ -47,7 +45,7 @@ export function createWikiIndex({ list = readAll, request = api, now = Date.now 
   async function resolve(target) {
     if (typeof target !== 'string' || target.length > 300) return null;
     const value = target.trim();
-    if (ID.test(value)) {
+    if (isNoteId(value)) {
       const record = await request('note_stat', { id: value });
       return record?.id === value && record.kind === 'JournalEntry' && !record.archived_at
         ? record

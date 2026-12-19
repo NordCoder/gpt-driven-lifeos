@@ -1,11 +1,17 @@
-const ID = /^los_[a-f0-9]{32}$/;
+export const isNoteId = (value) => /^los_[a-f0-9]{32}$/.test(value);
 const pathOf = (note) => [note.data?.folder, note.title].filter(Boolean).join('/');
 const active = (notes) => notes.filter((note) => note.kind === 'JournalEntry' && !note.archived_at);
+
+export function unresolvedNoteLink(target) {
+  // A typed title is already visible in the source. Never substitute a private title for an ID.
+  if (!target || target.length > 300 || isNoteId(target)) return null;
+  return { target, label: target, status: 'unresolved' };
+}
 
 export function resolveNoteLink(notes, target) {
   const value = target.trim();
   const candidates = active(notes);
-  if (ID.test(value)) return candidates.find((note) => note.id === value) || null;
+  if (isNoteId(value)) return candidates.find((note) => note.id === value) || null;
   const matches = candidates.filter((note) => note.title === value || pathOf(note) === value);
   return matches.length === 1 ? matches[0] : null;
 }
