@@ -37,7 +37,7 @@ export function useReadingPlace({ places, reader, id, revision, editorApi }) {
     const editor = editorApi.current;
     return () => {
       const top = Math.max(0, node.scrollTop);
-      if (top === 0 && mode === 'live') {
+      if (top === 0) {
         places.delete(id);
         return;
       }
