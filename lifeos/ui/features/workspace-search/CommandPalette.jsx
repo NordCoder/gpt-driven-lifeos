@@ -283,7 +283,7 @@ export function CommandPalette({
           onClick={close}
         >
           <X size={18} aria-hidden="true" />
-          <span>Cancel</span>
+          <span>Close</span>
         </button>
       </div>
       <div className="command-band">
