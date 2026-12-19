@@ -19,6 +19,7 @@ export function mobileTaskPatch(record, field, values) {
       description: ['description'],
       date: ['due_date'],
       schedule: ['scheduled_at', 'scheduled_has_time'],
+      duration: ['estimate_minutes'],
       priority: ['priority'],
       status: ['status'],
       labels: ['labels'],

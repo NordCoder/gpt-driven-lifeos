@@ -10,7 +10,7 @@ import { useDraggable } from '@dnd-kit/core';
 import { GripVertical, Ellipsis } from 'lucide-react';
 import { taskDurationLabel, taskLabels } from '../../entities/task/presentation.mjs';
 import { useTaskRecordDates } from '../../entities/task/useTaskRecordDates.mjs';
-import { TaskMetadata } from '../../entities/task/TaskMetadata.jsx';
+import { TaskDescription, TaskMetadata } from '../../entities/task/TaskMetadata.jsx';
 import { taskRepeatLabel } from '../../entities/task/recurrence-label.mjs';
 import { isPending } from './week-dates.mjs';
 
@@ -82,6 +82,7 @@ export function WeekTaskCard({
             }
           >
             <span className="task-row-name">{record.title}</span>
+            <TaskDescription record={record} />
             {metadata && (
               <span className="week-view-task-meta">
                 <TaskMetadata

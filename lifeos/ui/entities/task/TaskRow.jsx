@@ -13,7 +13,7 @@ import { isTaskDone } from './status.mjs';
 import { taskDurationLabel, taskLabels } from './presentation.mjs';
 import { useTaskRecordDates } from './useTaskRecordDates.mjs';
 import { statusText } from '../record/presentation.mjs';
-import { TaskMetadata } from './TaskMetadata.jsx';
+import { TaskDescription, TaskMetadata } from './TaskMetadata.jsx';
 import { taskRepeatLabel } from './recurrence-label.mjs';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import { usesNativeActionMenu } from '../../shared/ui/NativeActionMenu.jsx';
@@ -133,6 +133,7 @@ export function TaskRow({
             }}
           >
             <span className="task-row-name">{record.title}</span>
+            <TaskDescription record={record} />
             <TaskMetadata
               id={metadataId}
               dates={dates}

@@ -4,6 +4,12 @@ import { labelColor } from './presentation.mjs';
 import { TaskDate } from './TaskDate.jsx';
 import { RecordAppearance } from '../../shared/ui/RecordAppearance.jsx';
 
+export function TaskDescription({ record }) {
+  const text = record.data?.description?.trim();
+  if (!text || text === record.title.trim()) return null;
+  return <span className="task-row-description">{text}</span>;
+}
+
 function MetadataLine({ children, destination }) {
   const Icon = destination?.kind === 'inbox' ? Inbox : Hash;
   return (
@@ -45,7 +51,10 @@ export function TaskMetadata({
           ))}
           {duration && (
             <span className="task-row-duration" title="Estimated duration">
-              <Clock size={12} aria-hidden="true" /> {duration}
+              {!dates.some((date) => date.key === 'scheduled' && date.time) && (
+                <Clock size={12} aria-hidden="true" />
+              )}{' '}
+              {duration}
             </span>
           )}
           {status && <span className="task-row-status">{status}</span>}

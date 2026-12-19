@@ -653,3 +653,24 @@
   background: var(--color-accent);
   pointer-events: none;
 }
+
+.task-row-title:has(.task-row-description) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.task-row-description {
+  grid-column: 1;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-400);
+  color: var(--color-text-secondary);
+  line-height: 1.45;
+}
+
+.task-row-duration:not(:has(svg))::before {
+  content: '·';
+}

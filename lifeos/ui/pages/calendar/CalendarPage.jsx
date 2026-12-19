@@ -64,7 +64,9 @@ export function CalendarPage({
 }) {
   const today = localDate(new Date().toISOString());
   const [mode, setMode] = useState('month');
-  const [layers, setLayers] = useState({ events: true, deadlines: false, scheduled: false });
+  const [layerChoices, setLayers] = useState({ events: true, deadlines: false });
+  // Keep the month uncluttered. A user's explicit choice wins in every view.
+  const layers = { scheduled: mode !== 'month', ...layerChoices };
   const quickLayer = Object.keys(quickActions).find((type) => layers[type]) || 'events';
   const [activeDay, setSelected] = useState(today);
   const [timeError, setTimeError] = useState('');
@@ -155,7 +157,7 @@ export function CalendarPage({
                 key={key}
                 className={'calendar-layer calendar-' + key}
                 aria-pressed={layers[key]}
-                onClick={() => setLayers((value) => ({ ...value, [key]: !value[key] }))}
+                onClick={() => setLayers((value) => ({ ...value, [key]: !layers[key] }))}
               >
                 <Glyph size={15} aria-hidden="true" /> {label}
               </button>
@@ -282,7 +284,7 @@ export function CalendarPage({
                       {...entryProps(entry)}
                       dragEnabled={false}
                     />
-                    {onMoveDate && entry.type === 'scheduled' && (
+                    {onMoveDate && entry.type === 'scheduled' && !entry.continuesFromPrevious && (
                       <button
                         className="ghost-button calendar-move-action"
                         type="button"

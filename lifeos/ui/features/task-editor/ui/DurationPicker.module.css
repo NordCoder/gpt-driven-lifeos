@@ -1,0 +1,49 @@
+.picker {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-2);
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.picker button {
+  font: inherit;
+  color: var(--color-text-secondary);
+  min-height: 36px;
+  border: 0;
+  background: var(--color-surface-control);
+  cursor: pointer;
+  border-radius: var(--radius-7);
+}
+.picker button:hover {
+  background: var(--color-surface-hover);
+}
+.picker button[aria-pressed='true'] {
+  background: var(--color-selection);
+  color: var(--color-accent);
+}
+.picker .custom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+}
+.custom input {
+  max-width: 110px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.picker .clear {
+  background: transparent;
+}
+.picker small {
+  color: var(--color-danger-text);
+}
+@media (pointer: coarse) {
+  .picker button {
+    min-height: 44px;
+  }
+}

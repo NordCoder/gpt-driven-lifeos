@@ -5,6 +5,8 @@ import { calendarDaySchedule } from './calendar-model.mjs';
 import { CalendarEntry } from './CalendarEntry.jsx';
 import { CalendarDayTarget } from './CalendarDayTarget.jsx';
 
+const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
+
 export function CalendarTimeline({
   days,
   byDay,
@@ -46,10 +48,12 @@ export function CalendarTimeline({
                 <button
                   type="button"
                   className={'timeline-day-heading' + (day === today ? ' is-current' : '')}
+                  aria-label={dayLabel(day)}
                   aria-pressed={day === activeDay}
                   onClick={() => onSelect(day)}
                 >
-                  {dayLabel(day)}
+                  {weekday.format(new Date(day + 'T12:00:00'))}{' '}
+                  <time dateTime={day}>{Number(day.slice(-2))}</time>
                 </button>
               </CalendarDayTarget>
             ))}
@@ -86,15 +90,29 @@ export function CalendarTimeline({
               <span className="timeline-hour-label">{time}</span>
               {days.map((day, index) => (
                 <div className="timeline-cell" key={day} data-day={day}>
-                  {schedules[index].hours[hour].map((entry) => (
-                    <CalendarEntry
-                      key={entry.key}
-                      entry={entry}
-                      onOpen={onOpen}
-                      timeline
-                      {...entryProps(entry)}
-                    />
-                  ))}
+                  <div className="timeline-lanes">
+                    {schedules[index].hours[hour].map((entry) => (
+                      <div
+                        className={'timeline-block timeline-block-' + entry.type}
+                        key={entry.key}
+                        data-short={entry.endMinute - entry.startMinute < 40}
+                        style={{
+                          top: ((entry.startMinute % 60) / 60) * 100 + '%',
+                          height:
+                            (Math.max(entry.endMinute - entry.startMinute, 20) / 60) * 100 + '%',
+                          left: (entry.column / entry.columns) * 100 + '%',
+                          width: 100 / entry.columns + '%',
+                        }}
+                      >
+                        <CalendarEntry
+                          entry={entry}
+                          onOpen={onOpen}
+                          timeline
+                          {...entryProps(entry)}
+                        />
+                      </div>
+                    ))}
+                  </div>
                   <button
                     type="button"
                     className="timeline-add"

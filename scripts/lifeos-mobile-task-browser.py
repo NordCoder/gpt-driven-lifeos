@@ -69,13 +69,15 @@ with sync_playwright() as pw:
                     expect(footer.get_by_role("button",name="Project",exact=True).locator(".quick-add-tool-value")).to_have_text(destination)
                 else:
                     expect(footer.locator(":scope > span")).to_have_text(destination)
+            if action == "Save":
+                expect(footer.locator(":scope > span")).to_have_count(0)
             geometry=footer.evaluate("""(el, action) => {
                 const f=el.getBoundingClientRect();
                 const b=el.querySelector('button[aria-label="'+action+'"]').getBoundingClientRect();
                 const sheet=el.closest('.mobile-task-composer').getBoundingClientRect();
                 const label=el.querySelector(':scope > span, .mobile-create-tools');
-                const l=label.getBoundingClientRect();
-                const visible=getComputedStyle(label).display!=='none';
+                const l=label?.getBoundingClientRect();
+                const visible=label && getComputedStyle(label).display!=='none';
                 return {
                     footerHeight:f.height, buttonHeight:b.height, buttonWidth:b.width,
                     extraHeight:sheet.bottom-f.bottom+f.height-b.height,
@@ -551,7 +553,7 @@ with sync_playwright() as pw:
             tools=form.locator(".quick-add-toolbar")
             expect(tools).to_be_visible()
             expect(form.get_by_role("button",name="More properties",exact=True)).to_have_count(0)
-            for option in ("Deadline","Scheduled","Priority","Project","Section","Status","Labels","Repeat"):
+            for option in ("Deadline","Scheduled","Duration","Priority","Project","Section","Status","Labels","Repeat"):
                 expect(tools.get_by_role("button",name=option,exact=True)).to_be_visible()
             expect(form.get_by_role("button",name="Add task",exact=True)).to_be_disabled()
             for width,height in ((390,844),(320,640),(320,440)):

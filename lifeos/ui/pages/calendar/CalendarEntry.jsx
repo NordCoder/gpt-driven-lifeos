@@ -11,7 +11,12 @@ export const layerIcons = { events: CalendarDays, deadlines: Flag, scheduled: Cl
 const layerNames = { events: 'Event', deadlines: 'Deadline', scheduled: 'Scheduled' };
 
 function entryTime(entry) {
-  if (entry.type === 'events') {
+  if (
+    entry.type === 'events' ||
+    entry.end ||
+    entry.continuesFromPrevious ||
+    entry.continuesIntoNext
+  ) {
     if (entry.continuesFromPrevious) {
       return entry.end
         ? 'Continues until ' +
@@ -42,7 +47,7 @@ export function CalendarEntry({
   const dates = useTaskRecordDates(entry.type === 'scheduled' && entry.time ? entry.record : null);
   const overdue = dates.some((date) => date.key === 'scheduled' && date.tone === 'overdue');
   const Glyph = layerIcons[entry.type];
-  const draggable = dragEnabled && entry.type === 'scheduled';
+  const draggable = dragEnabled && entry.type === 'scheduled' && !entry.continuesFromPrevious;
   const drag = useDraggable({
     id:
       'calendar:' +
@@ -53,20 +58,24 @@ export function CalendarEntry({
     data: { record: entry.record, day: entry.day },
     disabled: !draggable || busy,
   });
+  const timeLabel = timeline || detailed ? entryTime(entry) : null;
   const button = (
     <button
       type="button"
       className={'calendar-entry calendar-' + entry.type + (timeline ? ' timeline-entry' : '')}
-      title={layerNames[entry.type] + ': ' + entry.record.title}
+      title={
+        layerNames[entry.type] + ': ' + entry.record.title + (timeline ? ' · ' + timeLabel : '')
+      }
+      data-start={timeline && entry.time ? clockLabel(entry.time) : undefined}
       disabled={busy}
       aria-busy={activeWrite || undefined}
       onClick={() => onOpen(entry.record.kind, entry.record)}
     >
       {activeWrite ? <Spinner size="xs" /> : <Glyph size={13} aria-hidden="true" />}
       <span>{entry.record.title}</span>
-      {(detailed || timeline) && (
+      {(detailed || (timeline && (entry.time || entry.continuesFromPrevious))) && (
         <small className={overdue ? 'tone-overdue' : undefined}>
-          {entryTime(entry)}
+          {timeLabel}
           {unconfirmed && ' · Move unconfirmed'}
         </small>
       )}

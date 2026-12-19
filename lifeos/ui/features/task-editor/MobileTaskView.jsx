@@ -26,6 +26,7 @@ import {
   Plus,
   Repeat2,
   Tags,
+  Timer,
   X,
 } from 'lucide-react';
 import { api } from '../../shared/api/client.mjs';
@@ -41,7 +42,7 @@ import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
 import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
 import { ActiveTaskWritesContext, PendingContext } from '../../entities/task/contexts.mjs';
 import { isOpenTask, isTaskCancelled, isTaskDone } from '../../entities/task/status.mjs';
-import { taskPriority } from '../../entities/task/presentation.mjs';
+import { taskDurationLabel, taskPriority } from '../../entities/task/presentation.mjs';
 import { useTaskRecordDates } from '../../entities/task/useTaskRecordDates.mjs';
 import { taskRepeatLabel } from '../../entities/task/recurrence-label.mjs';
 import { placePopover } from './ui/popover-placement.mjs';
@@ -285,6 +286,12 @@ export function MobileTaskView({
       icon: CalendarDays,
       value: dates.find((item) => item.key === 'scheduled')?.label,
       tone: dates.find((item) => item.key === 'scheduled')?.tone,
+    },
+    {
+      field: 'duration',
+      label: 'Duration',
+      icon: Timer,
+      value: taskDurationLabel(data.estimate_minutes),
     },
     {
       field: 'date',

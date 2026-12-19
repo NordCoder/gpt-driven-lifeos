@@ -17,6 +17,7 @@ import {
   Repeat2,
   Tags,
   Target,
+  Timer,
   X,
 } from 'lucide-react';
 import {
@@ -30,7 +31,8 @@ import { TemporalPicker } from './temporal-picker/TemporalPicker.jsx';
 import { draftCache, getDraftKey, closedTaskDrafts, shelveTask } from './model/draft-store.mjs';
 import { statusOptions, priorities } from './model/options.mjs';
 import { dueLabel, dueTone } from '../../entities/task/dates.mjs';
-import { labelColor } from '../../entities/task/presentation.mjs';
+import { DurationPicker } from './ui/DurationPicker.jsx';
+import { labelColor, taskDurationLabel } from '../../entities/task/presentation.mjs';
 import { literalRanges } from '../../entities/task/intent/one-off.mjs';
 import { projectCommandScope, scopeSuggestions } from './model/scope-intent.mjs';
 import { dateKey } from './model/date-utils.mjs';
@@ -126,6 +128,12 @@ export default function TaskEditor({
   const [files, setFiles] = useState(() => (allowAttachments ? (cached?.files ?? []) : []));
   const [fileError, setFileError] = useState('');
   const [manualDueDate, setManualDueDate] = useState(cached?.manualDueDate ?? null);
+  // Undefined follows the parsed estimate. Empty explicitly removes a saved or inferred duration.
+  const [manualDuration, setDuration] = useState(cached?.manualDuration);
+  const durationInvalid =
+    manualDuration !== undefined &&
+    manualDuration !== '' &&
+    (!/^\d+$/.test(manualDuration) || !taskDurationLabel(Number(manualDuration)));
   const [manualSchedule, setManualSchedule] = useState(cached?.manualSchedule ?? null);
   const [manualPriority, setPriority] = useState(
     cached?.manualPriority ?? cached?.priority ?? null,
@@ -431,6 +439,7 @@ export default function TaskEditor({
       title,
       description,
       ...(files.length ? { files } : {}),
+      manualDuration,
       manualDueDate,
       manualSchedule,
       rejectedSpans,
@@ -542,7 +551,7 @@ export default function TaskEditor({
     event?.preventDefault();
     const continueAdding = keepAdding.current;
     keepAdding.current = false;
-    if (busy || submitDisabled || fileError) return;
+    if (busy || submitDisabled || fileError || durationInvalid) return;
     if (error && onRetry) {
       onRetry();
       return;
@@ -578,7 +587,11 @@ export default function TaskEditor({
       priority,
       labels: labels || null,
       status: status.trim() || 'todo',
-      ...(estimateMinutes !== null ? { estimate_minutes: estimateMinutes } : {}),
+      ...(manualDuration !== undefined
+        ? { estimate_minutes: manualDuration ? Number(manualDuration) : null }
+        : estimateMinutes !== null
+          ? { estimate_minutes: estimateMinutes }
+          : {}),
       repeat: repeat.trim() || null,
       ...(recurrence || initial.recurrence ? { recurrence } : {}),
       section_id: selectedSection || null,
@@ -691,6 +704,7 @@ export default function TaskEditor({
     description: 'Description',
     date: 'Deadline',
     schedule: 'Scheduled',
+    duration: 'Duration',
     priority: 'Priority',
     project: 'Move to',
     section: 'Section',
@@ -1089,6 +1103,25 @@ export default function TaskEditor({
                 onCancel={dismissTemporalPicker}
                 onConfirm={acceptTemporalPicker}
                 busy={busy}
+              />
+            </OptionButton>
+            <OptionButton
+              id="duration"
+              label="Duration"
+              icon={Timer}
+              value={
+                durationInvalid
+                  ? 'Invalid'
+                  : taskDurationLabel(Number(manualDuration ?? temporal.estimateMinutes))
+              }
+              prefix={prefix}
+              activeOption={activeOption}
+              setActiveOption={setActiveOption}
+            >
+              <DurationPicker
+                minutes={manualDuration ?? (temporal.estimateMinutes || '')}
+                onChange={setDuration}
+                invalid={durationInvalid}
               />
             </OptionButton>
             <OptionButton
@@ -1549,9 +1582,9 @@ export default function TaskEditor({
             )}
             <div className="mobile-tools-host" ref={setToolbarHost} />
           </fieldset>
-        ) : (
+        ) : onRetry ? (
           <span>{destinationName}</span>
-        )}
+        ) : null}
         {onArchive && (
           <button
             className="composer-cancel task-archive-action"
@@ -1593,6 +1626,7 @@ export default function TaskEditor({
             busy ||
             submitDisabled ||
             Boolean(fileError) ||
+            durationInvalid ||
             Boolean(repeatError) ||
             (!temporal.submitAllowed && !onRetry)
           }

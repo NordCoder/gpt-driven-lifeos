@@ -73,6 +73,8 @@ elif "--webkit-only" in sys.argv:
         run("scripts/lifeos-workspace-browser.py", url)
     with fixture("scripts/lifeos-ui-browser-fixture.mjs", "--active-ui") as url:
         run("scripts/note-versions-browser.py", url)
+    with fixture("scripts/lifeos-ui-browser-fixture.mjs", "--active-ui") as url:
+        run("scripts/lifeos-duration-browser.py", url)
 else:
     with fixture("scripts/lifeos-ui-browser-fixture.mjs", "--active-ui") as url:
         run("scripts/lifeos-lists-browser.py", url)
