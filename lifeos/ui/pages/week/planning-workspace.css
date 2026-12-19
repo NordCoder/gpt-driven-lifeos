@@ -177,6 +177,7 @@
 }
 
 .week-header-navigation {
+  container: week-navigation / inline-size;
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
@@ -213,6 +214,20 @@
   font-weight: var(--font-weight-650);
   text-align: center;
   overflow-wrap: anywhere;
+}
+
+/* Allow a two-line range across month or year boundaries without moving
+   the day strip between adjacent weeks at larger text sizes. */
+@container week-navigation (width < calc(12rem + 96px)) {
+  .week-header-navigation .week-header-range {
+    min-height: max(var(--control-touch), 2lh);
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+  [data-week-range] > span {
+    display: inline-block;
+    max-width: 100%;
+  }
 }
 
 @media (min-width: 1001px) {

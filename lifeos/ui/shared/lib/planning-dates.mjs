@@ -7,6 +7,10 @@ export const monthLabel = (date) =>
   date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
 export function weekRangeLabel(first, last, implicitYear) {
+  return weekRangeParts(first, last, implicitYear).join('');
+}
+
+export function weekRangeParts(first, last, implicitYear) {
   const sameYear = first.getFullYear() === last.getFullYear();
   const sameMonth = sameYear && first.getMonth() === last.getMonth();
   const end = sameMonth ? String(last.getDate()) : `${last.getDate()} ${shortMonth.format(last)}`;
@@ -15,8 +19,8 @@ export function weekRangeLabel(first, last, implicitYear) {
     : `${shortDay.format(first)}${sameYear ? '' : ' ' + first.getFullYear()}`;
   const year = sameYear && last.getFullYear() === implicitYear ? '' : ' ' + last.getFullYear();
   return sameMonth
-    ? `${start}–${end} ${shortMonth.format(last)}${year}`
-    : `${start} – ${end}${year}`;
+    ? [`${start}–${end} ${shortMonth.format(last)}${year}`]
+    : [start, ' – ', end + year];
 }
 
 export function monthAtOffset(now, offset) {

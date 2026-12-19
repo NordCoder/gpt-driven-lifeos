@@ -424,4 +424,24 @@ with sync_playwright() as pw:
             Math.abs(center - check.top - check.height / 2) < 2;
     }"""), "The task check must line up with the enlarged first line"
     print("PASS large task labels and check alignment")
+
+    page.clock.set_fixed_time("2026-12-03T11:00:00Z")
+    visit("week")
+    page.reload()
+    expect(week_range).to_have_text("30 Nov – 6 Dec 2026")
+    page.evaluate("document.documentElement.style.fontSize = '200%'")
+    days = page.locator(".week-day-jump")
+    expect(days).to_be_visible()
+    initial_top = days.bounding_box()["y"]
+    for expected in ["7–13 Dec 2026", "14–20 Dec 2026", "21–27 Dec 2026", "28 Dec 2026 – 3 Jan 2027"]:
+        button("Next week").tap()
+        expect(week_range).to_have_text(expected)
+        assert abs(days.bounding_box()["y"] - initial_top) < 2, expected
+        assert week_range.evaluate("""label => {
+            const box = label.parentElement.getBoundingClientRect();
+            const text = label.getBoundingClientRect();
+            return text.left >= box.left - 1 && text.right <= box.right + 1 &&
+                text.top >= box.top - 1 && text.bottom <= box.bottom + 1;
+        }"""), expected
+    print("PASS stable week navigation across year and month boundaries at double text size")
     browser.close()
