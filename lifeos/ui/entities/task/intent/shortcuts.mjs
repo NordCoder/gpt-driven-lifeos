@@ -1,6 +1,6 @@
 // Explicit task commands. Keep source offsets and leave unsupported tokens literal.
 // #project: is explicit; existing # labels retain their historical behavior.
-import { literalRanges, removeIntentSpans } from './one-off.mjs';
+import { createLiteralCursor, removeIntentSpans } from './one-off.mjs';
 
 const priorities = { p1: 'urgent', p2: 'high', p3: 'normal', p4: 'low' };
 const defaultStatuses = ['todo', 'doing', 'done', 'blocked', 'waiting', 'cancelled'];
@@ -29,15 +29,15 @@ export function scanShortcuts(
   raw,
   { legacyLabels = false, statuses = defaultStatuses, knownLabels = [] } = {},
 ) {
-  const ranges = literalRanges(raw);
+  const nextLiteral = createLiteralCursor(raw);
   const candidates = [];
   const push = (kind, start, text, value, status = 'valid') => {
     candidates.push({ kind, start, end: start + text.length, text, value, status });
     return start + text.length;
   };
   for (let i = 0; i < raw.length; ) {
-    const range = ranges.find((item) => item.start <= i && item.end > i);
-    if (range) {
+    const range = nextLiteral(i);
+    if (range && range.start <= i) {
       i = range.end;
       continue;
     }

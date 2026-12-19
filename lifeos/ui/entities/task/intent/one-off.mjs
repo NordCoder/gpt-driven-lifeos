@@ -253,14 +253,21 @@ export function literalRanges(raw) {
   return ranges;
 }
 
-function protectedRanges(raw) {
-  return [
-    ...literalRanges(raw),
-    ...[...raw.matchAll(/[#@%][\p{L}\d_-]+/gu)].map((match) => ({
-      start: match.index,
-      end: match.index + match[0].length,
-    })),
-  ];
+// Both scanners advance left to right. Retain the next range even when a
+// command jumps past several ranges or a tag overlaps an email or a URL.
+export function createLiteralCursor(raw, { includeTags = false } = {}) {
+  const ranges = literalRanges(raw);
+  if (includeTags) {
+    for (const match of raw.matchAll(/[#@%][\p{L}\d_-]+/gu)) {
+      ranges.push({ start: match.index, end: match.index + match[0].length });
+    }
+    ranges.sort((a, b) => a.start - b.start);
+  }
+  let index = 0;
+  return (offset) => {
+    while (index < ranges.length && ranges[index].end <= offset) index++;
+    return ranges[index];
+  };
 }
 
 // Reserve malformed or not-yet-supported compound expressions after the
@@ -287,7 +294,7 @@ export function parseTaskInput(raw, context) {
     throw new TypeError('Task input exceeds the supported title budget');
   const clock = makeClock(context);
   const candidates = [];
-  const ranges = protectedRanges(raw);
+  const nextLiteral = createLiteralCursor(raw, { includeTags: true });
   const push = (kind, start, result) => {
     const value = checked(result, clock, kind);
     const end = start + result.length;
@@ -307,8 +314,8 @@ export function parseTaskInput(raw, context) {
     '(?:everyday|every!?|ev!?|daily|weekly|monthly|yearly|annually|quarterly|weekdays|ежедневно|еженедельно|ежемесячно|ежегодно|ежеквартально|кажд(?:ый|ую|ое|ые)?!?|по будням)',
   );
   for (let i = 0; i < raw.length; ) {
-    const protectedRange = ranges.find((range) => i >= range.start && i < range.end);
-    if (protectedRange) {
+    const protectedRange = nextLiteral(i);
+    if (protectedRange && protectedRange.start <= i) {
       i = protectedRange.end;
       continue;
     }
@@ -358,7 +365,7 @@ export function parseTaskInput(raw, context) {
     const result = schedule && timeRange(rest, schedule);
     if (result) {
       // A matched span must not reach into literal quoted text or a shortcut.
-      if (!ranges.some((range) => range.start < i + result.length && range.end > i)) {
+      if (!protectedRange || protectedRange.start >= i + result.length) {
         i = push('schedule', i, result);
         continue;
       }

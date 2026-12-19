@@ -40,6 +40,13 @@ test('protected runs keep UTF-16 offsets after a long paste, an escape and adjac
   assert.deepEqual(candidates.map(({ start, end }) => title.slice(start, end)), ['tomorrow']);
 });
 
+test('tag and literal overlaps stay protected when a deadline skips several ranges', () => {
+  const input =
+    '#tomorrow@example.org {«today» @today} "today #today" https://t.co/#today %tomorrow friday';
+  const { candidates } = parseTaskInput(input, fixture.reference);
+  assert.deepEqual(candidates.map(({ text }) => text), ['friday']);
+});
+
 test('civil arithmetic handles leap years and month ends without normalization', () => {
   assert.equal(civilDay(2027, 2, 29), null);
   assert.equal(civilDay(2028, 2, 29), '2028-02-29');
