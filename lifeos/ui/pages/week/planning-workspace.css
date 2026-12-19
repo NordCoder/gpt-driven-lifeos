@@ -215,11 +215,6 @@
   overflow-wrap: anywhere;
 }
 
-.week-toolbar-actions {
-  justify-content: flex-end;
-  margin-bottom: var(--space-2);
-}
-
 @media (min-width: 1001px) {
   .header.week-header {
     grid-template-columns: minmax(0, 1fr) minmax(230px, 360px) auto;
@@ -239,49 +234,6 @@
 /* Keep the agenda readable even on ultrawide displays. */
 .app-shell .main-scroll-week {
   max-width: 1200px;
-}
-
-.week-pool-trigger {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0 var(--space-1);
-  border: 0;
-  border-bottom: 1px solid var(--color-border-subtle);
-  background: transparent;
-  color: var(--color-text-primary);
-  text-align: left;
-  cursor: pointer;
-}
-
-.week-pool-trigger[aria-expanded='true'] > svg:last-child {
-  transform: rotate(90deg);
-}
-@media (min-width: 761px) {
-  .week-pool-trigger {
-    width: auto;
-    padding-inline: var(--space-3);
-    background: var(--color-surface-panel);
-    min-height: var(--control-height);
-    border: 0;
-    border-radius: var(--radius-pill);
-    font-size: var(--font-size-14);
-  }
-  .week-pool-trigger:hover {
-    background: var(--color-surface-hover);
-  }
-}
-
-.week-pool-trigger small {
-  color: var(--color-text-muted);
-}
-
-.week-pool-trigger > svg:last-child {
-  margin-inline-start: auto;
-  color: var(--color-text-muted);
 }
 
 .week-batch-actions {

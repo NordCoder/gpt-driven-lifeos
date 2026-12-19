@@ -24,3 +24,14 @@ def assert_week_agenda(page):
             }) &&
             el.scrollWidth<=el.clientWidth+1;
     }"""), "Week must be a flat, aligned, seven-day agenda"
+
+
+def toggle_unscheduled(page):
+    header = page.locator(".header")
+    native = header.get_by_role("combobox", name="Page options", exact=True)
+    if native.count():
+        native.select_option(label="Unscheduled")
+    else:
+        header.get_by_role("button", name="Page options", exact=True).click()
+        menu = page.get_by_role("group", name="Page options", exact=True)
+        menu.get_by_role("button", name="Unscheduled", exact=True).click()

@@ -1,6 +1,7 @@
 """List and notification acceptance against a private, disposable local fixture."""
 
 import sys
+from week_agenda_acceptance import toggle_unscheduled
 from playwright.sync_api import sync_playwright, expect
 
 url = sys.argv[1]
@@ -315,7 +316,7 @@ with sync_playwright() as pw:
         visit("Week")
         pool = page.locator(".week-unscheduled")
         expect(pool).to_have_count(0)
-        page.get_by_role("button",name="Unscheduled",exact=True).click()
+        toggle_unscheduled(page)
         for name, item in [("Reminders", "Water plants"), ("Shopping list", "Oats")]:
             group = pool.locator(".week-pool-group").filter(has_text=item)
             expect(group.locator("h4")).to_have_text(name)

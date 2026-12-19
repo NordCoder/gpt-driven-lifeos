@@ -264,9 +264,9 @@ with sync_playwright() as playwright:
         from week_swipe_acceptance import assert_week_swipe
         assert_week_swipe(page)
         week_card=page.locator('.week-view-task[data-task-id="'+task["id"]+'"]')
-        pool_trigger=page.get_by_role("button",name="Unscheduled",exact=True)
+        pool_trigger=page.locator(".header").get_by_role("combobox",name="Page options",exact=True)
         if week_card.count()==0:
-            pool_trigger.tap()
+            pool_trigger.select_option(label="Unscheduled")
         expect(week_card.locator(".week-task-menu")).to_have_count(0)
         week_card.get_by_role("button",name=task["title"],exact=True).tap()
         move_control = page.get_by_role("combobox", name="Task actions", exact=True)
@@ -288,7 +288,7 @@ with sync_playwright() as playwright:
         expect(page.get_by_text("Removed from the week",exact=True)).to_be_visible()
         assert not core("get", {"id":task["id"]})["record"]["data"].get("scheduled_at")
         before=core("get",{"id":task["id"]})["record"]
-        pool_trigger.tap()
+        pool_trigger.select_option(label="Unscheduled")
         pool=page.get_by_role("dialog",name="Unscheduled tasks",exact=True)
         expect(pool).to_be_visible()
         expect(pool.get_by_role("button",name="Close unscheduled",exact=True)).to_be_focused()
@@ -305,7 +305,7 @@ with sync_playwright() as playwright:
         expect(pool).to_have_count(0)
         expect(pool_trigger).to_be_focused()
         assert core("get",{"id":task["id"]})["record"]==before
-        pool_trigger.tap()
+        pool_trigger.select_option(label="Unscheduled")
         pool.get_by_label("Search unscheduled tasks").fill(task["title"])
         pool.get_by_label("Select "+task["title"],exact=True).check()
         pool.locator('[data-schedule-day="'+target_day+'"]').tap()

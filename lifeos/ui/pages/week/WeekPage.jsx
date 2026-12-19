@@ -9,7 +9,7 @@ import {
   pointerWithin,
   rectIntersection,
 } from '@dnd-kit/core';
-import { Inbox, ChevronDown, ChevronRight, X } from 'lucide-react';
+import { ChevronDown, X } from 'lucide-react';
 import { useTaskDragSensors, usesTouchTaskDrag } from '../../features/task-sections/task-drag.mjs';
 import { dayLabel } from '../../shared/lib/planning-dates.mjs';
 import { taskDate } from './week-dates.mjs';
@@ -42,10 +42,8 @@ function WeekPage({
   moves,
   pending,
 }) {
-  const [desktopBacklog, setDesktopBacklog] = useState(false);
-  const [mobileBacklog, setMobileBacklog] = useState(false);
+  const { poolOpen: showBacklog, closePool, poolTrigger } = weekNavigation;
   const poolPanel = useRef(null);
-  const poolTrigger = useRef(null);
   const weekStrip = useRef(null);
   const weekRoot = useRef(null);
   const [poolActionSource] = useState(createTaskActionSource);
@@ -58,20 +56,15 @@ function WeekPage({
   const [batchResult, setBatchResult] = useState(null);
   const [dragging, setDragging] = useState(null);
   const [choosing, setChoosing] = useState(null);
-  const closePool = () => {
-    setMobileBacklog(false);
-    setSelected(new Set());
-  };
   const mobile = useMobileSheet(poolPanel, {
-    enabled: mobileBacklog,
+    enabled: showBacklog,
     onEscape: closePool,
     initialFocus: '[aria-label="Close unscheduled"]',
     returnFocus: poolTrigger,
   });
-  const showBacklog = mobile ? mobileBacklog : desktopBacklog;
   useEffect(() => {
-    if (!mobile) setMobileBacklog(false);
-  }, [mobile]);
+    if (!showBacklog) setSelected((previous) => (previous.size ? new Set() : previous));
+  }, [showBacklog]);
   // A small pan can already be visible before the first native touchmove.
   // Use pointer coordinates for both gestures so it cancels the long press too.
   const sensors = useTaskDragSensors(6, true, usesTouchTaskDrag() ? PointerSensor : undefined);
@@ -173,7 +166,7 @@ function WeekPage({
   }, [firstDay]);
   const { previewing, handlers: swipeHandlers } = useWeekSwipe(weekRoot, {
     weekKey: firstDay,
-    blocked: !mobile || Boolean(mobileBacklog || choosing),
+    blocked: !mobile || Boolean(showBacklog || choosing),
     dragging: Boolean(dragging),
     onPrevious: weekNavigation.onPrevious,
     onNext: weekNavigation.onNext,
@@ -228,25 +221,6 @@ function WeekPage({
   const dragged = projected.find((task) => task.id === dragging?.id);
   return (
     <section ref={weekRoot} className="week-view" aria-label="Weekly task planner">
-      <div className="week-toolbar-actions">
-        <button
-          ref={poolTrigger}
-          type="button"
-          className="week-pool-trigger"
-          aria-label="Unscheduled"
-          aria-expanded={showBacklog}
-          aria-haspopup={mobile ? 'dialog' : undefined}
-          aria-controls={showBacklog ? 'week-unscheduled-panel' : undefined}
-          onClick={() =>
-            mobile ? setMobileBacklog((value) => !value) : setDesktopBacklog((value) => !value)
-          }
-        >
-          <Inbox size={17} aria-hidden="true" />
-          <span>Unscheduled</span>
-          <small>{unscheduled.length}</small>
-          <ChevronRight size={16} aria-hidden="true" />
-        </button>
-      </div>
       <nav
         ref={weekStrip}
         className="week-day-jump week-slide-viewport"
@@ -362,7 +336,7 @@ function WeekPage({
           {!mobile && pool}
         </div>
         {mobile &&
-          mobileBacklog &&
+          showBacklog &&
           createPortal(
             <div className="modal-backdrop week-pool-backdrop" onClick={closePool}>
               <div

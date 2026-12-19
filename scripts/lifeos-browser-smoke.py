@@ -3,6 +3,7 @@ import re
 """Exercise the active React UI against a synthetic local SQLite fixture."""
 import os
 import sys
+from week_agenda_acceptance import assert_week_agenda, toggle_unscheduled
 import time
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
@@ -719,7 +720,7 @@ with sync_playwright() as playwright:
         # Deadline-only tasks belong to Unscheduled, not a calendar lane.
         backlog = page.locator(".week-unscheduled")
         expect(backlog).to_have_count(0)
-        page.get_by_role("button",name="Unscheduled",exact=True).click()
+        toggle_unscheduled(page)
         expect(backlog.get_by_text("Synthetic study task", exact=True)).to_be_visible()
         backlog.get_by_label("Unscheduled project").select_option(label="Synthetic project")
         expect(backlog.get_by_text("Synthetic study task", exact=True)).to_be_visible()
@@ -947,7 +948,6 @@ with sync_playwright() as playwright:
         expect(page.get_by_text("<img src=x onerror=alert(1)>", exact=True)).to_be_visible()
         expect(page.locator(".records-table img")).to_have_count(0)
 
-        from week_agenda_acceptance import assert_week_agenda
         # The agenda is bounded for readability; the seven days stay vertically stacked.
         for width in (1366, 1920, 3440):
             page.set_viewport_size({"width": width, "height": 1000})
@@ -956,7 +956,7 @@ with sync_playwright() as playwright:
             assert page.locator(".main-scroll-week").evaluate("el=>el.getBoundingClientRect().width<=1201")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
             if width == 3440:
-                page.get_by_role("button",name="Unscheduled",exact=True).click()
+                toggle_unscheduled(page)
                 page.get_by_label("Unscheduled panel width").fill("340")
                 expect(page.locator(".week-unscheduled")).to_have_css("width", "340px")
                 page.screenshot(path=str(output / "week-ultrawide.png"))

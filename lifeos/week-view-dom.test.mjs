@@ -95,9 +95,17 @@ test('WeekView renders seven day sections, groups scheduled dates, moves tasks, 
     assert.doesNotMatch(lane(monday).textContent,/Due only/);
     assert.doesNotMatch(lane(monday).textContent,/Scheduled priority/,'scheduled day takes priority over due date');
     assert.match(lane(tuesday).textContent,/Scheduled priority/);
-    const unscheduled=window.document.querySelector('button[aria-label="Unscheduled"]');
-    assert.equal(unscheduled.getAttribute('aria-expanded'),'false');
+    assert.equal(window.document.querySelector('.week-view [aria-label="Unscheduled"]'),null);
     assert.equal(window.document.querySelector('[aria-label="Unscheduled tasks"]'),null);
+    const options=window.document.querySelector('button[aria-label="Page options"]');
+    // JSDOM has no layout. The menu closes automatically for offscreen or hidden anchors.
+    const anchor=new window.DOMRect(340,12,40,40);
+    options.getBoundingClientRect=()=>anchor;
+    options.getClientRects=()=>[anchor];
+    options.click();
+    await waitFor(()=>window.document.querySelector('[data-menu-item="Unscheduled"]'));
+    const unscheduled=window.document.querySelector('[data-menu-item="Unscheduled"]');
+    assert.equal(unscheduled.getAttribute('aria-pressed'),'false');
     unscheduled.click();
     await waitFor(()=>window.document.querySelector('[aria-label="Unscheduled tasks"]'));
     assert.match(window.document.querySelector('[aria-label="Unscheduled tasks"]').textContent,/Outside this week/);

@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from pathlib import Path
 import os
 import sys
+from week_agenda_acceptance import toggle_unscheduled
 import uuid
 from playwright.sync_api import sync_playwright, expect
 from task_touch_gesture import long_press_drag
@@ -180,12 +181,12 @@ with sync_playwright() as pw:
             assert moved.value.json()["status"]=="ok"
             if touch:
                 expect(page.locator(".mobile-task-view")).to_have_count(0)
-                activate(week.get_by_role("button",name="Unscheduled",exact=True))
+                toggle_unscheduled(page)
                 pool=page.get_by_role("dialog",name="Unscheduled tasks",exact=True)
             else:
                 pool=week.get_by_role("complementary",name="Unscheduled tasks")
                 expect(pool).to_have_count(0)
-                activate(week.get_by_role("button",name="Unscheduled",exact=True))
+                toggle_unscheduled(page)
             expect(pool.locator('.week-view-task[data-task-id="'+both["id"]+'"]')).to_be_visible()
             unscheduled=read(both)
             assert unscheduled["data"]["scheduled_at"] is None and unscheduled["data"]["due_date"]==day

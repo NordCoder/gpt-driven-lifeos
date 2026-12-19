@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import {
+  Inbox,
   ListPlus,
   Archive,
   Files,
@@ -231,6 +232,16 @@ export function Header({
             busy={refreshing || savingFavorite}
             disabled={savingFavorite}
             actions={[
+              ...(active === 'week' && weekNavigation
+                ? [
+                    {
+                      label: 'Unscheduled',
+                      icon: Inbox,
+                      selected: weekNavigation.poolOpen,
+                      onSelect: weekNavigation.togglePool,
+                    },
+                  ]
+                : []),
               ...(sectionMenu?.onEditArea
                 ? [{ label: 'Edit area', icon: Pencil, onSelect: sectionMenu.onEditArea }]
                 : []),
