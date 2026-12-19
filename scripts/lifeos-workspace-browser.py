@@ -406,4 +406,22 @@ with sync_playwright() as pw:
           [...buttons].every(button => button.scrollWidth <= button.clientWidth + 1);
     }"""), "Large calendar text must fit the viewport and each control"
     print("PASS calendar at double text size on a narrow phone")
+
+    visit("tasks")
+    filters = page.locator(".filters-page")
+    expect(filters.locator(".task-row-title").first).to_be_visible()
+    assert filters.evaluate("""root => {
+        const labels = [...root.querySelectorAll('.parameter-strip label > span span')];
+        return labels.length >= 6 && labels.every(label => label.scrollWidth <= label.clientWidth + 1);
+    }"""), "Filter labels must remain readable at double text size"
+    row = filters.locator(".task-row-inner").first
+    assert row.evaluate("""row => {
+        const title = row.querySelector('.task-row-name'), style = getComputedStyle(title);
+        const firstLine = parseFloat(style.lineHeight);
+        const check = row.querySelector('.task-row-check').getBoundingClientRect();
+        const center = title.getBoundingClientRect().top + firstLine / 2;
+        return parseFloat(style.fontSize) >= 30 && firstLine >= 1.2 * parseFloat(style.fontSize) &&
+            Math.abs(center - check.top - check.height / 2) < 2;
+    }"""), "The task check must line up with the enlarged first line"
+    print("PASS large task labels and check alignment")
     browser.close()

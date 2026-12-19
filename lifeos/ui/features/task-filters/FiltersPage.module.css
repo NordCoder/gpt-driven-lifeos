@@ -1,3 +1,7 @@
+.page {
+  container: task-filters / inline-size;
+}
+
 .search {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
@@ -65,5 +69,16 @@
 @media (max-width: 930px) {
   :global(.parameter-strip).criteria {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container task-filters (width < 34rem) {
+  :global(.parameter-strip).criteria {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container task-filters (width < 17rem) {
+  :global(.parameter-strip).criteria {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

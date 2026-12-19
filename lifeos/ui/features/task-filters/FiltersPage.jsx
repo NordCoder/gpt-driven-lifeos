@@ -64,11 +64,11 @@ export function FiltersPage({ records, catalog, onAdd, ...props }) {
     !projects.some((item) => item.id === project);
   const missingLabel = label && !labels.includes(label);
   return (
-    <section className="filters-page">
+    <section className={'filters-page ' + styles.page}>
       <div className={styles.search}>
         <SearchField
           aria-label="Filter task text"
-          placeholder="Search tasks…"
+          placeholder="Filter…"
           maxLength={300}
           value={textQuery}
           onChange={(value) => update('query', value)}
