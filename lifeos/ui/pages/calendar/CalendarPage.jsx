@@ -3,7 +3,9 @@ import { SegmentedControl } from '../../shared/ui/SegmentedControl.jsx';
 import { PageAdd } from '../../shared/ui/PageAdd.jsx';
 import React, { useState } from 'react';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
-import { CalendarDays, Plus } from 'lucide-react';
+import { PopoverActionMenu } from '../../shared/ui/ActionMenu.jsx';
+import { useNarrowScreen } from '../../shared/ui/useNarrowScreen.mjs';
+import { CalendarDays, Layers, Plus } from 'lucide-react';
 import {
   DndContext,
   DragOverlay,
@@ -70,9 +72,18 @@ export function CalendarPage({
 }) {
   const today = useLocalDay();
   const [mode, setMode] = useState('month');
+  const narrow = useNarrowScreen();
+  const compactLayers = narrow && mode !== 'month';
   const [layerChoices, setLayers] = useState({ events: true, deadlines: false });
   // Keep the month uncluttered. A user's explicit choice wins in every view.
   const layers = { scheduled: mode !== 'month', ...layerChoices };
+  const layerActions = calendarLayers.map(([key, label]) => ({
+    key,
+    label,
+    icon: layerIcons[key],
+    selected: layers[key],
+    onSelect: () => setLayers((value) => ({ ...value, [key]: !layers[key] })),
+  }));
   const quickLayer = Object.keys(quickActions).find((type) => layers[type]) || 'events';
   const [activeDay, setSelected] = useState(today);
   const [timeError, setTimeError] = useState('');
@@ -100,7 +111,11 @@ export function CalendarPage({
     mode === 'month'
       ? monthLabel(month)
       : mode === 'week'
-        ? weekRangeLabel(new Date(localNoon(week[0])), new Date(localNoon(week[6])))
+        ? weekRangeLabel(
+            new Date(localNoon(week[0])),
+            new Date(localNoon(week[6])),
+            narrow ? Number(today.slice(0, 4)) : undefined,
+          )
         : dayLabel(activeDay) + ' ' + month.getFullYear();
   const isBusy = (record) => pending?.has(record.id) || moves?.has(record.id);
   const entryProps = (entry) => ({
@@ -163,25 +178,33 @@ export function CalendarPage({
           options={modes}
           onChange={setMode}
         />
+        {compactLayers && (
+          <PopoverActionMenu
+            label="Calendar layers"
+            variant="system"
+            triggerIcon={Layers}
+            actions={layerActions}
+            closeOnSelect={false}
+          />
+        )}
         {!loading && (
           <PageAdd label={quickActions[quickLayer]} onClick={() => create(quickLayer)} />
         )}
-        <div className="calendar-layers" role="group" aria-label="Calendar view">
-          {calendarLayers.map(([key, label]) => {
-            const Glyph = layerIcons[key];
-            return (
+        {!compactLayers && (
+          <div className="calendar-layers" role="group" aria-label="Calendar view">
+            {layerActions.map(({ key, label, icon: Glyph, selected, onSelect }) => (
               <button
                 type="button"
                 key={key}
                 className={'calendar-layer calendar-' + key}
-                aria-pressed={layers[key]}
-                onClick={() => setLayers((value) => ({ ...value, [key]: !layers[key] }))}
+                aria-pressed={selected}
+                onClick={onSelect}
               >
                 <Glyph size={15} aria-hidden="true" /> {label}
               </button>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
       {timeError && (
         <p className="warning" role="alert">

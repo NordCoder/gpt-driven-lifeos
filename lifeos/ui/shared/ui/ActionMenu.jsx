@@ -23,6 +23,7 @@ export function PopoverActionMenu({
   busy = false,
   triggerIcon: TriggerIcon = Ellipsis,
   triggerContent,
+  closeOnSelect = true,
 }) {
   const [open, setOpen] = useState(false);
   const [path, setPath] = useState([]);
@@ -271,8 +272,10 @@ export function PopoverActionMenu({
                       setPath((current) => [...current, title]);
                       return;
                     }
-                    close();
-                    trigger.current?.focus({ preventScroll: true });
+                    if (closeOnSelect) {
+                      close();
+                      trigger.current?.focus({ preventScroll: true });
+                    }
                     onSelect?.(trigger.current, event);
                   }}
                 >

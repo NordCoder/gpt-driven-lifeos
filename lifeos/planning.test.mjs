@@ -19,6 +19,17 @@ test('month grid uses 42 unique local days from Monday and handles year rollover
   assert.equal(weekRangeLabel(new Date(2026,11,7),new Date(2026,11,13)), '7–13 Dec 2026');
 });
 
+test('compact calendar ranges omit only the current year, never a year boundary', () => {
+  const start = new Date(2026, 10, 30);
+  const end = new Date(2026, 11, 6);
+  assert.equal(weekRangeLabel(start, end, 2026), '30 Nov – 6 Dec');
+  assert.equal(weekRangeLabel(start, end, 2027), '30 Nov – 6 Dec 2026');
+  assert.equal(
+    weekRangeLabel(new Date(2026, 11, 28), new Date(2027, 0, 3), 2027),
+    '28 Dec 2026 – 3 Jan 2027',
+  );
+});
+
 test('calendar layers are independent and distinguish deadlines from planned dates', () => {
   const records = {
     Task: [

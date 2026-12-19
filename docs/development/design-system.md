@@ -35,7 +35,7 @@ The CSS token extraction statically checked the original rule order and resolved
 
 The workspace uses the same dark surfaces, large headings and navigation geometry for all accents. More → Accent color stores the choice in `lifeos.accent` on this device and updates other open tabs. Burgundy is the default. The former experiment switch has been retired.
 
-Project and area appearances use the stable IDs in \`lifeos/domain/appearance.mjs\`. The picker groups 144 icons into 12 categories. Russian and English keywords, keyboard movement, touch targets and the glyphs themselves live in the UI. A custom icon color stays independent of the global accent.
+Project and area appearances use the stable IDs in `lifeos/domain/appearance.mjs`. The picker groups 144 icons into 12 categories. Russian and English keywords, keyboard movement, touch targets and the glyphs themselves live in the UI. A custom icon color stays independent of the global accent.
 
 Use `--color-accent` for text or icons, `--color-selection` for tinted rows and `--color-action-bg` with `--color-action-text` for primary actions. Each palette has a dedicated hover fill. Check the contrast of both fills against white. Priority, due date, danger, label and user-selected project colors have separate meanings and remain independent of the accent.
 
@@ -76,7 +76,7 @@ Scope: this is foundation only. Task rendering, user-defined label metadata, tas
 - Week remains a full-width seven-lane board on desktop and vertical on mobile. Card priorities, deadlines, labels and repeat markers use semantic tokens. Backlog is collapsible and the keyboard date select remains available.
 - Calendar has a compact shared date toolbar, independent Events/Deadlines/Scheduled layers, 42 local calendar cells, and a selected-day agenda. Mobile retains seven columns with markers rather than horizontally scrolling task previews. New records inherit the selected local day.
 - The task editor separates Deadline and Scheduled. Moving a schedule keeps the previous local time and never changes the deadline. Date-specific draft keys prevent a draft from a different day overriding the selected day.
-- Calendar displays event start days, not multi-day event spans. The existing per-kind 250-record bound is reported. No new schema or external integration.
+- The first calendar release displayed event start dates. The current interval display and layer controls are documented under UX 2.3 below.
 - Week and calendar styling have canonical owners; obsolete compact-layout overrides are removed. CI emits a format-only diff on a formatting failure without committing or relaxing checks.
 
 
@@ -195,7 +195,8 @@ Root tasks can be reordered within and across visible sections by pointer drag o
 
 Month, Week and Day share the selected local date, independent Events, Deadlines and Scheduled layers, and a selected-day agenda. The separate Week planner keeps Unscheduled in Page options. In Calendar, Month retains seven columns and defaults to events. Week and Day show scheduled tasks by default. An explicit layer choice persists across mode changes for the mounted calendar.
 
-- Timed tasks combine \`scheduled_at\`, \`scheduled_has_time: true\` and optional \`estimate_minutes\`. An all-day estimate stays in the all-day lane. Deadlines are independent. Hour slots seed local time, and the all-day action seeds a day-only schedule.
-- Quick Add and task details offer duration presets, custom minutes and an end clock for timed tasks. The clock resolves to the same day when later than the start and the next day otherwise. The picker shows a changed date and rejects nonexistent local times. A duration whose exact end cannot round-trip through a clock alone remains editable in minutes. Saving only a duration changes only \`estimate_minutes\`.
+- Timed tasks combine `scheduled_at`, `scheduled_has_time: true` and optional `estimate_minutes`. An all-day estimate stays in the all-day lane. Deadlines are independent. Hour slots seed local time, and the all-day action seeds a day-only schedule.
+- Quick Add and task details offer duration presets, custom minutes and an end clock for timed tasks. The clock resolves to the same day when later than the start and the next day otherwise. The picker shows a changed date and rejects nonexistent local times. A duration whose exact end cannot round-trip through a clock alone remains editable in minutes. Saving only a duration changes only `estimate_minutes`.
 - Week and Day use a 24-hour local grid. Each visible day clips events and timed tasks to its own boundaries. Midnight ends are exclusive. Partial mornings start at midnight and full intervening days use the all-day lane. Overlapping blocks share space side by side. Minimum visual sizes affect collision detection only. The exact interval stays available in the agenda and accessible label.
+- On phones, Week and Day put layer toggles in one menu. The grid fits above the tab bar. On short screens the weekday heading stays fixed as all-day entries scroll away. A free part of an hour opens Quick Add for that hour, including the bottom edge of the last row.
 - A single clock updates the current time marker and task date tones. Changing minutes leaves the viewport in place. Move between hour slots with the arrow keys, Home and End. Enter opens Quick Add. Busy days can expand horizontally without widening the page.

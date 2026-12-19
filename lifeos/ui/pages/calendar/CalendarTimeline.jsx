@@ -15,16 +15,21 @@ function CurrentTimeLine() {
   );
 }
 
+function pinnedHeight(header) {
+  return header.offsetHeight || header.querySelector('.timeline-head').offsetHeight;
+}
+
 function timelineColumns(schedules) {
   const single = schedules.length === 1;
   // Only busy days need extra width. Keep neighboring columns compact.
-  const widths = schedules.map(({ hours }) => {
+  const widths = schedules.map(({ allDay, hours }) => {
     let count = 1;
     for (const entries of hours) {
       for (const entry of entries) count = Math.max(count, entry.columns);
     }
     if (single) return count < 3 ? 0 : count * 78 + 24;
-    return count === 1 ? 110 : count * 110 + 24;
+    if (count > 1) return count * 110 + 24;
+    return allDay.length ? 164 : 110;
   });
   return {
     '--calendar-columns': widths.map((width) => 'minmax(' + width + 'px, 1fr)').join(' '),
@@ -79,18 +84,31 @@ export function CalendarTimeline({
     const node = scroller.current;
     const morning = node?.querySelector('[data-hour="8"]');
     const header = node?.querySelector('.timeline-sticky');
-    if (morning && header) node.scrollTop = Math.max(0, morning.offsetTop - header.offsetHeight);
+    if (morning && header) node.scrollTop = Math.max(0, morning.offsetTop - pinnedHeight(header));
   }, [firstDay, dayCount]);
   useLayoutEffect(() => {
     const node = scroller.current;
     const header = node.querySelector('.timeline-sticky');
-    const syncHeader = () => {
-      node.style.scrollPaddingTop = header.offsetHeight + 'px';
+    const syncBounds = () => {
+      node.style.scrollPaddingTop = pinnedHeight(header) + 'px';
+      // Account for wrapped dates, the safe area and the actual toolbar height.
+      const start = node.getBoundingClientRect().top + window.scrollY;
+      node.style.setProperty('--timeline-start', Math.ceil(start) + 'px');
     };
-    syncHeader();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(syncHeader);
+    syncBounds();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(syncBounds);
     observer?.observe(header);
-    return () => observer?.disconnect();
+    observer?.observe(header.querySelector('.timeline-head'));
+    for (const toolbar of node
+      .closest('.calendar-view')
+      .querySelectorAll(':scope > .planning-toolbar, :scope > .calendar-controls')) {
+      observer?.observe(toolbar);
+    }
+    window.addEventListener('resize', syncBounds);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', syncBounds);
+    };
   }, []);
 
   useLayoutEffect(() => {

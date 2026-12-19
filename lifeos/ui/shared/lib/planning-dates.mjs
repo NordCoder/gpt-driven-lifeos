@@ -6,16 +6,17 @@ const shortDay = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'shor
 export const monthLabel = (date) =>
   date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
-export function weekRangeLabel(first, last) {
+export function weekRangeLabel(first, last, implicitYear) {
   const sameYear = first.getFullYear() === last.getFullYear();
   const sameMonth = sameYear && first.getMonth() === last.getMonth();
   const end = sameMonth ? String(last.getDate()) : `${last.getDate()} ${shortMonth.format(last)}`;
   const start = sameMonth
     ? String(first.getDate())
     : `${shortDay.format(first)}${sameYear ? '' : ' ' + first.getFullYear()}`;
+  const year = sameYear && last.getFullYear() === implicitYear ? '' : ' ' + last.getFullYear();
   return sameMonth
-    ? `${start}–${end} ${shortMonth.format(last)} ${last.getFullYear()}`
-    : `${start} – ${end} ${last.getFullYear()}`;
+    ? `${start}–${end} ${shortMonth.format(last)}${year}`
+    : `${start} – ${end}${year}`;
 }
 
 export function monthAtOffset(now, offset) {

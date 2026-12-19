@@ -9,6 +9,7 @@ import React, {
 import { api } from '../../shared/api/client.mjs';
 import { MarkdownPreview } from '../record-editor/JournalBody.jsx';
 import { readDocument } from './read-document.mjs';
+import { useNarrowScreen } from '../../shared/ui/useNarrowScreen.mjs';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import { ArrowLeft, PanelLeft, Search, X } from 'lucide-react';
 import { pathWithin, prepareJournal } from '../../../domain/journal.mjs';
@@ -23,21 +24,6 @@ import { useExplorerPan } from './useExplorerPan.mjs';
 import { useNotesViewport } from './useNotesViewport.mjs';
 import { noteMutationPending } from './note-mutation-outcome.mjs';
 import styles from './NotesWorkspace.module.css';
-
-function useNarrowWorkspace() {
-  const [narrow, setNarrow] = useState(
-    () => window.matchMedia?.('(max-width: 760px)').matches ?? false,
-  );
-  useEffect(() => {
-    const media = window.matchMedia?.('(max-width: 760px)');
-    if (!media) return;
-    const update = () => setNarrow(media.matches);
-    media.addEventListener('change', update);
-    update();
-    return () => media.removeEventListener('change', update);
-  }, []);
-  return narrow;
-}
 
 function ExitNotes({ onExit }) {
   return (
@@ -72,7 +58,7 @@ function OpeningDocument({ title, text }) {
 }
 
 export function NotesFeedback({ onExit, preview, children }) {
-  const narrow = useNarrowWorkspace();
+  const narrow = useNarrowScreen();
   return (
     <section className={styles.workspace} data-document-selected={Boolean(preview)}>
       <header className={styles.workspaceHeader + ' glass-header'}>
@@ -121,7 +107,7 @@ export function NotesWorkspace({
   attachments,
 }) {
   const diary = scope === 'journal';
-  const narrow = useNarrowWorkspace();
+  const narrow = useNarrowScreen();
   const [folder, setFolder] = useState(
     () => folders.find((item) => item.id === initialFolderId)?.data.folder || '',
   );

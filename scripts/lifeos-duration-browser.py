@@ -83,6 +83,49 @@ def check_week_navigation(page):
     expect(dialog).to_have_count(0)
 
 
+def check_mobile_grid(page):
+    layers = button(page, "Calendar layers")
+    layers.tap()
+    menu = page.get_by_role("group", name="Calendar layers")
+    for choice in ("Deadlines", "Scheduled"):
+        toggle = button(menu, choice)
+        enabled = toggle.get_attribute("aria-pressed") == "true"
+        toggle.tap()
+        expect(toggle).to_have_attribute("aria-pressed", str(not enabled).lower())
+        toggle.tap()
+        expect(toggle).to_have_attribute("aria-pressed", str(enabled).lower())
+    page.keyboard.press("Escape")
+    expect(menu).to_have_count(0)
+    expect(layers).to_be_focused()
+
+    for width, height in ((320, 568), (390, 664), (568, 320), (667, 375), (844, 390), (390, 850)):
+        page.set_viewport_size({"width": width, "height": height})
+        for mode in ("Day", "Week"):
+            button(page.locator(".calendar-modes"), mode).tap()
+            page.evaluate("window.scrollTo(0,0)")
+            grid = page.locator(".calendar-timeline-scroll")
+            grid.evaluate("el => el.scrollTop = el.scrollHeight")
+            page.wait_for_function("""() => {
+                const grid = document.querySelector('.calendar-timeline-scroll');
+                const top = Math.max(grid.getBoundingClientRect().top,
+                    grid.querySelector('.timeline-sticky').getBoundingClientRect().bottom,
+                    grid.querySelector('.timeline-head').getBoundingClientRect().bottom);
+                const end = grid.querySelector('[data-hour="23"]').getBoundingClientRect();
+                const bar = document.querySelector('.mobile-nav').getBoundingClientRect();
+                const bottom = bar.height ? bar.top : innerHeight;
+                return grid.getBoundingClientRect().bottom <= bottom &&
+                    end.top >= top && end.bottom <= bottom &&
+                    document.documentElement.scrollWidth <= innerWidth && !window.scrollY;
+            }""")
+            assert grid.evaluate("""grid => {
+                const row = grid.querySelector('[data-hour="23"]');
+                const axis = row.querySelector('.timeline-hour-label').getBoundingClientRect();
+                const hit = document.elementFromPoint(axis.right + 8, axis.bottom - 4);
+                return Boolean(hit?.closest('[data-hour="23"] .timeline-add'));
+            }"""), (width, height, mode)
+    print("PASS calendar layers and reachable last hour above mobile navigation")
+
+
 def check(browser, mobile):
     platform = "mobile" if mobile else "desktop"
     page = browser.new_page(viewport={"width": 390 if mobile else 1440, "height": 850},
@@ -218,6 +261,8 @@ def check(browser, mobile):
     slot.click(position={"x": slot.bounding_box()["width"] - 12, "y": 12}, trial=True)
 
     check_week_navigation(page)
+    if mobile:
+        check_mobile_grid(page)
     page.goto(root + "inbox")
     row = page.locator('.task-row[data-task-id="' + record["id"] + '"]')
     preview = row.locator(".task-row-description")
