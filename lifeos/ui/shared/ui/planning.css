@@ -199,16 +199,18 @@
   }
 
   :is(.week-slide-preview, .month-slide-preview).is-previous {
-    translate: calc(-100% + var(--period-pan, 0%)) 0;
+    translate: calc((-100% + var(--period-pan, 0%)) * var(--preview-distance, 1)) 0;
   }
 
   :is(.week-slide-preview, .month-slide-preview).is-next {
-    translate: calc(100% + var(--period-pan, 0%)) 0;
+    translate: calc((100% + var(--period-pan, 0%)) * var(--preview-distance, 1)) 0;
   }
 
   [data-week-slide='settling'] :is(.week-slide-current, .week-slide-preview),
   [data-month-slide='settling'] :is(.month-slide-current, .month-slide-preview) {
-    transition: translate 180ms ease-out;
+    transition:
+      translate 180ms ease-out,
+      opacity 180ms ease-out;
   }
 }
 

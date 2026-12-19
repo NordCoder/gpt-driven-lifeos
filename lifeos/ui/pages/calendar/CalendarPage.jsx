@@ -97,14 +97,12 @@ export function CalendarPage({
   const days = monthDays(month);
   const week = calendarWeek(activeDay);
   const visibleDays = mode === 'week' ? week : [activeDay];
-  const byDay = calendarEntries(
-    {
-      Task: projectWeekTasks(records.Task || [], moves).filter((row) => matchesRecord(row, query)),
-      Event: (records.Event || []).filter((row) => matchesRecord(row, query)),
-    },
-    layers,
-    mode === 'month' ? days.map(({ key }) => key) : visibleDays,
-  );
+  const visibleRecords = {
+    Task: projectWeekTasks(records.Task || [], moves).filter((row) => matchesRecord(row, query)),
+    Event: (records.Event || []).filter((row) => matchesRecord(row, query)),
+  };
+  const entriesFor = (keys) => calendarEntries(visibleRecords, layers, keys);
+  const byDay = entriesFor(mode === 'month' ? days.map(({ key }) => key) : visibleDays);
   const entries = byDay.get(activeDay) || [];
   const title =
     mode === 'month'
@@ -227,6 +225,9 @@ export function CalendarPage({
           {mode === 'month' ? (
             <CalendarMonth
               days={days}
+              entriesFor={entriesFor}
+              narrow={narrow}
+              dragging={Boolean(dragging)}
               byDay={byDay}
               today={today}
               activeDay={activeDay}

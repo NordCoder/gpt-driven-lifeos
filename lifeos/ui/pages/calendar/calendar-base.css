@@ -129,6 +129,11 @@
   font-size: var(--type-caption);
 }
 
+.month-slide-viewport,
+.month-slide-current {
+  display: contents;
+}
+
 .month-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -322,6 +327,28 @@
     gap: 0;
     background: transparent;
   }
+  .month-slide-viewport {
+    display: block;
+    grid-column: 1 / -1;
+  }
+  .month-slide-current,
+  .month-slide-preview {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  /* Leave a small gutter between the two sets of numbers while paging. */
+  .month-slide-preview {
+    --preview-distance: 1.09;
+  }
+  .month-slide-preview.is-previous {
+    opacity: calc(60% + var(--period-pan, 0%) * 0.4);
+  }
+  .month-slide-preview.is-next {
+    opacity: calc(60% - var(--period-pan, 0%) * 0.4);
+  }
+  .month-scroll:not([data-month-slide]) .calendar-day-select:active time {
+    transform: scale(0.92);
+  }
   .month-grid > strong {
     padding: var(--space-1) 0;
     text-align: center;
@@ -350,6 +377,7 @@
     font-weight: var(--font-weight-650);
   }
   .calendar-day-select time {
+    transition: transform var(--motion-fast) var(--motion-ease);
     width: 31px;
     height: 31px;
   }
@@ -366,10 +394,6 @@
     justify-content: center;
     gap: var(--space-0-5);
     padding: 0;
-  }
-
-  .calendar-day-entries {
-    display: none;
   }
 
   .calendar-day-markers {

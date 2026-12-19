@@ -6,7 +6,39 @@ import sys
 from week_agenda_acceptance import toggle_unscheduled, week_jump
 import uuid
 from playwright.sync_api import sync_playwright, expect
-from task_touch_gesture import long_press_drag
+from task_touch_gesture import TaskTouch, long_press_drag
+
+def assert_month_swipe(page, calendar):
+    grid = calendar.locator(".month-scroll")
+    title = calendar.locator(".planning-title")
+    initial = title.inner_text()
+    current = grid.locator(".month-slide-current")
+    finger = TaskTouch(page, current.locator(".calendar-day-select").nth(17))
+    try:
+        x, y = finger.x, finger.y
+        before = current.bounding_box()
+        finger.start()
+        finger.move(x - 11, y, steps=1)
+        expect(grid).to_have_attribute("data-month-slide", "dragging")
+        finger.move(x - 11, y - 95)
+        finger.move(x - 106, y - 95)
+        page.wait_for_timeout(145)  # Let the velocity history expire before releasing.
+        expect(title).to_have_text(initial)
+        expect(grid.locator(".month-slide-preview[aria-hidden=true][inert]")).to_have_count(2)
+        expect(grid.locator(".month-slide-preview button, .month-slide-preview [data-calendar-day]")).to_have_count(0)
+        after = current.bounding_box()
+        assert abs(before["x"] - after["x"] - 106) < 2 and abs(before["y"] - after["y"]) < 2
+        finger.end()
+    finally:
+        finger.close()
+    expect(title).not_to_have_text(initial)
+    expect(grid.locator(".month-slide-preview")).to_have_count(0)
+    expect(current.locator(".calendar-day-select[aria-pressed=true] time")).to_have_text("1")
+    calendar.get_by_role("button", name="This month", exact=True).tap()
+    expect(title).to_have_text(initial)
+    expect(current.locator(".month-day.current button")).to_have_attribute("aria-pressed", "true")
+    print("PASS Calendar month swipe stays locked through vertical drift and a pause", flush=True)
+
 
 url = sys.argv[1]
 output = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results/browser"))
@@ -130,7 +162,9 @@ with sync_playwright() as pw:
             visit("calendar",".calendar-view")
             calendar = page.locator(".calendar-view")
             agenda = calendar.locator(".calendar-agenda")
-            if not touch:
+            if touch:
+                assert_month_swipe(page, calendar)
+            else:
                 dates = calendar.locator(".calendar-day-select")
                 assert dates.evaluate_all("buttons => buttons.filter(b => b.tabIndex === 0).length") == 1
                 current = calendar.locator(".month-day.current .calendar-day-select")

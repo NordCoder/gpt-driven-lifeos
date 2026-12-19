@@ -1,14 +1,67 @@
 import React, { useLayoutEffect, useRef } from 'react';
-import { dayLabel } from '../../shared/lib/planning-dates.mjs';
+import { usePeriodSwipe } from '../../shared/ui/usePeriodSwipe.mjs';
+import { dayLabel, localNoon, monthDays } from '../../shared/lib/planning-dates.mjs';
 import { calendarKeyDay } from '../../shared/ui/calendar-keys.mjs';
 import { focusWithInset } from '../../shared/ui/focusWithInset.mjs';
 import { CalendarDayTarget } from './CalendarDayTarget.jsx';
 import { CalendarEntry } from './CalendarEntry.jsx';
-import { calendarLayers } from './calendar-model.mjs';
+import { calendarLayers, navigateCalendar } from './calendar-model.mjs';
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+function dayClass(key, outside, today, activeDay) {
+  return (
+    'month-day' +
+    (outside ? ' outside' : '') +
+    (key === today ? ' current' : '') +
+    (key === activeDay ? ' selected' : '')
+  );
+}
+
+function DayFace({ date, day, items }) {
+  return (
+    <>
+      <time dateTime={day}>{date.getDate()}</time>
+      <span className="calendar-day-markers" aria-hidden="true">
+        {calendarLayers
+          .filter(([layer]) => items.some((item) => item.type === layer))
+          .map(([layer]) => (
+            <i key={layer} className={'calendar-' + layer} />
+          ))}
+      </span>
+    </>
+  );
+}
+
+// Compute the two adjacent months only once a horizontal drag has locked.
+// Share their markers with the live grid, without duplicating interactive days.
+function MonthPreviews({ activeDay, today, entriesFor }) {
+  const neighbors = [-1, 1].map((direction) => {
+    const target = navigateCalendar(activeDay, 'month', direction);
+    return {
+      side: direction < 0 ? 'previous' : 'next',
+      target,
+      days: monthDays(new Date(localNoon(target))),
+    };
+  });
+  const byDay = entriesFor(neighbors.flatMap(({ days }) => days.map(({ key }) => key)));
+  return neighbors.map(({ side, target, days }) => (
+    <div key={side} className={'month-slide-preview is-' + side} aria-hidden="true" inert>
+      {days.map(({ key, outside, date }) => (
+        <div key={key} className={dayClass(key, outside, today, target)}>
+          <div className="calendar-day-select">
+            <DayFace date={date} day={key} items={byDay.get(key) || []} />
+          </div>
+        </div>
+      ))}
+    </div>
+  ));
+}
+
 export function CalendarMonth({
+  entriesFor,
+  narrow,
+  dragging,
   days,
   byDay,
   today,
@@ -18,6 +71,16 @@ export function CalendarMonth({
   partial,
   entryProps,
 }) {
+  const root = useRef(null);
+  const { previewing, handlers } = usePeriodSwipe(root, {
+    unit: 'month',
+    identity: activeDay,
+    blocked: !narrow,
+    dragging,
+    canStart: (event) => !event.target.closest('.calendar-day-entries'),
+    onPrevious: () => selectDay(navigateCalendar(activeDay, 'month', -1)),
+    onNext: () => selectDay(navigateCalendar(activeDay, 'month', 1)),
+  });
   const selected = useRef(null);
   const focusDay = useRef(null);
 
@@ -40,74 +103,69 @@ export function CalendarMonth({
     selectDay(next);
   }
   return (
-    <div className="month-scroll">
+    <div ref={root} className="month-scroll">
       <div className="month-grid">
         {weekdays.map((day) => (
           <strong key={day}>{day}</strong>
         ))}
-        {days.map(({ date, key, outside }) => {
-          const items = byDay.get(key) || [];
-          return (
-            <CalendarDayTarget
-              key={key}
-              day={key}
-              className={
-                'month-day' +
-                (outside ? ' outside' : '') +
-                (key === today ? ' current' : '') +
-                (key === activeDay ? ' selected' : '')
-              }
-            >
-              <button
-                type="button"
-                className="calendar-day-select"
-                aria-label={
-                  dayLabel(key) +
-                  ', ' +
-                  items.length +
-                  ' items' +
-                  (partial.Event || partial.Task ? ' in loaded records' : '')
-                }
-                aria-current={key === today ? 'date' : undefined}
-                aria-pressed={key === activeDay}
-                ref={key === activeDay ? selected : undefined}
-                tabIndex={key === activeDay ? 0 : -1}
-                onKeyDown={(event) => move(event, key)}
-                onClick={() => selectDay(key)}
-              >
-                <time dateTime={key}>{date.getDate()}</time>
-                <span className="calendar-day-markers" aria-hidden="true">
-                  {calendarLayers
-                    .filter(([layer]) => items.some((item) => item.type === layer))
-                    .map(([layer]) => (
-                      <i key={layer} className={'calendar-' + layer} />
-                    ))}
-                </span>
-              </button>
-              <div className="calendar-day-entries">
-                {items.slice(0, 3).map((entry) => (
-                  <CalendarEntry
-                    key={entry.key}
-                    entry={entry}
-                    onOpen={onOpen}
-                    {...entryProps(entry)}
-                  />
-                ))}
-                {items.length > 3 && (
+        <div className="month-slide-viewport" {...handlers}>
+          <div className="month-slide-current">
+            {days.map(({ date, key, outside }) => {
+              const items = byDay.get(key) || [];
+              return (
+                <CalendarDayTarget
+                  key={key}
+                  day={key}
+                  className={dayClass(key, outside, today, activeDay)}
+                >
                   <button
-                    className="calendar-more"
+                    type="button"
+                    className="calendar-day-select"
+                    aria-label={
+                      dayLabel(key) +
+                      ', ' +
+                      items.length +
+                      (items.length === 1 ? ' item' : ' items') +
+                      (partial.Event || partial.Task ? ' in loaded records' : '')
+                    }
+                    aria-current={key === today ? 'date' : undefined}
+                    aria-pressed={key === activeDay}
                     ref={key === activeDay ? selected : undefined}
                     tabIndex={key === activeDay ? 0 : -1}
                     onKeyDown={(event) => move(event, key)}
                     onClick={() => selectDay(key)}
                   >
-                    +{items.length - 3} more
+                    <DayFace date={date} day={key} items={items} />
                   </button>
-                )}
-              </div>
-            </CalendarDayTarget>
-          );
-        })}
+                  {!narrow && (
+                    <div className="calendar-day-entries">
+                      {items.slice(0, 3).map((entry) => (
+                        <CalendarEntry
+                          key={entry.key}
+                          entry={entry}
+                          onOpen={onOpen}
+                          {...entryProps(entry)}
+                        />
+                      ))}
+                      {items.length > 3 && (
+                        <button
+                          className="calendar-more"
+                          type="button"
+                          onClick={() => selectDay(key)}
+                        >
+                          +{items.length - 3} more
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </CalendarDayTarget>
+              );
+            })}
+          </div>
+          {previewing && (
+            <MonthPreviews activeDay={activeDay} today={today} entriesFor={entriesFor} />
+          )}
+        </div>
       </div>
     </div>
   );
