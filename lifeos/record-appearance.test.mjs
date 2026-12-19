@@ -7,13 +7,14 @@ import {
   APPEARANCE_COLORS,
   recordAppearance,
 } from './domain/appearance.mjs';
+import { appearanceGlyph, iconGroups } from './ui/shared/ui/record-icons.mjs';
 import { taskDestination } from './ui/entities/task/presentation.mjs';
 import { workspaceHeading } from './ui/app/model/workspace-heading.mjs';
 import { buildNavigationCatalog } from './ui/features/workspace-navigation/catalog.mjs';
 
 test('allowlisted icons and colors are shared by both record kinds; no arbitrary CSS or markup', () => {
   for (const kind of ['Project', 'Area']) {
-    assert.equal(new Set(APPEARANCE_ICONS).size, 30);
+    assert.equal(new Set(APPEARANCE_ICONS).size, 144);
     assert.equal(new Set(APPEARANCE_COLORS).size, 9);
     for (const icon of APPEARANCE_ICONS) validateData(kind, { icon });
     for (const color of APPEARANCE_COLORS) validateData(kind, { color });
@@ -22,6 +23,17 @@ test('allowlisted icons and colors are shared by both record kinds; no arbitrary
       assert.throws(() => validateData(kind, bad), { lifeosCode: 'INVALID_ARGUMENT' });
   }
   assert.throws(() => validateData('Task', { icon: 'code' }), { lifeosCode: 'INVALID_ARGUMENT' });
+});
+
+test('the icon catalog covers every stored key once and searches Russian and English', () => {
+  const keys = (q) => iconGroups(q).flatMap((group) => group.icons.map((entry) => entry.icon));
+  assert.deepEqual(keys(''), APPEARANCE_ICONS);
+  for (const id of APPEARANCE_ICONS) assert.ok(appearanceGlyph(id), id);
+  for (const unknown of ['__proto__', 'constructor', '<svg>', 'unknown']) assert.equal(appearanceGlyph(unknown), null);
+  assert.deepEqual(keys('  КОПИЛКА  '), ['piggy-bank']);
+  assert.ok(keys('учёба').includes('graduation-cap'));
+  assert.ok(keys('book open').includes('book-open'));
+  assert.deepEqual(keys('no-match-at-all'), []);
 });
 
 test('legacy defaults and invalid imported values fall back without introducing new data', () => {

@@ -1,71 +1,8 @@
 import React from 'react';
-import {
-  Hash,
-  Folder,
-  Code,
-  BookOpen,
-  GraduationCap,
-  Briefcase,
-  Wallet,
-  House,
-  Dumbbell,
-  Heart,
-  Target,
-  Globe,
-  Terminal,
-  Database,
-  Server,
-  Layers,
-  Coffee,
-  Music,
-  Plane,
-  ShoppingCart,
-  Lightbulb,
-  Monitor,
-  Calendar,
-  Settings,
-  Rocket,
-  FlaskConical,
-  PenTool,
-  Camera,
-  Gamepad2,
-  Shield,
-} from 'lucide-react';
 import { APPEARANCE_COLORS, recordAppearance } from '../../../domain/appearance.mjs';
 import { Icon } from './Icon.jsx';
-
-const glyphs = {
-  hash: Hash,
-  folder: Folder,
-  code: Code,
-  'book-open': BookOpen,
-  'graduation-cap': GraduationCap,
-  briefcase: Briefcase,
-  wallet: Wallet,
-  house: House,
-  dumbbell: Dumbbell,
-  heart: Heart,
-  target: Target,
-  globe: Globe,
-  terminal: Terminal,
-  database: Database,
-  server: Server,
-  layers: Layers,
-  coffee: Coffee,
-  music: Music,
-  plane: Plane,
-  'shopping-cart': ShoppingCart,
-  lightbulb: Lightbulb,
-  monitor: Monitor,
-  calendar: Calendar,
-  settings: Settings,
-  rocket: Rocket,
-  'flask-conical': FlaskConical,
-  'pen-tool': PenTool,
-  camera: Camera,
-  'gamepad-2': Gamepad2,
-  shield: Shield,
-};
+import { appearanceGlyph } from './record-icons.mjs';
+import styles from './RecordAppearance.module.css';
 
 export function appearanceColor(color) {
   return color === 'red'
@@ -77,21 +14,20 @@ export function RecordAppearance({
   record,
   appearance = recordAppearance(record),
   fallback,
-  size = 18,
+  size = 21,
 }) {
-  if (!appearance || !Object.hasOwn(glyphs, appearance.icon))
-    return fallback ? <Icon name={fallback} /> : null;
-  const Glyph = glyphs[appearance.icon];
+  const Glyph = appearance && appearanceGlyph(appearance.icon);
+  if (!Glyph) return fallback ? <Icon name={fallback} /> : null;
   const color = APPEARANCE_COLORS.includes(appearance.color) ? appearance.color : 'neutral';
   return (
     <span
-      className="icon record-appearance"
+      className={'icon record-appearance ' + styles.glyph}
       data-icon={appearance.icon}
       data-color={color}
-      style={{ color: appearanceColor(color) }}
+      style={{ color: appearanceColor(color), width: size, height: size }}
       aria-hidden="true"
     >
-      <Glyph size={size} strokeWidth={1.7} />
+      <Glyph size={size} strokeWidth={size < 16 ? 2.2 : 1.9} />
     </span>
   );
 }

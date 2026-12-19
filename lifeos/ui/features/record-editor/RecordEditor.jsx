@@ -581,12 +581,8 @@ export function RecordEditor({
           ×
         </button>
         <h2>
-          {projectEditor
-            ? record?.archived_at
-              ? 'Restore project'
-              : record
-                ? 'Edit project'
-                : 'Add project'
+          {projectEditor || kind === 'Area'
+            ? (record?.archived_at ? 'Restore ' : record ? 'Edit ' : 'Add ') + kind.toLowerCase()
             : editorLabel}
         </h2>
         {record?.archived_at && (

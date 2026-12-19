@@ -1,0 +1,11 @@
+.glyph > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Tint closed shapes only. Filling open strokes distorts line icons. */
+.glyph > svg :is(rect, circle, ellipse, polygon, path[d$='z' i]) {
+  fill: currentColor;
+  fill-opacity: 0.16;
+}

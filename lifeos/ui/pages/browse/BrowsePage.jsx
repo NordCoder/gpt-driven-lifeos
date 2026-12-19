@@ -77,7 +77,7 @@ function BrowseRow({ icon, record, children, onClick, href, label }) {
   const contents = (
     <>
       <span className="browse-icon">
-        <RecordAppearance record={record} fallback={icon} size={21} />
+        <RecordAppearance record={record} fallback={icon} size={23} />
       </span>
       <span className="browse-row-label">{children}</span>
     </>

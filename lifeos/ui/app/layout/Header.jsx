@@ -63,7 +63,7 @@ export function LargeTitle({ active, heading, onNavigate }) {
             <Icon name={icon} />
           </span>
         )}
-        {heading?.appearance && <RecordAppearance appearance={heading.appearance} size={22} />}
+        {heading?.appearance && <RecordAppearance appearance={heading.appearance} size={28} />}
         {heading?.pending ? (
           <span className="heading-placeholder" />
         ) : (
