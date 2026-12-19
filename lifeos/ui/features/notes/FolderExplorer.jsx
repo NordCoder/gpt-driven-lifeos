@@ -290,14 +290,18 @@ export function FolderExplorer({
             <FileText size={19} aria-hidden="true" />
           </span>
           <span className="browse-row-label">
-            <SearchMatch text={note.title} query={search} />
+            <span className={styles.noteCaption}>
+              <span className={styles.noteName} title={note.title}>
+                <SearchMatch text={note.title} query={search} />
+              </span>
+              {date && (
+                <time className={styles.noteDate} dateTime={note.data.date} title={note.data.date}>
+                  {date}
+                </time>
+              )}
+            </span>
             <SearchExcerpt body={note.data.body} query={search} />
           </span>
-          {date && (
-            <time className={styles.noteDate} dateTime={note.data.date} title={note.data.date}>
-              {date}
-            </time>
-          )}
         </DragButton>
         <ActionMenu
           label={'Note options: ' + note.title}

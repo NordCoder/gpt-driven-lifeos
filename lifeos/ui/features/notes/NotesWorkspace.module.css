@@ -798,7 +798,6 @@
   padding-inline-start: 0;
 }
 .treeRoot {
-  container-type: inline-size;
   --browse-row-padding: var(--space-2);
   --browse-row-gap: var(--space-2-5);
 }
@@ -849,6 +848,23 @@
   background: transparent;
   color: var(--color-text-muted);
   cursor: pointer;
+}
+/* Keep short names and dates on one line. The date yields first when a
+   nested folder, narrow explorer or older year leaves too little room. */
+.noteCaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--browse-row-gap);
+}
+.noteName {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .noteDate {
   white-space: nowrap;
@@ -923,20 +939,6 @@
     border-radius: var(--radius-round);
   }
 }
-@container (max-width: 300px) {
-  .list .treeRow > [data-note-open]:global(.browse-row) {
-    display: grid;
-    grid-template-columns: var(--browse-icon-width) minmax(0, 1fr);
-    row-gap: 0;
-  }
-  .treeRow [data-note-open] :global(.browse-icon) {
-    grid-row: 1 / span 2;
-  }
-  .noteDate {
-    grid-column: 2;
-  }
-}
-
 /* VisualViewport constrains the existing scroll area, with no keyboard accessory. */
 .workspace {
   max-height: var(--notes-visible-height, none);
