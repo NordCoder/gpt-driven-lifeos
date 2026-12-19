@@ -74,15 +74,26 @@ function totalsByCurrency(items) {
     );
 }
 
+function matchesEntry(record, query) {
+  return !record.archived_at && matchesRecord(record, query);
+}
+
+// Keep transactions as records through filtering and ordering. The list
+// formats amounts only for the rows that actually reach the screen.
+export function historyEntries(records, query) {
+  return records
+    .filter((record) => matchesEntry(record, query))
+    .sort(
+      (a, b) =>
+        (b.data.date || '').localeCompare(a.data.date || '') ||
+        (b.created_at || '').localeCompare(a.created_at || ''),
+    );
+}
+
 export function financeGroups(records, partial, query, today) {
   return sections.map(({ kind = 'FinancePlan', type, label = planLabels[type], add }) => {
     const items = (records[kind] || [])
-      .filter(
-        (record) =>
-          !record.archived_at &&
-          (!type || record.data.plan_type === type) &&
-          matchesRecord(record, query),
-      )
+      .filter((record) => (!type || record.data.plan_type === type) && matchesEntry(record, query))
       .map((record) => financeRow(record, today));
     items.sort((a, b) => {
       if (!type) return b.due.localeCompare(a.due);

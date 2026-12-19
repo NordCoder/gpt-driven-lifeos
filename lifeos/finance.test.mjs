@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { financeKinds, planTypes, nextMonthlyDate } from './domain/finance.mjs';
 import { validateData } from './schema.mjs';
 import { balanceAmount, balanceEntry, balanceTitle } from './ui/pages/finance/balance.mjs';
-import { financeGroups } from './ui/pages/finance/finance-model.mjs';
+import { financeGroups, historyEntries } from './ui/pages/finance/finance-model.mjs';
 import { moneyFormat, majorToMinor, minorToMajorInput } from './ui/config.mjs';
 import { resolveEditorContext } from './ui/features/record-editor/record-context.mjs';
 import { queryView } from './ui/app/model/view-queries.mjs';
@@ -34,6 +34,20 @@ test('currency formatting never mixes precision across ledger rows and editor va
   }
   assert.equal(moneyFormat(1250, 'rub'), '—');
   assert.throws(() => majorToMinor('1', 'rub'));
+});
+
+test('history orders all matching records before slicing and keeps bank ties stable', () => {
+  const operation = (title, date, created_at) => ({ title, data: { date }, created_at });
+  const a = operation('A', '2026-03-01', '2026-04-04');
+  const b = operation('B', '2026-03-02', '2026-04-03');
+  const c = operation('C', '2026-03-02', '2026-04-05');
+  const hidden = { ...a, archived_at: '2026-04-06' };
+  const rows = [a, b, hidden, c];
+  assert.deepEqual(historyEntries(rows, ''), [c, b, a]);
+  assert.deepEqual(historyEntries(rows, ' b '), [b]);
+  assert.deepEqual(rows, [a, b, hidden, c]);
+  const bank = ['D', 'E'].map(title => operation(title, '2026-03-03'));
+  assert.deepEqual(historyEntries(bank, ''), bank);
 });
 
 test('monthly dates retain the original anchor through leap days, short months and New Year', () => {

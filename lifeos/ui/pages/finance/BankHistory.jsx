@@ -1,9 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, RefreshCw } from 'lucide-react';
 import { api } from '../../shared/api/client.mjs';
-import { financeRow } from './finance-model.mjs';
+import { historyEntries } from './finance-model.mjs';
 import { TransactionRows } from './TransactionRows.jsx';
-import { matchesRecord } from '../../entities/task/query.mjs';
 import { NativeParameter } from '../../features/record-editor/Parameters.jsx';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 import styles from './FinancePage.module.css';
@@ -26,12 +25,7 @@ export function BankHistory({ query, areaId, today }) {
         pending.current = { range, request: api('bank_history', { from, to }) };
       pending.current.request.then(
         ({ items, skipped }) => {
-          if (current)
-            setResult({
-              range,
-              items: [...items].sort((a, b) => b.data.date.localeCompare(a.data.date)),
-              skipped,
-            });
+          if (current) setResult({ range, items, skipped });
         },
         (error) => {
           if (current)
@@ -51,7 +45,10 @@ export function BankHistory({ query, areaId, today }) {
     };
   }, [from, to, range, valid]);
   const response = result?.range === range ? result : null;
-  const rows = response?.items?.filter((item) => matchesRecord(item, query)) || [];
+  const rows = useMemo(
+    () => historyEntries(response?.items || [], query),
+    [response?.items, query],
+  );
   return (
     <section className={styles.history} aria-label="Bank history">
       <div className="parameter-strip">
@@ -82,7 +79,7 @@ export function BankHistory({ query, areaId, today }) {
         <p role="alert">{response.error}</p>
       ) : (
         <>
-          <TransactionRows rows={rows.map((item) => financeRow(item, today))} today={today} />
+          <TransactionRows rows={rows} today={today} />
           {!rows.length && <p className="planning-empty">No matching bank operations.</p>}
           {response.skipped > 0 && (
             <p className="planning-caption">

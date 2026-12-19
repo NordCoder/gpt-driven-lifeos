@@ -1,4 +1,5 @@
 import React, { useId } from 'react';
+import { moneyFormat } from '../../config.mjs';
 import { historyDateLabel } from '../../shared/lib/planning-dates.mjs';
 import styles from './FinancePage.module.css';
 
@@ -6,13 +7,14 @@ import styles from './FinancePage.module.css';
 export function TransactionRows({ rows, today, onOpen }) {
   const prefix = useId();
   const Row = onOpen ? 'button' : 'div';
-  return rows.map(({ record, due, amount }, index) => {
-    const day = prefix + due;
+  return rows.map((record, index) => {
+    const { date, amount_minor, currency } = record.data;
+    const day = prefix + date;
     return (
       <React.Fragment key={record.id ?? record.reference}>
-        {rows[index - 1]?.due !== due && (
+        {rows[index - 1]?.data.date !== date && (
           <h2 className={styles.day} id={day}>
-            <time dateTime={due}>{historyDateLabel(due, today)}</time>
+            <time dateTime={date}>{historyDateLabel(date, today)}</time>
           </h2>
         )}
         <Row
@@ -27,7 +29,7 @@ export function TransactionRows({ rows, today, onOpen }) {
           </span>
           <span className={styles.amount} data-kind={record.kind}>
             {record.kind === 'Income' ? '+' : '−'}
-            {amount}
+            {moneyFormat(amount_minor, currency)}
           </span>
         </Row>
       </React.Fragment>

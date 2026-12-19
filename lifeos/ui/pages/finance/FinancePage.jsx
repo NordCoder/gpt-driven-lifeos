@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { useHistoryPages } from './useHistoryPages.mjs';
 import { BankHistory } from './BankHistory.jsx';
 import { BankImport } from './BankImport.jsx';
@@ -18,7 +18,7 @@ import { useLocalDay } from '../../shared/lib/local-clock.mjs';
 import { TransactionRows } from './TransactionRows.jsx';
 import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
 import { balanceEntry, balanceTitle } from './balance.mjs';
-import { financeGroups } from './finance-model.mjs';
+import { financeGroups, historyEntries } from './finance-model.mjs';
 import styles from './FinancePage.module.css';
 
 const views = [
@@ -124,23 +124,17 @@ export function FinancePage({
   const today = useLocalDay();
   const balance = balanceEntry(records.Metric, areaId);
   const pages = useHistoryPages(records, historyCursors, areaId);
-  const groups = financeGroups(
-    history
-      ? { Expense: pages.records.Expense, Income: pages.records.Income }
-      : { FinancePlan: records.FinancePlan },
-    partial,
-    query,
-    today,
+  const groups = useMemo(
+    () =>
+      history ? [] : financeGroups({ FinancePlan: records.FinancePlan }, partial, query, today),
+    [history, records.FinancePlan, partial, query, today],
   );
-  const transactions = history
-    ? groups
-        .filter((group) => !group.type)
-        .flatMap((group) => group.items)
-        .sort(
-          (a, b) =>
-            b.due.localeCompare(a.due) || b.record.created_at.localeCompare(a.record.created_at),
-        )
-    : [];
+  const localHistory = history && !(bankHistory && bank);
+  const { Expense, Income } = pages.records;
+  const transactions = useMemo(
+    () => (localHistory ? historyEntries([...(Expense || []), ...(Income || [])], query) : []),
+    [localHistory, Expense, Income, query],
+  );
   return (
     <div className={'data-view ' + styles.finance}>
       <button
