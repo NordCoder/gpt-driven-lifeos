@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CalendarDays, RefreshCw } from 'lucide-react';
 import { api } from '../../shared/api/client.mjs';
-import { calendarBounds, moneyFormat } from '../../config.mjs';
+import { financeRow } from './finance-model.mjs';
+import { TransactionRows } from './TransactionRows.jsx';
 import { matchesRecord } from '../../entities/task/query.mjs';
 import { NativeParameter } from '../../features/record-editor/Parameters.jsx';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
@@ -9,8 +10,7 @@ import styles from './FinancePage.module.css';
 
 // A bank feed has no LifeOS area assignments. Keep it separate from the
 // editable ledger even when the owner has imported some of the same rows.
-export function BankHistory({ query, areaId }) {
-  const today = calendarBounds().today;
+export function BankHistory({ query, areaId, today }) {
   const [from, setFrom] = useState(today.slice(0, 8) + '01');
   const [to, setTo] = useState(today);
   const [result, setResult] = useState(null);
@@ -82,18 +82,7 @@ export function BankHistory({ query, areaId }) {
         <p role="alert">{response.error}</p>
       ) : (
         <>
-          {rows.map((item) => (
-            <div key={item.reference} className={styles.row}>
-              <span className={styles.text}>
-                <span>{item.title}</span>
-                <small>{item.data.date}</small>
-              </span>
-              <span className={styles.amount} data-kind={item.kind}>
-                {item.kind === 'Income' ? '+' : '−'}
-                {moneyFormat(item.data.amount_minor, item.data.currency)}
-              </span>
-            </div>
-          ))}
+          <TransactionRows rows={rows.map((item) => financeRow(item, today))} today={today} />
           {!rows.length && <p className="planning-empty">No matching bank operations.</p>}
           {response.skipped > 0 && (
             <p className="planning-caption">

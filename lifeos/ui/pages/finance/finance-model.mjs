@@ -16,14 +16,14 @@ const sections = [
   { type: 'owed_to_me', add: 'debt owed to me' },
 ];
 
-function dateText(date, today) {
+export function financeDateLabel(date, today) {
   if (date === today) return 'Today';
   if (!date) return '';
   const year = date.slice(0, 4);
   return shortDateLabel(date) + (year === today.slice(0, 4) ? '' : ' ' + year);
 }
 
-function financeRow(record, today) {
+export function financeRow(record, today) {
   const { date, plan_type, closed, category, currency, amount_minor } = record.data;
   const monthly = isMonthly(plan_type);
   const rule = record.data.recurrence;
@@ -36,7 +36,7 @@ function financeRow(record, today) {
     due = occurrence.day;
     ended = occurrence.status === 'exhausted';
   }
-  const label = dateText(due, today);
+  const label = financeDateLabel(due, today);
   const status = closed
     ? monthly
       ? 'Stopped'

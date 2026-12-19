@@ -14,7 +14,8 @@ import {
   HandCoins,
   Wallet,
 } from 'lucide-react';
-import { calendarBounds } from '../../config.mjs';
+import { useLocalDay } from '../../shared/lib/local-clock.mjs';
+import { TransactionRows } from './TransactionRows.jsx';
 import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
 import { balanceEntry, balanceTitle } from './balance.mjs';
 import { financeGroups } from './finance-model.mjs';
@@ -120,6 +121,7 @@ export function FinancePage({
   const [bank, setBank] = useState(false);
   const [importing, setImporting] = useState(false);
   const [visible, setVisible] = useState(30);
+  const today = useLocalDay();
   const balance = balanceEntry(records.Metric, areaId);
   const pages = useHistoryPages(records, historyCursors, areaId);
   const groups = financeGroups(
@@ -128,7 +130,7 @@ export function FinancePage({
       : { FinancePlan: records.FinancePlan },
     partial,
     query,
-    calendarBounds().today,
+    today,
   );
   const transactions = history
     ? groups
@@ -192,7 +194,7 @@ export function FinancePage({
             />
           )}
           {bankHistory && bank ? (
-            <BankHistory query={query} areaId={areaId} />
+            <BankHistory query={query} areaId={areaId} today={today} />
           ) : (
             <section className={styles.history} aria-label="Operation history">
               <div className={styles.addOperations}>
@@ -213,23 +215,11 @@ export function FinancePage({
                   <ArrowDownLeft size={16} aria-hidden="true" /> Income
                 </button>
               </div>
-              {transactions.slice(0, visible).map(({ record, detail, amount }) => (
-                <button
-                  type="button"
-                  key={record.id}
-                  className={styles.row}
-                  onClick={() => onOpen(record.kind, record)}
-                >
-                  <span className={styles.text}>
-                    <span>{record.title}</span>
-                    <small>{detail}</small>
-                  </span>
-                  <span className={styles.amount} data-kind={record.kind}>
-                    {record.kind === 'Income' ? '+' : '−'}
-                    {amount}
-                  </span>
-                </button>
-              ))}
+              <TransactionRows
+                rows={transactions.slice(0, visible)}
+                today={today}
+                onOpen={onOpen}
+              />
               {pages.error && <p role="alert">Could not load additional operations. Try again.</p>}
               {pages.more && (
                 <button

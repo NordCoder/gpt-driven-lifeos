@@ -146,7 +146,13 @@ with sync_playwright() as pw:
                             "currency": "RUB",
                             "date": "2026-03-07",
                         },
-                    }
+                    },
+                    {
+                        "kind": "Income",
+                        "reference": "2",
+                        "title": "Example refund",
+                        "data": {"amount_minor": 450, "currency": "RUB", "date": "2026-03-07"},
+                    },
                 ],
             }
         ),
@@ -157,6 +163,10 @@ with sync_playwright() as pw:
     page.get_by_text("Banks", exact=True).first.click()
     payment = page.get_by_text("Example payment", exact=True)
     expect(payment).to_be_visible()
+    bank = page.get_by_role("region", name="Bank history")
+    expect(bank.get_by_text("Example refund", exact=True)).to_be_visible()
+    expect(bank.locator('h3 time[datetime="2026-03-07"]')).to_have_count(1)
+    assert payment.evaluate("el => !el.closest('button, a, [role=button]')")
     page.get_by_text("LifeOS", exact=True).last.click()
     expect(payment).to_have_count(0)
     print("PASS Bank history and separate LifeOS ledger")

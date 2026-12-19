@@ -201,8 +201,12 @@ def verify_finance(page, visit, activate, create, created, prefix):
         activate(more)
         expect(history.get_by_role("alert")).to_be_visible()
         expect(history.get_by_text("Expense 0",exact=True)).to_be_visible()
+        day = history.locator('h3 time[datetime="2026-03-04"]')
+        expect(day).to_have_count(1)
         activate(more)
         expect(history.get_by_text("Expense 250",exact=True)).to_be_visible()
+        expect(day).to_have_count(1)
+        expect(history.locator('h3 time').first).to_have_attribute("datetime","2026-03-05")
         expect(more).to_have_count(0)
         assert calls[-2:]==[250,250]
     finally:
