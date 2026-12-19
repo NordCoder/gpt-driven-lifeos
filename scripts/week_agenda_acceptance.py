@@ -12,7 +12,10 @@ def week_jump(scope, key):
     label = f"{weekday[:2]} {day.day}"
     button = scope.locator(".week-strip-current").get_by_role("button", name=label, exact=True)
     full_date = f"{weekday}, {month} {day.day}, {day.year}"
-    count = scope.locator(f"#week-day-{key} .week-view-task").count()
+    # After reload, count() returns zero even if the whole agenda is still mounting.
+    section = scope.locator(f"#week-day-{key}")
+    expect(section).to_be_visible()
+    count = section.locator(".week-view-task").count()
     tasks = "1 task" if count == 1 else f"{count} tasks"
     expect(button).to_have_accessible_description(f"Jump to {full_date} · {tasks}")
     return button
