@@ -370,7 +370,9 @@ def verify_notes_header(notes):
         const bar=el.getBoundingClientRect();
         const title=el.querySelector('strong').getBoundingClientRect();
         const glass=getComputedStyle(el,'::before');
+        const label=el.querySelector('strong').closest('.glass-caption');
         return Math.abs(title.left+title.right-bar.left-bar.right)<2 &&
+            label && getComputedStyle(label).boxShadow !== 'none' &&
             (glass.backdropFilter||glass.webkitBackdropFilter||'').includes('blur(') &&
             (glass.maskImage||glass.webkitMaskImage||'').includes('gradient') &&
             [...el.querySelectorAll('button, select')].every(button=>{

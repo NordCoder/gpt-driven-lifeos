@@ -40,11 +40,6 @@
 }
 .header.page-header .header-title {
   grid-area: 1/2;
-  /* Keep the title legible even when the browser skips backdrop compositing. */
-  --title-shade: color-mix(in srgb, var(--color-canvas) 76%, transparent);
-  background: var(--title-shade);
-  box-shadow: 0 0 8px 10px var(--title-shade);
-  border-radius: var(--radius-7);
   max-width: min(460px, calc(100vw - 212px));
   opacity: 0;
   transform: translateY(5px);
@@ -52,6 +47,26 @@
     opacity 150ms ease-out,
     transform 180ms var(--motion-ease);
   pointer-events: none;
+}
+/* A browser may accept backdrop-filter but skip compositing. Keep only the
+   caption shaded, leaving the rest of the toolbar transparent. */
+.header.page-header .header-title,
+.glass-header .glass-caption {
+  --title-shade: color-mix(in srgb, var(--color-canvas) 90%, transparent);
+  background: var(--title-shade);
+  box-shadow: 0 0 0 8px var(--title-shade);
+  border-radius: var(--radius-7);
+}
+.glass-header::before {
+  --edge: color-mix(in srgb, var(--color-canvas) 60%, transparent);
+  --glass-fade: linear-gradient(black calc(100% - 20px), transparent);
+  background-image: linear-gradient(
+    to right,
+    var(--edge) 80px,
+    transparent 112px,
+    transparent calc(100% - 112px),
+    var(--edge) calc(100% - 80px)
+  );
 }
 .header.page-header.is-condensed .header-title {
   opacity: 1;
