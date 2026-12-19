@@ -1,4 +1,5 @@
 .picker {
+  container: date-picker / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
@@ -29,6 +30,27 @@
   font-weight: var(--font-weight-500);
   overflow-wrap: anywhere;
   cursor: pointer;
+}
+
+@container date-picker (width < 16rem) {
+  .shortcuts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shortcut {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--control-touch);
+  }
+  .shortcut svg {
+    flex: none;
+  }
+}
+
+@container date-picker (width < 10rem) {
+  .shortcut svg {
+    display: none;
+  }
 }
 
 .shortcut svg,
