@@ -1196,7 +1196,7 @@ with sync_playwright() as playwright:
                 ("journal", "Notes", ".journal-list", False),
                 ("archive", "Archive", ".archive-page", True),
                 ("completed", "Completed", ".view-toolbar", True),
-                ("activity", "Activity", ".view-toolbar", True),
+                ("activity", "Activity", 'section[aria-label="Recent changes"]', True),
                 ("finance", "Finance", ".data-view", False),
                 ("habits", "Habits", ".habits", False),
             ):
@@ -2651,7 +2651,7 @@ with sync_playwright() as playwright:
                     expect(page.locator(".area-detail")).to_be_visible()
                     for route,label,selector in (
                             ("archive","Archive",".archive-page"),("completed","Completed",".view-toolbar"),
-                            ("activity","Activity",".view-toolbar")):
+                            ("activity","Activity",'section[aria-label="Recent changes"]')):
                         more = rail.get_by_role("button",name="More",exact=True)
                         if more.get_attribute("aria-expanded") != "true":
                             activate(more)
