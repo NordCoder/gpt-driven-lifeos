@@ -1,6 +1,7 @@
 import React from 'react';
 import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { TaskRow } from '../../entities/task/TaskRow.jsx';
+import { orderDayTasks } from '../../entities/task/tree.mjs';
 import { localNoon } from '../../shared/lib/planning-dates.mjs';
 import { localDate as dateKey } from '../../config.mjs';
 import { todayKey as localDate } from '../../shared/lib/dates.mjs';
@@ -31,8 +32,14 @@ export function OverviewPage({ records, onAdd, onOpen, onComplete, partial }) {
           </>
         )}
         <h3>Today</h3>
-        {due.map((task) => (
-          <TaskRow key={task.id} record={task} onOpen={onOpen} onComplete={onComplete} />
+        {orderDayTasks(due, today).map((task) => (
+          <TaskRow
+            key={task.id}
+            record={task}
+            groupDay={today}
+            onOpen={onOpen}
+            onComplete={onComplete}
+          />
         ))}
         {!due.length && !partial.Task && (
           <p className="overview-empty">Nothing scheduled for today.</p>
