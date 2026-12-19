@@ -37,7 +37,9 @@ These patterns describe the current workspace. The numbered UX sections below de
 
 Check reduced motion during a gesture as well as on first load. Reduced transparency and increased contrast replace translucent navigation with solid surfaces. System color modes need a visible selection even when the OS replaces fills and shadows.
 
-The interaction references are Apple's guidance on [tabs](https://developer.apple.com/design/human-interface-guidelines/tab-bars), [sheets](https://developer.apple.com/design/human-interface-guidelines/sheets), [feedback](https://developer.apple.com/design/human-interface-guidelines/feedback) and [motion](https://developer.apple.com/design/human-interface-guidelines/motion). LifeOS uses web controls. Emulation covers geometry and interaction logic. A physical iPhone is needed to evaluate PWA keyboard behavior and touch feel.
+Use the available width and text size together for compact layouts. When four search categories no longer fit, one native picker uses the same selection and change handler. Quick actions and quick dates switch to two columns. The month toolbar can wrap while the seven day columns stay aligned. Check both regular and double text size at 320 CSS pixels, including a change while the search dialog is open.
+
+The interaction references are Apple's guidance on [tabs](https://developer.apple.com/design/human-interface-guidelines/tab-bars), [sheets](https://developer.apple.com/design/human-interface-guidelines/sheets), [feedback](https://developer.apple.com/design/human-interface-guidelines/feedback), [typography](https://developer.apple.com/design/human-interface-guidelines/typography) and [motion](https://developer.apple.com/design/human-interface-guidelines/motion). LifeOS uses web controls. Emulation covers geometry and interaction logic. A physical iPhone is needed to evaluate PWA keyboard behavior and touch feel.
 
 ## Acceptance
 
