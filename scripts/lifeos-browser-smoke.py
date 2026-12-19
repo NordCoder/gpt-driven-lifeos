@@ -2529,6 +2529,31 @@ with sync_playwright() as playwright:
             expect(palette).to_have_count(0)
             expect(search_trigger).to_be_focused()
             open_search()
+            # More records may outrank the command already chosen with the keyboard.
+            delayed_tasks = []
+            def hold_tasks(route):
+                if route.request.post_data_json.get("kind") == "Task":
+                    delayed_tasks.append(route)
+                else:
+                    route.continue_()
+            page.route("**/api/lifeos/v1/list", hold_tasks)
+            with page.expect_request(lambda r: r.url.endswith("/list") and r.post_data_json.get("kind") == "Task"):
+                search.fill("new proj")
+            search.press("ArrowUp")
+            chosen = palette.locator(".command-result.is-selected").filter(has_text="New project")
+            expect(chosen).to_be_in_viewport(ratio=1)
+            assert len(delayed_tasks) == 1
+            delayed_tasks[0].fulfill(status=200, json={
+                "status": "ok", "next_cursor": None,
+                "items": [
+                    {"id": f"los_{i:032d}", "kind": "Task", "title": f"New project {i}", "data": {}}
+                    for i in range(24)
+                ],
+            })
+            expect(results_pane.locator(".command-result").filter(has_text="New project 23")).to_have_count(1)
+            page.unroute("**/api/lifeos/v1/list", hold_tasks)
+            expect(chosen).to_be_in_viewport(ratio=1)
+            assert results_pane.evaluate("node => node.scrollTop > 0")
             search.fill("new project")
             expect(palette.get_by_role("button", name="New project Create", exact=True)).to_be_visible()
             search.press("Enter")

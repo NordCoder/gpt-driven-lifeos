@@ -33,6 +33,7 @@ export function CommandPalette({
   const dialog = useRef(null);
   const input = useRef(null);
   const selection = useRef(null);
+  const keyboardCursor = useRef(false);
   const resultsPane = useRef(null);
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState(null);
@@ -129,6 +130,15 @@ export function CommandPalette({
     if (resultsPane.current) resultsPane.current.scrollTop = 0;
   }, [query, category, mode]);
 
+  // A late response can move the same entry far below the fold. Follow only
+  // explicit arrow navigation, so hovering a clipped row never pulls the list.
+  useLayoutEffect(() => {
+    if (!selectedId || !keyboardCursor.current) return;
+    resultsPane.current
+      ?.querySelector('.command-result.is-selected')
+      ?.scrollIntoView({ block: 'nearest' });
+  }, [selectedId, selected, index, recentLookup]);
+
   function close() {
     selection.current = null;
     onClose();
@@ -164,10 +174,8 @@ export function CommandPalette({
   const move = (delta) => {
     if (!results.length) return;
     const next = (Math.min(selected, results.length - 1) + delta + results.length) % results.length;
+    keyboardCursor.current = true;
     setSelectedId(results[next].id);
-    resultsPane.current
-      ?.querySelectorAll('.command-result')
-      [next]?.scrollIntoView({ block: 'nearest' });
   };
 
   function switchMode(next) {
@@ -344,7 +352,9 @@ export function CommandPalette({
                     disabled={locked}
                     data-cursor={selectedId === entry.id || undefined}
                     onPointerMove={(event) => {
-                      if (event.pointerType === 'mouse') setSelectedId(entry.id);
+                      if (event.pointerType !== 'mouse') return;
+                      keyboardCursor.current = false;
+                      setSelectedId(entry.id);
                     }}
                     onClick={() => void choose(entry)}
                   >
