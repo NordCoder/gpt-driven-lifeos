@@ -2,6 +2,8 @@
 
 Baseline: `8f333a4c0360e0431c07c9033c3aeecf48e6cbff`.
 
+The phase checkpoints below describe the refactor at the time of each handoff. For current setup, strict type checking and verification, follow the [frontend quality guide](quality.md) and [CI workflow](../../.github/workflows/ci.yml).
+
 ## Phase I — cleanup
 - Retire the old workspace renderer and its browser-only smoke scripts.
 - Preserve the React UI, Core tests, runtime tests, API contracts and Telegram administration.
