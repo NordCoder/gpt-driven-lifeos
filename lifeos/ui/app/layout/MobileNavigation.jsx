@@ -1,46 +1,10 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
-import { usePagePan } from '../../shared/ui/usePagePan.mjs';
+import React from 'react';
+import { useSegmentPan } from '../../shared/ui/useSegmentPan.mjs';
 import { Icon } from '../../shared/ui/Icon.jsx';
 import { mobileNavigation } from '../navigation.mjs';
 import { projectNavigationPath } from '../../features/workspace-navigation/project-tree.mjs';
 import { readExpandedAreas, writeExpandedAreas } from './sidebar-preference.mjs';
 import { writeBrowseGroup } from '../../pages/browse/browse-preferences.mjs';
-
-// The rail has equal-width cells. Track the finger between cells without
-// changing the page, aria-current or history until the user lets go.
-function tabAt(rail, { x, y }) {
-  const box = rail.getBoundingClientRect();
-  const inset = rail.firstElementChild.offsetLeft;
-  if (x < box.left || x > box.right || y < box.top || y > box.bottom || !box.width) return null;
-  const cell = (box.width - 2 * inset) / mobileNavigation.length;
-  return Math.max(0, Math.min(mobileNavigation.length - 1, (x - box.left - inset) / cell - 0.5));
-}
-
-function useTabPan(active, select) {
-  const rail = useRef(null);
-  const [preview, setPreview] = useState(null);
-  useLayoutEffect(() => setPreview(null), [active]);
-  const handlers = usePagePan({
-    identity: active,
-    enabled: true,
-    scrollRoot: rail,
-    canStart: (event) => event.clientX >= 20 && event.clientX <= window.innerWidth - 20,
-    onMove(point) {
-      const index = tabAt(rail.current, point);
-      if (index !== null) rail.current.style.setProperty('--tab-track', String(index));
-      setPreview(index === null ? null : Math.round(index));
-    },
-    onRelease(point) {
-      const index = tabAt(rail.current, point);
-      setPreview(null);
-      if (index === null) return;
-      const [id] = mobileNavigation[Math.round(index)];
-      if (id !== active) select(id);
-    },
-    onCancel: () => setPreview(null),
-  });
-  return { rail, preview, handlers };
-}
 
 export function MobileNavigation({ active, catalog, onNavigate }) {
   const openBrowse = () => {
@@ -61,7 +25,7 @@ export function MobileNavigation({ active, catalog, onNavigate }) {
     onNavigate('browse');
   };
   const select = (id) => (id === 'browse' ? openBrowse() : onNavigate(id));
-  const { rail, preview, handlers } = useTabPan(active, select);
+  const { rail, preview, handlers } = useSegmentPan(mobileNavigation, active, select);
   const selected = mobileNavigation.findIndex(([id]) => id === active);
   const position = selected < 0 ? mobileNavigation.length - 1 : selected;
   return (

@@ -608,7 +608,7 @@
     pointer-events: none;
   }
   .mobile-nav[data-preview]::before {
-    transform: translateX(calc(var(--tab-track) * 100%)) scale(1.05);
+    transform: translateX(calc(var(--segment-track) * 100%)) scale(1.05);
     transition: none;
   }
   .mobile-nav button {

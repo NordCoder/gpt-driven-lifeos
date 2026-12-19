@@ -6,7 +6,7 @@ import sys
 from week_agenda_acceptance import toggle_unscheduled, week_jump
 import uuid
 from playwright.sync_api import sync_playwright, expect
-from task_touch_gesture import TaskTouch, long_press_drag
+from task_touch_gesture import TaskTouch, long_press_drag, point
 
 def assert_month_swipe(page, calendar):
     grid = calendar.locator(".month-scroll")
@@ -201,6 +201,31 @@ with sync_playwright() as pw:
                 expect(more).to_be_in_viewport(ratio=0.98)
                 print("PASS Calendar reveals hidden entries and returns to the month", flush=True)
             periods = calendar.get_by_role("group",name="Calendar period")
+            month_mode = periods.get_by_role("button", name="Month", exact=True)
+            day_mode = periods.get_by_role("button", name="Day", exact=True)
+            if touch:
+                for cancel in (True, False):
+                    finger = TaskTouch(page, month_mode)
+                    try:
+                        finger.start()
+                        x, y = point(day_mode)
+                        finger.move(x, y)
+                        expect(periods).to_have_attribute("data-preview", "2")
+                        expect(month_mode).to_have_attribute("aria-pressed", "true")
+                        if cancel:
+                            finger.move(x, y + 80)
+                        finger.end()
+                    finally:
+                        finger.close()
+                    expect(month_mode if cancel else day_mode).to_have_attribute("aria-pressed", "true")
+                month_mode.tap()
+            else:
+                month_mode.press("ArrowLeft")
+                expect(day_mode).to_be_focused()
+                expect(day_mode).to_have_attribute("aria-pressed", "true")
+                page.keyboard.press("Home")
+                expect(month_mode).to_be_focused()
+                expect(month_mode).to_have_attribute("aria-pressed", "true")
             for mode in ("Week","Day","Month"):
                 activate(periods.get_by_role("button",name=mode,exact=True))
                 expect(agenda.get_by_title("Scheduled: "+both["title"],exact=True)).to_be_visible()

@@ -2,6 +2,7 @@
   min-width: 0;
   --inset: 3px;
   position: relative;
+  touch-action: pan-y pinch-zoom;
   isolation: isolate;
   display: grid;
   grid-auto-flow: column;
@@ -12,7 +13,8 @@
   border-radius: var(--radius-14);
   background: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
 }
-.group:has([aria-pressed='true'])::before {
+.group:has([aria-pressed='true'])::before,
+.group[data-preview]::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -26,6 +28,10 @@
     inset 0 0 0 1px var(--color-border-subtle),
     0 1px 3px var(--palette-alpha-00000066);
   transition: transform var(--motion-normal) var(--motion-ease);
+}
+.group[data-preview]::before {
+  transform: translateX(calc(var(--segment-track) * 100%)) scale(1.035);
+  transition: none;
 }
 .group button {
   min-width: 0;
@@ -42,8 +48,16 @@
   -webkit-tap-highlight-color: transparent;
   transition: color var(--motion-fast);
 }
-.group button[aria-pressed='true'] {
+.group button[data-highlight] {
   color: var(--color-text-primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .group[data-preview]::before {
+    opacity: 0;
+  }
+  .group[data-preview] button[data-highlight] {
+    background: var(--color-navigation-mark);
+  }
 }
 @media (hover: hover) {
   .group button:hover {
