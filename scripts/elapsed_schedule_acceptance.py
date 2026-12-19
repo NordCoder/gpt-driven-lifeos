@@ -45,6 +45,11 @@ def verify_elapsed_schedule(page, core, url, mobile=False):
         def tone(target, name, label):
             expect(target).to_have_class(re.compile(r"\btone-" + name + r"\b"))
             expect(target).to_have_text(label)
+        def assert_day_order(selector):
+            expected = [past["id"], future["id"], all_day["id"]]
+            rows = check.locator(selector).evaluate_all("""(items, ids) => items.map(
+                el => el.dataset.taskId).filter(id => ids.includes(id))""", expected)
+            assert rows == expected, (selector, rows)
         def visit(route):
             check.evaluate("route=>location.hash=route", "#" + route)
         def activate(locator):
@@ -66,6 +71,7 @@ def verify_elapsed_schedule(page, core, url, mobile=False):
         tone(schedule(row(past)), "overdue", "Today · 09:00")
         tone(schedule(row(future)), "overdue", "Today · 12:05")
         expect(row(past)).to_have_count(1)
+        assert_day_order(".today-page .task-row")
         expect(check.locator('.today-overdue [data-task-id="' + past["id"] + '"]')).to_have_count(0)
         activate(row(past).get_by_role("button", name=past["title"], exact=True))
         dialog = check.get_by_role("dialog", name="Edit task", exact=True)
@@ -78,6 +84,7 @@ def verify_elapsed_schedule(page, core, url, mobile=False):
         visit("week")
         week_row = check.locator('#week-day-2026-12-07 .week-view-task[data-task-id="' + past["id"] + '"]')
         tone(schedule(week_row), "overdue", "Today · 09:00")
+        assert_day_order("#week-day-2026-12-07 .week-view-task")
 
         visit("calendar")
         activate(check.get_by_role("group", name="Calendar view").get_by_role("button", name="Scheduled", exact=True))

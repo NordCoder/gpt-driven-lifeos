@@ -69,9 +69,12 @@ function WeekPage({
   // Use pointer coordinates for both gestures so it cancels the long press too.
   const sensors = useTaskDragSensors(6, true, usesTouchTaskDrag() ? PointerSensor : undefined);
   const { dates, previousDates, nextDates, today } = weekNavigation;
-  const keys = dates.map((date) => date.key);
+  const keys = useMemo(() => dates.map((date) => date.key), [dates]);
   const projected = useMemo(() => projectWeekTasks(tasks, moves), [tasks, moves]);
-  const { grouped, unscheduled, otherDates } = groupWeekTasks(projected, keys);
+  const { grouped, unscheduled, otherDates } = useMemo(
+    () => groupWeekTasks(projected, keys),
+    [projected, keys],
+  );
   // All three weeks are projections of the same confirmed task list.
   // Never start additional network reads or freeze a second copy of records.
   const neighbors = useMemo(

@@ -20,6 +20,13 @@ function shift(day, offset, monthly) {
   return localDate(date.toISOString());
 }
 
+function habitRecords(records) {
+  const time = (row) => row.data.habit.reminder?.time || '24:00';
+  return (records.Routine || [])
+    .filter((row) => row.data.habit && !row.archived_at)
+    .sort((a, b) => time(a).localeCompare(time(b)) || a.title.localeCompare(b.title));
+}
+
 export function HabitsPage({ records, onOpen, onAdd, tracker }) {
   const today = useLocalDay();
   const [anchor, setAnchor] = useState(null);
@@ -31,7 +38,7 @@ export function HabitsPage({ records, onOpen, onAdd, tracker }) {
         .filter((item) => !item.outside)
         .map((item) => item.key)
     : Array.from({ length: 7 }, (_, i) => shift(first, i, false));
-  const habits = (records.Routine || []).filter((row) => row.data.habit && !row.archived_at);
+  const habits = habitRecords(records);
   const current = days.includes(today);
   const create = () => onAdd('Routine', { data: { habit: newHabit(today) } });
 
@@ -269,13 +276,9 @@ function HabitHeading({
   );
 }
 export function habitsForDay(records, today, matches) {
-  return (records.Routine || []).filter(
+  return habitRecords(records).filter(
     (row) =>
-      !row.archived_at &&
-      row.data.status === 'active' &&
-      row.data.habit &&
-      matches(row) &&
-      habitDay(row.data.habit, today).planned,
+      row.data.status === 'active' && matches(row) && habitDay(row.data.habit, today).planned,
   );
 }
 

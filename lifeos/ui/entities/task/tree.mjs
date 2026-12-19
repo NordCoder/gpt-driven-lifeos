@@ -1,3 +1,5 @@
+import { localDate } from '../../config.mjs';
+
 export function groupTasksBySection(tasks, sections) {
   const grouped = new Map([
     ['unsectioned', { key: 'unsectioned', title: 'Tasks', rows: [] }],
@@ -82,6 +84,20 @@ export function taskSortComparator(mode) {
       order = dateRank(a.data?.scheduled_at) - dateRank(b.data?.scheduled_at);
     return order || compareTaskOrder(a, b);
   };
+}
+
+// Only a clock on this day belongs in the timed agenda. An all-day date can
+// carry a noon timestamp, and a deadline can refer to work planned later.
+export function orderDayTasks(rows, day) {
+  const timed = [];
+  const remaining = [];
+  for (const row of rows) {
+    if (row.data?.scheduled_has_time === true && localDate(row.data.scheduled_at) === day)
+      timed.push(row);
+    else remaining.push(row);
+  }
+  if (!timed.length) return rows;
+  return timed.sort(taskSortComparator('scheduled')).concat(remaining);
 }
 
 /** Preserve visible orphan/cyclic tasks instead of silently dropping them. */

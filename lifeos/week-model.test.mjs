@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {projectWeekTasks,groupWeekTasks,filterUnscheduled} from './ui/pages/week/week-model.mjs';
 import {scheduleAtDay} from './ui/shared/lib/planning-dates.mjs';
+import {orderDayTasks} from './ui/entities/task/tree.mjs';
 import {weekDates} from './ui/pages/week/week-dates.mjs';
 import {releaseWeekDrag,sampleWeekDrag,weekSwipeAxis,weekSwipeDirection,weekSwipeProgress,scrollWeekDay} from './ui/pages/week/week-gestures.mjs';
 import {calendarBounds} from './ui/config.mjs';
@@ -88,4 +89,27 @@ test('week waits through initial vertical jitter and acquires deliberate diagona
  assert.equal(weekSwipeAxis(17,17),null);
  assert.equal(weekSwipeAxis(-42,30),'horizontal');
  assert.equal(weekSwipeAxis(9,24),'vertical');
+});
+
+test('day agendas put timed work in order, keep manual ties, and ignore all-day placeholder clocks', () => {
+  const local = (id, clock, position, timed = true, date = day) => ({
+    id,
+    data: {
+      scheduled_at: new Date(date + 'T' + clock + ':00').toISOString(),
+      scheduled_has_time: timed,
+      position,
+    },
+  });
+  const a = local('morning', '09:00', 8);
+  const b = local('first', '09:00', 2);
+  const allDay = local('all-day', '00:00', 1, false);
+  const lunch = local('lunch', '13:00', 1);
+  const midnight = local('midnight', '00:00', 9);
+  const tasks = Object.freeze([allDay, lunch, a, midnight, b]);
+  const agenda = groupWeekTasks(tasks, [day, next]).grouped.get(day);
+  assert.deepEqual(agenda, [midnight, b, a, lunch, allDay]);
+  const deadline = local('tomorrow', '08:00', 4, true, next);
+  deadline.data.due_date = day;
+  assert.deepEqual(orderDayTasks([deadline, ...tasks], day), [midnight, b, a, lunch, deadline, allDay]);
+  assert.deepEqual(tasks, [allDay, lunch, a, midnight, b]);
 });

@@ -6,7 +6,7 @@ import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { TaskRow } from '../../entities/task/TaskRow.jsx';
 import { taskDestination } from '../../entities/task/presentation.mjs';
 import { useTaskSourceCatalog } from '../../entities/task/useTaskSourceCatalog.mjs';
-import { childTaskDefaults } from '../../entities/task/tree.mjs';
+import { childTaskDefaults, orderDayTasks } from '../../entities/task/tree.mjs';
 import {
   clockLabel,
   shortDateLabel,
@@ -78,7 +78,7 @@ export function TodayPage({
             {shortDateLabel(today)} · {weekday}
           </time>
         </h3>
-        {due.map(row)}
+        {orderDayTasks(due, today).map(row)}
         {!due.length && (partial.Task || query || otherwiseEmpty) && (
           <p className="planning-empty">
             {partial.Task

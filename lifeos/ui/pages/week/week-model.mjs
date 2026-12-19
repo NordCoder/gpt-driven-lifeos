@@ -1,3 +1,4 @@
+import { orderDayTasks } from '../../entities/task/tree.mjs';
 import { taskDestination } from '../../entities/task/presentation.mjs';
 import { matchesRecord, matchesTaskProject } from '../../entities/task/query.mjs';
 import { taskDate } from './week-dates.mjs';
@@ -30,6 +31,7 @@ export function groupWeekTasks(tasks, keys) {
     else if (grouped.has(day)) grouped.get(day).push(task);
     else otherDates.push(task);
   }
+  for (const [day, rows] of grouped) grouped.set(day, orderDayTasks(rows, day));
   return { grouped, unscheduled, otherDates };
 }
 

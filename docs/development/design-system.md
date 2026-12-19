@@ -193,6 +193,8 @@ Root tasks can be reordered within and across visible sections by pointer drag o
 
 ## Habits and Today
 
+- Today and Week list tasks scheduled for a specific time on that day in chronological order, followed by untimed work in its existing order. Project and section ordering stays independent.
+- Habits and Today share the same reminder order. Habits with no reminder follow timed habits, with title as the tiebreaker.
 - The weekly tracker shares a single date axis. On a wide screen each habit occupies one row. On phones the title sits above the same seven controls. Future days use a dashed outline and unscheduled days use a dot. Month keeps the date visible on completed days.
 - Tap today to log a single completion. Multiple completions have a separate count and decrement control. The subtitle counts completed days against planned days through today. Historical entries use the rule effective for that date.
 - Today, Habits and Calendar use the shared local clock. Today offers an empty state only when the loaded schedule has no tasks, events or planned habits.
