@@ -312,6 +312,11 @@
 
   .week-view {
     --week-header-height: calc(98px + env(safe-area-inset-top, 0px));
+    --week-date-min-height: 52px;
+    /* Use the strip's minimum geometry until WeekDayStrip measures the text. */
+    --week-day-inset: calc(
+      var(--week-header-height) + var(--week-date-min-height) + 2 * var(--space-1) + var(--space-2)
+    );
     scroll-margin-top: var(--week-header-height);
   }
 
@@ -344,7 +349,7 @@
     align-content: center;
     gap: 3px;
     min-width: 0;
-    min-height: 52px;
+    min-height: var(--week-date-min-height);
     padding: 0;
     border: 0;
     border-radius: var(--radius-7);
@@ -406,7 +411,7 @@
   }
 
   .week-view-day {
-    scroll-margin-top: calc(122px + env(safe-area-inset-top, 0px));
+    scroll-margin-top: var(--week-day-inset);
   }
 
   .study-complete,
