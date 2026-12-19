@@ -9,13 +9,11 @@ import {
   orderCollision,
 } from '../../features/task-sections/TaskOrderControls.jsx';
 import {
-  canOrderRoot,
-  canOrderSection,
   planTaskOrder,
   planTreeDrop,
   projectTaskOrder,
-  sectionRoots,
 } from '../../features/task-sections/order-model.mjs';
+import { taskSectionViews, taskMoveActions } from '../../features/task-sections/order-actions.mjs';
 import { ChevronRight } from 'lucide-react';
 import { InlineTaskAdd } from '../../features/task-editor/InlineTaskAdd.jsx';
 import { ActionMenu } from '../../shared/ui/ActionMenu.jsx';
@@ -102,49 +100,11 @@ export function TaskListView({
     !all.some((record) => pending.has(record.id));
   const sectionBusy = saving || uncertain || batchPending || ordering || lifecyclePending?.size > 0;
   const canChangeOrder = orderEnabled && !sectionBusy;
-  const destinationKeys = new Set(
-    [...grouped.values()].filter(canOrderSection).map((section) => section.key),
-  );
+  const { views, destinations } = taskSectionViews(grouped, sort, orderAvailable);
   const move = (id, destination, before = null) => {
     if (!orderEnabled) return;
     const plan = planTaskOrder(grouped, id, destination, before);
     if (plan?.length) reorder(plan);
-  };
-  const actionsFor = (row, section) => {
-    if (!orderEnabled || !canOrderRoot(row, section)) return [];
-    const roots = sectionRoots(section);
-    const index = roots.findIndex((item) => item.id === row.id);
-    return [
-      ...(index > 0
-        ? [
-            {
-              label: 'Move task up',
-              onSelect: () => move(row.id, section.key, roots[index - 1].id),
-            },
-          ]
-        : []),
-      ...(index < roots.length - 1
-        ? [
-            {
-              label: 'Move task down',
-              onSelect: () => move(row.id, section.key, roots[index + 2]?.id || null),
-            },
-          ]
-        : []),
-      ...[...grouped.values()]
-        .filter((target) => target.key !== section.key && destinationKeys.has(target.key))
-        .map((target) => ({
-          label:
-            'Move to ' +
-            (target.key === 'unsectioned'
-              ? 'Unsectioned'
-              : target.title +
-                (sections.filter((item) => item.title === target.title).length > 1
-                  ? ' · ' + target.key.slice(-8)
-                  : '')),
-          onSelect: () => move(row.id, target.key),
-        })),
-    ];
   };
   const openSectionForm = (next, invoker) => {
     if (sectionBusy || sectionRequest.current) return;
@@ -311,14 +271,15 @@ export function TaskListView({
         }}
       >
         <div className={'task-sections' + (inbox ? ' inbox-list' : '')}>
-          {[...grouped.values()].map((section) => {
+          {views.map((view) => {
+            const { section, tree } = view;
             const unsectioned = section.key === 'unsectioned';
             const isCollapsed = !unsectioned && Boolean(collapsed[section.key]);
             return (
               <SectionDrop
                 section={section}
                 key={section.key}
-                enabled={orderEnabled && destinationKeys.has(section.key)}
+                enabled={orderEnabled && destinations.has(section.key)}
               >
                 {!unsectioned && (
                   <div className="section-header-row">
@@ -411,16 +372,19 @@ export function TaskListView({
                 <AnimatedDisclosure open={!isCollapsed}>
                   <div className="section-rows">
                     <TaskTree
-                      rows={section.rows}
-                      sort={sort}
+                      tree={tree}
                       folded={folded}
                       onToggle={(id) => setFolded((value) => ({ ...value, [id]: !value[id] }))}
                       onOpen={onOpen}
                       onComplete={onComplete}
                       onAddSubtask={addChild}
-                      rootActions={(row) => actionsFor(row, section)}
-                      wrapRow={(row, node) =>
-                        orderAvailable && destinationKeys.has(section.key) ? (
+                      rootActions={
+                        orderEnabled
+                          ? (index) => taskMoveActions(view, index, destinations, move)
+                          : undefined
+                      }
+                      renderRow={(row, node) =>
+                        orderAvailable && destinations.has(section.key) ? (
                           <OrderRoot
                             key={row.id}
                             record={row}

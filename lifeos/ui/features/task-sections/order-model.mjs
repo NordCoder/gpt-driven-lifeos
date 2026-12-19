@@ -11,8 +11,7 @@ function belongs(task, section) {
   );
 }
 
-export function canOrderSection(section) {
-  const tree = buildTaskTree(section.rows);
+export function canOrderSection(section, tree = buildTaskTree(section.rows)) {
   return (
     !legacy(section.key) &&
     !tree.unrooted.length &&

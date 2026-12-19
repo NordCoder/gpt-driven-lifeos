@@ -2,27 +2,24 @@ import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import { AnimatedDisclosure } from '../../shared/ui/AnimatedDisclosure.jsx';
 import { TaskRow } from '../../entities/task/TaskRow.jsx';
-import { buildTaskTree, taskSortComparator } from '../../entities/task/tree.mjs';
 
 export function TaskTree({
-  rows,
+  tree,
   folded,
   onToggle,
   onOpen,
   onComplete,
   onAddSubtask,
-  wrapRow,
+  renderRow,
   rootActions,
-  sort = 'manual',
 }) {
-  const { byParent, roots, unrooted } = buildTaskTree(rows, taskSortComparator(sort));
+  const { byParent, roots, unrooted } = tree;
   const rowProps = { onOpen, onComplete, onAddSubtask };
-  const visibleIds = new Set(rows.map((row) => row.id));
 
   function render(branch, ancestors = new Set()) {
     return branch
       .filter((row) => !ancestors.has(row.id))
-      .map((row) => {
+      .map((row, index) => {
         const children = byParent.get(row.id) || [];
         const isFolded = Boolean(folded[row.id]);
         const line = (
@@ -45,14 +42,14 @@ export function TaskTree({
             <TaskRow
               record={row}
               {...rowProps}
-              extraActions={ancestors.size ? undefined : rootActions?.(row)}
+              extraActions={ancestors.size ? undefined : rootActions?.(index)}
             />
           </div>
         );
         return (
           <div className="task-tree" key={row.id}>
-            {wrapRow ? wrapRow(row, line) : line}
-            {!ancestors.size && row.data?.parent_id && !visibleIds.has(row.data.parent_id) && (
+            {renderRow ? renderRow(row, line) : line}
+            {!ancestors.size && row.data?.parent_id && (
               <p className="planning-caption">Parent task is not in this view.</p>
             )}
             {children.length > 0 && (
