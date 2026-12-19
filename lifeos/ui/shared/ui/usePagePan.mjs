@@ -79,11 +79,16 @@ export function usePagePan({
         }
       }
       const velocity = samplePan(drag.samples, event.clientX, event.timeStamp);
-      const distance = event.clientX - drag.x;
+      const point = {
+        x: event.clientX,
+        y: event.clientY,
+        dx: event.clientX - drag.x,
+        width: drag.width,
+      };
       if (last) {
         active.current = null;
-        onRelease(distance, drag.width, velocity, single ? dy : null);
-      } else onMove(distance, drag.width);
+        onRelease({ ...point, velocity, singleDy: single ? dy : null });
+      } else onMove(point);
     },
     { enabled, pointer: { capture: false, buttons: -1, keys: false }, threshold: 0 },
   );

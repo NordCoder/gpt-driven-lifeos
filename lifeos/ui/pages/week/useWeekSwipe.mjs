@@ -105,12 +105,12 @@ export function useWeekSwipe(root, { weekKey, blocked, dragging, onPrevious, onN
         current.x -= page.left - frame.left;
       }
     },
-    onMove(dx, width) {
+    onMove({ dx, width }) {
       if (prefersReducedMotion()) return clearPreview();
       setPreviewing(true);
       setPan(weekSwipeProgress(dx, width), 'dragging');
     },
-    onRelease(dx, width, velocity, singleDy) {
+    onRelease({ dx, width, velocity, singleDy }) {
       if (singleDy !== null) return finish(weekSwipeDirection(dx, singleDy), false);
       finish(releaseWeekDrag(dx, width, velocity), true);
     },

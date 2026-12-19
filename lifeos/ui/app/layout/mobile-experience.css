@@ -538,6 +538,9 @@
   .mobile-nav {
     --rail-inner: 5px;
     --tab-index: 0;
+    touch-action: pan-y pinch-zoom;
+    -webkit-user-select: none;
+    user-select: none;
     position: fixed;
     z-index: var(--z-mobile-nav);
     inset: auto max(var(--space-3), env(safe-area-inset-right, 0px)) var(--tab-inset)
@@ -578,6 +581,10 @@
     transition: transform var(--motion-normal) var(--motion-ease);
     pointer-events: none;
   }
+  .mobile-nav[data-preview]::before {
+    transform: translateX(calc(var(--tab-track) * 100%)) scale(1.05);
+    transition: none;
+  }
   .mobile-nav button {
     display: grid;
     position: relative;
@@ -602,8 +609,22 @@
     width: 22px;
     height: 22px;
   }
-  .mobile-nav button:active {
-    transform: scale(0.94);
+  @media (prefers-reduced-motion: no-preference) {
+    .mobile-nav:not([data-preview]) button:active {
+      transform: scale(0.94);
+    }
+    .mobile-nav[data-preview] button.active {
+      transform: translateY(-1px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mobile-nav[data-preview]::before {
+      opacity: 0;
+    }
+    .mobile-nav[data-preview] button.active,
+    .mobile-nav:not([data-preview]) button:active {
+      background: var(--color-navigation-mark);
+    }
   }
   .mobile-nav button.active {
     color: var(--color-accent);

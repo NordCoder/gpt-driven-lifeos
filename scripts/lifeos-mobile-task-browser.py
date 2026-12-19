@@ -6,7 +6,7 @@ import sys
 import traceback
 import uuid
 from playwright.sync_api import sync_playwright, expect
-from task_touch_gesture import TaskTouch, long_press_drag
+from task_touch_gesture import TaskTouch, long_press_drag, point
 from project_tree_acceptance import verify_project_tree
 from appearance_acceptance import verify_appearance
 from project_editor_acceptance import verify_project_editor
@@ -193,6 +193,30 @@ with sync_playwright() as pw:
                 core("archive",{"id":task["id"],"expected_revision":task["revision"],"mutation_key":uuid.uuid4().hex})
             page.set_viewport_size({"width":390,"height":844})
             print("PASS mobile Inbox native select, repeatable refresh and unchanged records "+engine,flush=True)
+            if engine == "chromium":
+                nav = page.locator(".mobile-nav")
+                inbox = nav.get_by_role("button", name="Inbox", exact=True)
+                today = nav.get_by_role("button", name="Today", exact=True)
+                history = page.evaluate("history.length")
+                for cancel in (True, False):
+                    finger = TaskTouch(page,inbox)
+                    try:
+                        finger.start()
+                        x,y = point(today)
+                        finger.move(x,y)
+                        expect(nav.locator(".active")).to_have_text("Today")
+                        expect(inbox).to_have_attribute("aria-current","page")
+                        if cancel:
+                            finger.move(x,y-90)
+                            expect(nav.locator(".active")).to_have_text("Inbox")
+                        finger.end()
+                    finally:
+                        finger.close()
+                    expect(inbox if cancel else today).to_have_attribute("aria-current","page")
+                    assert page.evaluate("history.length") == history + (0 if cancel else 1)
+                inbox.tap()
+                expect(inbox).to_have_attribute("aria-current","page")
+                print("PASS touch preview, cancellation and single navigation on tab release",flush=True)
             project=create("Project","project",{})
             section=create("Section","section",{"scope_type":"project","scope_id":project["id"],"position":1000})
             parent=create("Task","parent",{

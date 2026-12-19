@@ -42,7 +42,7 @@ export function useExplorerPan(root, { enabled, open, onOpen, identity }) {
       node.dataset.drawerPan = 'true';
       drag.width = node.querySelector('#notes-file-explorer').getBoundingClientRect().width;
     },
-    onMove(dx, width) {
+    onMove({ dx, width }) {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const offset = Math.min(width, Math.max(0, (open ? width : 0) + dx));
       root.current.style.setProperty('--drawer-offset', offset + 'px');
@@ -50,7 +50,7 @@ export function useExplorerPan(root, { enabled, open, onOpen, identity }) {
     onCancel() {
       finish(open);
     },
-    onRelease(dx, width, velocity) {
+    onRelease({ dx, width, velocity }) {
       const travel = (open ? -1 : 1) * (dx + Math.max(-80, Math.min(80, velocity * 100)));
       finish(Math.abs(dx) >= 30 && travel > width * 0.32 ? !open : open);
     },
