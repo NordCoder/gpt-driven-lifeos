@@ -90,8 +90,19 @@ with sync_playwright() as pw:
             expect(check).to_have_attribute("aria-pressed", "true" if value == 2 else "false")
         page.reload()
         expect(check).to_have_attribute("aria-pressed", "true")
+        page.emulate_media(reduced_motion="reduce")
         page.get_by_role("button", name="Month", exact=True).click()
         expect(header).to_have_count(0)
+        period=page.get_by_role("group", name="Habit period", exact=True)
+        assert period.evaluate("""el => {
+            const marker = getComputedStyle(el, '::before');
+            const selected = el.querySelector('button[aria-pressed=true]').getBoundingClientRect();
+            const x = el.getBoundingClientRect().left + parseFloat(marker.left) +
+                new DOMMatrix(marker.transform).m41;
+            return marker.transitionDuration === '0s' && Math.abs(x - selected.left) < 1 &&
+                Math.abs(parseFloat(marker.width) - selected.width) < 1;
+        }"""), "The selected segment should move immediately with reduced motion"
+        page.emulate_media(reduced_motion="no-preference")
         expect(mine.locator(".habit-grid button[aria-current=date]")).to_have_count(2)
         expect(page.get_by_role("button", name="Week", exact=True).last).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")

@@ -1,16 +1,34 @@
 .group {
   min-width: 0;
-  display: flex;
-  align-items: stretch;
+  --inset: 3px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   flex: none;
   max-width: 100%;
-  padding: 3px;
+  padding: var(--inset);
   border-radius: var(--radius-14);
   background: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
 }
+.group:has([aria-pressed='true'])::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: var(--inset) auto var(--inset) var(--inset);
+  width: calc((100% - var(--inset) * 2) / var(--segments));
+  transform: translateX(calc(var(--selected) * 100%));
+  pointer-events: none;
+  background: var(--color-navigation-mark);
+  border-radius: var(--radius-11);
+  box-shadow:
+    inset 0 0 0 1px var(--color-border-subtle),
+    0 1px 3px var(--palette-alpha-00000066);
+  transition: transform var(--motion-normal) var(--motion-ease);
+}
 .group button {
   min-width: 0;
-  flex: 1 1 auto;
   white-space: nowrap;
   min-height: 32px;
   padding: 0 var(--space-3);
@@ -21,16 +39,11 @@
   font-size: var(--font-size-13);
   font-weight: var(--font-weight-600);
   cursor: pointer;
-  transition:
-    background var(--motion-fast),
-    color var(--motion-fast);
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--motion-fast);
 }
 .group button[aria-pressed='true'] {
   color: var(--color-text-primary);
-  background: var(--color-navigation-mark);
-  box-shadow:
-    inset 0 0 0 1px var(--color-border-subtle),
-    0 1px 3px var(--palette-alpha-00000066);
 }
 @media (hover: hover) {
   .group button:hover {

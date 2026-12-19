@@ -11,8 +11,14 @@ export function SegmentedControl({
   disabled = false,
   className = '',
 }) {
+  const selected = options.findIndex(([id]) => id === value);
   return (
-    <div role="group" aria-label={label} className={styles.group + ' ' + className}>
+    <div
+      role="group"
+      aria-label={label}
+      className={styles.group + ' ' + className}
+      style={{ '--segments': options.length, '--selected': selected }}
+    >
       {options.map(([id, title]) => (
         <button
           key={id}
