@@ -389,6 +389,8 @@
 }
 
 .calendar-timeline-scroll {
+  --calendar-hour-width: 56px;
+  scroll-padding-inline-start: var(--calendar-hour-width);
   position: relative;
   min-width: 0;
   max-height: min(72dvh, 880px);
@@ -400,29 +402,23 @@
 }
 
 .calendar-timeline {
-  min-width: calc(var(--calendar-hour-width) + var(--calendar-days) * var(--calendar-day-width));
-  --calendar-days: 7;
-  --calendar-hour-width: 56px;
-  --calendar-day-width: 124px;
+  min-width: calc(var(--calendar-hour-width) + var(--calendar-week-width, 0px));
 }
 
 .timeline-row {
   display: grid;
-  grid-template-columns: var(--calendar-hour-width) repeat(
-      var(--calendar-days),
-      minmax(var(--calendar-day-width), 1fr)
-    );
-  min-width: calc(var(--calendar-hour-width) + var(--calendar-days) * var(--calendar-day-width));
+  grid-template-columns: var(--calendar-hour-width) var(--calendar-columns, minmax(0, 1fr));
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
-.calendar-timeline.is-day {
-  min-width: 0;
-}
-
-.calendar-timeline.is-day .timeline-row {
-  grid-template-columns: var(--calendar-hour-width) minmax(0, 1fr);
-  min-width: 0;
+.timeline-row[data-hour] .timeline-add:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border: 2px solid var(--color-focus);
+  border-radius: var(--radius-5);
+  z-index: 2;
 }
 
 .timeline-sticky {

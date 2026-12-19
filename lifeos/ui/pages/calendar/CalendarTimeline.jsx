@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { dayLabel } from '../../shared/lib/planning-dates.mjs';
 import { calendarDaySchedule } from './calendar-model.mjs';
@@ -6,6 +6,22 @@ import { CalendarEntry } from './CalendarEntry.jsx';
 import { CalendarDayTarget } from './CalendarDayTarget.jsx';
 
 const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
+
+function weekColumns(schedules) {
+  if (schedules.length === 1) return undefined;
+  // Only busy days need extra width. Keep neighboring columns compact.
+  const widths = schedules.map(({ hours }) => {
+    let count = 1;
+    for (const entries of hours) {
+      for (const entry of entries) count = Math.max(count, entry.columns);
+    }
+    return Math.max(124, Math.min(4, count) * 76 + 24);
+  });
+  return {
+    '--calendar-columns': widths.map((width) => 'minmax(' + width + 'px, 1fr)').join(' '),
+    '--calendar-week-width': widths.reduce((total, width) => total + width, 0) + 'px',
+  };
+}
 
 export function CalendarTimeline({
   days,
@@ -19,6 +35,33 @@ export function CalendarTimeline({
 }) {
   const schedules = days.map((day) => calendarDaySchedule(byDay.get(day) || []));
   const scroller = useRef(null);
+  const columns = weekColumns(schedules);
+  const columnLayout = columns?.['--calendar-columns'];
+  const [cursor, setCursor] = useState(null);
+  const focusSlot =
+    cursor?.origin === activeDay && days.includes(cursor.day)
+      ? cursor
+      : { day: activeDay, hour: 9 };
+
+  function navigateSlot(event, hour, index) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const target = {
+      ArrowLeft: [hour, index - 1],
+      ArrowRight: [hour, index + 1],
+      ArrowUp: [hour - 1, index],
+      ArrowDown: [hour + 1, index],
+      Home: [0, index],
+      End: [23, index],
+    }[event.key];
+    if (!target) return;
+    event.preventDefault();
+    const [nextHour, nextIndex] = target;
+    if (nextHour < 0 || nextHour > 23 || !days[nextIndex]) return;
+    scroller.current
+      .querySelector(`[data-hour="${nextHour}"] [data-day="${days[nextIndex]}"] .timeline-add`)
+      ?.focus();
+  }
+
   const firstDay = days[0];
   const dayCount = days.length;
   useLayoutEffect(() => {
@@ -29,6 +72,39 @@ export function CalendarTimeline({
     const header = node?.querySelector('.timeline-sticky');
     if (morning && header) node.scrollTop = Math.max(0, morning.offsetTop - header.offsetHeight);
   }, [firstDay, dayCount]);
+  useLayoutEffect(() => {
+    const node = scroller.current;
+    const header = node.querySelector('.timeline-sticky');
+    const syncHeader = () => {
+      node.style.scrollPaddingTop = header.offsetHeight + 'px';
+    };
+    syncHeader();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(syncHeader);
+    observer?.observe(header);
+    return () => observer?.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    if (dayCount === 1) return;
+    const node = scroller.current;
+    const selected = node.querySelector('.timeline-day-heading[aria-pressed="true"]');
+    if (!selected) return;
+    const reveal = () => {
+      const area = node.getBoundingClientRect();
+      const bounds = selected.getBoundingClientRect();
+      const axis = node.querySelector('.timeline-hour-label').offsetWidth;
+      const left = area.left + node.clientLeft + axis;
+      const right = area.left + node.clientLeft + node.clientWidth;
+      if (bounds.left < left || bounds.right > right) {
+        node.scrollLeft += bounds.left - left - Math.max(0, (right - left - bounds.width) / 2);
+      }
+    };
+    reveal();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reveal);
+    observer?.observe(node);
+    return () => observer?.disconnect();
+  }, [activeDay, dayCount, columnLayout]);
+
   return (
     <div
       className="calendar-timeline-scroll"
@@ -36,10 +112,7 @@ export function CalendarTimeline({
       tabIndex={0}
       aria-label="Hourly schedule"
     >
-      <div
-        className={'calendar-timeline' + (days.length === 1 ? ' is-day' : '')}
-        style={{ '--calendar-days': days.length }}
-      >
+      <div className={'calendar-timeline' + (days.length === 1 ? ' is-day' : '')} style={columns}>
         <div className="timeline-sticky">
           <div className="timeline-row timeline-head">
             <span className="timeline-hour-label" />
@@ -116,6 +189,9 @@ export function CalendarTimeline({
                   <button
                     type="button"
                     className="timeline-add"
+                    tabIndex={day === focusSlot.day && hour === focusSlot.hour ? 0 : -1}
+                    onFocus={() => setCursor({ day, hour, origin: activeDay })}
+                    onKeyDown={(event) => navigateSlot(event, hour, index)}
                     aria-label={'Add task on ' + day + ' at ' + time}
                     onClick={() => onCreate('scheduled', day, time)}
                   >

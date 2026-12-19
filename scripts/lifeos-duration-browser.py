@@ -7,6 +7,46 @@ def button(scope, name):
     return scope.get_by_role("button", name=name, exact=True)
 
 
+def check_week_navigation(page):
+    button(page.locator(".calendar-modes"), "Week").click()
+    week = page.locator(".calendar-timeline-scroll")
+    selected = week.locator('.timeline-day-heading[aria-pressed="true"]')
+    expect(selected).to_be_visible()
+    assert selected.evaluate("""el => {
+        const view = el.closest('.calendar-timeline-scroll');
+        const rect = el.getBoundingClientRect();
+        const axis = view.querySelector('.timeline-hour-label').getBoundingClientRect();
+        return rect.left >= axis.right - 1 && rect.right <= axis.left + view.clientWidth + 1;
+    }""")
+    # The grid has 168 creation buttons but only one hourly Tab stop.
+    current = week.locator('[data-hour] .timeline-add[tabindex="0"]')
+    expect(current).to_have_count(1)
+    current.focus()
+    initial = current.evaluate("el => el.closest('[data-day]').dataset.day")
+    assert initial == selected.locator("time").get_attribute("datetime")
+    current.press("ArrowDown")
+    expect(week.locator('[data-hour="10"] .timeline-add:focus')).to_have_count(1)
+    first = week.locator(".timeline-day-heading time").first.get_attribute("datetime")
+    current.press("ArrowRight" if initial == first else "ArrowLeft")
+    assert current.evaluate("el => el.closest('[data-day]').dataset.day") != initial
+    for key, hour in (("End", 23), ("Home", 0)):
+        current.press(key)
+        focused = week.locator(f'[data-hour="{hour}"] .timeline-add:focus')
+        expect(focused).to_have_count(1)
+        assert focused.evaluate("""el => {
+            const rect = el.getBoundingClientRect();
+            const view = el.closest('.calendar-timeline-scroll');
+            return rect.top >= view.querySelector('.timeline-sticky').getBoundingClientRect().bottom - 1 &&
+                rect.bottom <= view.getBoundingClientRect().bottom + 1;
+        }""")
+
+    current.press("Enter")
+    dialog = page.get_by_role("dialog", name="Create task", exact=True)
+    expect(button(dialog, "Scheduled")).to_contain_text("00:00")
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+
+
 def check(browser, mobile):
     platform = "mobile" if mobile else "desktop"
     page = browser.new_page(viewport={"width": 390 if mobile else 1440, "height": 850},
@@ -73,6 +113,7 @@ def check(browser, mobile):
     # The occupied hour remains actionable even with a block spanning the slot.
     slot.click(position={"x": slot.bounding_box()["width"] - 12, "y": 12}, trial=True)
 
+    check_week_navigation(page)
     page.goto(root + "inbox")
     row = page.locator('.task-row[data-task-id="' + record["id"] + '"]')
     preview = row.locator(".task-row-description")
