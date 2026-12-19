@@ -541,17 +541,25 @@ export function App() {
     if (CATALOG_KINDS.includes(record?.kind)) void catalog.refresh();
     void load({ background: true });
   };
-  const openActivityRecord = async (kind, record) => {
+  const openActivityRecord = async (kind, { id }, current) => {
     try {
-      const result = await api('get', { id: record.id });
-      if (result.record.archived_at && ['Task', 'Section'].includes(kind)) {
+      // The document route loads its own window. Check access and archive state
+      // without downloading the entire Markdown before opening that route.
+      if (kind === 'JournalEntry') {
+        const note = await api('note_stat', { id });
+        if (!current()) return;
+        if (!note.archived_at) return open(kind, note);
+      }
+      const { record } = await api('get', { id });
+      if (!current()) return;
+      if (record.archived_at && ['Task', 'Section'].includes(kind)) {
         select('archive');
-        setQuery(result.record.title);
-      } else if (result.record.archived_at && !editor) {
-        setEditor({ origin: active, kind, record: result.record });
-      } else open(kind, result.record);
+        setQuery(record.title);
+      } else if (record.archived_at && !editor) {
+        setEditor({ origin: active, kind, record });
+      } else open(kind, record);
     } catch (error) {
-      setNotice(error.code || 'Could not load record');
+      if (current()) setNotice(error.code || 'Could not load record');
     }
   };
   const actions = {

@@ -47,6 +47,10 @@
   font-size: var(--type-caption);
 }
 
+.row > :global(.ui-busy-content) {
+  flex: none;
+}
+
 .row time {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

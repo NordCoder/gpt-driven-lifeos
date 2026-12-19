@@ -295,6 +295,23 @@ with sync_playwright() as pw:
         b.unroute("**/api/lifeos/v1/create",lose_before_reload)
         print("PASS UX24 V SAVE-007 reload marker and manual reconciliation touch",flush=True)
 
+        # A late activity lookup must not override a route chosen while it was pending.
+        held_activity=[]
+        def hold_activity(route):
+            held_activity.append(route)
+        b.route("**/api/lifeos/v1/get",hold_activity,times=1)
+        change=feed.locator(".activity-row button").filter(has_text=reload_title)
+        with b.expect_request("**/api/lifeos/v1/get"):
+            activate(b,change)
+        expect(change).to_have_attribute("aria-busy","true")
+        b.evaluate("location.hash='inbox'")
+        expect(b.locator(".inbox-unified")).to_be_visible()
+        with b.expect_response("**/api/lifeos/v1/get"):
+            held_activity[0].continue_()
+        b.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+        expect(b.locator(".inbox-unified")).to_be_visible()
+        assert b.evaluate("location.hash")=="#inbox"
+
         # Mobile-created project is visible on desktop and archives back to mobile.
         form=edit_project(a,row2)
         a.once("dialog",lambda dialog:dialog.accept())
