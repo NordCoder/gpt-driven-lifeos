@@ -100,10 +100,9 @@
 }
 @media (prefers-contrast: more) {
   :root {
-    --color-text-secondary: color-mix(in srgb, var(--color-white) 86%, var(--color-canvas));
-    --color-border: color-mix(in srgb, var(--color-white) 42%, var(--color-canvas));
-    --color-border-strong: var(--color-border);
-    --color-border-subtle: color-mix(in srgb, var(--color-white) 22%, var(--color-canvas));
+    --color-text-secondary: var(--palette-neutral-dbdce0);
+    --color-border: var(--palette-neutral-6b6875);
+    --color-border-subtle: var(--palette-neutral-38393d);
     --color-focus: var(--color-white);
   }
 }
