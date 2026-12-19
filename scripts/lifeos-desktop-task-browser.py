@@ -370,6 +370,16 @@ with sync_playwright() as pw:
         assert not by_title(literal)["data"].get("scheduled_at")
         print("PASS DESKTOP consecutive inline creation, smart dates, literal rejection and inherited scope",flush=True)
 
+        # Crossing the mobile breakpoint must update inline commands without navigation.
+        inline_action=row(parent).get_by_role("button",name="Edit inline "+parent["title"],exact=True,include_hidden=True)
+        expect(inline_action).to_have_count(1)
+        page.set_viewport_size({"width":760,"height":800})
+        expect(row(parent)).to_be_visible()
+        expect(inline_action).to_have_count(0)
+        page.set_viewport_size({"width":761,"height":800})
+        expect(inline_action).to_have_count(1)
+        page.set_viewport_size({"width":1280,"height":800})
+
         # Alt-click opens an inline edit; CAS update, exact replay and no duplicate.
         row(parent).get_by_role("button",name=parent["title"],exact=True).click(modifiers=["Alt"])
         inline=page.get_by_role("form",name="Edit task inline",exact=True)

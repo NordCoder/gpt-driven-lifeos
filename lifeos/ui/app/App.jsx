@@ -29,6 +29,7 @@ import { useSpaceFavorite } from '../features/workspace-navigation/useSpaceFavor
 import { useNavigationCatalog } from '../features/workspace-navigation/useNavigationCatalog.mjs';
 import { CATALOG_KINDS } from '../features/workspace-navigation/catalog-loader.mjs';
 import { previewWorkspace } from '../features/task-editor/model/task-write-preview.mjs';
+import { useNarrowScreen } from '../shared/ui/useNarrowScreen.mjs';
 import { useInlineTaskCreation } from '../features/task-editor/model/useInlineTaskCreation.mjs';
 import { useNotice } from '../shared/ui/useNotice.mjs';
 import { useWorkspaceData } from './model/useWorkspaceData.mjs';
@@ -272,6 +273,7 @@ export function App() {
       position: nextSectionPosition(scoped),
     });
   };
+  const narrow = useNarrowScreen();
   const inline = useInlineTaskCreation({
     active,
     tasks: workspace.records.Task,
@@ -651,6 +653,7 @@ export function App() {
                 <InlineTaskContext.Provider
                   value={{
                     ...inline,
+                    openEdit: narrow ? undefined : inline.openEdit,
                     openField: (record, field) => open('Task', record, null, field),
                     taskRecords: workspace.records.Task || [],
                     projects: catalog.records.Project || [],

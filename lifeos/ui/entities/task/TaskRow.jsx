@@ -30,9 +30,7 @@ export function TaskRow({
   const editKey = inline?.active + ':edit:' + record.id;
   const draft = inline?.drafts.get(editKey);
   const own = inline?.pending?.key === editKey;
-  const desktopEdit = Boolean(
-    inline?.openEdit && window.matchMedia?.('(min-width: 761px)').matches,
-  );
+  const desktopEdit = Boolean(inline?.openEdit);
   const startEdit = () => {
     if (desktopEdit && !pending) inline.openEdit(editKey, record);
   };
