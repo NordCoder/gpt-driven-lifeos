@@ -2,6 +2,17 @@
 import sys
 from playwright.sync_api import sync_playwright, expect
 
+def assert_plain_habit(page, title):
+    row = page.locator(".habit-title").filter(has_text=title)
+    expect(row).to_be_visible()
+    assert row.evaluate("""el => {
+        const style = getComputedStyle(el);
+        return style.backgroundColor === 'rgba(0, 0, 0, 0)' &&
+          style.borderTopWidth === '0px' && el.clientHeight >= 44 &&
+          !el.closest('.browse-card') && el.scrollWidth <= el.clientWidth + 1;
+    }""")
+
+
 with sync_playwright() as pw:
     for engine, width in [(pw.chromium, 1200), (pw.webkit, 375)]:
         browser = engine.launch()
@@ -18,6 +29,7 @@ with sync_playwright() as pw:
         dialog.get_by_role("button", name="Create", exact=True).click()
         expect(dialog).to_have_count(0)
         check = page.get_by_role("button", name="Log " + title, exact=True)
+        assert_plain_habit(page, title)
         for value in (1, 2):
             with page.expect_response("**/api/lifeos/v1/update") as result:
                 check.click()
@@ -36,6 +48,7 @@ with sync_playwright() as pw:
         expect(check).to_have_text("1/2")
         page.goto(sys.argv[1] + "/lifeos#today")
         expect(page.locator(".today-habits")).to_contain_text(title)
+        assert_plain_habit(page, title)
         expect(check).to_have_text("1/2")
         with page.expect_response("**/api/lifeos/v1/update") as logged:
             check.click()

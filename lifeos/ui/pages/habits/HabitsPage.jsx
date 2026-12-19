@@ -92,7 +92,7 @@ export function HabitsPage({ records, onOpen, onAdd, tracker }) {
           <ChevronRight size={16} />
         </button>
       </div>
-      <div className="browse-card">
+      <div className="habit-list">
         {!habits.length && (
           <button className="habit-create" type="button" aria-label="New habit" onClick={create}>
             <Plus size={18} aria-hidden="true" />
@@ -177,7 +177,7 @@ function HabitHeading({
   return (
     <div className="habit-heading">
       <button
-        className="browse-row"
+        className="habit-title"
         disabled={Boolean(operation)}
         onClick={() => onOpen('Routine', row)}
       >
