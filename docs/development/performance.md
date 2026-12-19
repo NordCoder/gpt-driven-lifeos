@@ -24,4 +24,7 @@ The owner web client can request `list` with `kind: "Task"`, `full: true` and
 and its direct active children. The join runs before the usual ID cursor and
 page size limits. A missing, non-task or archived anchor yields an empty list.
 The only optional parameters in this mode are `cursor` and `limit`.
-Other list modes, MCP inputs and the full tree used by the parent picker are unchanged.
+The parent picker uses a separate web filter, `exact_task_scope: true`, on a full Task list.
+An omitted project, area or subject selects tasks without that link. Supplied links retain
+the normal ID checks. The picker reads all eligible pages so it can exclude descendants
+and filter titles locally. Ordinary lists and MCP inputs retain their original semantics.

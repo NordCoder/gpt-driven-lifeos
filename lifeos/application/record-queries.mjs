@@ -58,6 +58,7 @@ export async function listRecords(db, args, access) {
     'collection_id',
     'section_id',
     'task_context_id',
+    'exact_task_scope',
     'subject_id',
     'note_scope',
     'note_owner_id',
@@ -77,6 +78,15 @@ export async function listRecords(db, args, access) {
   const clauses = [],
     bind = [];
   const source = listSource(args, access, bind);
+  if (own(args, 'exact_task_scope')) {
+    if (!access || args.kind !== 'Task' || args.full !== true || args.exact_task_scope !== true)
+      throw fail('INVALID_ARGUMENT', 'exact_task_scope');
+    // For parent selection every absent link must also be absent on the candidate.
+    // Supplied links use the regular validated filters below.
+    if (!own(args, 'project_id')) clauses.push('project_id IS NULL');
+    if (!own(args, 'area_id')) clauses.push('area_id IS NULL');
+    if (!own(args, 'subject_id')) clauses.push("json_extract(data_json,'$.subject_id') IS NULL");
+  }
   await appendNoteScope(db, args, clauses, bind);
   if (own(args, 'note_index')) {
     if (

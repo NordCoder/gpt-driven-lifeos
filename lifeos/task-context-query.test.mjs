@@ -95,3 +95,63 @@ test('task context is a web-only full Task read with no unrelated scopes', async
     'AUTH_REQUIRED',
   );
 });
+
+test('exact task scopes distinguish absent links from unrestricted list filters', async () => {
+  const f = fixture();
+  const project = await f.create('Project', 'Reading');
+  const area = await f.create('Area', 'Study');
+  const table = await f.create(
+    'Collection',
+    'Courses',
+    { fields: [{ key: 'name', type: 'text', label: 'Name' }] },
+    { area_id: area.id },
+  );
+  const subject = await f.create(
+    'CollectionRecord',
+    'English',
+    { name: 'English' },
+    { collection_id: table.id },
+  );
+  const project_id = project.id;
+  const area_id = area.id;
+  const subject_id = subject.id;
+  const inbox = await f.create('Task', 'Inbox');
+  const scoped = await f.create('Task', 'Project', {}, { project_id });
+  const linked = await f.create('Task', 'Project + Area', {}, { project_id, area_id });
+  const course = await f.create('Task', 'With subject', { subject_id }, { project_id, area_id });
+  const base = { kind: 'Task', full: true };
+  for (const [filters, expected] of [
+    [{}, inbox],
+    [{ project_id }, scoped],
+    [{ project_id, area_id }, linked],
+    [{ project_id, area_id, subject_id }, course],
+  ]) {
+    const result = await f.call('list', { ...base, ...filters, exact_task_scope: true });
+    assert.deepEqual(result.items, [expected]);
+  }
+  const broad = await f.call('list', { ...base, project_id });
+  assert.deepEqual(ids(broad.items), ids([scoped, linked, course]));
+});
+
+test('exact task scopes do not change MCP or allow ambiguous web modes', async () => {
+  const f = fixture();
+  const args = { kind: 'Task', full: true, exact_task_scope: true };
+  for (const override of [
+    { kind: 'Area' },
+    { full: false },
+    { exact_task_scope: 'yes' },
+    { task_context_id: 'los_' + '0'.repeat(32) },
+  ]) {
+    expectError(await f.call('list', { ...args, ...override }), 'INVALID_ARGUMENT');
+  }
+  expectError(
+    await executeLifeOS({
+      request: f.req('list'),
+      env: f.env,
+      channel: 'mcp',
+      operation: 'list',
+      loadArgs: () => args,
+    }),
+    'INVALID_ARGUMENT',
+  );
+});

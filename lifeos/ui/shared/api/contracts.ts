@@ -84,6 +84,7 @@ export interface ListSource {
   collection_id?: RecordId;
   section_id?: RecordId;
   task_context_id?: RecordId;
+  exact_task_scope?: true;
   subject_id?: RecordId;
   note_scope?: 'journal' | 'task' | 'subject' | 'project' | 'area';
   note_owner_id?: RecordId;
