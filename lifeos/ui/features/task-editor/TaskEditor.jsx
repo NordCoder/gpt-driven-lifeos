@@ -1119,6 +1119,7 @@ export default function TaskEditor({
               setActiveOption={setActiveOption}
             >
               <DurationPicker
+                start={hasTime ? scheduledAt : null}
                 minutes={manualDuration ?? (temporal.estimateMinutes || '')}
                 onChange={setDuration}
                 invalid={durationInvalid}

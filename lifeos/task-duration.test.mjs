@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calendarEntries, calendarDaySchedule } from './ui/pages/calendar/calendar-model.mjs';
 import { mobileTaskPatch } from './ui/features/task-editor/model/mobile-task-patch.mjs';
+import { endAfterMinutes, minutesToEndTime } from './ui/shared/lib/planning-dates.mjs';
 import { fixture } from './test-fixture.mjs';
 
 const day = '2026-11-30';
@@ -54,6 +55,35 @@ test('duration across midnight clips the same task to each visible day, with exc
   assert.equal(schedule([late]).allDay[0].record, late);
   assert.equal(schedule([late], next).allDay.length, 0);
 });
+test('ending at a clock time gives elapsed minutes without changing the scheduled start', () => {
+  const start = at('09:00');
+  assert.equal(minutesToEndTime(start, '10:30'), 90);
+  assert.equal(endAfterMinutes(start, 90), at('10:30'));
+  assert.equal(minutesToEndTime(at('23:40'), '00:15'), 35);
+  assert.equal(minutesToEndTime(at('23:40'), '23:40'), 24 * 60);
+  assert.equal(minutesToEndTime(at('09:00').replace(':00.000Z', ':47.500Z'), '09:01'), 1);
+  assert.equal(minutesToEndTime(start, '24:00'), null);
+  assert.equal(minutesToEndTime('', '10:00'), null);
+  assert.equal(endAfterMinutes('', 30), null);
+  assert.equal(endAfterMinutes(start, null), null);
+  assert.equal(endAfterMinutes(start, 0), null);
+});
+
+test('clock edits reject skipped local times and count elapsed time across DST', () => {
+  const original = process.env.TZ;
+  try {
+    process.env.TZ = 'America/New_York';
+    const spring = new Date('2026-03-08T01:30:00').toISOString();
+    assert.equal(minutesToEndTime(spring, '02:30'), null);
+    assert.equal(minutesToEndTime(spring, '03:30'), 60);
+    assert.equal(endAfterMinutes(spring, 60), new Date('2026-03-08T03:30:00').toISOString());
+    assert.equal(minutesToEndTime('2026-11-01T00:30:00-04:00', '02:30'), 180);
+  } finally {
+    if (original === undefined) delete process.env.TZ;
+    else process.env.TZ = original;
+  }
+});
+
 test('editing or clearing duration leaves dates, deadline, description and other fields alone', async () => {
   const f = fixture();
   const note = { ...task('example', '12:00', 45).data, due_date: next, description: 'Keep' };

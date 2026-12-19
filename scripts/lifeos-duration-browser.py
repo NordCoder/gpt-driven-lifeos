@@ -133,10 +133,20 @@ def check(browser, mobile):
     if mobile:
         assert minutes.evaluate("""el => el.clientHeight >= 42 &&
             parseFloat(getComputedStyle(el).fontSize) >= 16""")
+    end = panel.get_by_label("Ends at", exact=True)
+    expect(end).to_have_value("")
+    end.fill("10:45")
+    expect(minutes).to_have_value("105")
+    end.fill("00:15")
+    expect(minutes).to_have_value("915")
+    assert end.evaluate('el => el.closest("label").innerText.trim() !== "Ends at"')
+    minutes.fill("2880")
+    expect(panel.locator("time")).to_have_text("09:00")
     minutes.fill("10081")
     expect(panel.get_by_role("alert")).to_be_visible()
     expect(form.locator('.quick-add-footer [type="submit"]')).to_be_disabled()
     button(panel, "1h 30m").click()
+    expect(end).to_have_value("10:30")
     button(panel, "Close Duration options").click()
     with page.expect_response(lambda r: r.url.endswith("/api/lifeos/v1/create")) as created:
         button(form, "Add task").click()
@@ -168,7 +178,10 @@ def check(browser, mobile):
         field = page.locator(f'.{platform}-task-field[data-{platform}-field="duration"]')
         expect(field.get_by_label("Minutes")).to_have_value(str(before))
         if value:
-            field.get_by_label("Minutes").fill(str(value))
+            field.get_by_label("Minutes").fill("65")
+            expect(field.get_by_label("Ends at")).to_have_value("10:05")
+            field.get_by_label("Ends at").fill("09:55")
+            expect(field.get_by_label("Minutes")).to_have_value(str(value))
         else:
             button(field, "No duration").click()
         assert_primary(button(field, "Done"))

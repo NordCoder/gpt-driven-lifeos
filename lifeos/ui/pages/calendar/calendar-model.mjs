@@ -1,6 +1,11 @@
 import { localDate } from '../../config.mjs';
 import { isOpenTask } from '../../entities/task/status.mjs';
-import { eventDaySegment, localNoon, scheduleAtTime } from '../../shared/lib/planning-dates.mjs';
+import {
+  endAfterMinutes,
+  eventDaySegment,
+  localNoon,
+  scheduleAtTime,
+} from '../../shared/lib/planning-dates.mjs';
 
 export const calendarLayers = [
   ['events', 'Events'],
@@ -69,11 +74,11 @@ export function calendarEntries(records, layers, visibleDays = null) {
     } = record.data || {};
     const day = localDate(start);
     if (!day) continue;
-    if (!scheduled_has_time || !Number.isInteger(minutes) || minutes <= 0) {
+    const end = scheduled_has_time === true ? endAfterMinutes(start, minutes) : null;
+    if (!end) {
       add(day, 'scheduled', record, scheduled_has_time === true ? start : null);
       continue;
     }
-    const end = new Date(Date.parse(start) + minutes * 60_000).toISOString();
     const interval = { data: { start, end } };
     const lastDay = localDate(end);
     for (const date of visibleDays || [day]) {

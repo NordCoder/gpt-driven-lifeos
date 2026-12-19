@@ -77,6 +77,24 @@ export function scheduleAtTime(day, time) {
   return date.toISOString();
 }
 
+export function endAfterMinutes(start, minutes) {
+  if (!start || !Number.isInteger(minutes) || minutes < 1) return null;
+  const end = new Date(Date.parse(start) + minutes * 60_000);
+  return Number.isFinite(+end) ? end.toISOString() : null;
+}
+
+// A clock at or before the start belongs to the following local day. Compare
+// wall times first, then count elapsed minutes so DST and midnight work together.
+export function minutesToEndTime(start, clock) {
+  if (!start || !Number.isFinite(Date.parse(start))) return null;
+  const day = new Date(localNoon(localDate(start)));
+  if (clock <= clockLabel(start)) day.setDate(day.getDate() + 1);
+  const end = scheduleAtTime(localDate(day.toISOString()), clock);
+  if (!end) return null;
+  const minutes = Date.parse(end) / 60_000 - Math.floor(Date.parse(start) / 60_000);
+  return minutes > 0 ? minutes : null;
+}
+
 // Moves must not silently normalize a nonexistent local wall time during DST.
 export function checkedScheduleAtDay(day, existing = '') {
   if (!day) return '';
