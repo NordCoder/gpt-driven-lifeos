@@ -90,6 +90,32 @@ with sync_playwright() as pw:
             expect(check).to_have_attribute("aria-pressed", "true" if value == 2 else "false")
         page.reload()
         expect(check).to_have_attribute("aria-pressed", "true")
+        # A tap on an achieved multi-count day must not discard all repetitions.
+        cell = mine.first.locator(".habit-grid button[aria-current=date]")
+        expect(cell).to_have_attribute("aria-pressed", "true")
+        cell.click()
+        count_editor = page.get_by_role("dialog", name="1 Dec 2026", exact=True)
+        amount = count_editor.get_by_label("Habit count", exact=True)
+        expect(amount).to_be_focused()
+        expect(amount).to_have_value("2")
+        amount.fill("1.5")
+        expect(count_editor.get_by_role("button", name="Save", exact=True)).to_be_disabled()
+        page.keyboard.press("Escape")
+        expect(cell).to_be_focused()
+        expect(cell).to_have_attribute("aria-pressed", "true")
+        cell.click()
+        count_editor.get_by_role("button", name="Decrease count").click()
+        expect(amount).to_have_value("1")
+        with page.expect_response("**/api/lifeos/v1/update") as adjustment:
+            count_editor.get_by_role("button", name="Save", exact=True).click()
+        values = adjustment.value.json()["record"]["data"]["habit"]["months"]
+        assert values["2026-12"] == [1]
+        expect(check).to_have_text("1/2")
+        expect(check).to_be_enabled()
+        with page.expect_response("**/api/lifeos/v1/update") as increase:
+            check.click()
+        assert increase.value.ok
+        expect(check).to_have_text("2/2")
         page.emulate_media(reduced_motion="reduce")
         page.get_by_role("button", name="Month", exact=True).click()
         expect(header).to_have_count(0)

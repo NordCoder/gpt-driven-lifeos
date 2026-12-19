@@ -1,0 +1,91 @@
+.form {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-3);
+  padding-inline: var(--space-2);
+}
+
+.form strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--color-editor-text);
+  font-size: var(--font-size-18);
+  font-weight: var(--font-weight-600);
+}
+
+.form [role='alert'] {
+  font-size: var(--type-caption);
+  color: var(--color-editor-accent);
+}
+
+.stepper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.stepper button {
+  width: var(--control-touch);
+  min-height: var(--control-touch);
+  color: var(--color-editor-accent);
+  border-radius: 50%;
+  background: var(--color-editor-hover);
+}
+
+.stepper label {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: baseline;
+  width: min(120px, 100%);
+  border-radius: var(--radius-11);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-16);
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper label input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-touch);
+  border: none;
+  padding: 0 var(--space-1);
+  color: var(--color-editor-text);
+  font-size: var(--font-size-20);
+  font-weight: var(--font-weight-600);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  background: transparent;
+  caret-color: var(--color-editor-accent);
+}
+
+.stepper label:focus-within {
+  background: var(--color-editor-hover);
+  box-shadow: inset 0 -2px var(--color-editor-accent);
+}
+
+.stepper label input:focus {
+  outline: none;
+}
+
+@media (forced-colors: active) {
+  .stepper label:focus-within {
+    outline: 1px solid Highlight;
+  }
+}
+
+.form footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  border-top: 1px solid var(--color-editor-border);
+  padding-top: var(--space-2);
+}
+
+.form footer button {
+  min-height: var(--control-touch);
+  min-width: 72px;
+}

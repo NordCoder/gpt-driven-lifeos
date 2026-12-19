@@ -1,15 +1,16 @@
 import React, { useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useMobileSheet } from '../../shared/ui/useMobileSheet.mjs';
-import { SheetGrabber } from '../../shared/ui/SheetGrabber.jsx';
+import { useMobileSheet } from './useMobileSheet.mjs';
+import { SheetGrabber } from './SheetGrabber.jsx';
 
-export function SectionFormSurface({
+export function CompactFormSurface({
   title,
   blocked,
   onClose,
   returnFocus,
   children,
   modal = false,
+  initialFocus = 'input:not(:disabled), button:not(:disabled)',
 }) {
   const panel = useRef(null);
   const close = () => {
@@ -17,7 +18,7 @@ export function SectionFormSurface({
   };
   const mobile = useMobileSheet(panel, {
     onEscape: close,
-    initialFocus: 'input:not(:disabled), button:not(:disabled)',
+    initialFocus,
     returnFocus,
     desktop: modal,
   });

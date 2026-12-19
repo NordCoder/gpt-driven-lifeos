@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react';
 import { calendarBounds, localDate } from '../../config.mjs';
 import { monthDays, monthLabel, weekRangeLabel } from '../../shared/lib/planning-dates.mjs';
 import { habitDay, newHabit } from '../../../domain/habit.mjs';
 import { SegmentedControl } from '../../shared/ui/SegmentedControl.jsx';
 import { useLocalDay } from '../../shared/lib/local-clock.mjs';
+import { HabitCountEditor } from './HabitCountEditor.jsx';
 import { Spinner } from '../../shared/ui/Spinner.jsx';
 
 const periods = [
@@ -151,8 +152,23 @@ function dateFor(day) {
 }
 
 function HabitDays({ row, cells, monthly, today, locked, active, tracker }) {
+  const [edit, setEdit] = useState(null);
+  const trigger = useRef(null);
   return (
     <div className="habit-grid">
+      {edit && (
+        <HabitCountEditor
+          entry={edit}
+          title={row.title}
+          stale={locked || row.revision !== edit.revision || edit.day > today}
+          returnFocus={trigger}
+          onClose={() => setEdit(null)}
+          onSave={(value) => {
+            if (value !== edit.count) tracker.log(row, edit.day, value);
+            setEdit(null);
+          }}
+        />
+      )}
       {monthly &&
         weekdays.map((day) => (
           <span key={day} aria-hidden="true">
@@ -161,7 +177,8 @@ function HabitDays({ row, cells, monthly, today, locked, active, tracker }) {
         ))}
       {cells.map(({ day, count, planned, done, target }, index) => {
         const current = day === today;
-        const log = !monthly && current && active && planned && target === 1;
+        const counted = target > 1 || count > 1;
+        const log = !counted && !monthly && current && active && planned;
         const label = day + ' · ' + row.title + ' · ' + count + ' / ' + target;
         const scheduled = planned || count > 0;
         return (
@@ -171,6 +188,7 @@ function HabitDays({ row, cells, monthly, today, locked, active, tracker }) {
             aria-label={log ? 'Log ' + row.title : label}
             title={label}
             aria-pressed={done}
+            aria-haspopup={counted ? 'dialog' : undefined}
             aria-current={current ? 'date' : undefined}
             data-planned={scheduled}
             data-future={day > today || undefined}
@@ -181,7 +199,11 @@ function HabitDays({ row, cells, monthly, today, locked, active, tracker }) {
                 ? { gridColumnStart: ((dateFor(day).getDay() + 6) % 7) + 1 }
                 : undefined
             }
-            onClick={() => tracker.log(row, day, done ? 0 : count + 1)}
+            onClick={(event) => {
+              if (!counted) return tracker.log(row, day, done ? 0 : 1);
+              trigger.current = event.currentTarget;
+              setEdit({ day, count, target, revision: row.revision });
+            }}
           >
             <span className="habit-mark">
               {monthly ? (

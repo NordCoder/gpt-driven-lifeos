@@ -1,7 +1,7 @@
 import React, { useId, useRef, useState } from 'react';
 import { BusyContent } from '../../shared/ui/Spinner.jsx';
 import { isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
-import { SectionFormSurface } from './SectionFormSurface.jsx';
+import { CompactFormSurface } from '../../shared/ui/CompactFormSurface.jsx';
 
 // Keep the captured destination and original mutation key even if history
 // navigation or a background refresh changes the current workspace.
@@ -46,7 +46,7 @@ export function SectionCreateForm({ request, change, onClose }) {
     }
   };
   return (
-    <SectionFormSurface
+    <CompactFormSurface
       title="Create section"
       blocked={saving || uncertain}
       onClose={close}
@@ -90,6 +90,6 @@ export function SectionCreateForm({ request, change, onClose }) {
           </p>
         )}
       </form>
-    </SectionFormSurface>
+    </CompactFormSurface>
   );
 }

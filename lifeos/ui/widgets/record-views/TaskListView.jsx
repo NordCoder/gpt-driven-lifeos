@@ -25,7 +25,7 @@ import { isOpenTask, isTaskCancelled } from '../../entities/task/status.mjs';
 import { sortSections } from '../../features/task-sections/section-order.mjs';
 import { TASK_SORT_OPTIONS } from '../../features/task-sections/sort-options.mjs';
 import { TaskTree } from './TaskTree.jsx';
-import { SectionFormSurface } from '../../features/task-sections/SectionFormSurface.jsx';
+import { CompactFormSurface } from '../../shared/ui/CompactFormSurface.jsx';
 import { groupTasksBySection, childTaskDefaults } from '../../entities/task/tree.mjs';
 import { isUnknownOutcome, mutationKey } from '../../shared/api/client.mjs';
 import { PendingContext, SectionsContext } from '../../entities/task/contexts.mjs';
@@ -201,7 +201,7 @@ export function TaskListView({
     }
   };
   const sectionForm = () => (
-    <SectionFormSurface
+    <CompactFormSurface
       title={form.action === 'archive' ? 'Archive section' : 'Rename section'}
       blocked={saving || uncertain}
       onClose={cancelSection}
@@ -261,7 +261,7 @@ export function TaskListView({
           </p>
         )}
       </form>
-    </SectionFormSurface>
+    </CompactFormSurface>
   );
   const addChild = (parent) => onAdd('Task', childTaskDefaults(parent));
   const showStatus = !inbox && !hideStatusFilter && (statuses.length > 0 || filter !== 'all');
