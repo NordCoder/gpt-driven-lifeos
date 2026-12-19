@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useLayoutEffect, useState } from 'react';
+import React, { createContext, useContext, useLayoutEffect, useMemo, useState } from 'react';
 import { ChevronRight, Palette } from 'lucide-react';
 import { PopoverActionMenu } from '../../shared/ui/ActionMenu.jsx';
 import styles from './AccentPicker.module.css';
@@ -48,21 +48,34 @@ export function AccentProvider({ children }) {
     return () => window.removeEventListener('storage', sync);
   }, []);
 
-  function choose(next) {
-    setColor(next);
-    try {
-      localStorage.setItem(preference, next.toLowerCase());
-    } catch {
-      // Private browsing may limit the choice to this tab.
-    }
-  }
+  const preferenceValue = useMemo(
+    () => ({
+      color,
+      choose(next) {
+        setColor(next);
+        try {
+          localStorage.setItem(preference, next.toLowerCase());
+        } catch {
+          // Private browsing may limit the choice to this tab.
+        }
+      },
+    }),
+    [color],
+  );
 
-  return <AccentContext.Provider value={{ color, choose }}>{children}</AccentContext.Provider>;
+  return <AccentContext.Provider value={preferenceValue}>{children}</AccentContext.Provider>;
 }
 
 function Swatch({ color }) {
   return <span aria-hidden="true" className={styles.swatch} data-accent={color.toLowerCase()} />;
 }
+
+const swatches = colors.map((label) => ({
+  label,
+  icon: function AccentSwatch() {
+    return <Swatch color={label} />;
+  },
+}));
 
 export function AccentPicker() {
   const accent = useContext(AccentContext);
@@ -81,11 +94,11 @@ export function AccentPicker() {
             <ChevronRight size={15} aria-hidden="true" />
           </>
         }
-        actions={colors.map((option) => ({
-          label: option,
-          icon: () => <Swatch color={option} />,
-          selected: option === color,
-          onSelect: () => choose(option),
+        actions={swatches.map(({ label, icon }) => ({
+          label,
+          icon,
+          selected: label === color,
+          onSelect: () => choose(label),
         }))}
       />
     </div>

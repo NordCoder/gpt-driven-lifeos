@@ -153,6 +153,15 @@ def check(browser, mobile):
     trigger.click()
     expect(menu.locator("button")).to_have_count(9)
     expect(button(menu, "Burgundy")).to_have_attribute("aria-pressed","true")
+    # Another open tab may change the accent while a keyboard user browses.
+    violet = button(menu, "Violet")
+    violet.focus()
+    swatch = violet.locator('[data-accent="violet"]').element_handle()
+    page.evaluate("""window.dispatchEvent(new StorageEvent('storage',
+        {key: 'lifeos.accent', newValue: 'violet'}))""")
+    expect(violet).to_have_attribute("aria-pressed", "true")
+    expect(violet).to_be_focused()
+    assert swatch.evaluate("node => node.isConnected")
     page.keyboard.press("Escape")
     expect(menu).to_have_count(0)
     trigger.click()
