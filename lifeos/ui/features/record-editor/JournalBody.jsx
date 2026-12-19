@@ -1,10 +1,14 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { previewMarkdown } from '../notes/markdown-engine.mjs';
 import { RecordField } from './RecordField.jsx';
 
 export function MarkdownPreview({ source, onWikiOpen, onAttachmentOpen }) {
-  const html = previewMarkdown(source || '');
-  return html === null ? (
+  // A fresh innerHTML object resets the user's selection on metadata or save updates.
+  const content = useMemo(() => {
+    const html = previewMarkdown(source || '');
+    return html === null ? null : { __html: html };
+  }, [source]);
+  return content === null ? (
     <p role="alert">Preview unavailable. Your Markdown is unchanged.</p>
   ) : (
     <article
@@ -25,7 +29,7 @@ export function MarkdownPreview({ source, onWikiOpen, onAttachmentOpen }) {
           // Invalid targets remain inert.
         }
       }}
-      dangerouslySetInnerHTML={{ __html: html }}
+      dangerouslySetInnerHTML={content}
     />
   );
 }

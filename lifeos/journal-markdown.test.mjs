@@ -27,6 +27,15 @@ test('Journal previews portable GFM without active content or remote embeds',t=>
  assert.equal(article.querySelector('a[href]').hostname,'example.org');
  assert.equal(article.querySelectorAll('svg,img,script,[onload],[onerror]').length,0);
  assert.match(article.querySelector('pre').textContent,/<script>/);
+ const paragraph = article.querySelector('table strong');
+ const selection = window.getSelection();
+ selection.selectAllChildren(paragraph);
+ window.show(source);
+ assert.equal(article.querySelector('table strong'), paragraph, 'Recreated text during an unrelated render');
+ assert.equal(selection.toString(), 'bold');
+ window.show('# Changed');
+ assert.equal(article.querySelector('h1').textContent, 'Changed');
+ window.show(source);
  window.toggle();
  assert.equal(window.document.querySelector('textarea').value,source);
 });

@@ -156,9 +156,23 @@ with sync_playwright() as pw:
         assert explorer.evaluate("node=>node.isConnected")
         editor.click()
         page.keyboard.press("Control+End")
-        with page.expect_response("**/api/lifeos/v1/note_replace") as saved:
+        writes=[]
+        page.route("**/api/lifeos/v1/note_replace", lambda route: writes.append(route), times=1)
+        with page.expect_request("**/api/lifeos/v1/note_replace"):
             page.keyboard.insert_text("done")
+        expect(notes.locator("[data-save-phase]")).to_have_attribute("data-save-phase","saving")
+        notes.get_by_role("button", name="Reading", exact=True).click()
+        reader=notes.get_by_role("article", name="Markdown preview")
+        selected=reader.locator("h2").first.element_handle()
+        selected.evaluate("el => getSelection().selectAllChildren(el)")
+        assert page.evaluate("getSelection().toString()")=="Автор"
+        assert len(writes)==1
+        with page.expect_response("**/api/lifeos/v1/note_replace") as saved:
+            writes[0].continue_()
         assert saved.value.ok
+        expect(notes.locator("[data-save-phase]")).to_have_attribute("data-save-phase","clean")
+        assert selected.evaluate("el => el.isConnected")
+        assert page.evaluate("getSelection().toString()")=="Автор"
         data=saved.value.json()["record"]
         assert data["body_omitted"] and data["revision"]==2
         updated=call("get",{"id":record["id"]})
