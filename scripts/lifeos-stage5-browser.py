@@ -277,6 +277,17 @@ with sync_playwright() as pw:
         activate(b,recovery.get_by_role("button",name="Check Activity",exact=True))
         heading(b,"Activity")
         expect(b.locator(".activity-row button").filter(has_text=reload_title)).to_be_visible()
+        feed=b.get_by_role("region",name="Recent changes",exact=True)
+        assert feed.evaluate("""node=>{
+            const days=[...node.querySelectorAll('h2 time')].map(t=>t.dateTime);
+            return days.length>0&&days.length===new Set(days).size&&
+              [...node.querySelectorAll('.activity-row button')].every(b=>{
+                const day=document.getElementById(b.getAttribute('aria-describedby'));
+                const time=b.querySelector('time');
+                return day && time && time.textContent.length===8 &&
+                  b.scrollWidth<=b.clientWidth+1&&b.getBoundingClientRect().height>=44;
+              })
+        }""")
         activate(b,recovery.locator("summary"))
         b.once("dialog",lambda dialog:dialog.accept())
         activate(b,recovery.get_by_role("button",name="Mark checked",exact=True))

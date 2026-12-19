@@ -53,6 +53,13 @@ export function shortDateLabel(key) {
   return shortDay.format(new Date(key + 'T12:00:00'));
 }
 
+export function historyDateLabel(date, today) {
+  if (date === today) return 'Today';
+  if (!date) return '';
+  const year = date.slice(0, 4);
+  return shortDateLabel(date) + (year === today.slice(0, 4) ? '' : ' ' + year);
+}
+
 /** Set a planned local day, retaining the local wall-clock time if one exists. */
 export function scheduleAtDay(key, existing = '') {
   if (!key) return '';

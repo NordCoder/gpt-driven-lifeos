@@ -395,10 +395,6 @@
   }
 }
 
-.activity-channel.channel-mcp {
-  color: var(--color-label-purple);
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .workspace-refreshing .icon {
     animation: workspace-refresh-spin 1.1s linear infinite;

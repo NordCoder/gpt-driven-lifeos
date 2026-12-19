@@ -1,0 +1,75 @@
+.feed {
+  min-width: 0;
+}
+
+.feed h2 {
+  margin: var(--space-5) 0 0;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border-subtle);
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-650);
+}
+
+.feed h2:first-child {
+  margin-top: 0;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-touch);
+  padding: var(--space-2) 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: var(--type-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.feed :global(.activity-row) + :global(.activity-row) {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.copy {
+  display: grid;
+  gap: var(--space-0-5);
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.copy small,
+.row time {
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption);
+}
+
+.row time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.copy [data-channel='mcp'] {
+  color: var(--color-label-purple);
+}
+
+.row:active .copy > span,
+.row:focus-visible .copy > span {
+  color: var(--color-accent);
+}
+
+@media (hover: hover) {
+  .row:hover .copy > span {
+    color: var(--color-accent);
+  }
+}
+
+.feed .more {
+  width: 100%;
+  min-height: var(--control-touch);
+  margin-top: var(--space-2);
+  color: var(--color-accent);
+}

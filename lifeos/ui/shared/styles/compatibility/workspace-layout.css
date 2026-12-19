@@ -367,35 +367,6 @@
   padding-bottom: var(--space-3);
 }
 
-.activity-row {
-  display: flex;
-  align-items: start;
-  gap: var(--space-3-5);
-  padding: 17px 0;
-  border-bottom: 1px solid var(--palette-neutral-29272f);
-}
-
-.activity-row time {
-  margin-left: auto;
-  color: var(--palette-neutral-8d8795);
-  font-size: var(--font-size-12);
-  white-space: nowrap;
-}
-
-.activity-row button {
-  border: 0;
-  background: none;
-  color: var(--color-text-high);
-  text-align: left;
-  cursor: pointer;
-}
-
-.activity-row small {
-  display: block;
-  color: var(--palette-neutral-9993a2);
-  margin-top: 5px;
-}
-
 .task-tree-line {
   display: flex;
   align-items: center;
@@ -421,19 +392,6 @@
 .section-tools button:disabled {
   opacity: 0.25;
   cursor: default;
-}
-
-.activity-dot {
-  margin-top: 7px;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-round);
-  background: var(--color-danger-text);
-  flex: none;
-}
-
-.activity-more {
-  margin-top: var(--space-5);
 }
 
 .completed-group .task.is-complete .check {

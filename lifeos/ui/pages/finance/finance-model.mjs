@@ -4,7 +4,7 @@ import { recurrenceLabel } from '../../entities/task/recurrence-label.mjs';
 import { makeClock, wallInstants } from '../../entities/task/intent/calendar.mjs';
 import { matchesRecord } from '../../entities/task/query.mjs';
 import { moneyFormat } from '../../config.mjs';
-import { shortDateLabel } from '../../shared/lib/planning-dates.mjs';
+import { historyDateLabel } from '../../shared/lib/planning-dates.mjs';
 import { planLabels } from '../../shared/config/record-labels.mjs';
 
 const sections = [
@@ -15,13 +15,6 @@ const sections = [
   { type: 'i_owe', add: 'debt I owe' },
   { type: 'owed_to_me', add: 'debt owed to me' },
 ];
-
-export function financeDateLabel(date, today) {
-  if (date === today) return 'Today';
-  if (!date) return '';
-  const year = date.slice(0, 4);
-  return shortDateLabel(date) + (year === today.slice(0, 4) ? '' : ' ' + year);
-}
 
 export function financeRow(record, today) {
   const { date, plan_type, closed, category, currency, amount_minor } = record.data;
@@ -36,7 +29,7 @@ export function financeRow(record, today) {
     due = occurrence.day;
     ended = occurrence.status === 'exhausted';
   }
-  const label = financeDateLabel(due, today);
+  const label = historyDateLabel(due, today);
   const status = closed
     ? monthly
       ? 'Stopped'

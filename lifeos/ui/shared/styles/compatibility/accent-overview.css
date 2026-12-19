@@ -40,10 +40,6 @@
   color: var(--color-label-purple);
 }
 
-.activity-dot {
-  background: var(--color-accent);
-}
-
 .section-add:hover,
 .text-button:hover {
   color: var(--color-focus);

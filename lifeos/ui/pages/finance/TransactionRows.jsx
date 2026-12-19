@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import { financeDateLabel } from './finance-model.mjs';
+import { historyDateLabel } from '../../shared/lib/planning-dates.mjs';
 import styles from './FinancePage.module.css';
 
 // Both sources are newest first. Only the local ledger has editable records.
@@ -12,7 +12,7 @@ export function TransactionRows({ rows, today, onOpen }) {
       <React.Fragment key={record.id ?? record.reference}>
         {rows[index - 1]?.due !== due && (
           <h3 className={styles.day} id={day}>
-            <time dateTime={due}>{financeDateLabel(due, today)}</time>
+            <time dateTime={due}>{historyDateLabel(due, today)}</time>
           </h3>
         )}
         <Row
