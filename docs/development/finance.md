@@ -1,6 +1,6 @@
 # Personal transaction history
 
-Finance → Import opens a preview. The global view saves unscoped operations. Import from a finance area to attach the selected operations to that area. History includes actual income and expenses, including manual entries. Recurring plans and debts do not post money automatically.
+Finance → Import opens a preview. The global view saves unscoped operations. Import from a finance area to attach the selected operations to that area. History includes actual income and expenses, including manual entries. Recurring plans and debts do not post money automatically. Both local and bank history group entries by day, newest first. Only local entries open an editor. The overview keeps subtotals separate by currency. An expanded group hides its summary when each currency has just one entry.
 
 ## Estimated Balance
 

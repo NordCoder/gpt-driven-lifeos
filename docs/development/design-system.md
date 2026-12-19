@@ -14,7 +14,7 @@ Use semantic roles in new components. Add a semantic alias when a primitive has 
 
 ## Components and CSS
 
-Shared `Button`, `IconButton`, `ButtonLink`, `EmptyState`, `LoadingState`, `ErrorState` and `Icon` are the initial UI kit. Existing variant selectors still work during migration. The native button default is type="button"; forms must request type="submit".
+Shared `Button`, `IconButton` and `ButtonLink` cover actions and links. Buttons default to `type="button"`. Set `type="submit"` explicitly in forms. `SegmentedControl` uses one sliding indicator for mutually exclusive options. `AnimatedDisclosure` removes closed content from keyboard navigation immediately and releases clipping after expansion. Both respect reduced motion. Reuse `EmptyState`, `LoadingState`, `ErrorState` and `Icon` for their respective roles.
 
 Use adjacent `*.module.css` files for new isolated component styles. Existing feature styles and ordered compatibility styles are composed by `scripts/lifeos-styles.mjs`; the exact rule order is intentionally preserved until individual pages are migrated. Compatibility files are not the target architecture. Delete superseded global selectors only after verifying all usages.
 
@@ -37,12 +37,12 @@ The workspace uses the same dark surfaces, large headings and navigation geometr
 
 Project and area appearances use the stable IDs in `lifeos/domain/appearance.mjs`. The picker groups 144 icons into 12 categories. Russian and English keywords, keyboard movement, touch targets and the glyphs themselves live in the UI. A custom icon color stays independent of the global accent.
 
-Use `--color-accent` for text or icons, `--color-selection` for tinted rows and `--color-action-bg` with `--color-action-text` for primary actions. Each palette has a dedicated hover fill. Check the contrast of both fills against white. Priority, due date, danger, label and user-selected project colors have separate meanings and remain independent of the accent.
+Use `--color-accent` for text or icons, `--color-selection` for tinted rows and `--color-action-bg` with `--color-action-text` for primary actions and selected text in native fields. Leave system selection colors in place in forced colors mode. Each palette has a dedicated hover fill. Check the contrast of both fills against white. Priority, due date, danger, label and user-selected project colors have separate meanings and remain independent of the accent.
 
 - Shell geometry and responsive navigation belong exclusively to `app/layout/shell-base.css`.
 - Common control classes `add`, `cancel`, `danger-button`, `ghost-button` are owned by `shared/ui/controls.css`; the React Button primitive exposes these variants.
 - `tokens/layout.css` owns page widths, touch targets and motion timings. Lists are bounded at 1000px, dashboard at 1440px, calendar at 1680px, journal at 860px; Week remains unrestricted.
-- Overview has a neutral greeting instead of the legacy gradient. Its data and the task model are unchanged. Mobile navigation exposes Inbox, Today, Week, Browse and Add; Browse retains all existing routes.
+- Mobile navigation shows Inbox, Week, Today, Favorites and Browse in that order. Where a floating add button is available, its actual size determines the scroll clearance and gap to Undo and Retry. Keep touch actions at least 44 CSS pixels across and 44 pixels high.
 - Contrast tests check semantic text and label tokens on dark surfaces. Browser tests check three desktop and three mobile widths, seven columns on desktop and route access via Browse.
 
 Scope: this is foundation only. Task rendering, user-defined label metadata, task completion transitions, global search, dynamic dashboards, advanced mobile dialogs, and remaining feature-specific legacy CSS belong to later stages. Existing storage contracts, migrations, MCP tools and Telegram admin are unchanged.
@@ -66,13 +66,13 @@ Scope: this is foundation only. Task rendering, user-defined label metadata, tas
 - Folder disclosure changes only that branch. Selecting a folder chooses the destination for new notes. Search and tags filter the tree independently.
 - Pages and Collections are retired from navigation and creation menus. Existing bookmarks, assigned layouts, archived data and study subjects remain usable.
 - Goals have their own route; linked projects can be created from a goal and relationships can be edited by title. Area and project pages expose record editing. Existing project/goal area references are not rewritten.
-- Search follows every task cursor and reads up to 250 records per other supported kind, includes title and existing scalar data (including labels), ranks title matches first and explicitly reports incomplete results. Filters can be combined by project, label and predefined mode. No full-text index, saved custom filters, manually assigned label colors or dynamic page renderer yet.
-- Catalog loading is separate from route loading and refreshes on navigation, focus and confirmed editor changes. User edits retain CAS and frozen retry args. No destructive changes to existing data.
+- Search reads every task page and up to 250 records of each other supported kind. Titles take priority over other fields. The palette reports missing sources and partial results, including notes whose bodies were omitted.
+- Catalog loading follows the navigation read budget below. A failed view refresh keeps the visible snapshot and offers a retry. The warning belongs to that snapshot and yields to actions for pending writes.
 
 
 ## UX 2.0 — planning experience
 
-- Today is a focused daily view using the shared task rows: overdue deadlines, scheduled/due today without duplicate tasks, and today's events. Creating a task for today schedules it; it does not invent a deadline.
+- Today groups overdue deadlines separately. Collapsing them leaves the current day accessible. Today and Overview show the next appointment times in order and mark flexible plans as All day. Missed times and deadlines keep their day labels. Week can omit the all-day marker because each scheduled task belongs to a day column.
 - Week remains a full-width seven-lane board on desktop and vertical on mobile. Card priorities, deadlines, labels and repeat markers use semantic tokens. Backlog is collapsible and the keyboard date select remains available.
 - Calendar has a compact shared date toolbar, independent Events/Deadlines/Scheduled layers, 42 local calendar cells, and a selected-day agenda. Mobile retains seven columns with markers rather than horizontally scrolling task previews. New records inherit the selected local day.
 - The task editor separates Deadline and Scheduled. Moving a schedule keeps the previous local time and never changes the deadline. Date-specific draft keys prevent a draft from a different day overriding the selected day.
@@ -149,7 +149,7 @@ Area pages use the shared page heading. Edit area is in the page menu. Selecting
 
 ## UX 2.1 — navigation read budget
 
-The navigation catalog keeps its last confirmed snapshot in memory for up to 30 seconds between route changes, coalesces navigation-triggered reads, and refreshes explicitly on window focus, manual refresh and writes to catalog entities. Failed or superseded reads never replace a newer snapshot. Task-only saves no longer reload all five catalog collections. Overview reuses identical list sources within a single view load; no task result is reused across separate view generations. These changes reduce request counts; production latency has not been measured. No mutation retries or write caching are introduced.
+The navigation catalog keeps its last confirmed snapshot in memory for up to 30 seconds between route changes, coalesces navigation-triggered reads, and refreshes explicitly on window focus, manual refresh and writes to catalog entities. Failed or superseded reads never replace a newer snapshot. Task-only saves leave unrelated catalog sources alone. Overview reuses identical list sources within a single view load; no task result is reused across separate view generations. These changes reduce request counts; production latency has not been measured. No mutation retries or write caching are introduced.
 
 ## UX 2.2 — Visual cohesion
 
@@ -165,7 +165,11 @@ Week keeps seven desktop lanes, with a searchable, optionally grouped Unschedule
 
 ## UX 2.2 — Navigation and Command Center
 
-Ctrl/Cmd+K and Search open a native modal command palette without replacing the current route. Navigation and create commands are immediately available; typing starts one bounded search index load per opening, with per-kind failure isolation and partial-result warnings. A quick capture stores literal text or a link as a Capture record with the existing create contract and freezes the request for explicit retry after an unknown outcome. Saved filters combine date mode, project, label, status and priority, and can be pinned in desktop/mobile navigation or found in the palette. Saved-filter definitions and area expansion preferences are local browser preferences, not new server entities. No workspace records or credentials are copied to local storage. Shared space favorites use existing server fields, revision checks and the mutation receipt protocol.
+Ctrl/Cmd+K and Search open a modal palette on the current route. Commands are available immediately. Recent selections store up to eight IDs and kinds in memory. Opening the palette resolves each ID again with `note_stat` for notes or `get` for other records. This respects renames, archives and folder access changes.
+
+Typing requests sources for the selected category. Each open palette shares pending and successful reads across category changes. Retry only reloads failed sources. A change of query or category resets the scroll position. Late results keep a keyboard selection in view. The filter icon switches to the current view where supported.
+
+Filters & Labels combines text, date mode, project, label, status, priority and sort order. The bookmark button opens the save form. Filter definitions, pins and area expansion preferences stay in the local browser. Shared space favorites use record revisions and mutation receipts. Quick capture stores literal text or a link as a Capture record and preserves the request for explicit retry after an unknown outcome.
 
 ## UX 2.2 — Adaptive Areas
 
@@ -201,7 +205,7 @@ Root tasks can be reordered within and across visible sections by pointer drag o
 
 ## UX 2.3 — Calendar & final acceptance
 
-Month, Week and Day share the selected local date, independent Events, Deadlines and Scheduled layers, and a selected-day agenda. The separate Week planner keeps Unscheduled in Page options. In Calendar, Month retains seven columns and defaults to events. Week and Day show scheduled tasks by default. An explicit layer choice persists across mode changes for the mounted calendar.
+Month, Week and Day share the selected local date, independent Events, Deadlines and Scheduled layers, and a selected-day agenda. The separate Week planner keeps Unscheduled in Page options. On phones the add button sits beside the period switch so the agenda stays tappable. In Calendar, Month retains seven columns and defaults to events. Week and Day show scheduled tasks by default. An explicit layer choice persists across mode changes for the mounted calendar.
 
 - Timed tasks combine `scheduled_at`, `scheduled_has_time: true` and optional `estimate_minutes`. An all-day estimate stays in the all-day lane. Deadlines are independent. Hour slots seed local time, and the all-day action seeds a day-only schedule.
 - Quick Add and task details offer duration presets, custom minutes and an end clock for timed tasks. The clock resolves to the same day when later than the start and the next day otherwise. The picker shows a changed date and rejects nonexistent local times. A duration whose exact end cannot round-trip through a clock alone remains editable in minutes. Saving only a duration changes only `estimate_minutes`.
